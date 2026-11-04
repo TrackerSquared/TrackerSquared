@@ -1,0 +1,200 @@
+package service
+
+import (
+	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+	"strconv"
+	"testing"
+	"time"
+)
+
+// schedulerSite is a fake tracker with credentials and an enabled api source but no job;
+// tests add the job they want to see run.
+func (a *testApp) schedulerSite() *fakeSite {
+	a.t.Helper()
+	site := a.newFakeSite("sch", nil)
+	a.seedCreds(domain.Credentials{TrackerID: site.tracker.ID, APIKey: "key"})
+	a.seedSource(site.tracker.ID, domain.APISource, 3600)
+	return site
+}
+
+func (a *testApp) addJob(job *domain.Job) *domain.Job {
+	a.t.Helper()
+	if job.Payload == nil {
+		job.Payload = domain.JobPayload{}
+	}
+	if err := a.jobs.AddJob(a.ctx, job); err != nil {
+		a.t.Fatalf("AddJob: %v", err)
+	}
+	jobs, err := a.jobs.GetJobs(a.ctx)
+	if err != nil {
+		a.t.Fatalf("GetJobs: %v", err)
+	}
+	return jobs[len(jobs)-1]
+}
+
+func (a *testApp) job(id int64) *domain.Job {
+	a.t.Helper()
+	jobs, err := a.jobs.GetJobs(a.ctx)
+	if err != nil {
+		a.t.Fatalf("GetJobs: %v", err)
+	}
+	for _, j := range jobs {
+		if j.ID == id {
+			return j
+		}
+	}
+	return nil
+}
+
+func syncPayload(trackerID int64, source domain.DataSource) domain.JobPayload {
+	return domain.JobPayload{"tracker_id": strconv.FormatInt(trackerID, 10), "source": string(source)}
+}
+
+func (a *testApp) runJobs() {
+	a.t.Helper()
+	if err := a.scheduler.runJobs(a.ctx); err != nil {
+		a.t.Fatalf("runJobs: %v", err)
+	}
+}
+
+func TestSchedulerSkipsJobsNotYetDue(t *testing.T) {
+	a := newTestApp(t)
+	site := a.schedulerSite()
+	future := time.Now().UTC().Add(time.Hour).Truncate(time.Second)
+	job := a.addJob(&domain.Job{Category: domain.TrackerSync, Payload: syncPayload(site.tracker.ID, domain.APISource), LastRun: baseTime, NextRun: future, CooldownSeconds: 3600})
+
+	a.runJobs()
+	time.Sleep(100 * time.Millisecond)
+
+	if n := site.requests.Load(); n != 0 {
+		t.Errorf("upstream requests = %d, want 0", n)
+	}
+	got := a.job(job.ID)
+	if got == nil || !got.LastRun.Equal(baseTime) || !got.NextRun.Equal(future) {
+		t.Errorf("job = %+v, want times unchanged (%v, %v)", got, baseTime, future)
+	}
+}
+
+func TestSchedulerRunsDueSyncJob(t *testing.T) {
+	a := newTestApp(t)
+	site := a.schedulerSite()
+	job := a.addJob(&domain.Job{Category: domain.TrackerSync, Payload: syncPayload(site.tracker.ID, domain.APISource), LastRun: baseTime, NextRun: baseTime, CooldownSeconds: 7200})
+
+	before := time.Now().UTC()
+	a.runJobs()
+	after := time.Now().UTC()
+
+	if !waitFor(t, 5*time.Second, func() bool {
+		return a.rowCount("data_points", "tracker_id = ? AND source = ?", site.tracker.ID, domain.APISource) == 1
+	}) {
+		t.Errorf("due sync job stored no api point")
+	}
+	got := a.job(job.ID)
+	if got == nil {
+		t.Fatalf("job was deleted")
+	}
+	assertNear(t, "last_run", got.LastRun, before, after)
+	assertNear(t, "next_run", got.NextRun, before.Add(2*time.Hour), after.Add(2*time.Hour))
+}
+
+func TestSchedulerDeletesOneShotJobAfterRunning(t *testing.T) {
+	a := newTestApp(t)
+	once := a.addJob(&domain.Job{Category: domain.TargetJob, NextRun: baseTime, CooldownSeconds: -1})
+	kept := a.addJob(&domain.Job{Category: domain.TargetJob, NextRun: baseTime, CooldownSeconds: 60})
+
+	a.runJobs()
+	time.Sleep(100 * time.Millisecond) // let the target check goroutines finish before the db closes
+
+	if a.job(once.ID) != nil {
+		t.Errorf("one-shot job still scheduled after running")
+	}
+	if a.job(kept.ID) == nil {
+		t.Errorf("repeating job was deleted")
+	}
+}
+
+// Broken payloads are skipped without a panic and without touching the tracker.
+func TestSchedulerSkipsMalformedSyncJobs(t *testing.T) {
+	cases := map[string]func(trackerID int64) domain.JobPayload{
+		"empty payload":       func(int64) domain.JobPayload { return domain.JobPayload{} },
+		"missing tracker":     func(int64) domain.JobPayload { return domain.JobPayload{"source": "api"} },
+		"missing source":      func(id int64) domain.JobPayload { return domain.JobPayload{"tracker_id": strconv.FormatInt(id, 10)} },
+		"invalid source":      func(id int64) domain.JobPayload { return syncPayload(id, "ftp") },
+		"unknown tracker":     func(int64) domain.JobPayload { return syncPayload(999, domain.APISource) },
+		"non-numeric tracker": func(int64) domain.JobPayload { return domain.JobPayload{"tracker_id": "abc", "source": "api"} },
+	}
+	for name, payload := range cases {
+		t.Run(name, func(t *testing.T) {
+			a := newTestApp(t)
+			site := a.schedulerSite()
+			a.addJob(&domain.Job{Category: domain.TrackerSync, Payload: payload(site.tracker.ID), NextRun: baseTime, CooldownSeconds: 60})
+			before := a.snapshotTables("data_points", "trackers")
+
+			a.runJobs()
+			time.Sleep(100 * time.Millisecond)
+
+			if n := site.requests.Load(); n != 0 {
+				t.Errorf("upstream requests = %d, want 0", n)
+			}
+			a.assertTablesUnchanged(before)
+		})
+	}
+}
+
+// Inactive trackers take no new data, including from their scheduled syncs.
+func TestSchedulerSyncJobForInactiveTrackerWritesNothing(t *testing.T) {
+	a := newTestApp(t)
+	site := a.schedulerSite()
+	site.tracker.IsActive = false
+	if err := a.trackerRepo.Update(a.ctx, site.tracker); err != nil {
+		t.Fatalf("deactivate: %v", err)
+	}
+	a.addJob(&domain.Job{Category: domain.TrackerSync, Payload: syncPayload(site.tracker.ID, domain.APISource), NextRun: baseTime, CooldownSeconds: 60})
+	before := a.snapshotTables("data_points", "trackers", "notifications")
+
+	a.runJobs()
+	time.Sleep(200 * time.Millisecond)
+
+	if n := site.requests.Load(); n != 0 {
+		t.Errorf("upstream requests = %d, want 0", n)
+	}
+	a.assertTablesUnchanged(before)
+}
+
+// B8: a scheduled automation linked to several trackers runs its action once per tracker,
+// each carrying that tracker's id.
+func TestSchedulerAutomationJobRunsForEachTracker(t *testing.T) {
+	a := newTestApp(t, withRecordingDispatcher())
+	t1, t2 := a.seedTracker("one", true), a.seedTracker("two", true)
+	auto := &domain.Automation{
+		Name:      "every tracker",
+		IsEnabled: true,
+		Trigger:   mustNode(t, domain.Trigger{Operator: domain.True}),
+		Actions:   domain.Actions{{Type: domain.NotifAction, Target: domain.SendNotif, Payload: map[string]string{"title": "hi"}}},
+	}
+	if err := a.automations.AddAutomation(a.ctx, auto, []int64{t1.ID, t2.ID}); err != nil {
+		t.Fatalf("AddAutomation: %v", err)
+	}
+	if n := a.rowCount("scheduled_jobs", "category = ?", domain.AutomationJob); n != 1 {
+		t.Fatalf("automation jobs = %d, want 1", n)
+	}
+
+	a.runJobs()
+
+	got := map[string]int{}
+	for _, act := range a.dispatched.Actions() {
+		got[act.Payload["tracker_id"]]++
+	}
+	want := map[string]int{strconv.FormatInt(t1.ID, 10): 1, strconv.FormatInt(t2.ID, 10): 1}
+	if len(got) != len(want) || got[strconv.FormatInt(t1.ID, 10)] != 1 || got[strconv.FormatInt(t2.ID, 10)] != 1 {
+		t.Errorf("B8: dispatched tracker_ids = %v, want %v", got, want)
+	}
+
+	stored, err := a.automations.GetAutomation(a.ctx, strconv.FormatInt(auto.ID, 10))
+	if err != nil {
+		t.Fatalf("GetAutomation: %v", err)
+	}
+	if p := stored.Actions[0].Payload; len(p) != 1 || p["title"] != "hi" {
+		t.Errorf("B8: stored action payload = %v, want unchanged {title: hi}", p)
+	}
+}

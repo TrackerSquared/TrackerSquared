@@ -1,0 +1,122 @@
+name: Blutopia
+slug: blutopia
+abbr: BLU
+defaultUrls:
+  - "https://blutopia.cc"
+metrics:
+  - upload
+  - download
+  - bonus_points
+  - seeding
+  - tokens
+  - seedsize
+  - snatched
+  - average_seedtime
+bonusConversion:
+  upload:
+    tiers:
+      - points: 5000
+        value: 2147483648
+      - points: 10000
+        value: 10737418240
+      - points: 20000
+        value: 26843545600
+      - points: 50000
+        value: 107374182400
+userGroups:
+  - name: Leech
+    tier: 0
+  - name: User
+    tier: 1
+    requirements:
+      ratio: 0.4
+  - name: BluUser
+    tier: 2
+    track: Upload
+    requirements:
+      upload: 1TiB
+      ratio: 0.4
+      accountAge: 1M
+  - name: BluMaster
+    tier: 3
+    track: Upload
+    requirements:
+      upload: 5TiB
+      ratio: 0.4
+      accountAge: 2M
+  - name: BluExtremist
+    tier: 4
+    track: Upload
+    requirements:
+      upload: 20TiB
+      ratio: 0.4
+      accountAge: 3M
+    unlocks:
+      - type: inviteForums
+  - name: BluLegend
+    tier: 5
+    track: Upload
+    requirements:
+      upload: 50TiB
+      ratio: 0.4
+      accountAge: 6M
+    unlocks:
+      - type: inviteForums
+  - name: BluSeeder
+    tier: 2
+    track: Seedsize
+    requirements:
+      ratio: 0.4
+      accoutnAge: 1M
+      seedtimeAvg: 1M
+      seedsize: 5TiB
+    unlocks:
+      - type: inviteForums
+  - name: Blutopian
+    tier: 6
+    track: Upload
+    requirements:
+      upload: 100TiB
+      ratio: 0.4
+      accountAge: 1Y
+    unlocks:
+      - type: inviteForums
+      - type: freeleech
+  - name: BluCollector
+    tier: 3
+    track: Seedsize
+    requirements:
+      ratio: 0.4
+      accoutnAge: 2M
+      seedtimeAvg: 2M
+      seedsize: 10TiB
+    unlocks:
+      - type: inviteForums
+      - type: freeleech
+  - name: BluArchivist
+    tier: 4
+    track: Seedsize
+    requirements:
+      ratio: 0.4
+      accoutnAge: 3M
+      seedtimeAvg: 3M
+      seedsize: 20TiB
+    unlocks:
+      - type: inviteForums
+      - type: freeleech
+      - type: doubleUpload
+request:
+  path: "/api/user"
+  headers:
+    Authorization: "Bearer {{ .APIKey }}"
+response:
+  uploaded:
+    path: "uploaded"
+  downloaded:
+    path: "downloaded"
+  bonusPoints:
+    path: "seedbonus"
+  userGroup:
+    path: "group"
+  seeding:
+    path: "seeding"

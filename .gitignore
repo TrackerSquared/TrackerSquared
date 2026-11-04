@@ -1,0 +1,17 @@
+/trackersquared
+/pathways-gen
+**/node_modules
+
+**/.env
+**/.env.*
+
+data
+**/*.db*
+**/*.sqlite*
+
+**/*.log
+
+**/.idea
+**/.vscode
+**/.claude
+CLAUDE.md

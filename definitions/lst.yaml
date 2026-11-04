@@ -1,0 +1,155 @@
+name: LST
+slug: lst
+abbr: LST
+defaultUrls:
+  - "https://lst.gg"
+metrics:
+  - upload
+  - download
+  - bonus_points
+  - seeding
+  - seedsize
+  - snatched
+  - tokens
+  - average_seedtime
+bonusConversion:
+  upload:
+    note: "Cannot purchase buffer if limit buffer is above 10 TiB"
+    limits:
+      maxBuffer: 10995116277760
+    tiers:
+      - points: 3500
+        value: 2 GiB
+      - points: 8500
+        value: 10 GiB
+      - points: 15000
+        value: 25 GiB
+      - points: 40000
+        value: 100 GiB
+userGroups:
+  - name: Leech
+    tier: 0
+    demotion:
+      maxRatio: 0.4
+  - name: Crab
+    tier: 1
+    requirements:
+      ratio: 0.4
+  - name: Goldfish
+    tier: 2
+    requirements:
+      seedsize: 100GiB
+      ratio: 0.6
+      accountAge: 1M
+      seedtimeAvg: 1W
+  - name: Lobster
+    tier: 3
+    track: Seedsize Path
+    requirements:
+      seedsize: 500GiB
+      ratio: 0.7
+      accountAge: 2M
+      seedtimeAvg: 2W
+  - name: Sailboat
+    tier: 4
+    track: Seedsize Path
+    requirements:
+      seedsize: 10TiB
+      ratio: 1.0
+      accountAge: 6M
+      seedtimeAvg: 2M
+    unlocks:
+      - type: freeleech
+      - type: inviteForums
+  - name: Ship
+    tier: 5
+    track: Seedsize Path
+    requirements:
+      seedsize: 20TiB
+      ratio: 1.5
+      accountAge: 12M
+      seedtimeAvg: 3M
+    unlocks:
+      - type: freeleech
+      - type: inviteForums
+  - name: Cargo Ship
+    tier: 6
+    track: Seedsize Path
+    requirements:
+      seedsize: 50TiB
+      ratio: 2.0
+      accountAge: 24M
+      seedtimeAvg: 6M
+    unlocks:
+      - type: freeleech
+      - type: inviteForums
+  - name: Dolphin
+    tier: 3
+    track: Upload Path
+    requirements:
+      anyOf:
+        - upload: 10TiB
+        - seedsize: 2TiB
+      uploads: 5
+      ratio: 1.0
+      accountAge: 3M
+      seedtimeAvg: 2W
+    unlocks:
+      - type: freeleech
+  - name: Whale
+    tier: 4
+    track: Upload Path
+    requirements:
+      anyOf:
+        - upload: 25TiB
+        - seedsize: 6TiB
+      uploads: 10
+      ratio: 1.0
+      accountAge: 4M
+      seedtimeAvg: 1M
+    unlocks:
+      - type: freeleech
+      - type: inviteForums
+  - name: Leviathan
+    tier: 5
+    track: Upload Path
+    requirements:
+      anyOf:
+        - upload: 50TiB
+        - seedsize: 20TiB
+      uploads: 15
+      ratio: 1.5
+      accountAge: 12M
+      seedtimeAvg: 3M
+    unlocks:
+      - type: freeleech
+      - type: inviteForums
+  - name: Cthulhu
+    tier: 6
+    track: Upload Path
+    requirements:
+      anyOf:
+        - upload: 100TiB
+        - seedsize: 50TiB
+      uploads: 20
+      ratio: 2.0
+      accountAge: 24M
+      seedtimeAvg: 6M
+    unlocks:
+      - type: freeleech
+      - type: inviteForums
+request:
+  path: "/api/user"
+  headers:
+    Authorization: "Bearer {{ .APIKey }}"
+response:
+  uploaded:
+    path: "data.uploaded"
+  downloaded:
+    path: "data.downloaded"
+  bonusPoints:
+    path: "data.seedbonus"
+  userGroup:
+    path: "data.group"
+  seeding:
+    path: "data.seeding"

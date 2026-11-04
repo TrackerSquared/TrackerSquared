@@ -1,0 +1,136 @@
+package repository
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+	"log/slog"
+	"time"
+
+	"modernc.org/sqlite"
+	sqlite3 "modernc.org/sqlite/lib"
+)
+
+type JobsRepository struct {
+	db *sql.DB
+}
+
+func NewJobsRepository(db *sql.DB) *JobsRepository {
+	return &JobsRepository{
+		db: db,
+	}
+}
+
+func (r *JobsRepository) GetJobs(ctx context.Context) ([]*domain.Job, error) {
+	query := `
+		SELECT id, category, payload, last_run, next_run, cooldown_seconds
+		FROM scheduled_jobs
+	`
+
+	rows, err := r.db.QueryContext(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	jobs := []*domain.Job{}
+	for rows.Next() {
+		job := &domain.Job{}
+		err = rows.Scan(
+			&job.ID,
+			&job.Category,
+			&job.Payload,
+			&job.LastRun,
+			&job.NextRun,
+			&job.CooldownSeconds,
+		)
+		if err != nil {
+			return nil, err
+		}
+		jobs = append(jobs, job)
+	}
+	if err = rows.Err(); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, domain.ErrNotFound
+		}
+		return nil, err
+	}
+
+	return jobs, nil
+}
+
+func (r *JobsRepository) Create(ctx context.Context, job *domain.Job) error {
+	query := `
+	INSERT OR IGNORE INTO scheduled_jobs(category, payload, last_run, next_run, cooldown_seconds)
+	VALUES (?, ?, ?, ?, ?)
+	`
+
+	_, err := r.db.ExecContext(ctx, query,
+		job.Category,
+		job.Payload,
+		job.LastRun.UTC().Format(time.RFC3339),
+		job.NextRun.UTC().Format(time.RFC3339),
+		job.CooldownSeconds,
+	)
+	if err != nil {
+		if sqliteErr, ok := errors.AsType[*sqlite.Error](err); ok {
+			if sqliteErr.Code() == sqlite3.SQLITE_CONSTRAINT_PRIMARYKEY {
+				slog.Error("primary key conflict when creating job", "error", domain.ErrConflict, "sqlite_error", err)
+				return fmt.Errorf("%w: %w", domain.ErrConflict, err)
+			}
+		}
+		slog.Error("error when creating prowlarr id", "sqlite_error", err)
+		return fmt.Errorf("failed to save item %v: %w", job, err)
+	}
+
+	return nil
+}
+
+func (r *JobsRepository) Delete(ctx context.Context, id int64) error {
+	query := `DELETE FROM scheduled_jobs WHERE id = ?`
+
+	_, err := r.db.ExecContext(ctx, query, id)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (r *JobsRepository) UpdateRunTimes(ctx context.Context, id int64, lastRun time.Time, nextRun time.Time) error {
+	query := `
+	UPDATE scheduled_jobs SET last_run = ?, next_run = ? WHERE id = ?
+	`
+
+	_, err := r.db.ExecContext(ctx, query,
+		lastRun.UTC().Format(time.RFC3339),
+		nextRun.UTC().Format(time.RFC3339),
+		id,
+	)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func (r *JobsRepository) Update(ctx context.Context, job *domain.Job) error {
+	query := `
+	UPDATE scheduled_jobs SET category = ?, payload = ?, last_run = ?, next_run = ?, cooldown_seconds = ? 
+	WHERE id = ?
+	`
+
+	_, err := r.db.ExecContext(ctx, query,
+		job.Category,
+		job.Payload,
+		job.LastRun.UTC().Format(time.DateTime),
+		job.NextRun.UTC().Format(time.DateTime),
+		job.CooldownSeconds,
+		job.ID,
+	)
+	if err != nil {
+		return err
+	}
+	return nil
+}

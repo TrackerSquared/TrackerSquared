@@ -1,0 +1,113 @@
+package service
+
+import (
+	"maps"
+	"context"
+	"log/slog"
+	"strconv"
+	"time"
+
+	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+)
+
+type EvaluatorService struct {
+	automationService *AutomationService
+	actionDispatcher  domain.ActionDispatcher
+	dataRepo          domain.DataPointRepository
+}
+
+func NewEvaluatorService(
+	automationService *AutomationService,
+	actionDispatcher domain.ActionDispatcher,
+	dataRepo domain.DataPointRepository,
+) *EvaluatorService {
+	return &EvaluatorService{
+		automationService: automationService,
+		actionDispatcher:  actionDispatcher,
+		dataRepo:          dataRepo,
+	}
+}
+
+func (s *EvaluatorService) runActions(ctx context.Context, actions domain.Actions, fieldsToAdd map[string]string) error {
+	for _, action := range actions {
+		payload := make(map[string]string, len(action.Payload)+len(fieldsToAdd))
+		maps.Copy(payload, action.Payload)
+		action.Payload = payload
+		for k, v := range fieldsToAdd {
+			if _, exists := action.Payload[k]; !exists {
+				action.Payload[k] = v
+			}
+		}
+		if err := s.actionDispatcher.Dispatch(ctx, &action); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *EvaluatorService) runAutomation(ctx context.Context, automation domain.Automation, data domain.DataPoint, t time.Time) {
+	if !automation.IsEnabled {
+		return
+	}
+	lastTriggered, err := automation.FindTrackerLastTriggered(data.TrackerID)
+	if err != nil {
+		slog.Error("error finding tracker last triggered", "error", err)
+		return
+	}
+	if time.Since(*lastTriggered) < time.Duration(automation.CooldownSeconds)*time.Second {
+		slog.Debug("automation skipped, cooldown too soon!", "time since triggered", time.Since(*lastTriggered), "cooldown duration", time.Duration(automation.CooldownSeconds)*time.Second)
+		return
+	}
+	getData := func(t time.Time) (domain.DataPoint, error) {
+		var dp *domain.DataPoint
+		dp, err = s.dataRepo.GetBackfilledDataPoint(ctx, data.TrackerID, domain.DataPointFilter{To: t, Order: "DESC"})
+		if err != nil {
+			return domain.DataPoint{}, err
+		}
+		return *dp, nil
+	}
+	env := domain.NewEnv(data, t, getData)
+	shouldActionRun, err := automation.Trigger.Check(env)
+	if err != nil {
+		slog.Warn("automation evaluation skipped", "automation_id", automation.ID, "error", err)
+		return
+	}
+	slog.Debug("automation evaluation complete", "result", shouldActionRun)
+	if shouldActionRun {
+		fieldsToAdd := map[string]string{
+			"tracker_id":    strconv.FormatInt(data.TrackerID, 10),
+			"automation_id": strconv.FormatInt(automation.ID, 10),
+		}
+		err := s.runActions(ctx, automation.Actions, fieldsToAdd)
+		if err != nil {
+			slog.Warn("failed to run automation actions", "automation", automation, "error", err)
+			return
+		}
+		s.automationService.SetAutomationTriggeredNow(ctx, strconv.FormatInt(automation.ID, 10), data.TrackerID)
+		isTrigger, _ := automation.Trigger.IncludesMetric(domain.TriggerTime)
+		if isTrigger {
+			automation.IsEnabled = false
+			s.automationService.UpdateAutomation(ctx,
+				&automation,
+				strconv.FormatInt(automation.ID, 10),
+			)
+		}
+	}
+}
+
+func (s *EvaluatorService) EvaluateDataPoint(ctx context.Context, dataPoint *domain.DataPoint) error {
+	automations, err := s.automationService.GetTrackerAutomations(ctx, dataPoint.TrackerID)
+	if err != nil {
+		return err
+	}
+
+	for _, automation := range automations {
+		s.runAutomation(ctx, *automation, *dataPoint, dataPoint.Timestamp)
+	}
+
+	return nil
+}
+
+func (s *EvaluatorService) RunTimeAutomation(ctx context.Context, automation domain.Automation, time time.Time, trackerID int64) {
+	s.runAutomation(ctx, automation, domain.DataPoint{TrackerID: trackerID}, time)
+}

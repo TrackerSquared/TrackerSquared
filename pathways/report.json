@@ -1,0 +1,352 @@
+{
+  "counts": {
+    "trackers": 199,
+    "routes": 379,
+    "issues": 48,
+    "manual_reqs": 105,
+    "manual_known_reqs": 72,
+    "invite_forum_access": 199,
+    "no_reqs_for_forum_specified": 8,
+    "inactive_skipped": 18,
+    "preprocessing_rewrites": {
+      "\"": 8,
+      "(1 year, Elite) or (6 months, TM\\+)": 1,
+      "(9 months) or (6 months and 10\\+ uploads)": 1,
+      "(\\d),(\\d{3})": 3,
+      "(\\d+(?:\\.\\d+)?[\\s\\p{Z}]*[KMGTP]?i?B) upload/download": 1,
+      ", or Elite:": 1,
+      "2 options: A\\) Contribute original content \\(include some photos of your self-brought stuff\\), and give some example of your uploads here \\(links\\)\\. B\\) Screenshot your current anime collection and write 1 short paragraph \\(no longer than 100 words\\) to introduce your favorite anime in current season or previous season to me \\(imagine you want me to get attracted by your introduction and watch it\\)\\.": 1,
+      "2 years and be either TM or Elite with at least 40 personal uploads \\(subject to approval\\)": 1,
+      "500GB download on MAM or 6 month account age, 1 TB Upload, and 500 GB Download on another approved tracker": 1,
+      "6 months and 10\\+ uploads": 1,
+      "BluArchivist\\+, 20 TiB seeding size, 3 months average seedtime, ratio \\\u003e= 0\\.40;": 0,
+      "Elite \\+": 1,
+      "Leviathan: 50 TiB upload or 20 TiB seedsize, 15 uploads, ratio \u003e= 1.5, 1 year account age, 3 months avg seedtime; or, Ship: 20 TiB seedsize, ratio \u003e= 1.5, 1 year account age, 3 months avg seedtime": 1,
+      "No warning PU": 1,
+      "Pro\\+ ratio": 1,
+      "\\bAND\\b": 0,
+      "\\s*2x additional tracker profile screenshots \\([^)]*\\)\\s*": 3,
+      "\\s*or higher": 5,
+      "\\s*with either\\s*(.*?)\\s*or\\s*(.*?)$": 2,
+      "\\s+(?:and\\/or|OR)\\s+": 3,
+      "one of 2 options: A\\) Five 1-month-old uploads that are ACG, moderation-checked, and alive B\\) Photos of your physical ACG collection": 1,
+      "or (\\d+)\\s*adopted torrents \\+ (\\d+) uploads": 4,
+      "or BluSeeder": 1,
+      "or Sextreme Perv": 1,
+      "≥": 2
+    },
+    "segment_rewrites": {
+      " on MAM": 0,
+      "(\\d+) snatches \\(upload/download\\)": 1,
+      "(\\d+) torrents seeding": 1,
+      "3 months \\(13 weeks\\)": 1,
+      "60\\+ days": 1,
+      "\\buplo$": 1,
+      "\\s*6 months \\(180 days\\)\\s*": 1,
+      "\\s*Registered for \u003e= (.*?)\\s*$": 1,
+      "^\\s*(.*?)\\s*(?:Average|average|avg\\.?)?\\s*[sS]eed\\s*time\\s*\\s*$": 2,
+      "^\\s*(.*?)\\s*account age\\s*$": 1,
+      "^\\s*(?:Average|average|avg\\.?)\\s*[sS]eed\\s*time\\s*(?:\u003e=?)?\\s*(.*?)$": 12,
+      "^\\s*([uU]pload)\\s*?(?:\u003e=)?\\s*(\\d+(?:\\.\\d+)?[\\s\\p{Z}]*[KMGTP]?i?B)\\s*$": 4,
+      "^\\s*(\\d+) completed downloads\\s*$": 2,
+      "^\\s*(\\d+)(?:-\\d+)?x?\\s*.*(?:profile|proofs).*$": 33,
+      "^\\s*(\\d+)\\s*other torrents\\s*$": 2,
+      "^\\s*(\\d+)\\s+torrent upload\\s*$": 1,
+      "^\\s*Account age\\s*\u003e=(.*?)\\s*minimum\\s*$": 1,
+      "^\\s*\\\u003e=(\\d*.?\\d*)\\s*ratio\\s*$": 1,
+      "^\\s*downloaded\\s*\u003e=?\\s*(\\d+(?:\\.\\d+)?[\\s\\p{Z}]*[KMGTP]?i?B)": 1,
+      "^\\s*seedsize\\s*(?:\\\u003e\\s*=?)?(\\d+(?:\\.\\d+)?[\\s\\p{Z}]*[KMGTP]?i?B)\\s*$": 3,
+      "^upload\\s*\u003e=\\s*(\\d+)\\s*torrents$": 1,
+      "actively seeding at least (\\d+(?:\\.\\d+)?[\\s\\p{Z}]*[KMGTP]?i?B) total": 1,
+      "flacs": 1,
+      "movie upload\\b": 1,
+      "music torrents": 3,
+      "of upload": 4,
+      "tb\\+": 1,
+      "upload(?:ed| volume| size)": 15
+    }
+  },
+  "issues": [
+    {
+      "kind": "metric must be manually checked",
+      "message": "seeding at least half of your snatched torrents",
+      "tracker": "AnimeBytes",
+      "route": "BakaBT"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "contribute original content with photos",
+      "tracker": "AnimeBytes",
+      "route": "U2.dmhy"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "give examples of your uploads",
+      "tracker": "AnimeBytes",
+      "route": "U2.dmhy"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "screenshot current anime collections",
+      "tracker": "AnimeBytes",
+      "route": "U2.dmhy"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "write 1 short paragraph to introduce your favourite anime",
+      "tracker": "AnimeBytes",
+      "route": "U2.dmhy"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "completed seeds 60",
+      "tracker": "BeyondHD"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "special seedsize 500GB",
+      "tracker": "BeyondHD"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "total seedtime 4 years 11 months",
+      "tracker": "BeyondHD"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "Screenshot",
+      "tracker": "Bit-HDTV",
+      "route": "SpeedApp"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "show a clear record of seeding full disc torrents",
+      "tracker": "Blutopia",
+      "route": "Cinematik"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "BluCollector",
+      "tracker": "Blutopia",
+      "route": "Concertos"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "BluUser",
+      "tracker": "Blutopia",
+      "route": "Concertos"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "high-level PU",
+      "tracker": "BroadcasTheNet",
+      "route": "PixelHD"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "Unknown",
+      "tracker": "Cathode-Ray.Tube",
+      "route": "Hawke-uno"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "Backstory",
+      "tracker": "Empornium",
+      "route": "Immortal-s"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "photos of physical ACG collection",
+      "tracker": "Great Poster Wall",
+      "route": "U2.dmhy"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "Profile will be reviewed",
+      "tracker": "HD-Torrents",
+      "route": "DigitalCore.Club"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "proof of a motorsport torrent seeded to ratio of 1",
+      "tracker": "HD-Torrents",
+      "route": "Racing4Everyone"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "last email/password change must have been more than a month ago",
+      "tracker": "HDBits"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "another active (requiring 3 months, ACG collection proofs)",
+      "tracker": "JPopsuki",
+      "route": "U2.dmhy"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "one suspended",
+      "tracker": "JPopsuki",
+      "route": "U2.dmhy"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "No warnings ever",
+      "tracker": "Last Digital Underground",
+      "route": "BitPorn"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "Screenshot of personal data",
+      "tracker": "Last Digital Underground",
+      "route": "Fappaizuri"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "Screenshots of your stats from well-known trackers",
+      "tracker": "Last Digital Underground",
+      "route": "HDCity"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "No warnings ever",
+      "tracker": "Last Digital Underground",
+      "route": "Kufirc"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "top 15%",
+      "tracker": "Libble"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "Some profile links/ratio proofs",
+      "tracker": "MyAnonaMouse",
+      "route": "ABTorrents"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "No warning",
+      "tracker": "MyAnonaMouse",
+      "route": "LST"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "No HNRs",
+      "tracker": "Nebulance",
+      "route": "PrivateHD"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "\u003e=50% uploads are music and fulfill at least 2 of the 4 following requirements: 1. Be seeding 500 GiB of MUSIC (neutral leech is excluded). 2. Be seeding 100% of your snatches. 3. Have 500 perfect FLACs. 4. Three years.",
+      "tracker": "Orpheus",
+      "route": "HDBits"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "Additional profile links (one",
+      "tracker": "Redacted",
+      "route": "Cryptichaven Comedy Club"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "two other reputable trackers",
+      "tracker": "Redacted",
+      "route": "Cryptichaven Comedy Club"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "\u003e=50% uploads are music. Additionally",
+      "tracker": "Redacted",
+      "route": "HDBits"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "fulfill 2 of the following 4 criteria: 1) Be seeding 500GiB of MUSIC (neutral leech is excluded)",
+      "tracker": "Redacted",
+      "route": "HDBits"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "\u003e=50% uploads are music",
+      "tracker": "Redacted",
+      "route": "PassThePopcorn"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "high-level PU",
+      "tracker": "Redacted",
+      "route": "PixelHD"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "real ratio\u003e=1.05",
+      "tracker": "Redacted",
+      "route": "TheGeeks"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "No warnings ever",
+      "tracker": "ReelFliX",
+      "route": "BitPorn"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "(optional) additional tracker profile screenshots",
+      "tracker": "ReelFliX",
+      "route": "HDCity"
+    },
+    {
+      "kind": "no tracker info was parsed",
+      "message": "skipped routes for: RuTracker",
+      "tracker": "RuTracker"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "Profile link and screenshots",
+      "tracker": "Samaritano",
+      "route": "CapybaraBR"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "in the 50th overall percentile/95th seeding percentile",
+      "tracker": "Secret Cinema"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "Login with SpeedApp account",
+      "tracker": "SpeedApp",
+      "route": "Retroflix"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "Unstated",
+      "tracker": "TV-Vault",
+      "route": "Cinemageddon"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "Site is dead",
+      "tracker": "TeamHD",
+      "route": "BroadCity"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "Site is dead",
+      "tracker": "TeamHD",
+      "route": "Hares"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "active IRC user",
+      "tracker": "TheGeeks",
+      "route": "TheVault"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "ACG prove",
+      "tracker": "U2.dmhy",
+      "route": "Audiences"
+    }
+  ]
+}

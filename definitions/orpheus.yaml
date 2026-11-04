@@ -1,0 +1,133 @@
+name: Orpheus
+slug: orpheus
+abbr: OPS
+defaultUrls:
+  - "https://orpheus.network"
+metrics:
+  - upload
+  - download
+  - bonus_points
+  - tokens
+  - required_ratio
+  - seeding
+  - uploads
+  - snatched
+  - seedsize
+  - average_seedtime
+bonusConversion:
+  tokens:
+    tiers:
+      - points: 700
+        value: 1
+      - points: 3430
+        value: 5
+      - points: 6790
+        value: 10
+      - points: 33600
+        value: 50
+userGroups:
+  - name: User
+    tier: 0
+    demotion:
+      maxRatio: 0.6
+  - name: Member
+    tier: 1
+    requirements:
+      upload: 10GiB
+      ratio: 0.7
+      accountAge: 1W
+    demotion:
+      maxRatio: 0.95
+  - name: Power User
+    tier: 2
+    requirements:
+      upload: 25GiB
+      ratio: 1.05
+      accountAge: 2W
+      uploads: 5
+  - name: Elite
+    tier: 3
+    requirements:
+      upload: 100GiB
+      ratio: 1.05
+      accountAge: 4W
+      uploads: 50
+    unlocks:
+      - type: inviteForums
+  - name: Torrent Master
+    tier: 4
+    requirements:
+      upload: 500GiB
+      ratio: 1.05
+      accountAge: 8W
+      uploads: 500
+    unlocks:
+      - type: inviteForums
+  - name: Power Torrent Master
+    tier: 5
+    requirements:
+      upload: 500GiB
+      ratio: 1.05
+      accountAge: 8W
+      custom:
+        uniqueGroupUploads: 500
+    unlocks:
+      - type: inviteForums
+  - name: Elite Torrent Master
+    tier: 6
+    requirements:
+      upload: 500GiB
+      ratio: 1.05
+      accountAge: 8W
+      custom:
+        perfectUploads: 500
+    unlocks:
+      - type: inviteForums
+  - name: Ultimate Torrent Master
+    tier: 7
+    requirements:
+      upload: 2TiB
+      ratio: 1.05
+      accountAge: 8W
+      custom:
+        perfectUploads: 2000
+    unlocks:
+      - type: inviteForums
+steps:
+  - name: index
+    request:
+      path: "/ajax.php?action=index"
+      headers:
+        Authorization: "{{ .APIKey }}"
+    exports:
+      userId: "response.id"
+    response:
+      uploaded:
+        path: "response.userstats.uploaded"
+      downloaded:
+        path: "response.userstats.downloaded"
+      bonusPoints:
+        path: "response.userstats.bonusPoints"
+      userGroup:
+        path: "response.userstats.class"
+      requiredRatio:
+        path: "response.userstats.requiredratio"
+      tokens:
+        path: "response.userstats.tokens"
+  - name: user_stats
+    request:
+      path: "/ajax.php"
+      headers:
+        Authorization: "{{ .APIKey }}"
+      queryParams:
+        action: "user"
+        id: "{{ .Vars.userId }}"
+    response:
+      uploads:
+        path: "response.community.uploaded"
+      seeding:
+        path: "response.community.seeding"
+      snatched:
+        path: "response.community.snatched"
+      joinDate:
+        path: "response.stats.joinedDate"

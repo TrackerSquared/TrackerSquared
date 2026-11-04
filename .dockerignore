@@ -1,0 +1,16 @@
+.git
+**/node_modules
+web/dist
+trackersquared
+
+**/.env
+**/.env.*
+data
+web/db
+**/*.db*
+**/*.sqlite*
+
+**/.idea
+**/.vscode
+**/.claude
+CLAUDE.md

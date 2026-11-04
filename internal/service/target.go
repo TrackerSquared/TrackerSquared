@@ -1,0 +1,265 @@
+package service
+
+import (
+	"context"
+	"fmt"
+	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+)
+
+type TargetService struct {
+	targetRepo         domain.TargetsRepository
+	progressionService *ProgressionService
+	trackerFinder      domain.TrackerFinder
+	notifier           domain.Notifier
+}
+
+func NewTargetService(
+	targetRepo domain.TargetsRepository,
+	progressionService *ProgressionService,
+	trackerFinder domain.TrackerFinder,
+	notifier domain.Notifier,
+) *TargetService {
+	return &TargetService{
+		targetRepo:         targetRepo,
+		progressionService: progressionService,
+		trackerFinder:      trackerFinder,
+		notifier:           notifier,
+	}
+}
+
+func (s *TargetService) GetTrackerTargets(ctx context.Context, trackerID int64) ([]domain.TargetProgression, error) {
+	targets, err := s.targetRepo.ListByTracker(ctx, trackerID)
+	if err != nil {
+		return nil, err
+	}
+	progression := []domain.TargetProgression{}
+	for _, target := range targets {
+		progress, err := s.getTarget(ctx, target)
+		if err != nil {
+			return nil, err
+		}
+		progression = append(progression, progress)
+	}
+	return progression, nil
+}
+
+func (s *TargetService) GetTargets(ctx context.Context) ([]domain.TargetProgression, error) {
+	targets, err := s.targetRepo.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	progression := []domain.TargetProgression{}
+	for _, target := range targets {
+		progress, err := s.getTarget(ctx, target)
+		if err != nil {
+			return nil, err
+		}
+		progression = append(progression, progress)
+	}
+	return progression, nil
+}
+
+func (s *TargetService) getTarget(ctx context.Context, target *domain.Target) (domain.TargetProgression, error) {
+	tracker, err := s.trackerFinder.GetTrackerByID(ctx, target.TrackerID)
+	if err != nil {
+		return domain.TargetProgression{}, err
+	}
+	switch target.TargetType {
+	case domain.UserGroupTarget:
+		groupProgression, err := s.getGroupProgression(ctx, tracker, target.TargetRef)
+		if err != nil {
+			return domain.TargetProgression{}, err
+		}
+		if target.IsCompleted != groupProgression.IsMet {
+			s.setTargetCompletion(ctx, target, groupProgression.IsMet)
+		}
+		return domain.TargetProgression{
+			Target:           *target,
+			GroupProgression: []domain.GroupProgression{groupProgression},
+		}, nil
+	case domain.MilestoneTarget:
+		milestone, err := tracker.Definition.FindMilestone(target.TargetRef)
+		if err != nil {
+			return domain.TargetProgression{}, err
+		}
+		progress, err := s.progressionService.GetRequirementProgression(ctx, tracker, milestone.Requirements)
+		if err != nil {
+			return domain.TargetProgression{}, err
+		}
+		if target.IsCompleted != progress.IsMet {
+			s.setTargetCompletion(ctx, target, progress.IsMet)
+		}
+		return domain.TargetProgression{
+			Target:               *target,
+			MilestoneProgression: []domain.MilestoneProgression{{Progression: progress, Milestone: milestone}},
+		}, nil
+	case domain.UnlockTarget:
+		lowestGroups := domain.GetLowestUnlockPerTrack(domain.UnlockType(target.TargetRef), tracker.Definition.UserGroups)
+		targetProgression := domain.TargetProgression{
+			Target:           *target,
+			GroupProgression: []domain.GroupProgression{},
+		}
+		doesOneMeet := false
+		for _, group := range lowestGroups {
+			progress, err := s.progressionService.GetRequirementProgression(ctx, tracker, group.Requirements)
+			if err != nil {
+				return domain.TargetProgression{}, err
+			}
+			if progress.IsMet {
+				doesOneMeet = true
+			}
+			groupProgress := domain.GroupProgression{UserGroup: group, Progression: progress}
+			targetProgression.GroupProgression = append(targetProgression.GroupProgression, groupProgress)
+		}
+		if target.IsCompleted != doesOneMeet {
+			s.setTargetCompletion(ctx, target, doesOneMeet)
+		}
+		return targetProgression, nil
+	case domain.MetricTarget:
+		return domain.TargetProgression{}, fmt.Errorf("incorrect target type")
+	default:
+		return domain.TargetProgression{}, fmt.Errorf("incorrect target type")
+	}
+}
+
+func (s *TargetService) GetTarget(ctx context.Context, targetID int64) (domain.TargetProgression, error) {
+	target, err := s.targetRepo.GetTarget(ctx, targetID)
+	if err != nil {
+		return domain.TargetProgression{}, err
+	}
+	return s.getTarget(ctx, target)
+}
+
+func (s *TargetService) CheckTargets(ctx context.Context) ([]domain.Target, error) {
+	targets, err := s.targetRepo.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	changedTargets := []domain.Target{}
+	for _, target := range targets {
+		newTarget := *target
+		_, err := s.getTarget(ctx, &newTarget)
+		if err != nil {
+			return nil, err
+		}
+		if newTarget.IsCompleted != target.IsCompleted {
+			changedTargets = append(changedTargets, newTarget)
+		}
+	}
+	return changedTargets, nil
+}
+
+func (s *TargetService) CheckTrackerTargets(ctx context.Context, trackerID int64) ([]domain.Target, error) {
+	targets, err := s.targetRepo.ListByTracker(ctx, trackerID)
+	if err != nil {
+		return nil, err
+	}
+	changedTargets := []domain.Target{}
+	for _, target := range targets {
+		newTarget := *target
+		_, err := s.getTarget(ctx, &newTarget)
+		if err != nil {
+			return nil, err
+		}
+		if newTarget.IsCompleted != target.IsCompleted {
+			changedTargets = append(changedTargets, newTarget)
+		}
+	}
+	return changedTargets, nil
+}
+
+func (s *TargetService) setTargetCompletion(ctx context.Context, target *domain.Target, isCompleted bool) error {
+	tracker, err := s.trackerFinder.GetTrackerByID(ctx, target.TrackerID)
+	if err != nil {
+		return err
+	}
+	err = s.targetRepo.SetTargetCompletion(ctx, target, isCompleted)
+	if err != nil {
+		return err
+	}
+	target.IsCompleted = isCompleted
+	if isCompleted {
+		return s.notifier.DispatchNotification(ctx, &domain.Notification{
+			TrackerID: &target.TrackerID,
+			Type:      domain.TargetMet,
+			Title:     "Target Completed!",
+			Message:   fmt.Sprintf("Target met for %s", tracker.Name),
+		})
+	}
+	return s.notifier.DispatchNotification(ctx, &domain.Notification{
+		TrackerID: &target.TrackerID,
+		Type:      domain.TargetLost,
+		Title:     "Target Lost!",
+		Message:   fmt.Sprintf("Target no longer met for %s", tracker.Name),
+	})
+}
+
+func (s *TargetService) getGroupProgression(ctx context.Context, tracker *domain.Tracker, groupName string) (domain.GroupProgression, error) {
+	group, err := tracker.Definition.FindGroup(groupName)
+	if err != nil {
+		return domain.GroupProgression{}, err
+	}
+	progress, err := s.progressionService.GetRequirementProgression(ctx, tracker, group.Requirements)
+	if err != nil {
+		return domain.GroupProgression{}, err
+	}
+	return domain.GroupProgression{Progression: progress, UserGroup: group}, nil
+}
+
+func (s *TargetService) Create(ctx context.Context, target *domain.Target) error {
+	tracker, err := s.trackerFinder.GetTrackerByID(ctx, target.TrackerID)
+	if err != nil {
+		return err
+	}
+	err = checkValidTargetRef(tracker, target)
+	if err != nil {
+		return err
+	}
+	return s.targetRepo.Create(ctx, target)
+}
+
+func (s *TargetService) Update(ctx context.Context, target *domain.Target) error {
+	t, err := s.GetTarget(ctx, target.ID)
+	if err != nil {
+		return err
+	}
+	if target.TrackerID != 0 && target.TrackerID != t.TrackerID {
+		return fmt.Errorf("tracker id does not match, got: %d, want %d: %w", target.TrackerID, t.TrackerID, domain.ErrBadRequest)
+	}
+	tracker, err := s.trackerFinder.GetTrackerByID(ctx, t.TrackerID)
+	if err != nil {
+		return err
+	}
+	err = checkValidTargetRef(tracker, target)
+	if err != nil {
+		return err
+	}
+	return s.targetRepo.Update(ctx, target)
+}
+
+func checkValidTargetRef(tracker *domain.Tracker, target *domain.Target) error {
+	switch target.TargetType {
+	case domain.UserGroupTarget:
+		_, err := tracker.Definition.FindGroup(target.TargetRef)
+		if err != nil {
+			return domain.ErrBadRequest
+		}
+	case domain.MilestoneTarget:
+		_, err := tracker.Definition.FindMilestone(target.TargetRef)
+		if err != nil {
+			return domain.ErrBadRequest
+		}
+	case domain.UnlockTarget:
+		found := false
+		for _, g := range tracker.Definition.UserGroups {
+			unlock := domain.FindUnlock(domain.UnlockType(target.TargetRef), g.Unlocks)
+			if unlock != nil {
+				found = true
+			}
+		}
+		if !found {
+			return fmt.Errorf("unknown unlock %s: %w", target.TargetRef, domain.ErrBadRequest)
+		}
+	}
+	return nil
+}

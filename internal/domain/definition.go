@@ -1,0 +1,153 @@
+package domain
+
+import (
+	"slices"
+)
+
+type DefinitionRegistry interface {
+	Find(trackerURL, slug string) (*Definition, bool)
+	GetName(name string) (*Definition, bool)
+	Get() []*Definition
+	Add(definition *Definition) error
+}
+
+type CustomField struct {
+	Key            string     `json:"key" yaml:"key"`
+	Type           MetricType `json:"type" yaml:"type"`
+	FieldExtractor `yaml:",inline"`
+}
+
+type FieldExtractor struct {
+	Path StringList `json:"path" yaml:"path"`
+}
+
+type RequestDef struct {
+	Path        string            `json:"path" yaml:"path"`
+	Method      string            `json:"method" yaml:"method"`
+	Headers     map[string]string `json:"headers,omitempty" yaml:"headers,omitempty"`
+	QueryParams map[string]string `json:"query_params,omitempty" yaml:"queryParams,omitempty"`
+	Body        string            `json:"body,omitempty" yaml:"body,omitempty"`
+}
+
+type ResponseDef struct {
+	Uploaded      *FieldExtractor `json:"uploaded,omitempty" yaml:"uploaded,omitempty"`
+	Downloaded    *FieldExtractor `json:"downloaded,omitempty" yaml:"downloaded,omitempty"`
+	BonusPoints   *FieldExtractor `json:"bonus_points,omitempty" yaml:"bonusPoints,omitempty"`
+	UserGroup     *FieldExtractor `json:"user_group,omitempty" yaml:"userGroup,omitempty"`
+	Seeding       *FieldExtractor `json:"seeding,omitempty" yaml:"seeding,omitempty"`
+	Seedsize      *FieldExtractor `json:"seedsize,omitempty" yaml:"seedsize,omitempty"`
+	Uploads       *FieldExtractor `json:"uploads,omitempty" yaml:"uploads,omitempty"`
+	Snatched      *FieldExtractor `json:"snatched,omitempty" yaml:"snatched,omitempty"`
+	Tokens        *FieldExtractor `json:"tokens,omitempty" yaml:"tokens,omitempty"`
+	Connectable   *FieldExtractor `json:"connectable,omitempty" yaml:"connectable,omitempty"`
+	RequiredRatio *FieldExtractor `json:"required_ratio,omitempty" yaml:"requiredRatio,omitempty"`
+	AvgSeedtime   *FieldExtractor `json:"average_seedtime,omitempty" yaml:"averageSeedtime,omitempty"`
+	JoinDate      *FieldExtractor `json:"join_date,omitempty" yaml:"joinDate,omitempty"`
+	CustomMetrics []CustomField   `json:"custom,omitempty" yaml:"custom,omitempty"`
+}
+
+type StepsDef struct {
+	Name     string            `json:"name" yaml:"name"`
+	Request  RequestDef        `json:"request" yaml:"request"`
+	Response ResponseDef       `json:"response" yaml:"response"`
+	Exports  map[string]string `json:"exports" yaml:"exports"`
+}
+
+type ActionDef struct {
+	ID          string     `json:"id" yaml:"id"`
+	Name        string     `json:"name" yaml:"name"`
+	Description string     `json:"description" yaml:"description"`
+	Request     RequestDef `json:"request" yaml:"request"`
+}
+
+type Definition struct {
+	Name            string                `json:"name" yaml:"name"`
+	Abbr            string                `json:"abbr" yaml:"abbr"`
+	Slug            string                `json:"slug" yaml:"slug"`
+	DefaultURLs     []string              `json:"default_urls" yaml:"defaultUrls"`
+	Metrics         DataMetrics           `json:"metrics" yaml:"metrics"`
+	CustomMetrics   map[string]MetricType `json:"custom_metrics,omitempty" yaml:"customMetrics,omitempty"`
+	BonusConversion *BonusConversion      `json:"bonus_conversion,omitempty" yaml:"bonusConversion,omitempty"`
+	UserGroups      []UserGroup           `json:"user_groups,omitempty" yaml:"userGroups,omitempty"`
+	Milestones      []Milestone           `json:"milestones,omitempty" yaml:"milestones,omitempty"`
+
+	Request  *RequestDef  `json:"request,omitempty" yaml:"request,omitempty"`
+	Response *ResponseDef `json:"response,omitempty" yaml:"response,omitempty"`
+
+	Steps []StepsDef `json:"steps,omitempty" yaml:"steps,omitempty"`
+
+	Actions []ActionDef `json:"actions,omitempty" yaml:"actions,omitempty"`
+}
+
+func (d *Definition) FindUnlock(unlock UnlockType) ([]UserGroup, []Milestone) {
+	userGroups := []UserGroup{}
+	for _, g := range d.UserGroups {
+		if slices.ContainsFunc(g.Unlocks, func(u Unlock) bool { return u.Type == unlock }) {
+			userGroups = append(userGroups, g)
+		}
+	}
+	milestones := []Milestone{}
+	for _, m := range d.Milestones {
+		if slices.ContainsFunc(m.Unlocks, func(u Unlock) bool { return u.Type == unlock }) {
+			milestones = append(milestones, m)
+		}
+	}
+	return userGroups, milestones
+}
+
+func (d *Definition) GetSteps() []StepsDef {
+	if len(d.Steps) > 0 {
+		return d.Steps
+	}
+	if d.Request == nil || d.Response == nil {
+		return []StepsDef{}
+	}
+	return []StepsDef{
+		{
+			Name:     "default",
+			Request:  *d.Request,
+			Response: *d.Response,
+		},
+	}
+}
+
+func (d *Definition) GetAction(id string) *ActionDef {
+	if len(d.Actions) < 1 {
+		return nil
+	}
+	for i, action := range d.Actions {
+		if action.ID == id {
+			return &d.Actions[i]
+		}
+	}
+	return nil
+}
+
+func (d *Definition) FindGroup(id string) (UserGroup, error) {
+	for _, group := range d.UserGroups {
+		if group.Name == id {
+			return group, nil
+		}
+		if group.ID != nil && *group.ID == id {
+			return group, nil
+		}
+	}
+	return UserGroup{}, ErrNotFound
+}
+
+func (d *Definition) FindMilestone(id string) (Milestone, error) {
+	for _, milestone := range d.Milestones {
+		if milestone.Name == id {
+			return milestone, nil
+		}
+		if milestone.ID != nil && *milestone.ID == id {
+			return milestone, nil
+		}
+	}
+	return Milestone{}, ErrNotFound
+}
+
+type TemplateData struct {
+	Credentials
+	Vars map[string]string
+}

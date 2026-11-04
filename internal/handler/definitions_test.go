@@ -1,0 +1,139 @@
+package handler
+
+import (
+	"bytes"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+)
+
+// doDefinition sends a JSON body with the Content-Type the definitions API requires.
+func (e *testEnv) doDefinition(method, path string, body any) *httptest.ResponseRecorder {
+	e.t.Helper()
+	raw, err := json.Marshal(body)
+	if err != nil {
+		e.t.Fatalf("marshal body: %v", err)
+	}
+	req := httptest.NewRequest(method, path, bytes.NewReader(raw))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	e.mux.ServeHTTP(rec, req)
+	return rec
+}
+
+func definitionBody(slug, url string) map[string]any {
+	body := map[string]any{"name": "Def " + slug, "default_urls": []string{url}}
+	if slug != "" {
+		body["slug"] = slug
+	}
+	return body
+}
+
+func TestGetDefinitionBySlug(t *testing.T) {
+	e := newTestEnv(t)
+	e.addDefinition(&domain.Definition{Slug: "my-tracker", Name: "My Tracker", DefaultURLs: []string{"https://my.example"}})
+
+	for _, key := range []string{"my-tracker", "MY-TRACKER"} {
+		rec := e.do(http.MethodGet, "/api/definitions/"+key, nil)
+		assertStatus(t, rec, http.StatusOK)
+		if got := decodeJSON[domain.Definition](t, rec); got.Name != "My Tracker" {
+			t.Errorf("GET /api/definitions/%s = %+v, want My Tracker", key, got)
+		}
+	}
+	assertStatus(t, e.do(http.MethodGet, "/api/definitions/nope", nil), http.StatusNotFound)
+}
+
+// The slug is stored as given: it becomes the file name and the URL handle, so it isn't
+// rewritten (e.g. upper-cased) behind the client's back.
+func TestCreateDefinitionKeepsSlug(t *testing.T) {
+	e := newTestEnv(t)
+	rec := e.doDefinition(http.MethodPost, "/api/definitions", definitionBody("my-tracker", "https://my.example"))
+	assertStatus(t, rec, http.StatusCreated)
+	if got := decodeJSON[domain.Definition](t, rec); got.Slug != "my-tracker" {
+		t.Errorf("created slug = %q, want my-tracker", got.Slug)
+	}
+
+	rec = e.do(http.MethodGet, "/api/definitions/my-tracker", nil)
+	assertStatus(t, rec, http.StatusOK)
+	if got := decodeJSON[domain.Definition](t, rec); got.Slug != "my-tracker" {
+		t.Errorf("fetched slug = %q, want my-tracker", got.Slug)
+	}
+}
+
+func TestCreateDefinitionRejected(t *testing.T) {
+	cases := []struct {
+		name string
+		body map[string]any
+		want int
+	}{
+		{"blank slug", definitionBody("", "https://new.example"), http.StatusBadRequest},
+		{"slug with spaces", definitionBody("my tracker", "https://new.example"), http.StatusBadRequest},
+		{"slug with path", definitionBody("../escape", "https://new.example"), http.StatusBadRequest},
+		{"mixed-case slug", definitionBody("My-Tracker", "https://new.example"), http.StatusBadRequest},
+		{"duplicate slug", definitionBody("existing", "https://new.example"), http.StatusConflict},
+		{"duplicate slug other case", definitionBody("EXISTING", "https://new.example"), http.StatusConflict},
+		{"duplicate url", definitionBody("new", "https://existing.example"), http.StatusConflict},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			e := newTestEnv(t)
+			e.addDefinition(&domain.Definition{Slug: "existing", Name: "Existing", DefaultURLs: []string{"https://existing.example"}})
+			rec := e.doDefinition(http.MethodPost, "/api/definitions", c.body)
+			if rec.Code != c.want {
+				t.Errorf("status = %d, want %d (body %q)", rec.Code, c.want, rec.Body.String())
+			}
+		})
+	}
+}
+
+func TestPutDefinition(t *testing.T) {
+	t.Run("slug taken from path when body omits it", func(t *testing.T) {
+		e := newTestEnv(t)
+		rec := e.doDefinition(http.MethodPut, "/api/definitions/my-tracker", definitionBody("", "https://my.example"))
+		assertStatus(t, rec, http.StatusOK)
+		if got := decodeJSON[domain.Definition](t, rec); got.Slug != "my-tracker" {
+			t.Errorf("slug = %q, want my-tracker", got.Slug)
+		}
+		assertStatus(t, e.do(http.MethodGet, "/api/definitions/my-tracker", nil), http.StatusOK)
+	})
+	t.Run("matching slug in body", func(t *testing.T) {
+		e := newTestEnv(t)
+		rec := e.doDefinition(http.MethodPut, "/api/definitions/my-tracker", definitionBody("my-tracker", "https://my.example"))
+		assertStatus(t, rec, http.StatusOK)
+	})
+	t.Run("mismatched slug in body", func(t *testing.T) {
+		e := newTestEnv(t)
+		rec := e.doDefinition(http.MethodPut, "/api/definitions/my-tracker", definitionBody("other", "https://my.example"))
+		assertStatus(t, rec, http.StatusBadRequest)
+		assertStatus(t, e.do(http.MethodGet, "/api/definitions/other", nil), http.StatusNotFound)
+	})
+}
+
+// YAML definitions carry their slug, so one can be exported and created again as-is.
+func TestDefinitionYAMLRoundTrip(t *testing.T) {
+	e := newTestEnv(t)
+	body := "name: My Tracker\nslug: my-tracker\ndefaultUrls:\n  - https://my.example\n"
+	req := httptest.NewRequest(http.MethodPost, "/api/definitions", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/yaml")
+	rec := httptest.NewRecorder()
+	e.mux.ServeHTTP(rec, req)
+	assertStatus(t, rec, http.StatusCreated)
+
+	rec = e.do(http.MethodGet, "/api/definitions/my-tracker?format=yaml", nil)
+	assertStatus(t, rec, http.StatusOK)
+	if !strings.Contains(rec.Body.String(), "slug: my-tracker") {
+		t.Errorf("exported yaml has no slug:\n%s", rec.Body.String())
+	}
+
+	t.Run("without slug", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodPost, "/api/definitions", strings.NewReader("name: No Slug\ndefaultUrls:\n  - https://none.example\n"))
+		req.Header.Set("Content-Type", "application/yaml")
+		rec := httptest.NewRecorder()
+		e.mux.ServeHTTP(rec, req)
+		assertStatus(t, rec, http.StatusBadRequest)
+	})
+}

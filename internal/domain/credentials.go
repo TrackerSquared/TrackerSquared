@@ -1,0 +1,77 @@
+package domain
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+)
+
+type Credentials struct {
+	TrackerID int64
+	Username  string
+	Password  string
+	APIKey    string
+	Cookies   string
+}
+
+func (c *Credentials) Validate() error {
+	if (c.Password == "" && c.APIKey == "" && c.Cookies == "") {
+		return fmt.Errorf("missing credentials: %w", ErrBadRequest)
+	}
+	return nil
+}
+
+func (c *Credentials) String() string {
+	return fmt.Sprintf("Credentials{Username: %q}", c.Username)
+}
+
+func (c *Credentials) IsZero() bool {
+	return c.Username == "" && c.Password == "" && c.APIKey == "" && c.Cookies == ""
+}
+
+func (c *Credentials) GoString() string {
+	return c.String()
+}
+
+func (c *Credentials) LogValue() slog.Value {
+	fields := []slog.Attr{slog.String("username", c.Username)}
+	if c.Password != "" {
+		fields = append(fields, slog.String("password", "[REDACTED]"))
+	}
+	if c.APIKey != "" {
+		fields = append(fields, slog.String("api_key", "[REDACTED]"))
+	}
+	if c.Cookies != "" {
+		fields = append(fields, slog.String("cookies", "[REDACTED]"))
+	}
+	return slog.GroupValue(fields...)
+}
+
+type UpdateCredsParams struct {
+	Username *string
+	Password *string
+	APIKey   *string
+	Cookies  *string
+}
+
+func (c *UpdateCredsParams) ApplyTo(creds *Credentials) {
+	if c.Username != nil {
+		creds.Username = *c.Username
+	}
+	if c.Password != nil {
+		creds.Password = *c.Password
+	}
+	if c.APIKey != nil {
+		creds.APIKey = *c.APIKey
+	}
+	if c.Cookies != nil {
+		creds.Cookies = *c.Cookies
+	}
+}
+
+type CredentialRepository interface {
+	GetByTrackerID(ctx context.Context, trackerID int64) (*Credentials, error)
+	Create(ctx context.Context, credentials *Credentials) error
+	Update(ctx context.Context, credentials *Credentials) error
+	Delete(ctx context.Context, trackerID int64) error
+}

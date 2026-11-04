@@ -1,0 +1,137 @@
+name: Anthelion
+slug: anthelion
+abbr: ANT
+defaultUrls:
+  - "https://anthelion.me"
+metrics:
+  - upload
+  - download
+  - bonus_points
+  - seeding
+  - seedsize
+  - uploads
+  - snatched
+  - tokens
+customMetrics:
+  adoptions: int
+bonusConversion:
+  upload:
+    tiers:
+      - points: 40000
+        value: 10 GiB
+      - points: 360000
+        value: 100 GiB
+      - points: 3400000
+        value: 1 TiB
+userGroups:
+  - name: User
+    tier: 0
+  - name: Member
+    tier: 1
+    requirements:
+      upload: 0.5TiB
+      ratio: 0.8
+      bonusPoints: 5000
+      accountAge: 2W
+  - name: Power User
+    tier: 2
+    requirements:
+      anyOf:
+        - uploads: 5
+        - custom:
+            adoptions: 10
+      upload: 1TiB
+      ratio: 1.0
+      bonusPoints: 25000
+      accountAge: 1M
+    unlocks:
+      - type: inviteForums
+  - name: Fanatic
+    tier: 3
+    requirements:
+      anyOf:
+        - uploads: 25
+        - uploads: 5
+          custom:
+            adoptions: 50
+      upload: 2TiB
+      ratio: 1.5
+      bonusPoints: 100000
+      accountAge: 3M
+    unlocks:
+      - type: inviteForums
+  - name: Elite
+    tier: 4
+    requirements:
+      anyOf:
+        - uploads: 100
+        - uploads: 10
+          custom:
+            adoptions: 200
+      upload: 5TiB
+      ratio: 2.5
+      bonusPoints: 250000
+      accountAge: 6M
+    unlocks:
+      - type: inviteForums
+  - name: Torrent Master
+    tier: 5
+    requirements:
+      anyOf:
+        - uploads: 500
+        - uploads: 50
+          custom:
+            adoptions: 1000
+      upload: 10TiB
+      ratio: 3.5
+      bonusPoints: 1000000
+      accountAge: 24M
+    unlocks:
+      - type: inviteForums
+  - name: Torrent King
+    tier: 6
+    requirements:
+      anyOf:
+        - uploads: 1250
+        - uploads: 125
+          custom:
+            adoptions: 2500
+            titlesUploaded: 150
+      upload: 20TiB
+      ratio: 4.0
+      bonusPoints: 2500000
+      accountAge: 60M
+    unlocks:
+      - type: inviteForums
+request:
+  path: "/api.php"
+  headers:
+    X-API-Key: "{{ .APIKey }}"
+  queryParams:
+    action: "user"
+    method: "getuserinfo"
+    type: "username"
+    user: "{{ .Username }}"
+response:
+  uploaded:
+    path: "response.Uploaded"
+  downloaded:
+    path: "response.Downloaded"
+  bonusPoints:
+    path: "response.Orbs"
+  userGroup:
+    path: "response.Class"
+  seeding:
+    path: "response.SeedCount"
+  seedsize:
+    path: "response.SeedSize"
+  uploads:
+    path: "response.Uploads"
+  snatched:
+    path: "response.Snatched"
+  joinDate:
+    path: "response.JoinDate"
+  custom:
+    - key: adoptions
+      type: int
+      path: "response.Adoptions"

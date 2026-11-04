@@ -1,0 +1,1 @@
+ALTER TABLE data_points ADD COLUMN source TEXT NOT NULL DEFAULT "api";

@@ -1,0 +1,351 @@
+export type QueryRange = "" | "1h" | "6h" | "1d" | "24h" | "1w" | "7d" | "1m" | "1M" | "30d" | "all"
+export type Resolution = "" | "auto" | QueryRange
+export type Platform = string
+
+export type StandardMetricKey =
+    | "upload"
+    | "download"
+    | "bonus_points"
+    | "seeding"
+    | "seedsize"
+    | "uploads"
+    | "snatched"
+    | "tokens"
+    | "required_ratio"
+    | "average_seedtime"
+export type DerivedMetricKey = "ratio" | "buffer"
+export type MetricKey = StandardMetricKey | DerivedMetricKey
+
+export type ToDTO<T> = {
+    [K in keyof T]: T[K] extends Date | null
+    ? (T[K] extends null ? null : string)
+    : T[K] extends (infer U)[]
+    ? ToDTO<U>[]
+    : T[K] extends object | null
+    ? (T[K] extends null ? null : ToDTO<NonNullable<T[K]>>)
+    : T[K];
+};
+
+// User Groups, Progression & Milestones
+
+export interface Requirements {
+    upload?: number;
+    download?: number;
+    seedsize?: number;
+    ratio?: number;
+    max_ratio?: number;
+    account_age?: number; // duration in seconds
+    average_seedtime?: number; // duration in seconds
+    uploads?: number;
+    bonus_points?: number;
+    seeding?: number;
+    snatches?: number;
+    user_group?: string;
+    custom?: Record<string, unknown>;
+    any_of?: Requirements[];
+    all_of?: Requirements[];
+}
+
+export interface Unlock {
+    type: string;
+    count?: number;
+    one_time?: boolean;
+}
+
+export interface UserGroup {
+    id?: string;
+    name: string;
+    tier: number;
+    type?: string;
+    note?: string;
+    track?: string;
+    requirements?: Requirements;
+    demotion?: Requirements;
+    unlocks?: Unlock[];
+}
+
+export interface Milestone {
+    id?: string;
+    name: string;
+    requirements: Requirements;
+    unlocks?: Unlock[];
+}
+
+export type GroupEventType = "initial" | "promotion" | "demotion";
+
+export interface GroupEvent {
+    id: number;
+    tracker_id: number;
+    from_group?: string | null;
+    to_group: string;
+    event_type: GroupEventType;
+    timestamp: Date;
+}
+
+export interface GroupProgression extends UserGroup {
+    progression: Requirements;
+    is_met: boolean;
+    failed_to_check?: string[];
+}
+
+export interface MilestoneProgression extends Milestone {
+    progression: Requirements;
+    is_met: boolean;
+    failed_to_check?: string[];
+}
+
+export type TargetType = "user_group" | "milestone" | "unlock" | "metric";
+
+export interface Target {
+    id: number;
+    tracker_id: number;
+    target_type: TargetType;
+    target_ref: string;
+    operator?: string;
+    target_value?: string;
+    is_completed: boolean;
+    achieved_at?: Date | null;
+    created_at: Date;
+}
+
+export interface TargetProgression extends Target {
+    group_progression?: GroupProgression[];
+    milestone_progression?: MilestoneProgression[];
+}
+
+export interface CreateTargetInput {
+    target_type: TargetType;
+    target_ref: string;
+    operator?: string;
+    target_value?: string;
+}
+
+// Tracker
+
+export interface Tracker {
+    id: number;
+    name: string;
+    url: string;
+    // Unique, lowercase, URL-safe handle; always the slug of the tracker's definition.
+    slug: string;
+    platform?: string;
+    join_date: Date | null;
+    current_user_group_id?: number;
+    is_active: boolean;
+    last_sync: Date;
+    last_group_event?: GroupEvent | null;
+    definition?: Definition;
+}
+
+export type TrackerDTO = ToDTO<Tracker>
+
+// Definitions
+
+export interface BonusTier {
+    points: number;
+    value: number;
+}
+
+export interface BonusLimits {
+    ratio_above?: number;
+    upload_above?: number;
+    max_buffer?: number;
+}
+
+export interface BonusConversionTarget {
+    note?: string;
+    limits?: BonusLimits;
+    tiers?: BonusTier[];
+}
+
+export interface BonusConversion {
+    upload?: BonusConversionTarget;
+    tokens?: BonusConversionTarget;
+}
+
+export interface CustomField {
+    key: string;
+    type: string;
+    path: string | string[];
+}
+
+export interface FieldExtractor {
+    path: string | string[];
+    type: string;
+}
+
+export interface RequestDef {
+    path: string;
+    method?: string;
+    headers?: Record<string, string>;
+    query_params?: Record<string, string>;
+    body?: string;
+}
+
+export interface ResponseDef {
+    uploaded?: FieldExtractor | null;
+    downloaded?: FieldExtractor | null;
+    upload?: FieldExtractor | null;
+    download?: FieldExtractor | null;
+    bonus_points?: FieldExtractor | null;
+    user_group?: FieldExtractor | null;
+    seeding?: FieldExtractor | null;
+    seedsize?: FieldExtractor | null;
+    uploads?: FieldExtractor | null;
+    snatched?: FieldExtractor | null;
+    tokens?: FieldExtractor | null;
+    connectable?: FieldExtractor | null;
+    required_ratio?: FieldExtractor | null;
+    average_seedtime?: FieldExtractor | null;
+    join_date?: FieldExtractor | null;
+    custom?: CustomField[];
+}
+
+export interface StepDef {
+    name: string;
+    request: RequestDef;
+    response: ResponseDef;
+    exports?: Record<string, string>;
+}
+
+export interface Definition {
+    slug: string;
+    name: string;
+    // Display-only short name (e.g. "HDT"); not unique.
+    abbr?: string;
+    platform?: string;
+    default_urls?: string[];
+    metrics?: string[];
+    custom_metrics?: Record<string, string>;
+    bonus_conversion?: BonusConversion;
+    user_groups?: UserGroup[];
+    milestones?: Milestone[];
+    request?: RequestDef;
+    response?: ResponseDef;
+    steps?: StepDef[];
+    actions?: TrackerAction[];
+}
+
+export type DefinitionDTO = Definition
+
+// Actions
+
+export interface TrackerAction {
+    id: string;
+    name: string;
+    description?: string;
+    request?: RequestDef;
+}
+
+export type TrackerActionDTO = TrackerAction
+
+// DataPoints
+
+export interface Stats {
+    upload: number | null;
+    download: number | null;
+    bonus_points: number | null;
+    seeding: number | null;
+    seedsize?: number | null;
+    uploads?: number | null;
+    snatched?: number | null;
+    tokens?: number | null;
+    required_ratio?: number | null;
+    average_seedtime?: number | null;
+}
+
+export interface TrackerDataPoint extends Stats {
+    tracker_id: number;
+    timestamp: Date;
+    source: DataPointSource;
+}
+
+export type TrackerDataPointDTO = ToDTO<TrackerDataPoint>
+
+export interface TrackerStats {
+    tracker_id: number;
+    duration?: number;
+    range?: string;
+    start: Date;
+    end: Date;
+    current: Stats;
+    previous: Stats;
+    delta: Stats;
+}
+
+export type TrackerStatsDTO = ToDTO<TrackerStats>
+
+export interface TrackerWithStats {
+    tracker: Tracker
+    stats: TrackerStats | null
+    custom_metrics?: Record<string, unknown>
+    sources: Source[]
+}
+
+// The server may send `sources: null` when no source is enabled; the parser normalises it to [].
+export type TrackerWithStatsDTO = Omit<ToDTO<TrackerWithStats>, "sources"> & {
+    sources: SourceDTO[] | null
+}
+
+// Sources
+
+// DataSource is a source that can be enabled, synced or filtered on.
+export type DataSource = "api" | "qui" | "userscript"
+// DataPointSource also covers points merged by the server, which only appear in read results.
+export type DataPointSource = DataSource | "aggregated"
+export type SourceStatus = "ok" | "stale" | "error" | "new"
+
+export interface Source {
+    source: DataSource;
+    frequency: number; // seconds
+    status: SourceStatus;
+    last_sync: Date | null; // null when the source has never produced data
+}
+
+export type SourceDTO = Omit<Source, "last_sync"> & { last_sync?: string }
+
+// Credentials
+
+export interface Credentials {
+    tracker_id: number;
+    username?: string
+    password?: string
+    api_key?: string
+    cookies?: string
+}
+
+// API Query / Parameters
+
+export interface GetDataRequest {
+    from?: Date;
+    to?: Date;
+    resolution?: Resolution;
+    limit?: number;
+    source?: DataSource;
+}
+
+export interface CreateTrackerInput {
+    name: string;
+    url: string;
+    slug: string;
+    join_date?: Date | string | null;
+    is_active: boolean;
+}
+
+export interface UpdateTrackerInput {
+    name?: string;
+    url?: string;
+    join_date?: Date | string;
+    current_user_group_id?: number;
+    is_active?: boolean;
+}
+
+export type UpdateCredentialsInput = Omit<Credentials, "tracker_id">
+
+export type CredentialTestFailureReason = "rejected" | "invalid" | "unreachable" | "not_found" | "error"
+
+export type CredentialTestResult =
+    | { ok: true }
+    | { ok: false; reason: CredentialTestFailureReason; message: string }
+
+

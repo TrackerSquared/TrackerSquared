@@ -1,0 +1,163 @@
+trackerAliases:
+  MyAnonamouse: MyAnonaMouse
+  RetroFlix: Retroflix
+  seedpool: Seedpool
+userGroupAliases:
+  PU: Power User
+  TM: Torrent Master
+  Member Rank: Member
+  Uberpool: UberPool
+  Analog Ace user: Analog Ace
+userGroups:
+  - Whale
+  - Sailboat
+  - Leviathan
+  - BluArchivist
+  - BluSeeder
+  - Ship
+  - VIP
+  - Great Perv
+  - Sextreme Perv
+  - Elite
+  - Master
+  - King
+  - Legend
+  - Guru
+  - Insane User
+  - Ensign
+  - Flattop
+  - Raptor
+  - PetaByte
+  - HD Daemon
+  - HD Spacer
+  - Elite Gamer
+  - Master Gamer
+  - Legendary Gamer
+  - 1080p
+  - Archivist
+  - Hoarder
+customMetrics:
+  - match: '^\s*(?P<amount>\d+)\s*(?P<metric>adoptions)\s*$'
+  - match: '^\s*(?P<amount>\d+)\s*(?<metric>perfect FLACs)\s*$'
+  - match: '^\s*(?P<amount>\d+)\s*(?<metric>proofs)\s*$'
+  - match: '^\s*(?P<amount>\d+)\s*(?:valuable)?\s*(?<metric>forum posts)\s*$'
+  - match: '^\s*(?P<amount>\d+)\s*(?<metric>seeded uploads)\s*$'
+  # Category Uploads
+  - match: '^\s*(?P<amount>\d+)\s*(?<metric>music uploads)\s*$'
+  - match: '^\s*(?P<amount>\d+)\s*(?<metric>movie uploads)\s*$'
+  - match: '^\s*(?P<amount>\d+)\s*(?<metric>video game uploads)\s*$'
+
+  # Catch all number customs
+  - match: '^\s*(?P<amount>\d+)\s*(?P<metric>.*?)\s*$'
+rewrites:
+  preprocessing:
+    - match: (\d),(\d{3})
+      replace: ${1}${2}
+    - match: '"'
+      replace: ""
+    - match: "≥"
+      replace: ">="
+    - match: '\s+(?:and\/or|OR)\s+'
+      replace: " or "
+    - match: 'or (\d+)\s*adopted torrents \+ (\d+) uploads'
+      replace: "or ($1 adoptions, $2 uploads)"
+    - match: '\s*or higher'
+      replace: +
+      # Single Case
+    - match: '\bAND\b'
+      replace: ","
+    - match: 'Pro\+ ratio'
+      replace: Pro+, ratio
+    - match: 'Elite \+'
+      replace: Elite+,
+    - match: "Leviathan: 50 TiB upload or 20 TiB seedsize, 15 uploads, ratio >= 1.5, 1 year account age, 3 months avg seedtime; or, Ship: 20 TiB seedsize, ratio >= 1.5, 1 year account age, 3 months avg seedtime"
+      replace: "Leviathan or Ship"
+    - match: '\s*2x additional tracker profile screenshots \([^)]*\)\s*'
+      replace: "2 proofs"
+    - match: "or Sextreme Perv"
+      replace: "; Sextreme Perv"
+    - match: "or BluSeeder"
+      replace: "; BluSeeder"
+    - match: ", or Elite:"
+      replace: "; Elite:"
+    - match: 'BluArchivist\+, 20 TiB seeding size, 3 months average seedtime, ratio \>= 0\.40;'
+      replace: "BluArchivist"
+    - match: '\s*with either\s*(.*?)\s*or\s*(.*?)$'
+      replace: ", ($1) or ($2)"
+    - match: '(1 year, Elite) or (6 months, TM\+)'
+      replace: "($1) or ($2)"
+    - match: '(9 months) or (6 months and 10\+ uploads)'
+      replace: "($1) or ($2)"
+    - match: "No warning PU"
+      replace: "No warning, PU"
+    - match: '6 months and 10\+ uploads'
+      replace: "6 months, 10 uploads"
+    - match: '(\d+(?:\.\d+)?[\s\p{Z}]*[KMGTP]?i?B) upload/download'
+      replace: "$1 upload, $1 download"
+    - match: '2 years and be either TM or Elite with at least 40 personal uploads \(subject to approval\)'
+      replace: "2 years, (TM) or (Elite, 40 uploads)"
+    - match: "500GB download on MAM or 6 month account age, 1 TB Upload, and 500 GB Download on another approved tracker"
+      replace: "6 months, 1 TB upload, (500GB download) or (500 GB download on another approved tracker)"
+    - match: '2 options: A\) Contribute original content \(include some photos of your self-brought stuff\), and give some example of your uploads here \(links\)\. B\) Screenshot your current anime collection and write 1 short paragraph \(no longer than 100 words\) to introduce your favorite anime in current season or previous season to me \(imagine you want me to get attracted by your introduction and watch it\)\.'
+      replace: "(contribute original content with photos, give examples of your uploads) or (screenshot current anime collections, write 1 short paragraph to introduce your favourite anime)"
+    - match: 'one of 2 options: A\) Five 1-month-old uploads that are ACG, moderation-checked, and alive B\) Photos of your physical ACG collection'
+      replace: "(5 month old uploads moderation-checked) or (photos of physical ACG collection)"
+  segments:
+    - match: "upload(?:ed| volume| size)"
+      replace: upload
+    - match: '^\s*([uU]pload)\s*?(?:>=)?\s*(\d+(?:\.\d+)?[\s\p{Z}]*[KMGTP]?i?B)\s*$'
+      replace: $2 upload
+    - match: '^\s*seedsize\s*(?:\>\s*=?)?(\d+(?:\.\d+)?[\s\p{Z}]*[KMGTP]?i?B)\s*$'
+      replace: $1 seedsize
+    - match: '^\s*(?:Average|average|avg\.?)\s*[sS]eed\s*time\s*(?:>=?)?\s*(.*?)$'
+      replace: "avg seedtime >= $1"
+    - match: '^\s*(.*?)\s*(?:Average|average|avg\.?)?\s*[sS]eed\s*time\s*\s*$'
+      replace: "avg seedtime >= $1"
+    - match: "music torrents"
+      replace: "music uploads"
+    - match: '^\s*(.*?)\s*account age\s*$'
+      replace: "$1"
+      # Single Case
+    - match: '\s*Registered for >= (.*?)\s*$'
+      replace: $1
+    - match: '3 months \(13 weeks\)'
+      replace: "13 weeks"
+    - match: '\s*6 months \(180 days\)\s*'
+      replace: "180 days"
+    - match: "flacs"
+      replace: "FLACs"
+    - match: '^\s*(\d+)\s*other torrents\s*$'
+      replace: "$1 uploads"
+    - match: '^\s*\>=(\d*.?\d*)\s*ratio\s*$'
+      replace: "ratio >= $1"
+    - match: 'movie upload\b'
+      replace: movie uploads
+    - match: '(\d+) torrents seeding'
+      replace: "seeding $1 torrents"
+    - match: "of upload"
+      replace: "upload"
+    - match: 'tb\+'
+      replace: "TB"
+    - match: '\buplo$'
+      replace: "upload"
+    - match: '^upload\s*>=\s*(\d+)\s*torrents$'
+      replace: "$1 uploads"
+    - match: 'actively seeding at least (\d+(?:\.\d+)?[\s\p{Z}]*[KMGTP]?i?B) total'
+      replace: "$1 seedsize"
+    - match: '(\d+) snatches \(upload/download\)'
+      replace: "$1 snatches"
+    - match: '^\s*(\d+) completed downloads\s*$'
+      replace: "$1 snatches"
+    - match: " on MAM"
+      replace: ""
+    - match: '^\s*downloaded\s*>=?\s*(\d+(?:\.\d+)?[\s\p{Z}]*[KMGTP]?i?B)'
+      replace: "$1 download"
+    - match: '60\+ days'
+      replace: "60 days"
+    - match: '^\s*Account age\s*>=(.*?)\s*minimum\s*$'
+      replace: "$1"
+    - match: '^\s*(\d+)\s+torrent upload\s*$'
+      replace: "$1 uploads"
+    # Proofs
+    - match: '^\s*(\d+)(?:-\d+)?x?\s*.*(?:profile|proofs).*$'
+      replace: $1 proofs

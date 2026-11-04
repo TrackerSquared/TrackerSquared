@@ -1,0 +1,4 @@
+DROP TABLE IF EXISTS data_points;
+DROP TABLE IF EXISTS user_groups;
+DROP TABLE IF EXISTS credentials;
+DROP TABLE IF EXISTS trackers;

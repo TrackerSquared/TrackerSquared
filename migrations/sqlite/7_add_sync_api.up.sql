@@ -1,0 +1,1 @@
+ALTER TABLE trackers ADD COLUMN sync_mode TEXT NOT NULL DEFAULT "api";

@@ -1,0 +1,74 @@
+import type { UserSettings } from "../types/settings";
+
+// The settings baked into a userscript when it's downloaded.
+export interface UserscriptParams {
+    cooldown: number; // minutes between scrapes
+    notifs: number; // minutes between on-site notifications
+    retries: number; // consecutive failed scrapes before backing off
+    backoff: number; // minutes to wait after too many failures
+}
+
+// Values that can be set per tracker, or that an installed script reports in
+// its ts:userscript-pong. Missing values fall through to the next source.
+export interface UserscriptValues {
+    cooldownMinutes?: number;
+    cooldownNotifs?: number;
+    retryCount?: number;
+    backoffMinutes?: number;
+}
+
+export type UserscriptDefaults = Pick<
+    UserSettings,
+    | "defaultUserscriptCooldownMinutes"
+    | "defaultUserscriptNotificationCooldownMinutes"
+    | "defaultUserscriptRetryCount"
+    | "defaultUserscriptBackoffMinutes"
+>;
+
+// The effective settings for one tracker's script: its override wins, then
+// what the installed script reports, then the user's defaults. `isCustom` is
+// true when anything differs from the defaults.
+export function effectiveUserscriptParams(
+    defaults: UserscriptDefaults,
+    override?: UserscriptValues,
+    installed?: UserscriptValues
+): UserscriptParams & { isCustom: boolean } {
+    const fallback: UserscriptParams = {
+        cooldown: defaults.defaultUserscriptCooldownMinutes,
+        notifs: defaults.defaultUserscriptNotificationCooldownMinutes,
+        retries: defaults.defaultUserscriptRetryCount,
+        backoff: defaults.defaultUserscriptBackoffMinutes,
+    };
+    const params: UserscriptParams = {
+        cooldown: override?.cooldownMinutes ?? installed?.cooldownMinutes ?? fallback.cooldown,
+        notifs: override?.cooldownNotifs ?? installed?.cooldownNotifs ?? fallback.notifs,
+        retries: override?.retryCount ?? installed?.retryCount ?? fallback.retries,
+        backoff: override?.backoffMinutes ?? installed?.backoffMinutes ?? fallback.backoff,
+    };
+    const isCustom = (Object.keys(params) as (keyof UserscriptParams)[]).some((k) => params[k] !== fallback[k]);
+    return { ...params, isCustom };
+}
+
+// Per-tracker overrides live in this browser, keyed by the tracker's slug.
+export const USERSCRIPT_OVERRIDES_KEY = "tracker_squared_userscript_overrides";
+
+export function userscriptKey(slug: string): string {
+    return slug.toLowerCase().trim();
+}
+
+export function loadUserscriptOverrides(): Record<string, UserscriptValues> {
+    try {
+        const raw = localStorage.getItem(USERSCRIPT_OVERRIDES_KEY);
+        return raw ? JSON.parse(raw) : {};
+    } catch {
+        return {};
+    }
+}
+
+export function saveUserscriptOverrides(overrides: Record<string, UserscriptValues>): void {
+    try {
+        localStorage.setItem(USERSCRIPT_OVERRIDES_KEY, JSON.stringify(overrides));
+    } catch {
+        // Storage can be unavailable (private mode); overrides just won't persist.
+    }
+}

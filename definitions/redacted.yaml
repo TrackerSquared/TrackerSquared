@@ -1,0 +1,121 @@
+name: Redacted
+slug: redacted
+abbr: RED
+defaultUrls:
+  - "https://redacted.sh"
+metrics:
+  - upload
+  - download
+  - tokens
+  - required_ratio
+  - seeding
+  - uploads
+  - snatched
+  - seedsize
+userGroups:
+  - name: User
+    tier: 0
+    demotion:
+      maxRatio: 0.6
+  - name: Member
+    tier: 1
+    requirements:
+      upload: 10GiB
+      ratio: 0.65
+      accountAge: 1W
+  - name: Power User
+    tier: 2
+    requirements:
+      upload: 25GiB
+      ratio: 0.65
+      accountAge: 2W
+      uploads: 5
+    unlocks:
+      - type: inviteForums
+  - name: Elite
+    tier: 3
+    requirements:
+      upload: 100GiB
+      ratio: 0.65
+      accountAge: 4W
+      uploads: 50
+    unlocks:
+      - type: inviteForums
+  - name: Torrent Master
+    tier: 4
+    requirements:
+      upload: 500GiB
+      ratio: 0.65
+      accountAge: 8W
+      uploads: 500
+    unlocks:
+      - type: inviteForums
+  - name: Power Torrent Master
+    tier: 5
+    requirements:
+      upload: 500GiB
+      ratio: 0.65
+      accountAge: 8W
+      custom:
+        uniqueGroupUploads: 500
+    unlocks:
+      - type: inviteForums
+  - name: Elite Torrent Master
+    tier: 6
+    requirements:
+      upload: 500GiB
+      ratio: 0.66
+      accountAge: 8W
+      custom:
+        perfectUploads: 500
+    unlocks:
+      - type: inviteForums
+steps:
+  - name: index
+    request:
+      path: "/ajax.php?action=index"
+      headers:
+        Authorization: "{{ .APIKey }}"
+    exports:
+      userId: "response.id"
+    response:
+      uploaded:
+        path: "response.userstats.uploaded"
+      downloaded:
+        path: "response.userstats.downloaded"
+      userGroup:
+        path: "response.userstats.class"
+      tokens:
+        path:
+          - "response.meritTokens"
+          - "response.giftTokens"
+      requiredRatio:
+        path: "response.userstats.requiredratio"
+  - name: user_stats
+    request:
+      path: "/ajax.php"
+      headers:
+        Authorization: "{{ .APIKey }}"
+      queryParams:
+        action: "user"
+        id: "{{ .Vars.userId }}"
+    response:
+      uploads:
+        path: "response.community.uploaded"
+      seeding:
+        path: "response.community.seeding"
+      snatched:
+        path: "response.community.snatched"
+      joinDate:
+        path: "response.stats.joinedDate"
+  - name: community_stats
+    request:
+      path: "/ajax.php"
+      headers:
+        Authorization: "{{ .APIKey }}"
+      queryParams:
+        action: "community_stats"
+        userid: "{{ .Vars.userId }}"
+    response:
+      seedsize:
+        path: "response.seedingsize"

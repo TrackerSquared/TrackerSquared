@@ -1,0 +1,82 @@
+name: Seedpool
+slug: seedpool
+abbr: SP
+defaultUrls:
+  - "https://seedpool.org"
+metrics:
+  - upload
+  - download
+  - seeding
+  - tokens
+  - seedsize
+  - average_seedtime
+userGroups:
+  - name: Cesspool
+    tier: 0
+    demotion:
+      maxRatio: 1
+  - name: User
+    tier: 1
+    requirements:
+      ratio: 1
+  - name: Pool
+    tier: 2
+    requirements:
+      ratio: 1
+      seedsize: 256GiB
+  - name: PowerPool
+    tier: 3
+    requirements:
+      ratio: 1
+      seedsize: 512GiB
+      accountAge: 3M
+  - name: SuperPool
+    tier: 4
+    requirements:
+      ratio: 1
+      accountAge: 6M
+      seedsize: 1TiB
+    unlocks:
+      - type: freeleech
+      - type: inviteForums
+  - name: UberPool
+    tier: 5
+    requirements:
+      ratio: 1
+      accountAge: 9M
+      seedsize: 5TiB
+    unlocks:
+      - type: freeleech
+      - type: inviteForums
+  - name: MegaPool
+    tier: 6
+    requirements:
+      ratio: 1
+      accountAge: 12M
+      seedsize: 25TiB
+    unlocks:
+      - type: freeleech
+      - type: inviteForums
+  - name: GodPool
+    tier: 7
+    requirements:
+      ratio: 1
+      accountAge: 12M
+      seedsize: 100TiB
+    unlocks:
+      - type: freeleech
+      - type: inviteForums
+      - type: doubleUpload
+request:
+  path: "/api/user"
+  headers:
+    Authorization: "Bearer {{ .APIKey }}"
+response:
+  uploaded:
+    path: "uploaded"
+  downloaded:
+    path: "downloaded"
+  userGroup:
+    path: "group"
+  seeding:
+    path: "seeding"

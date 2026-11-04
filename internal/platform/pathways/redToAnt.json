@@ -1,0 +1,24 @@
+{
+  "trackerInfo": {
+    "Anthelion": {"abbr":"ANT","type":"Movie","country":"","birthdate":"2018","description":"Anthelion is a Private Torrent Tracker for MOVIES"},
+    "Redacted": {"abbr":"RED","type":"Music","country":"","birthdate":"2016","description":"Redacted is a Private Torrent Tracker for MUSIC"}
+  },
+  "unlockInviteClass": {
+    "Anthelion": [30, "PU: 5 uploads and/or 10 adoptions, 1TiB upload, ratio>=1, 25k BP, 1 month"],
+    "Redacted": [14, "PU: 2 weeks, 5 torrents, 25GB upload, ratio>0.65"]
+  },
+  "routeInfo": {
+    "Anthelion": {
+      "LST": { "days": 90, "reqs": "3 months", "active": "Yes", "updated": "Feb 2026" },
+      "Orpheus": { "days": 180, "reqs": "Fanatic+, 6 months, 25 uploads or 50 adopted torrents + 5 uploads, 2 TiB upload, ratio>=1.5", "active": "Yes", "updated": "Feb 2026" },
+      "RetroFlix": { "days": 0, "reqs": "Invite forum access", "active": "Yes", "updated": "Feb 2026" },
+      "seedpool": { "days": 0, "reqs": "Invite forum access", "active": "Yes", "updated": "Feb 2026" }
+    },
+    "Redacted": {
+      "Blutopia": { "days": 0, "reqs": "1 personal \"perfect FLAC\" physical media rip", "active": "Yes", "updated": "Sep 2026" },
+      "MyAnonamouse": { "days": 0, "reqs": "Invite forum access", "active": "Yes", "updated": "Sep 2026" },
+      "Orpheus": { "days": 0, "reqs": "Invite forum access", "active": "Yes", "updated": "Sep 2026" },
+      "seedpool": { "days": 0, "reqs": "Invite forum access", "active": "Yes", "updated": "Sep 2026" }
+    }
+  }
+}

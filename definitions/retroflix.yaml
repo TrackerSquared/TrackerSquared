@@ -1,0 +1,97 @@
+name: Retroflix
+slug: retroflix
+abbr: RF
+defaultUrls:
+  - "https://retroflix.net"
+metrics:
+  - upload
+  - download
+  - bonus_points
+  - snatched
+  - seeding
+  - seedsize
+  - average_seedtime
+bonusConversion:
+  upload:
+    note: "Cannot purchase more buffer if ratio > 3 and upload > 250GiB"
+    limits:
+      ratioAbove: 3.0
+      uploadAbove: 268435456000
+    tiers:
+      - points: 50
+        value: 1073741824
+      - points: 250
+        value: 5368709120
+      - points: 500
+        value: 10737418240
+      - points: 2000
+        value: 53687091200
+      - points: 6000
+        value: 214748364800
+      - points: 25000
+        value: 1099511627776
+userGroups:
+  - name: Film Dummy
+    id: 0
+    tier: 0
+    demotion:
+      anyOf:
+        - download: 50GiB
+          maxRatio: 0.4
+        - download: 100GiB
+          maxRatio: 0.5
+        - download: 200GiB
+          maxRatio: 0.6
+        - download: 400GiB
+          maxRatio: 0.7
+        - download: 800GiB
+          maxRatio: 0.8
+  - name: Film Stunt
+    id: 1
+    tier: 1
+  - name: Movie Lover
+    id: 2
+    tier: 2
+    requirements:
+      accountAge: 4W
+      download: 50GiB
+      ratio: 1.05
+    unlocks:
+      - type: inviteForums
+  - name: Cinema Addicted
+    id: 3
+    tier: 3
+    requirements:
+      accountAge: 8W
+      download: 120GiB
+      ratio: 1.55
+    unlocks:
+      - type: inviteForums
+  - name: Film Critic
+    id: 4
+    tier: 4
+    requirements:
+      accountAge: 15W
+      download: 300GiB
+      ratio: 2.05
+    unlocks:
+      - type: inviteForums
+request:
+  path: "/api/me"
+  headers:
+    Authorization: "Bearer {{ .APIKey }}"
+response:
+  uploaded:
+    path: "uploaded"
+  downloaded:
+    path: "downloaded"
+  bonusPoints:
+    path: "seed_bonus"
+  userGroup:
+    path: "class"
+  snatched:
+    path: "snatched_count"
+  averageSeedtime:
+    path: "average_seed_time"
+  joinDate:
+    path: "created_at"

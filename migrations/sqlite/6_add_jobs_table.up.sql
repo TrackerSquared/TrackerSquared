@@ -1,0 +1,10 @@
+CREATE TABLE IF NOT EXISTS scheduled_jobs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  category TEXT NOT NULL,
+  payload TEXT NOT NULL,
+  last_run DATETIME NOT NULL,
+  next_run DATETIME NOT NULL,
+  cooldown_seconds INTEGER NOT NULL DEFAULT 86400
+);
+
+ALTER TABLE trackers ADD COLUMN sync_frequency_seconds INTEGER NOT NULL DEFAULT 3600;

@@ -1,0 +1,90 @@
+name: MyAnonaMouse
+slug: myanonamouse
+abbr: MAM
+defaultUrls:
+  - "https://www.myanonamouse.net"
+metrics:
+  - upload
+  - download
+  - tokens
+  - bonus_points
+  - seeding
+  - seedsize
+bonusConversion:
+  upload:
+    tiers:
+      - points: 500
+        value: 1073741824
+userGroups:
+  - name: Mouse
+    tier: 0
+    demotion:
+      maxRatio: 1.0
+  - name: User
+    tier: 1
+    requirements:
+      ratio: 1
+  - name: Power User
+    tier: 2
+    requirements:
+      accountAge: 4W
+      uploaded: 25GiB
+      ratio: 2.0
+  - name: VIP
+    tier: 3
+    type: purchasable
+    note: Purchasable with bonus points
+milestones:
+  - name: Invite Forum Unlock
+    requirements:
+      upload: 1TiB
+      accountAge: 6M
+      ratio: 2
+    unlocks:
+      - type: inviteForums
+request:
+  path: "/jsonLoad.php"
+  headers:
+    Cookie: "mam_id={{ .APIKey }}"
+  queryParams:
+    snatch_summary:
+response:
+  uploaded:
+    path: "uploaded_bytes"
+  downloaded:
+    path: "downloaded_bytes"
+  bonusPoints:
+    path: "seedbonus"
+  userGroup:
+    path: "classname"
+  connectable:
+    path: "connectable"
+  seeding:
+    path:
+      - "snatch_summary.sSat.count"
+      - "snatch_summary.seedUnsat.count"
+  seedsize:
+    path:
+      - "snatch_summary.sSat.size"
+      - "snatch_summary.seedUnsat.size"
+  tokens:
+    path: "wedges"
+actions:
+  - id: buy_max_vip
+    name: "Buy Max Amount of VIP"
+    request:
+      path: "/json/bonusBuy.php"
+      headers:
+        Cookie: "mam_id={{ .APIKey }}"
+      queryParams:
+        spendtype: "VIP"
+        duration: "max"
+  - id: buy_50_gib
+    name: "Buy 50 GiB"
+    request:
+      path: "/json/bonusBuy.php"
+      headers:
+        Cookie: "mam_id={{ .APIKey }}"
+      queryParams:
+        spendtype: "upload"
+        amount: 50

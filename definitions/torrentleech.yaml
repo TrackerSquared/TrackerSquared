@@ -1,0 +1,53 @@
+name: TorrentLeech
+slug: torrentleech
+abbr: TL
+defaultUrls:
+  - https://torrentleech.org
+metrics:
+  - upload
+  - download
+  - seeding
+  - bonus_points
+  - seedsize
+bonusConversion:
+  upload:
+    tiers:
+      - points: 90
+        value: 1073741824
+      - points: 180
+        value: 2684354560
+      - points: 300
+        value: 5368709120
+      - points: 540
+        value: 10737418240
+      - points: 5000
+        value: 107374182400
+      - points: 12000
+        value: 268435456000
+userGroups:
+  - name: Registered
+    tier: 1
+  - name: Power User
+    tier: 2
+    requirements:
+      accountAge: 2W
+      upload: 200GiB
+      ratio: 1.1
+  - name: Super User
+    tier: 3
+    requirements:
+      accountAge: 12W
+      upload: 1TiB
+      ratio: 2.0
+  - name: Extreme User
+    tier: 4
+    requirements:
+      accountAge: 24W
+      upload: 10TiB
+      ratio: 5.0
+  - name: TL GOD
+    tier: 5
+    requirements:
+      accountAge: 52W
+      upload: 50TiB
+      ratio: 8.0

@@ -1,0 +1,71 @@
+name: HD-Torrents
+slug: hd-torrents
+abbr: HDT
+defaultUrls:
+  - https://hd-torrents.org
+  - https://hd-torrents.net
+  - https://hd-torrents.me
+  - https://hdts.ru
+metrics:
+  - upload
+  - download
+  - seeding
+  - bonus_points
+  - seedsize
+bonusConversion:
+  upload:
+    note: "With applied discount of 10% for flag A"
+    tiers:
+      - points: 36
+        value: 1073741824
+      - points: 144
+        value: 5368709120
+      - points: 252
+        value: 10737418240
+      - points: 612
+        value: 26843545600
+      - points: 1188
+        value: 53687091200
+      - points: 2304
+        value: 107374182400
+      - points: 5544
+        value: 268435456000
+      - points: 10440
+        value: 536870912000
+      - points: 20160
+        value: 1073741824000
+userGroups:
+  - name: HD Newbie
+    tier: 1
+  - name: HD Maniac
+    tier: 2
+    requirements:
+      upload: 50GiB
+      ratio: 1.05
+  - name: HD Monster
+    tier: 3
+    requirements:
+      upload: 250GiB
+      ratio: 2.0
+    unlocks:
+      - type: inviteForums
+  - name: HD Daemon
+    tier: 4
+    requirements:
+      upload: 1TiB
+      ratio: 2.0
+    unlocks:
+      - type: inviteForums
+milestones:
+  - name: Flag D
+    requirements:
+      seedsize: 100GiB
+  - name: Flag C
+    requirements:
+      seedsize: 500GiB
+  - name: Flag B
+    requirements:
+      seedsize: 1TiB
+  - name: Flag A
+    requirements:
+      seedsize: 2TiB

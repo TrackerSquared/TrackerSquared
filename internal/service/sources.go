@@ -1,0 +1,152 @@
+package service
+
+import (
+	"context"
+	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+	"github.com/TrackerSquared/TrackerSquared/internal/platform/units"
+	"log/slog"
+	"time"
+)
+
+type SourcesService struct {
+	sourcesRepo      domain.SourcesRepository
+	dataRepo         domain.DataPointRepository
+	settingService   *SettingService
+	jobsService      *JobsService
+	trackers         domain.TrackerFinder
+	minSyncFrequency time.Duration
+}
+
+func NewSourcesService(
+	sourcesRepo domain.SourcesRepository,
+	dataRepo domain.DataPointRepository,
+	settingService *SettingService,
+	jobsService *JobsService,
+	trackers domain.TrackerFinder,
+	minSyncFrequency time.Duration,
+) *SourcesService {
+	return &SourcesService{
+		sourcesRepo:      sourcesRepo,
+		dataRepo:         dataRepo,
+		settingService:   settingService,
+		jobsService:      jobsService,
+		trackers:         trackers,
+		minSyncFrequency: minSyncFrequency,
+	}
+}
+
+func (s *SourcesService) ListTrackerSources(ctx context.Context, trackerID int64) ([]*domain.Source, error) {
+	sources, err := s.sourcesRepo.ListByTracker(ctx, trackerID)
+	if err != nil {
+		return nil, err
+	}
+	lastSync, err := s.dataRepo.GetTrackerLastSync(ctx, trackerID)
+	if err != nil {
+		return nil, err
+	}
+	generalSettings, err := s.settingService.GetGeneralSettings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, source := range sources {
+		time, isOk := lastSync[source.Source]
+		if isOk {
+			source.LastSync = &time
+		}
+		s.updateSourceStatus(source, generalSettings)
+	}
+	return sources, nil
+}
+
+func (s *SourcesService) ListTrackersSources(ctx context.Context) (map[int64][]*domain.Source, error) {
+	trackersSources, err := s.sourcesRepo.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	allLastSync, err := s.dataRepo.GetTrackersLastSync(ctx)
+	if err != nil {
+		return nil, err
+	}
+	generalSettings, err := s.settingService.GetGeneralSettings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for trackerID, sources := range trackersSources {
+		lastSync, isOk := allLastSync[trackerID]
+		if !isOk {
+			slog.Debug("tracker missing source data", "trackerID", trackerID)
+			continue
+		}
+		for _, source := range sources {
+			time, isOk := lastSync[source.Source]
+			if isOk {
+				source.LastSync = &time
+			}
+			s.updateSourceStatus(source, generalSettings)
+		}
+	}
+	return trackersSources, nil
+}
+
+func (s *SourcesService) updateSourceStatus(source *domain.Source, generalSettings *domain.GeneralSettings) {
+	if source.LastSync == nil {
+		source.Status = domain.SourceNew
+	} else if source.Source == domain.UserscriptSource {
+		if time.Now().UTC().After(source.LastSync.Add(generalSettings.UserscriptWarningTime.ToDuration())) {
+			source.Status = domain.SourceStale
+		} else {
+			source.Status = domain.SourceOk
+		}
+	} else if source.Source == domain.APISource || source.Source == domain.QuiSource {
+		syncDuration := max(time.Duration(source.Frequency)*time.Second, s.minSyncFrequency) * time.Duration(generalSettings.APIFailureCountWarning)
+		if time.Now().UTC().After(source.LastSync.Add(syncDuration)) {
+			source.Status = domain.SourceStale
+		} else {
+			source.Status = domain.SourceOk
+		}
+	} else {
+		slog.Error("unknown source status", "source", source, "settings", generalSettings)
+	}
+}
+
+func (s *SourcesService) EnableSource(ctx context.Context, trackerID int64, source domain.DataSource, frequency int64) error {
+	tracker, err := s.trackers.GetTrackerByID(ctx, trackerID)
+	if err != nil {
+		return err
+	}
+	err = s.sourcesRepo.EnableSource(ctx, trackerID, source, frequency)
+	if err != nil {
+		return err
+	}
+	if !tracker.IsActive {
+		return nil
+	}
+	return s.jobsService.AddSyncJob(ctx, trackerID, domain.Source{Source: source, Frequency: units.Duration(frequency)})
+}
+
+func (s *SourcesService) DisableSource(ctx context.Context, trackerID int64, source domain.DataSource) error {
+	err := s.sourcesRepo.DisableSource(ctx, trackerID, source)
+	if err != nil {
+		return err
+	}
+	return s.jobsService.RemoveSyncJob(ctx, trackerID, source)
+}
+
+func (s *SourcesService) Update(ctx context.Context, trackerID int64, source domain.DataSource, frequency int64) error {
+	tracker, err := s.trackers.GetTrackerByID(ctx, trackerID)
+	if err != nil {
+		return err
+	}
+	err = s.sourcesRepo.Update(ctx, trackerID, source, frequency)
+	if err != nil {
+		return err
+	}
+	err = s.jobsService.RemoveSyncJob(ctx, trackerID, source)
+	if err != nil {
+		return err
+	}
+	if !tracker.IsActive {
+		return nil
+	}
+	return s.jobsService.AddSyncJob(ctx, trackerID, domain.Source{Source: source, Frequency: units.Duration(frequency)})
+}

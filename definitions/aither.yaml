@@ -1,0 +1,229 @@
+name: Aither
+slug: aither
+abbr: ATH
+defaultUrls:
+  - "https://aither.cc"
+metrics:
+  - upload
+  - download
+  - bonus_points
+  - seeding
+  - seedsize
+  - average_seedtime
+  - uploads
+customMetrics:
+  monthlyUploads: int
+bonusConversion:
+  upload:
+    tiers:
+      - points: 5000
+        value: 2 GiB
+      - points: 10000
+        value: 10 GiB
+      - points: 20000
+        value: 25 GiB
+      - points: 65000
+        value: 100 GiB
+userGroups:
+  - name: Leech
+    tier: 0
+    demotion:
+      maxRatio: 0.4
+  - name: Phobos
+    tier: 1
+    requirements:
+      ratio: 0.4
+  - name: Harmonia
+    tier: 2
+    requirements:
+      ratio: 0.6
+      accountAge: 1M
+      anyOf:
+        - upload: 500GiB
+        - seedsize: 1TiB
+  - name: Zeus
+    tier: 3
+    track: Main Path
+    requirements:
+      ratio: 0.6
+      accountAge: 3M
+      seedtimeAvg: 1W3D
+      anyOf:
+        - upload: 2TiB
+        - seedsize: 2TiB
+  - name: Helios
+    tier: 4
+    track: Main Path
+    requirements:
+      ratio: 0.8
+      accountAge: 6M
+      seedtimeAvg: 2W6D
+      uploads: 1
+      anyOf:
+        - upload: 5TiB
+        - seedsize: 5TiB
+  - name: Prometheus
+    tier: 5
+    track: Main Path
+    requirements:
+      ratio: 1
+      accountAge: 8M
+      seedtimeAvg: 1M2W1D
+      uploads: 5
+      anyOf:
+        - upload: 10TiB
+        - seedsize: 10TiB
+    unlocks:
+      - type: inviteForums
+  - name: Oceanus
+    tier: 6
+    track: Main Path
+    requirements:
+      ratio: 1.5
+      accountAge: 1Y
+      seedtimeAvg: 2M
+      uploads: 10
+      anyOf:
+        - upload: 20TiB
+        - seedsize: 20TiB
+    unlocks:
+      - type: inviteForums
+  - name: Gigantes
+    tier: 7
+    track: Main Path
+    requirements:
+      ratio: 1.5
+      accountAge: 1Y3M
+      seedtimeAvg: 3M
+      uploads: 15
+      anyOf:
+        - upload: 40TiB
+        - seedsize: 40TiB
+    unlocks:
+      - type: inviteForums
+      - type: freeleech
+  - name: Titan
+    tier: 8
+    track: Main Path
+    requirements:
+      ratio: 2
+      accountAge: 2Y
+      seedtimeAvg: 6M
+      uploads: 20
+      anyOf:
+        - upload: 100TiB
+        - seedsize: 60TiB
+    unlocks:
+      - type: inviteForums
+      - type: freeleech
+  - name: Selene
+    tier: 3
+    track: Uploader Path
+    requirements:
+      ratio: 0.6
+      accountAge: 1M
+      uploads: 30
+      custom:
+        monthlyUploads: 5
+      anyOf:
+        - upload: 250GiB
+        - seedsize: 250GiB
+  - name: Eos
+    tier: 4
+    track: Uploader Path
+    requirements:
+      ratio: 0.8
+      accountAge: 6M
+      seedtimeAvg: 1W3D
+      uploads: 60
+      custom:
+        monthlyUploads: 10
+      anyOf:
+        - upload: 1TiB
+        - seedsize: 1TiB
+  - name: Epimetheus
+    tier: 5
+    track: Uploader Path
+    requirements:
+      ratio: 1.0
+      accountAge: 8M
+      seedtimeAvg: 2W6D
+      uploads: 100
+      custom:
+        monthlyUploads: 10
+      anyOf:
+        - upload: 10TiB
+        - seedsize: 10TiB
+    unlocks:
+      - type: inviteForums
+  - name: Iapetus
+    tier: 6
+    track: Uploader Path
+    requirements:
+      ratio: 1.5
+      accountAge: 1Y
+      seedtimeAvg: 1M
+      uploads: 1000
+      custom:
+        monthlyUploads: 15
+      anyOf:
+        - upload: 20TiB
+        - seedsize: 15TiB
+    unlocks:
+      - type: inviteForums
+  - name: Hesperides
+    tier: 7
+    track: Uploader Path
+    requirements:
+      ratio: 1.5
+      accountAge: 1Y3M
+      seedtimeAvg: 2M
+      uploads: 2000
+      custom:
+        monthlyUploads: 15
+      anyOf:
+        - upload: 50TiB
+        - seedsize: 20TiB
+    unlocks:
+      - type: inviteForums
+  - name: Uranus
+    tier: 8
+    track: Uploader Path
+    requirements:
+      ratio: 2.0
+      accountAge: 2Y
+      seedtimeAvg: 3M
+      uploads: 5000
+      anyOf:
+        - upload: 100TiB
+        - seedsize: 25TiB
+    unlocks:
+      - type: inviteForums
+      - type: freeleech
+steps:
+  - name: user
+    request:
+      path: "/api/user"
+      headers:
+        Authorization: "Bearer {{ .APIKey }}"
+    response:
+      uploaded:
+        path: "uploaded"
+      downloaded:
+        path: "downloaded"
+      seeding:
+        path: "seeding"
+      bonus_points:
+        path: "seedbonus"
+      seedsize:
+        path: "seeding_size"
+      seedtimeAvg:
+        path: "avg_seedtime"
+      uploads:
+        path: "total_uploads"
+      userGroup:
+        path: "group"
+      custom:
+        - key: monthlyUploads
+          type: int
+          path: "torrent_uploads_month"

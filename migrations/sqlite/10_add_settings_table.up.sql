@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS app_settings (
+    key TEXT PRIMARY KEY,
+    category TEXT NOT NULL,
+    value TEXT NOT NULL,
+    is_encrypted BOOLEAN NOT NULL DEFAULT 0,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
