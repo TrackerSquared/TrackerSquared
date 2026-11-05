@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react"
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom"
 import { AnimatePresence, MotionConfig, motion } from "motion/react"
 import { Navbar } from "./components/layout/Navbar"
+import { NavigationTracker } from "./components/layout/NavigationTracker"
 import { PageSkeleton } from "./components/layout/PageSkeleton"
 import { RootErrorBoundary } from "./components/layout/RootErrorBoundary"
 import { SettingsProvider } from "./context/SettingsProvider"
@@ -70,6 +71,7 @@ function App() {
             {/* Honour the system's reduced-motion setting for every animation */}
             <MotionConfig reducedMotion="user">
               <BrowserRouter>
+                <NavigationTracker />
                 <Navbar />
                 <AnimatedRoutes />
               </BrowserRouter>
