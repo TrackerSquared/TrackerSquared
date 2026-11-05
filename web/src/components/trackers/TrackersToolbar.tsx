@@ -28,7 +28,7 @@ import {
   getTrackerSortFieldLabel,
   getTrackerSortDirectionTooltip,
 } from "./sort";
-import { SearchIcon } from "../ui/icons";
+import { CheckIcon, ChevronDownIcon, SearchIcon, XIcon } from "../ui/icons";
 import { Card } from "../ui/Card";
 import { inputClass } from "../ui/formStyles";
 
@@ -154,7 +154,7 @@ export function TrackersToolbar({
             className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors cursor-pointer"
           >
             <span className="w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 flex items-center justify-center text-[10px] font-bold">
-              ✕
+              <XIcon className="w-2.5 h-2.5" strokeWidth={3} />
             </span>
           </button>
         )}
@@ -194,7 +194,7 @@ export function TrackersToolbar({
                 {activeFilterCount}
               </span>
             )}
-            <span className="text-[10px]">▾</span>
+            <ChevronDownIcon className="w-3 h-3" strokeWidth={2.5} />
           </button>
 
           {isFilterOpen && (
@@ -235,7 +235,7 @@ export function TrackersToolbar({
                     }`}
                   >
                     <span>All Statuses</span>
-                    {statusFilter === "all" && <span className="text-blue-600 dark:text-blue-400">✓</span>}
+                    {statusFilter === "all" && <CheckIcon className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" strokeWidth={2.5} />}
                   </button>
 
                   <button
@@ -251,7 +251,7 @@ export function TrackersToolbar({
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                       <span>Active Only</span>
                     </span>
-                    {statusFilter === "active" && <span className="text-emerald-600 dark:text-emerald-400">✓</span>}
+                    {statusFilter === "active" && <CheckIcon className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" strokeWidth={2.5} />}
                   </button>
 
                   <button
@@ -267,7 +267,7 @@ export function TrackersToolbar({
                       <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
                       <span>Paused Only</span>
                     </span>
-                    {statusFilter === "paused" && <span className="text-slate-900 dark:text-slate-100">✓</span>}
+                    {statusFilter === "paused" && <CheckIcon className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" strokeWidth={2.5} />}
                   </button>
                 </div>
               </div>
@@ -294,7 +294,7 @@ export function TrackersToolbar({
                         }`}
                       >
                         <span>{option === "all" ? "Any Health" : HEALTH_LABELS[option]}</span>
-                        {isSelected && <span className="text-blue-600 dark:text-blue-400">✓</span>}
+                        {isSelected && <CheckIcon className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" strokeWidth={2.5} />}
                       </button>
                     );
                   })}
@@ -329,7 +329,7 @@ export function TrackersToolbar({
                           {option === "all" ? "Any Source" : isNone ? "No Sources" : SOURCE_LABELS[option]}
                         </span>
                         {isSelected && (
-                          <span className={isNone ? "text-amber-600 dark:text-amber-400" : "text-blue-600 dark:text-blue-400"}>✓</span>
+                          <CheckIcon className={`w-3.5 h-3.5 ${isNone ? "text-amber-600 dark:text-amber-400" : "text-blue-600 dark:text-blue-400"}`} strokeWidth={2.5} />
                         )}
                       </button>
                     );
@@ -355,7 +355,7 @@ export function TrackersToolbar({
                     }`}
                   >
                     <span>All Trackers</span>
-                    {prowlarrFilter === "all" && <span className="text-blue-600 dark:text-blue-400">✓</span>}
+                    {prowlarrFilter === "all" && <CheckIcon className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" strokeWidth={2.5} />}
                   </button>
 
                   <button
@@ -371,7 +371,7 @@ export function TrackersToolbar({
                       <span className="w-1.5 h-1.5 rounded-full bg-indigo-600" />
                       <span>Linked to Prowlarr</span>
                     </span>
-                    {prowlarrFilter === "linked" && <span className="text-indigo-600 dark:text-indigo-400">✓</span>}
+                    {prowlarrFilter === "linked" && <CheckIcon className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" strokeWidth={2.5} />}
                   </button>
 
                   <button
@@ -384,7 +384,7 @@ export function TrackersToolbar({
                     }`}
                   >
                     <span>Not Linked</span>
-                    {prowlarrFilter === "unlinked" && <span className="text-slate-900 dark:text-slate-100">✓</span>}
+                    {prowlarrFilter === "unlinked" && <CheckIcon className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" strokeWidth={2.5} />}
                   </button>
                 </div>
               </div>
@@ -476,7 +476,7 @@ export function TrackersToolbar({
               />
             </svg>
             <span>Columns ({visibleColumns.size})</span>
-            <span className="text-[10px]">▾</span>
+            <ChevronDownIcon className="w-3 h-3" strokeWidth={2.5} />
           </button>
 
           {isColumnsOpen && (

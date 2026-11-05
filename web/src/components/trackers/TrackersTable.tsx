@@ -4,7 +4,7 @@ import { buildTrackerSortOption, parseTrackerSortOption, type TableSortField, ty
 import type { TrackersView } from "./metricValues";
 import { TrackersTableRow } from "./TrackersTableRow";
 import { Button } from "../ui/Button";
-import { PlusIcon } from "../ui/icons";
+import { ChevronDownIcon, ChevronUpIcon, PlusIcon, SearchIcon } from "../ui/icons";
 import { Card } from "../ui/Card";
 
 interface TrackersTableProps {
@@ -64,16 +64,26 @@ export function TrackersTable({
     }
   };
 
+  // The sorted column shows its direction; the others hint on hover.
   const sortIcon = (field: TableSortField) => {
-    if (sort.field !== field) return <span className="text-slate-300 ml-1">▲</span>;
-    return <span className="text-blue-600 font-bold ml-1">{sort.direction === "asc" ? "▲" : "▼"}</span>;
+    const className = "w-3 h-3 shrink-0";
+    if (sort.field !== field) {
+      return <ChevronDownIcon className={`${className} opacity-0 group-hover/sort:opacity-100 transition-opacity`} strokeWidth={2.5} />;
+    }
+    const Icon = sort.direction === "asc" ? ChevronUpIcon : ChevronDownIcon;
+    return <Icon className={`${className} text-blue-600 dark:text-blue-400`} strokeWidth={2.5} />;
   };
+
+  const ariaSort = (field: TableSortField) =>
+    sort.field !== field ? undefined : sort.direction === "asc" ? "ascending" : "descending";
 
   const sortButton = (field: TableSortField, label: string) => (
     <button
       type="button"
       onClick={() => handleSortClick(field)}
-      className="flex items-center hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer font-bold"
+      className={`group/sort inline-flex items-center gap-1 uppercase tracking-wider cursor-pointer hover:text-slate-700 dark:hover:text-slate-200 transition-colors ${
+        sort.field === field ? "text-slate-700 dark:text-slate-200" : ""
+      }`}
     >
       <span>{label}</span>
       {sortIcon(field)}
@@ -83,8 +93,10 @@ export function TrackersTable({
   if (totalTrackersCount === 0) {
     return (
       <Card className="p-12 text-center">
-        <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3 text-lg font-bold">
-          ⌗
+        <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3">
+          <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" aria-hidden>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M5.25 14.25h13.5m-13.5 0a3 3 0 0 1-3-3m3 3a3 3 0 1 0 0 6h13.5a3 3 0 1 0 0-6m-16.5-3a3 3 0 0 1 3-3h13.5a3 3 0 0 1 3 3m-19.5 0a4.5 4.5 0 0 1 .9-2.7L5.737 5.1a3.375 3.375 0 0 1 2.7-1.35h7.126c1.062 0 2.062.5 2.7 1.35l2.587 3.45a4.5 4.5 0 0 1 .9 2.7m0 0a3 3 0 0 1-3 3m0 3h.008v.008h-.008v-.008Zm0-6h.008v.008h-.008v-.008Zm-3 6h.008v.008h-.008v-.008Zm0-6h.008v.008h-.008v-.008Z" />
+          </svg>
         </div>
         <h3 className="text-base font-semibold text-slate-800 dark:text-slate-100">
           No trackers configured yet
@@ -102,8 +114,8 @@ export function TrackersTable({
   if (trackersWithStats.length === 0) {
     return (
       <Card className="p-12 text-center">
-        <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3 text-sm font-bold">
-          🔍
+        <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3">
+          <SearchIcon className="w-5 h-5" />
         </div>
         <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">
           No matching trackers found
@@ -127,7 +139,7 @@ export function TrackersTable({
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="bg-slate-50/90 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider select-none">
+            <tr className="border-b border-slate-100 dark:border-slate-800 text-[10px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider select-none">
               {/* Checkbox */}
               <th scope="col" className="py-3 pl-4 pr-2 w-10 min-w-[40px] whitespace-nowrap">
                 <input
@@ -143,12 +155,17 @@ export function TrackersTable({
               </th>
 
               {/* Tracker Identity */}
-              <th scope="col" className="py-3 px-3 min-w-[200px] max-w-[300px] whitespace-nowrap">
+              <th scope="col" aria-sort={ariaSort("name")} className="py-3 px-3 min-w-[200px] max-w-[300px] whitespace-nowrap">
                 {sortButton("name", "Tracker")}
               </th>
 
               {COLUMNS.filter((col) => visibleColumns.has(col.key)).map((col) => (
-                <th key={col.key} scope="col" className={`py-3 px-3 ${col.headerClasses}`}>
+                <th
+                  key={col.key}
+                  scope="col"
+                  aria-sort={col.key === "group" ? undefined : ariaSort(col.key)}
+                  className={`py-3 px-3 ${col.headerClasses}`}
+                >
                   {col.key === "group" ? col.label : sortButton(col.key, col.label)}
                 </th>
               ))}

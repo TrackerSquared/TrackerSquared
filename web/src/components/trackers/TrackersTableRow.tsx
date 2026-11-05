@@ -1,5 +1,5 @@
-import { memo } from "react";
-import { Link } from "react-router-dom";
+import { memo, type MouseEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import type { Source, Tracker, TrackerStats } from "../../types/tracker";
 import type { UnitSystemOption } from "../../types/settings";
 import { COLUMNS, type ColumnKey } from "./columns";
@@ -27,6 +27,10 @@ import { trackerHealth } from "../../utils/sources";
 import { trackerPath } from "../../utils/trackers";
 import { CheckIcon, SyncIcon, XIcon } from "../ui/icons";
 import { TrackersRowMenu } from "./TrackersRowMenu";
+
+// Clicks inside these are the control's, not the row's. The checkbox and
+// actions cells count whole, so a near miss doesn't open the tracker.
+const ROW_CONTROLS = "a, button, input, label, [data-row-control], [role='menu'], [role='dialog']";
 
 const EMPTY_CLASS = "text-slate-400 dark:text-slate-500 text-xs";
 const VALUE_CLASS = "text-slate-800 dark:text-slate-100";
@@ -115,17 +119,31 @@ export const TrackersTableRow = memo(function TrackersTableRow({
   const isSyncSuccess = syncFeedback === "Synced";
   const isSyncFailure = syncFeedback !== null && !isSyncSuccess;
 
+  const navigate = useNavigate();
+  const detailPath = trackerPath(tracker);
+
+  // A click anywhere on the row opens the tracker, unless it was on one of
+  // the row's own controls (or a menu portalled from them, whose clicks
+  // still bubble here through React) or the user was selecting text.
+  const handleRowClick = (e: MouseEvent<HTMLTableRowElement>) => {
+    const target = e.target as Element;
+    if (target.closest(ROW_CONTROLS)) return;
+    if (window.getSelection()?.toString()) return;
+    navigate(detailPath);
+  };
+
   const row = { tracker, stats, sources };
   const valueOf = (column: MetricColumn) => metricValue(column, row, view, settings.combineBonusAndBuffer);
 
   return (
     <tr
-      className={`group border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors ${
+      onClick={handleRowClick}
+      className={`group border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors cursor-pointer ${
         isSelected ? "bg-blue-50/40 dark:bg-blue-950/30" : ""
       } ${!tracker.is_active ? "opacity-75" : ""}`}
     >
       {/* 1. Checkbox */}
-      <td className="py-3.5 pl-4 pr-2 w-10 min-w-[40px] whitespace-nowrap">
+      <td data-row-control className="py-3.5 pl-4 pr-2 w-10 min-w-[40px] whitespace-nowrap cursor-default">
         <input
           type="checkbox"
           checked={isSelected}
@@ -147,14 +165,14 @@ export const TrackersTableRow = memo(function TrackersTableRow({
 
           <div className="flex items-center gap-1.5 min-w-0">
             <Link
-              to={trackerPath(tracker)}
+              to={detailPath}
               className="font-bold text-slate-900 dark:text-slate-100 text-xs sm:text-sm hover:text-blue-600 dark:hover:text-blue-400 transition-colors truncate block"
               title={tracker.name}
             >
               {tracker.name}
             </Link>
-            {tracker.definition?.abbr && (
-              <span className="px-1.5 py-0.2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-bold rounded text-[10px] shrink-0">
+            {tracker.definition?.abbr && tracker.definition.abbr !== tracker.name && (
+              <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500 shrink-0">
                 {tracker.definition.abbr}
               </span>
             )}
@@ -231,7 +249,7 @@ export const TrackersTableRow = memo(function TrackersTableRow({
       })}
 
       {/* 13. Actions */}
-      <td className="py-3.5 pl-3 pr-4 w-20 min-w-[80px] whitespace-nowrap text-right">
+      <td data-row-control className="py-3.5 pl-3 pr-4 w-20 min-w-[80px] whitespace-nowrap text-right cursor-default">
         <div className="flex items-center justify-end gap-1.5">
           <TrackerWarningButton tracker={tracker} sources={sources} align="right" />
 
@@ -265,7 +283,7 @@ export const TrackersTableRow = memo(function TrackersTableRow({
 
           <TrackersRowMenu
             trackerName={tracker.name}
-            detailPath={trackerPath(tracker)}
+            detailPath={detailPath}
             pathwayPath={pathwayPath}
             onEdit={onEditTracker}
             onDelete={onDelete}
