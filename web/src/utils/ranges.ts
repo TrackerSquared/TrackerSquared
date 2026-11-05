@@ -16,6 +16,9 @@ export const RANGE_PRESETS: readonly RangePreset[] = [
   { value: "1M", label: "30d", title: "Last 30 days" },
 ];
 
+// Latest values instead of a change, for pages that offer both.
+export const CURRENT_PRESET = { value: "current", label: "Current", title: "Latest values" } as const;
+
 export const ALL_TIME_PRESET: RangePreset = { value: "all", label: "All-Time", title: "All-time totals" };
 
 // Collapses the aliases ("30d", "1m", "7d", "24h") onto the values the API

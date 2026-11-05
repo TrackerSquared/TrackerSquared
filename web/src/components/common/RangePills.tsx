@@ -1,14 +1,20 @@
 import type { QueryRange } from "../../types/tracker";
-import type { RangePreset } from "../../utils/ranges";
 
-interface RangePillsProps {
-  presets: readonly RangePreset[];
-  value: QueryRange;
-  onChange: (range: QueryRange) => void;
+export interface RangePillOption<T extends string = QueryRange> {
+  value: T;
+  label: string;
+  title: string;
 }
 
-// The segmented 24h / 7d / 30d picker shown in page headers.
-export function RangePills({ presets, value, onChange }: RangePillsProps) {
+interface RangePillsProps<T extends string> {
+  presets: readonly RangePillOption<T>[];
+  value: T;
+  onChange: (range: T) => void;
+}
+
+// The segmented 24h / 7d / 30d picker shown in page headers. Pages can add
+// their own options, e.g. the Trackers page's "Current".
+export function RangePills<T extends string>({ presets, value, onChange }: RangePillsProps<T>) {
   return (
     <div className="inline-flex items-center p-1 bg-slate-100/90 dark:bg-slate-800/90 rounded-xl border border-slate-200/60 dark:border-slate-700/60 shadow-2xs">
       {presets.map((opt) => {

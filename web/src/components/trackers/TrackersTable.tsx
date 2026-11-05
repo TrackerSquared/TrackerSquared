@@ -1,6 +1,7 @@
 import type { TrackerWithStats, Tracker } from "../../types/tracker";
-import type { TableSortOption } from "./TrackersToolbar";
-import type { ColumnKey } from "./columns";
+import { COLUMNS, type ColumnKey } from "./columns";
+import { buildTrackerSortOption, parseTrackerSortOption, type TableSortField, type TableSortOption } from "./sort";
+import type { TrackersView } from "./metricValues";
 import { TrackersTableRow } from "./TrackersTableRow";
 import { Button } from "../ui/Button";
 import { PlusIcon } from "../ui/icons";
@@ -8,6 +9,7 @@ import { Card } from "../ui/Card";
 
 interface TrackersTableProps {
   trackersWithStats: TrackerWithStats[];
+  view: TrackersView;
   visibleColumns: Set<ColumnKey>;
   selectedIds: Set<number>;
   syncingIds: Set<number>;
@@ -28,6 +30,7 @@ interface TrackersTableProps {
 
 export function TrackersTable({
   trackersWithStats,
+  view,
   visibleColumns,
   selectedIds,
   syncingIds,
@@ -49,47 +52,33 @@ export function TrackersTable({
     trackersWithStats.every(({ tracker }) => selectedIds.has(tracker.id));
   const isIndeterminate = selectedIds.size > 0 && !isAllSelected;
 
-  const handleSortClick = (field: string) => {
-    switch (field) {
-      case "name":
-        onSortChange(sortOption === "name-asc" ? "name-desc" : "name-asc");
-        break;
-      case "ratio":
-        onSortChange(sortOption === "ratio-desc" ? "ratio-asc" : "ratio-desc");
-        break;
-      case "buffer":
-        onSortChange(sortOption === "buffer-desc" ? "buffer-asc" : "buffer-desc");
-        break;
-      case "upload":
-        onSortChange(sortOption === "upload-desc" ? "upload-asc" : "upload-desc");
-        break;
-      case "download":
-        onSortChange(sortOption === "download-desc" ? "download-asc" : "download-desc");
-        break;
-      case "seeding":
-        onSortChange(sortOption === "seeding-desc" ? "seeding-asc" : "seeding-desc");
-        break;
-      case "seedsize":
-        onSortChange(sortOption === "seedsize-desc" ? "seedsize-asc" : "seedsize-desc");
-        break;
-      case "bonus":
-        onSortChange(sortOption === "bonus-desc" ? "bonus-asc" : "bonus-desc");
-        break;
-      case "sync":
-        onSortChange(sortOption === "sync-desc" ? "sync-asc" : "sync-desc");
-        break;
+  const sort = parseTrackerSortOption(sortOption);
+
+  // Clicking the sorted column flips it; another column starts high to low,
+  // or A to Z for names.
+  const handleSortClick = (field: TableSortField) => {
+    if (sort.field === field) {
+      onSortChange(buildTrackerSortOption(field, sort.direction === "asc" ? "desc" : "asc"));
+    } else {
+      onSortChange(buildTrackerSortOption(field, field === "name" ? "asc" : "desc"));
     }
   };
 
-  const getSortIcon = (activeOption: TableSortOption, secondaryOption?: TableSortOption) => {
-    if (sortOption === activeOption) {
-      return <span className="text-blue-600 font-bold ml-1">▲</span>;
-    }
-    if (secondaryOption && sortOption === secondaryOption) {
-      return <span className="text-blue-600 font-bold ml-1">▼</span>;
-    }
-    return <span className="text-slate-300 ml-1">▲</span>;
+  const sortIcon = (field: TableSortField) => {
+    if (sort.field !== field) return <span className="text-slate-300 ml-1">▲</span>;
+    return <span className="text-blue-600 font-bold ml-1">{sort.direction === "asc" ? "▲" : "▼"}</span>;
   };
+
+  const sortButton = (field: TableSortField, label: string) => (
+    <button
+      type="button"
+      onClick={() => handleSortClick(field)}
+      className="flex items-center hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer font-bold"
+    >
+      <span>{label}</span>
+      {sortIcon(field)}
+    </button>
+  );
 
   if (totalTrackersCount === 0) {
     return (
@@ -155,183 +144,14 @@ export function TrackersTable({
 
               {/* Tracker Identity */}
               <th scope="col" className="py-3 px-3 min-w-[200px] max-w-[300px] whitespace-nowrap">
-                <button
-                  type="button"
-                  onClick={() => handleSortClick("name")}
-                  className="flex items-center hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer font-bold"
-                >
-                  <span>Tracker</span>
-                  {getSortIcon("name-asc", "name-desc")}
-                </button>
+                {sortButton("name", "Tracker")}
               </th>
 
-              {/* User Group */}
-              {visibleColumns.has("group") && (
-                <th scope="col" className="py-3 px-3 w-32 min-w-[128px] whitespace-nowrap">
-                  User Group
+              {COLUMNS.filter((col) => visibleColumns.has(col.key)).map((col) => (
+                <th key={col.key} scope="col" className={`py-3 px-3 ${col.headerClasses}`}>
+                  {col.key === "group" ? col.label : sortButton(col.key, col.label)}
                 </th>
-              )}
-
-              {/* Ratio */}
-              {visibleColumns.has("ratio") && (
-                <th scope="col" className="py-3 px-3 w-24 min-w-[96px] whitespace-nowrap">
-                  <button
-                    type="button"
-                    onClick={() => handleSortClick("ratio")}
-                    className="flex items-center hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer font-bold"
-                  >
-                    <span>Ratio</span>
-                    {getSortIcon("ratio-asc", "ratio-desc")}
-                  </button>
-                </th>
-              )}
-
-              {/* Buffer */}
-              {visibleColumns.has("buffer") && (
-                <th scope="col" className="py-3 px-3 w-32 min-w-[128px] whitespace-nowrap">
-                  <button
-                    type="button"
-                    onClick={() => handleSortClick("buffer")}
-                    className="flex items-center hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer font-bold"
-                  >
-                    <span>Buffer</span>
-                    {getSortIcon("buffer-asc", "buffer-desc")}
-                  </button>
-                </th>
-              )}
-
-              {/* Seed Size (Split) */}
-              {visibleColumns.has("seedsize") && (
-                <th scope="col" className="py-3 px-3 w-32 min-w-[128px] whitespace-nowrap">
-                  <button
-                    type="button"
-                    onClick={() => handleSortClick("seedsize")}
-                    className="flex items-center hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer font-bold"
-                  >
-                    <span>Seed Size</span>
-                    {getSortIcon("seedsize-asc", "seedsize-desc")}
-                  </button>
-                </th>
-              )}
-
-              {/* Upload (Split) */}
-              {visibleColumns.has("upload") && (
-                <th scope="col" className="py-3 px-3 w-32 min-w-[128px] whitespace-nowrap">
-                  <button
-                    type="button"
-                    onClick={() => handleSortClick("upload")}
-                    className="flex items-center hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer font-bold"
-                  >
-                    <span>Upload</span>
-                    {getSortIcon("upload-asc", "upload-desc")}
-                  </button>
-                </th>
-              )}
-
-              {/* Download (Split) */}
-              {visibleColumns.has("download") && (
-                <th scope="col" className="py-3 px-3 w-32 min-w-[128px] whitespace-nowrap">
-                  <button
-                    type="button"
-                    onClick={() => handleSortClick("download")}
-                    className="flex items-center hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer font-bold"
-                  >
-                    <span>Download</span>
-                    {getSortIcon("download-asc", "download-desc")}
-                  </button>
-                </th>
-              )}
-
-              {/* Seeding (Split) */}
-              {visibleColumns.has("seeding") && (
-                <th scope="col" className="py-3 px-3 w-28 min-w-[112px] whitespace-nowrap">
-                  <button
-                    type="button"
-                    onClick={() => handleSortClick("seeding")}
-                    className="flex items-center hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer font-bold"
-                  >
-                    <span>Seeding</span>
-                    {getSortIcon("seeding-asc", "seeding-desc")}
-                  </button>
-                </th>
-              )}
-
-              {/* Bonus Points (Split) */}
-              {visibleColumns.has("bonus") && (
-                <th scope="col" className="py-3 px-3 w-32 min-w-[128px] whitespace-nowrap">
-                  <button
-                    type="button"
-                    onClick={() => handleSortClick("bonus")}
-                    className="flex items-center hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer font-bold"
-                  >
-                    <span>Bonus Pts</span>
-                    {getSortIcon("bonus-asc", "bonus-desc")}
-                  </button>
-                </th>
-              )}
-
-              {/* Tokens (Split) */}
-              {visibleColumns.has("tokens") && (
-                <th scope="col" className="py-3 px-3 w-24 min-w-[96px] whitespace-nowrap">
-                  Tokens
-                </th>
-              )}
-
-              {/* Last Sync */}
-              {visibleColumns.has("sync") && (
-                <th scope="col" className="py-3 px-3 w-32 min-w-[128px] whitespace-nowrap">
-                  <button
-                    type="button"
-                    onClick={() => handleSortClick("sync")}
-                    className="flex items-center hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer font-bold"
-                  >
-                    <span>Last Sync</span>
-                    {getSortIcon("sync-asc", "sync-desc")}
-                  </button>
-                </th>
-              )}
-
-              {/* Uploads */}
-              {visibleColumns.has("uploads") && (
-                <th scope="col" className="py-3 px-3 w-28 min-w-[112px] whitespace-nowrap">
-                  <button
-                    type="button"
-                    onClick={() => handleSortClick("uploads")}
-                    className="flex items-center hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer font-bold"
-                  >
-                    <span>Uploads</span>
-                    {getSortIcon("uploads-desc" as TableSortOption)}
-                  </button>
-                </th>
-              )}
-
-              {/* Snatched */}
-              {visibleColumns.has("snatched") && (
-                <th scope="col" className="py-3 px-3 w-28 min-w-[112px] whitespace-nowrap">
-                  <button
-                    type="button"
-                    onClick={() => handleSortClick("snatched")}
-                    className="flex items-center hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer font-bold"
-                  >
-                    <span>Snatched</span>
-                    {getSortIcon("snatched-desc" as TableSortOption)}
-                  </button>
-                </th>
-              )}
-
-              {/* Required Ratio */}
-              {visibleColumns.has("required_ratio") && (
-                <th scope="col" className="py-3 px-3 w-28 min-w-[112px] whitespace-nowrap">
-                  <button
-                    type="button"
-                    onClick={() => handleSortClick("required_ratio")}
-                    className="flex items-center hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer font-bold"
-                  >
-                    <span>Required Ratio</span>
-                    {getSortIcon("required_ratio-desc" as TableSortOption)}
-                  </button>
-                </th>
-              )}
+              ))}
 
               {/* Actions */}
               <th scope="col" className="py-3 pl-3 pr-4 w-20 min-w-[80px] text-right whitespace-nowrap">
@@ -348,6 +168,7 @@ export function TrackersTable({
                 stats={stats}
                 sources={sources}
                 visibleColumns={visibleColumns}
+                view={view}
                 isSelected={selectedIds.has(tracker.id)}
                 isSyncing={syncingIds.has(tracker.id)}
                 syncFeedback={syncFeedbackMap.get(tracker.id) ?? null}

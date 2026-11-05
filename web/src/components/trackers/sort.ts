@@ -1,15 +1,6 @@
-export type TableSortField =
-  | "name"
-  | "ratio"
-  | "buffer"
-  | "seedsize"
-  | "bonus"
-  | "sync"
-  | "upload"
-  | "download"
-  | "velocity"
-  | "seeding"
-  | "health";
+import type { MetricColumn } from "./metricValues";
+
+export type TableSortField = "name" | "sync" | "health" | MetricColumn;
 
 export type TableSortDirection = "asc" | "desc";
 
@@ -20,13 +11,23 @@ export interface TableSortFieldOption {
   label: string;
 }
 
+// In the table's column order. Metric fields sort by what the column shows:
+// the current value, or its change over the range.
 export const TRACKER_SORT_FIELDS: TableSortFieldOption[] = [
   { field: "name", label: "Name" },
   { field: "ratio", label: "Ratio" },
   { field: "buffer", label: "Buffer" },
   { field: "seedsize", label: "Seed Size" },
+  { field: "upload", label: "Upload" },
+  { field: "download", label: "Download" },
+  { field: "seeding", label: "Seeding" },
+  { field: "avg_seedtime", label: "Avg Seedtime" },
   { field: "bonus", label: "Bonus Points" },
+  { field: "tokens", label: "Tokens" },
   { field: "sync", label: "Last Sync" },
+  { field: "uploads", label: "Uploads" },
+  { field: "snatched", label: "Snatched" },
+  { field: "required_ratio", label: "Required Ratio" },
   { field: "health", label: "Source Health" },
 ];
 
@@ -51,20 +52,7 @@ export function buildTrackerSortOption(
 }
 
 export function getTrackerSortFieldLabel(field: TableSortField): string {
-  const match = TRACKER_SORT_FIELDS.find((f) => f.field === field);
-  if (match) return match.label;
-  switch (field) {
-    case "upload":
-      return "Upload";
-    case "download":
-      return "Download";
-    case "velocity":
-      return "Velocity";
-    case "seeding":
-      return "Torrents Seeding";
-    default:
-      return field;
-  }
+  return TRACKER_SORT_FIELDS.find((f) => f.field === field)?.label ?? field;
 }
 
 export function getTrackerSortDirectionTooltip(

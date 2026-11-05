@@ -1,36 +1,89 @@
 import { memo } from "react";
 import { Link } from "react-router-dom";
 import type { Source, Tracker, TrackerStats } from "../../types/tracker";
-import type { ColumnKey } from "./columns";
+import type { UnitSystemOption } from "../../types/settings";
+import { COLUMNS, type ColumnKey } from "./columns";
+import { metricValue, type MetricColumn, type TrackersView } from "./metricValues";
 import {
   bytesToString,
+  formatBuffer,
   formatDeltaBytes,
+  formatDeltaDuration,
   formatDeltaNumber,
-  formatRatio,
   formatDeltaRatio,
+  formatDetailedDuration,
+  formatDuration,
   formatTimestamp,
   getTimestampTooltip,
-  formatDuration,
-  formatDetailedDuration,
 } from "../../utils/format";
-import { isMetricSupportedByTracker } from "../../utils/metricRegistry";
 import { useSettings } from "../../context/SettingsContext";
 import { TrackerAvatar } from "../ui/TrackerAvatar";
 import { UserGroupBadge } from "../tracker/UserGroupBadge";
 import { TrackerStatusOrb } from "../tracker/TrackerStatusOrb";
+import { PROBLEM_ACCENT } from "../ui/chipStyles";
 import { TrackerWarningButton } from "../tracker/TrackerWarningButton";
 import { hasServerSyncedSource } from "../../api/sources";
-import { calculateEffectiveBuffer } from "../../utils/bonusConversion";
 import { trackerHealth } from "../../utils/sources";
 import { trackerPath } from "../../utils/trackers";
 import { CheckIcon, SyncIcon, XIcon } from "../ui/icons";
 import { TrackersRowMenu } from "./TrackersRowMenu";
+
+const EMPTY_CLASS = "text-slate-400 dark:text-slate-500 text-xs";
+const VALUE_CLASS = "text-slate-800 dark:text-slate-100";
+const UP_CLASS = "text-emerald-600 dark:text-emerald-400";
+const DOWN_CLASS = "text-amber-600 dark:text-amber-400";
+
+// Columns where a rise is bad news, so their changes are coloured the other way round.
+const HIGHER_IS_WORSE: ReadonlySet<MetricColumn> = new Set(["download", "snatched", "required_ratio"]);
+
+const BYTES: ReadonlySet<MetricColumn> = new Set(["buffer", "seedsize", "upload", "download"]);
+const RATIOS: ReadonlySet<MetricColumn> = new Set(["ratio", "required_ratio"]);
+
+function isBelowRequired(ratio: number | null, required: number | null | undefined): boolean {
+  return ratio != null && required != null && required > 0 && ratio < required;
+}
+
+// One cell's text and colour. Current values are neutral; changes are green
+// when they're good news and amber when they're not.
+function formatMetric(
+  column: MetricColumn,
+  value: number | null,
+  view: TrackersView,
+  unitSystem: UnitSystemOption
+): { text: string; className: string; title?: string } {
+  if (value == null) return { text: "—", className: EMPTY_CLASS };
+
+  if (view === "current") {
+    let text: string;
+    let title: string | undefined;
+    if (column === "buffer") text = formatBuffer(value, unitSystem);
+    else if (BYTES.has(column)) text = bytesToString(value, unitSystem);
+    else if (RATIOS.has(column)) text = Number.isFinite(value) ? value.toFixed(2) : "∞";
+    else if (column === "avg_seedtime") {
+      text = formatDuration(value);
+      title = formatDetailedDuration(value);
+    } else text = formatDeltaNumber(value).text.replace(/^\+/, "");
+    return { text, className: VALUE_CLASS, title };
+  }
+
+  const delta = BYTES.has(column)
+    ? formatDeltaBytes(value, unitSystem)
+    : RATIOS.has(column)
+    ? formatDeltaRatio(value)
+    : column === "avg_seedtime"
+    ? formatDeltaDuration(value)
+    : formatDeltaNumber(value);
+  if (delta.isZero) return { text: delta.text, className: EMPTY_CLASS };
+  const good = delta.isPositive !== HIGHER_IS_WORSE.has(column);
+  return { text: delta.text, className: good ? UP_CLASS : DOWN_CLASS };
+}
 
 interface TrackersTableRowProps {
   tracker: Tracker;
   stats: TrackerStats | null;
   sources: Source[];
   visibleColumns: Set<ColumnKey>;
+  view: TrackersView;
   isSelected: boolean;
   isSyncing: boolean;
   syncFeedback: string | null;
@@ -47,6 +100,7 @@ export const TrackersTableRow = memo(function TrackersTableRow({
   stats,
   sources,
   visibleColumns,
+  view,
   isSelected,
   isSyncing,
   syncFeedback,
@@ -61,83 +115,8 @@ export const TrackersTableRow = memo(function TrackersTableRow({
   const isSyncSuccess = syncFeedback === "Synced";
   const isSyncFailure = syncFeedback !== null && !isSyncSuccess;
 
-
-  // Calculations
-  const uploadBytes = stats?.current.upload ?? null;
-  const downloadBytes = stats?.current.download ?? null;
-  const prevUpload = stats?.previous.upload ?? null;
-  const prevDownload = stats?.previous.download ?? null;
-
-  const hasTraffic = uploadBytes != null && downloadBytes != null;
-  const hasPrevTraffic = prevUpload != null && prevDownload != null;
-  const bufferBytes = hasTraffic ? uploadBytes! - downloadBytes! : null;
-  const prevBuffer = hasPrevTraffic ? prevUpload! - prevDownload! : null;
-  const deltaBufferBytes = (bufferBytes != null && prevBuffer != null) ? bufferBytes - prevBuffer : null;
-
-  const bonusPoints = stats?.current.bonus_points ?? null;
-  const prevBonusPoints = stats?.previous.bonus_points ?? null;
-  const uploadConversion = tracker.definition?.bonus_conversion?.upload;
-
-  const effectiveBuffer = calculateEffectiveBuffer(bufferBytes, bonusPoints, uploadConversion, {
-    upload: uploadBytes,
-    download: downloadBytes,
-  });
-  const prevEffectiveBuffer = calculateEffectiveBuffer(prevBuffer, prevBonusPoints, uploadConversion, {
-    upload: prevUpload,
-    download: prevDownload,
-  });
-  const deltaEffectiveBuffer = (effectiveBuffer != null && prevEffectiveBuffer != null)
-    ? effectiveBuffer - prevEffectiveBuffer
-    : null;
-
-  const displayBufferBytes = settings.combineBonusAndBuffer && effectiveBuffer != null
-    ? effectiveBuffer
-    : bufferBytes;
-  const displayBufferDeltaBytes = settings.combineBonusAndBuffer && deltaEffectiveBuffer != null
-    ? deltaEffectiveBuffer
-    : deltaBufferBytes;
-  const bonusReserveDiff = (effectiveBuffer != null && bufferBytes != null)
-    ? Math.max(0, effectiveBuffer - bufferBytes)
-    : 0;
-
-  const { ratio: ratioNum, text: ratioStr } = formatRatio(uploadBytes, downloadBytes);
-  const { ratio: prevRatioNum } = formatRatio(prevUpload, prevDownload);
-  const deltaRatio =
-    Number.isFinite(ratioNum) && Number.isFinite(prevRatioNum)
-      ? ratioNum - prevRatioNum
-      : 0;
-
-  const uploadDelta = formatDeltaBytes(stats?.delta.upload, settings.unitSystem);
-  const downloadDelta = formatDeltaBytes(stats?.delta.download, settings.unitSystem);
-  const bufferDelta = formatDeltaBytes(displayBufferDeltaBytes, settings.unitSystem);
-
-  const seedingCount = stats?.current.seeding ?? null;
-  const seedSizeBytes = stats?.current.seedsize ?? null;
-  const tokens = stats?.current.tokens ?? null;
-  const avgSeedtime = stats?.current.average_seedtime ?? null;
-  const uploadsCount = stats?.current.uploads ?? null;
-  const snatchedCount = stats?.current.snatched ?? null;
-  const requiredRatio = stats?.current.required_ratio ?? null;
-
-  const uploadsDelta = formatDeltaNumber(stats?.delta.uploads);
-  const snatchedDelta = formatDeltaNumber(stats?.delta.snatched);
-  const requiredRatioDelta = formatDeltaRatio(stats?.delta.required_ratio);
-
-  const hasSeeding =
-    isMetricSupportedByTracker(tracker, "seeding") || seedingCount != null;
-  const hasBonus =
-    isMetricSupportedByTracker(tracker, "bonus_points") || bonusPoints != null;
-  const hasTokens =
-    isMetricSupportedByTracker(tracker, "tokens") || tokens != null;
-  const hasAvgSeedtime =
-    isMetricSupportedByTracker(tracker, "average_seedtime") || avgSeedtime != null;
-  const hasUploads =
-    isMetricSupportedByTracker(tracker, "uploads") || uploadsCount != null;
-  const hasSnatched =
-    isMetricSupportedByTracker(tracker, "snatched") || snatchedCount != null;
-  const hasRequiredRatio =
-    isMetricSupportedByTracker(tracker, "required_ratio") || requiredRatio != null;
-
+  const row = { tracker, stats, sources };
+  const valueOf = (column: MetricColumn) => metricValue(column, row, view, settings.combineBonusAndBuffer);
 
   return (
     <tr
@@ -206,270 +185,50 @@ export const TrackersTableRow = memo(function TrackersTableRow({
         </div>
       </td>
 
-      {/* User Group */}
-      {visibleColumns.has("group") && (
-        <td className="py-3.5 px-3 w-32 min-w-[128px] whitespace-nowrap">
-          {tracker.last_group_event ? (
-            <UserGroupBadge
-              groupName={tracker.last_group_event.to_group}
-              timestamp={tracker.last_group_event.timestamp}
-              size="xs"
-            />
-          ) : (
-            <span className="text-slate-400 dark:text-slate-600 text-xs">—</span>
-          )}
-        </td>
-      )}
-
-      {/* 4. Ratio */}
-      {visibleColumns.has("ratio") && (
-        <td className="py-3.5 px-3 w-24 min-w-[96px] whitespace-nowrap">
-          <div>
-            <span
-              className={`inline-block font-bold text-xs px-2 py-0.5 rounded-md ${
-                ratioNum >= 2.0
-                  ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-black"
-                  : ratioNum >= 1.0
-                  ? "bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300"
-                  : ratioNum > 0
-                  ? "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
-              }`}
-            >
-              {ratioStr}
-            </span>
-            {deltaRatio !== 0 && (
-              <div
-                className={`text-[10px] font-medium mt-0.5 ${
-                  deltaRatio > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"
-                }`}
-              >
-                {deltaRatio > 0 ? `+${deltaRatio.toFixed(2)}` : deltaRatio.toFixed(2)}
-              </div>
-            )}
-          </div>
-        </td>
-      )}
-
-      {/* 5. Buffer */}
-      {visibleColumns.has("buffer") && (
-        <td className="py-3.5 px-3 w-32 min-w-[128px] whitespace-nowrap">
-          <div>
-            <span
-              className={`text-xs font-bold block ${
-                displayBufferBytes != null && displayBufferBytes >= 0
-                  ? "text-slate-900 dark:text-slate-100"
-                  : displayBufferBytes != null
-                  ? "text-amber-600 dark:text-amber-400"
-                  : "text-slate-400 dark:text-slate-500"
-              }`}
-            >
-              {displayBufferBytes != null
-                ? `${displayBufferBytes >= 0 ? "+" : "-"}${bytesToString(Math.abs(displayBufferBytes), settings.unitSystem)}`
-                : "—"}
-            </span>
-            {!bufferDelta.isZero && (
+      {COLUMNS.filter((col) => visibleColumns.has(col.key)).map((col) => {
+        const cellClass = `py-3.5 px-3 ${col.cellClasses}`;
+        if (col.key === "group") {
+          return (
+            <td key={col.key} className={cellClass}>
+              {tracker.last_group_event ? (
+                <UserGroupBadge
+                  groupName={tracker.last_group_event.to_group}
+                  timestamp={tracker.last_group_event.timestamp}
+                  size="xs"
+                />
+              ) : (
+                <span className={EMPTY_CLASS}>—</span>
+              )}
+            </td>
+          );
+        }
+        if (col.key === "sync") {
+          return (
+            <td key={col.key} className={cellClass}>
               <span
-                className={`text-[10px] font-medium block ${
-                  bufferDelta.isPositive ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"
-                }`}
+                className="text-xs text-slate-700 dark:text-slate-300 font-medium"
+                title={stats ? getTimestampTooltip(tracker.last_sync) : "Enable a data source in the tracker's settings to start collecting data"}
               >
-                {bufferDelta.text}
+                {stats ? formatTimestamp(tracker.last_sync, settings.timeFormat) : "No data yet"}
               </span>
-            )}
-            {settings.combineBonusAndBuffer && uploadConversion && bonusReserveDiff > 0 && (
-              <span className="text-[10px] text-sky-600 dark:text-sky-400 block font-medium">
-                +{bytesToString(bonusReserveDiff, settings.unitSystem)} BP
-              </span>
-            )}
-          </div>
-        </td>
-      )}
-
-      {/* 6. Seed Size (Split) */}
-      {visibleColumns.has("seedsize") && (
-        <td className="py-3.5 px-3 w-32 min-w-[128px] whitespace-nowrap">
-          {seedSizeBytes != null && seedSizeBytes > 0 ? (
-            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              {bytesToString(seedSizeBytes, settings.unitSystem)}
-            </span>
-          ) : (
-            <span className="text-slate-400 dark:text-slate-500 text-xs">—</span>
-          )}
-        </td>
-      )}
-
-      {/* 7. Upload (Split) */}
-      {visibleColumns.has("upload") && (
-        <td className="py-3.5 px-3 w-32 min-w-[128px] whitespace-nowrap">
-          <div>
-            <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 block">
-              {uploadBytes != null ? bytesToString(uploadBytes, settings.unitSystem) : "—"}
-            </span>
-            {!uploadDelta.isZero && (
-              <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400 block">
-                {uploadDelta.text}
-              </span>
-            )}
-          </div>
-        </td>
-      )}
-
-      {/* 8. Download (Split) */}
-      {visibleColumns.has("download") && (
-        <td className="py-3.5 px-3 w-32 min-w-[128px] whitespace-nowrap">
-          <div>
-            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
-              {downloadBytes != null ? bytesToString(downloadBytes, settings.unitSystem) : "—"}
-            </span>
-            {!downloadDelta.isZero && (
-              <span className="text-[10px] font-medium text-indigo-600 dark:text-indigo-400 block">
-                {downloadDelta.text}
-              </span>
-            )}
-          </div>
-        </td>
-      )}
-
-      {/* 9. Seeding (Split) */}
-      {visibleColumns.has("seeding") && (
-        <td className="py-3.5 px-3 w-28 min-w-[112px] whitespace-nowrap">
-          {hasSeeding && seedingCount != null ? (
-            <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">
-              {seedingCount.toLocaleString()}
-            </span>
-          ) : (
-            <span className="text-slate-400 dark:text-slate-500 text-xs">—</span>
-          )}
-        </td>
-      )}
-
-      {/* Avg Seedtime (Split) */}
-      {visibleColumns.has("avg_seedtime") && (
-        <td className="py-3.5 px-3 w-32 min-w-[128px] whitespace-nowrap">
-          {hasAvgSeedtime && avgSeedtime != null ? (
+            </td>
+          );
+        }
+        const cell = formatMetric(col.key, valueOf(col.key), view, settings.unitSystem);
+        // Below the tracker's required ratio is worth flagging.
+        const belowRequired =
+          col.key === "ratio" && view === "current" && isBelowRequired(valueOf("ratio"), stats?.current.required_ratio);
+        return (
+          <td key={col.key} className={cellClass}>
             <span
-              className="text-xs font-semibold text-slate-800 dark:text-slate-100"
-              title={formatDetailedDuration(avgSeedtime)}
+              className={`text-xs font-semibold tabular-nums ${belowRequired ? PROBLEM_ACCENT.error.text : cell.className}`}
+              title={belowRequired ? `Below the required ratio of ${stats?.current.required_ratio?.toFixed(2)}` : cell.title}
             >
-              {formatDuration(avgSeedtime)}
+              {cell.text}
             </span>
-          ) : (
-            <span className="text-slate-400 dark:text-slate-500 text-xs">—</span>
-          )}
-        </td>
-      )}
-
-      {/* 10. Bonus Points (Split) */}
-      {visibleColumns.has("bonus") && (
-        <td className="py-3.5 px-3 w-32 min-w-[128px] whitespace-nowrap">
-          {hasBonus && bonusPoints != null ? (
-            <span className="text-xs font-semibold text-amber-700 dark:text-amber-400">
-              {formatDeltaNumber(bonusPoints).text.replace(/^\+/, "")} BP
-            </span>
-          ) : (
-            <span className="text-slate-400 dark:text-slate-500 text-xs">—</span>
-          )}
-        </td>
-      )}
-
-      {/* 11. Tokens (Split) */}
-      {visibleColumns.has("tokens") && (
-        <td className="py-3.5 px-3 w-24 min-w-[96px] whitespace-nowrap">
-          {hasTokens && tokens != null ? (
-            <span className="text-xs font-semibold text-purple-700 dark:text-purple-400">
-              {tokens}
-            </span>
-          ) : (
-            <span className="text-slate-400 dark:text-slate-500 text-xs">—</span>
-          )}
-        </td>
-      )}
-
-      {/* 12. Last Sync */}
-      {visibleColumns.has("sync") && (
-        <td className="py-3.5 px-3 w-32 min-w-[128px] whitespace-nowrap">
-          <span
-            className="text-xs text-slate-700 dark:text-slate-300 font-medium"
-            title={stats ? getTimestampTooltip(tracker.last_sync) : "Enable a data source in the tracker's settings to start collecting data"}
-          >
-            {stats ? formatTimestamp(tracker.last_sync, settings.timeFormat) : "No data yet"}
-          </span>
-        </td>
-      )}
-
-
-      {/* Uploads */}
-      {visibleColumns.has("uploads") && (
-        <td className="py-3.5 px-3 w-28 min-w-[112px] whitespace-nowrap">
-          {hasUploads && uploadsCount != null ? (
-            <div>
-              <span className="text-xs font-semibold text-violet-700 dark:text-violet-400 block">
-                {uploadsCount.toLocaleString()}
-              </span>
-              {!uploadsDelta.isZero && (
-                <span
-                  className={`text-[10px] font-medium block ${
-                    uploadsDelta.isPositive ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"
-                  }`}
-                >
-                  {uploadsDelta.text}
-                </span>
-              )}
-            </div>
-          ) : (
-            <span className="text-slate-400 dark:text-slate-500 text-xs">—</span>
-          )}
-        </td>
-      )}
-
-      {/* Snatched */}
-      {visibleColumns.has("snatched") && (
-        <td className="py-3.5 px-3 w-28 min-w-[112px] whitespace-nowrap">
-          {hasSnatched && snatchedCount != null ? (
-            <div>
-              <span className="text-xs font-semibold text-rose-700 dark:text-rose-400 block">
-                {snatchedCount.toLocaleString()}
-              </span>
-              {!snatchedDelta.isZero && (
-                <span
-                  className={`text-[10px] font-medium block ${
-                    snatchedDelta.isPositive ? "text-rose-600 dark:text-rose-400" : "text-slate-600 dark:text-slate-400"
-                  }`}
-                >
-                  {snatchedDelta.text}
-                </span>
-              )}
-            </div>
-          ) : (
-            <span className="text-slate-400 dark:text-slate-500 text-xs">—</span>
-          )}
-        </td>
-      )}
-
-      {/* Required Ratio */}
-      {visibleColumns.has("required_ratio") && (
-        <td className="py-3.5 px-3 w-28 min-w-[112px] whitespace-nowrap">
-          {hasRequiredRatio && requiredRatio != null ? (
-            <div>
-              <span className="text-xs font-semibold text-rose-600 dark:text-rose-400 block">
-                {requiredRatio.toFixed(2)}
-              </span>
-              {!requiredRatioDelta.isZero && (
-                <span
-                  className={`text-[10px] font-medium block ${
-                    requiredRatioDelta.isPositive ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400"
-                  }`}
-                >
-                  {requiredRatioDelta.text}
-                </span>
-              )}
-            </div>
-          ) : (
-            <span className="text-slate-400 dark:text-slate-500 text-xs">—</span>
-          )}
-        </td>
-      )}
+          </td>
+        );
+      })}
 
       {/* 13. Actions */}
       <td className="py-3.5 pl-3 pr-4 w-20 min-w-[80px] whitespace-nowrap text-right">

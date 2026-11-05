@@ -12,7 +12,7 @@ import { describeBulkSync, useBulkSync } from "../hooks/useBulkSync";
 import { DATA_SOURCES, SOURCE_LABELS, TRACKER_HEALTH_VALUES, healthSeverity, matchesHealth, trackerHealth } from "../utils/sources";
 import { getTrackerIndexers, getProwlarrCredentials } from "../api/prowlarr";
 import { useToast } from "../context/ToastContext";
-import type { QueryRange, Tracker, TrackerWithStats } from "../types/tracker";
+import type { Tracker, TrackerWithStats } from "../types/tracker";
 import { TrackersHeader } from "../components/trackers/TrackersHeader";
 import {
   TrackersToolbar,
@@ -37,10 +37,15 @@ import { TrackerEditDrawer } from "../ui/TrackerEditDrawer";
 import { useSettings } from "../context/SettingsContext";
 import { usePathwayTrackers } from "../hooks/usePathways";
 import { pathwayTrackerPath } from "../utils/pathwayDirectory";
-import { calculateEffectiveBuffer } from "../utils/bonusConversion";
-import type { TableSortField } from "../components/trackers/sort";
+import { TRACKER_SORT_FIELDS, parseTrackerSortOption } from "../components/trackers/sort";
+import {
+  TRACKERS_VIEWS,
+  compareMetric,
+  isMetricColumn,
+  metricValue,
+  type TrackersView,
+} from "../components/trackers/metricValues";
 import { trackerLabel as labelOf } from "../utils/trackers";
-import { presetRangeParam, rangeFromSetting } from "../utils/ranges";
 import { useUrlState } from "../hooks/useUrlState";
 import { oneOfParam, storageKey, stringParam } from "../utils/viewState";
 import queryCache from "../utils/cache";
@@ -80,18 +85,20 @@ const STATUS_PARAM = oneOfParam<StatusFilter>(["all", "active", "paused"]);
 const PROWLARR_PARAM = oneOfParam<ProwlarrFilter>(["all", "linked", "unlinked"]);
 const SOURCE_PARAM = oneOfParam<SourceFilter>(["all", "none", ...DATA_SOURCES]);
 const HEALTH_PARAM = oneOfParam<HealthFilter>(["all", ...TRACKER_HEALTH_VALUES]);
-const SORT_FIELDS: readonly TableSortField[] = [
-  "buffer", "ratio", "velocity", "upload", "download", "seedsize", "seeding", "bonus", "name", "sync", "health",
-];
 const SORT_PARAM = oneOfParam<TableSortOption>(
-  SORT_FIELDS.flatMap((field): TableSortOption[] => [`${field}-desc`, `${field}-asc`])
+  TRACKER_SORT_FIELDS.flatMap(({ field }): TableSortOption[] => [`${field}-desc`, `${field}-asc`])
 );
+const VIEW_PARAM = oneOfParam<TrackersView>(TRACKERS_VIEWS);
 const SORT_KEY = storageKey("trackers", "sort");
 
 export function Trackers() {
   const { settings } = useSettings();
-  const defaultRange = rangeFromSetting(settings.defaultDashboardRange || "1w");
-  const [range, setRange] = useUrlState("range", presetRangeParam, defaultRange);
+  // Current shows the latest values; a range shows how much each one changed.
+  const [view, setView] = useUrlState("range", VIEW_PARAM, "current");
+  // The server fills each field of `current` from the newest datapoint that
+  // has it, but only looks inside the range. Current asks for all time, so a
+  // field that hasn't been reported lately still shows its last known value.
+  const range = view === "current" ? "all" : view;
   const cacheKey = trackersWithStatsKey({ range });
 
   const {
@@ -230,9 +237,9 @@ export function Trackers() {
     [toast]
   );
 
-  const handleRangeChange = (newRange: QueryRange) => {
-    if (newRange === range) return;
-    setRange(newRange);
+  const handleViewChange = (next: TrackersView) => {
+    if (next === view) return;
+    setView(next);
   };
 
   // Reloads what the server already has. Syncing is per row or per selection.
@@ -417,113 +424,27 @@ export function Trackers() {
       );
     }
 
-    // 6. Sorting
+    // 6. Sorting. Metric columns sort by what they show.
+    const { field, direction } = parseTrackerSortOption(sortOption);
+    const combine = settings.combineBonusAndBuffer;
     result.sort((a, b) => {
-      const statsA = a.stats;
-      const statsB = b.stats;
-
-      const uploadA = statsA?.current.upload ?? 0;
-      const downloadA = statsA?.current.download ?? 0;
-      const bufferA = uploadA - downloadA;
-
-      const uploadB = statsB?.current.upload ?? 0;
-      const downloadB = statsB?.current.download ?? 0;
-      const bufferB = uploadB - downloadB;
-
-      let bufferValA = bufferA;
-      let bufferValB = bufferB;
-
-      if (settings.combineBonusAndBuffer) {
-        const effA = calculateEffectiveBuffer(
-          bufferA,
-          statsA?.current.bonus_points ?? null,
-          a.tracker.definition?.bonus_conversion?.upload,
-          { upload: uploadA, download: downloadA }
-        );
-        const effB = calculateEffectiveBuffer(
-          bufferB,
-          statsB?.current.bonus_points ?? null,
-          b.tracker.definition?.bonus_conversion?.upload,
-          { upload: uploadB, download: downloadB }
-        );
-        if (effA !== null) bufferValA = effA;
-        if (effB !== null) bufferValB = effB;
+      if (isMetricColumn(field)) {
+        return compareMetric(metricValue(field, a, view, combine), metricValue(field, b, view, combine), direction);
       }
-
-      const ratioA =
-        downloadA === 0
-          ? uploadA > 0
-            ? Number.MAX_SAFE_INTEGER
-            : 0
-          : uploadA / downloadA;
-      const ratioB =
-        downloadB === 0
-          ? uploadB > 0
-            ? Number.MAX_SAFE_INTEGER
-            : 0
-          : uploadB / downloadB;
-
-      switch (sortOption) {
-        case "buffer-desc":
-          return bufferValB - bufferValA;
-        case "buffer-asc":
-          return bufferValA - bufferValB;
-        case "ratio-desc":
-          return ratioB - ratioA;
-        case "ratio-asc":
-          return ratioA - ratioB;
-        case "velocity-desc":
-          return (statsB?.delta.upload ?? 0) - (statsA?.delta.upload ?? 0);
-        case "velocity-asc":
-          return (statsA?.delta.upload ?? 0) - (statsB?.delta.upload ?? 0);
-        case "upload-desc":
-          return (statsB?.current.upload ?? 0) - (statsA?.current.upload ?? 0);
-        case "upload-asc":
-          return (statsA?.current.upload ?? 0) - (statsB?.current.upload ?? 0);
-        case "download-desc":
-          return (statsB?.current.download ?? 0) - (statsA?.current.download ?? 0);
-        case "download-asc":
-          return (statsA?.current.download ?? 0) - (statsB?.current.download ?? 0);
-        case "seedsize-desc":
-          return (statsB?.current.seedsize ?? 0) - (statsA?.current.seedsize ?? 0);
-        case "seedsize-asc":
-          return (statsA?.current.seedsize ?? 0) - (statsB?.current.seedsize ?? 0);
-        case "seeding-desc":
-          return (statsB?.current.seeding ?? 0) - (statsA?.current.seeding ?? 0);
-        case "seeding-asc":
-          return (statsA?.current.seeding ?? 0) - (statsB?.current.seeding ?? 0);
-        case "bonus-desc":
-          return (
-            (statsB?.current.bonus_points ?? 0) - (statsA?.current.bonus_points ?? 0)
-          );
-        case "bonus-asc":
-          return (
-            (statsA?.current.bonus_points ?? 0) - (statsB?.current.bonus_points ?? 0)
-          );
-        case "name-asc":
-          return a.tracker.name.localeCompare(b.tracker.name);
-        case "name-desc":
-          return b.tracker.name.localeCompare(a.tracker.name);
-        case "sync-desc": {
-          const timeA = new Date(a.tracker.last_sync).getTime() || 0;
-          const timeB = new Date(b.tracker.last_sync).getTime() || 0;
-          return timeB - timeA;
-        }
-        case "sync-asc": {
-          const timeA = new Date(a.tracker.last_sync).getTime() || 0;
-          const timeB = new Date(b.tracker.last_sync).getTime() || 0;
-          return timeA - timeB;
-        }
-        case "health-desc":
-        case "health-asc": {
-          const diff =
-            healthSeverity(trackerHealth(b.tracker.is_active, b.sources)) -
-            healthSeverity(trackerHealth(a.tracker.is_active, a.sources));
-          return sortOption === "health-desc" ? diff : -diff;
-        }
-        default:
-          return 0;
+      if (field === "name") {
+        const diff = a.tracker.name.localeCompare(b.tracker.name);
+        return direction === "asc" ? diff : -diff;
       }
+      if (field === "sync") {
+        const time = (t: TrackerWithStats) => new Date(t.tracker.last_sync).getTime() || 0;
+        return compareMetric(time(a), time(b), direction);
+      }
+      // health
+      return compareMetric(
+        healthSeverity(trackerHealth(a.tracker.is_active, a.sources)),
+        healthSeverity(trackerHealth(b.tracker.is_active, b.sources)),
+        direction
+      );
     });
 
     return result;
@@ -537,6 +458,7 @@ export function Trackers() {
     sortOption,
     prowlarrInfoMap,
     settings.combineBonusAndBuffer,
+    view,
   ]);
 
   const handleToggleSelectAll = () => {
@@ -609,8 +531,8 @@ export function Trackers() {
         prowlarrLinkedCount={prowlarrLinkedCount}
         totalBuffer={totalBuffer}
         totalSeeding={totalSeeding}
-        range={range}
-        onRangeChange={handleRangeChange}
+        view={view}
+        onViewChange={handleViewChange}
         isRefreshing={isQueryUpdating}
         onRefresh={handleRefresh}
         onAddTracker={() => navigate("/trackers/new")}
@@ -645,6 +567,7 @@ export function Trackers() {
       >
         <TrackersTable
           trackersWithStats={filteredAndSortedTrackers}
+          view={view}
           visibleColumns={visibleColumns}
           selectedIds={selectedIds}
           syncingIds={syncingIds}

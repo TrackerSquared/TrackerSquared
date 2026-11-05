@@ -1,13 +1,19 @@
-import type { QueryRange } from "../../types/tracker";
+import type { TrackersView } from "./metricValues";
 import { bytesToString } from "../../utils/format";
 import { useSettings } from "../../context/SettingsContext";
-import { rangePresetsWithDefault } from "../../utils/ranges";
+import { CURRENT_PRESET, RANGE_PRESETS } from "../../utils/ranges";
 import { RangePills } from "../common/RangePills";
 import { RefreshButton } from "../common/RefreshButton";
 import { Button } from "../ui/Button";
 import { PlusIcon } from "../ui/icons";
 import { Card } from "../ui/Card";
 import { PageHeader } from "../ui/PageHeader";
+
+// Current, then the ranges, which switch every column to its change.
+const VIEW_OPTIONS = [
+  CURRENT_PRESET,
+  ...RANGE_PRESETS.map((p) => ({ ...p, title: `Change over the ${p.title.toLowerCase()}` })),
+] as { value: TrackersView; label: string; title: string }[];
 
 interface TrackersHeaderProps {
   totalCount: number;
@@ -16,8 +22,8 @@ interface TrackersHeaderProps {
   prowlarrLinkedCount: number;
   totalBuffer: number;
   totalSeeding: number;
-  range: QueryRange;
-  onRangeChange: (range: QueryRange) => void;
+  view: TrackersView;
+  onViewChange: (view: TrackersView) => void;
   isRefreshing: boolean;
   onRefresh: () => void;
   onAddTracker: () => void;
@@ -30,15 +36,14 @@ export function TrackersHeader({
   prowlarrLinkedCount,
   totalBuffer,
   totalSeeding,
-  range,
-  onRangeChange,
+  view,
+  onViewChange,
   isRefreshing,
   onRefresh,
   onAddTracker,
 }: TrackersHeaderProps) {
   const { settings } = useSettings();
 
-  const rangeOptions = rangePresetsWithDefault(settings.defaultDashboardRange);
 
   const formattedBuffer =
     totalBuffer >= 0
@@ -53,7 +58,7 @@ export function TrackersHeader({
         subtitle="Manage indexers, monitor ratio health, configure Prowlarr, and run actions"
         actions={
           <>
-            <RangePills presets={rangeOptions} value={range} onChange={onRangeChange} />
+            <RangePills<TrackersView> presets={VIEW_OPTIONS} value={view} onChange={onViewChange} />
 
             <RefreshButton onClick={onRefresh} busy={isRefreshing} what="trackers" />
 
