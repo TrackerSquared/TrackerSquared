@@ -23,6 +23,9 @@ import { Card } from "../components/ui/Card"
 import { inputClass } from "../components/ui/formStyles"
 import { PageHeader } from "../components/ui/PageHeader"
 import { PageShell } from "../components/ui/PageShell"
+import { StatCard } from "../components/ui/StatCard"
+import { useNow } from "../hooks/useNow"
+import { automationStats, recentFirings } from "../components/dashboard/automationFirings"
 
 const STATUS_PARAM = oneOfParam(["all", "active", "paused"])
 const TYPE_PARAM = oneOfParam(["all", "conditional", "repeating"])
@@ -130,8 +133,10 @@ export function Automations() {
         setSelectedAutomation(null)
     }
 
-    const activeCount = automations.filter((a) => a.is_enabled).length
-    const pausedCount = automations.length - activeCount
+    // Ticks so cooldowns count down while the page is open.
+    const now = useNow(60_000)
+    const stats = useMemo(() => automationStats(automations, recentFirings(automations), now), [automations, now])
+    const pausedCount = automations.length - stats.enabled
     const repeatingCount = automations.filter((a) => a.trigger?.operator === "TRUE").length
 
     return (
@@ -168,59 +173,24 @@ export function Automations() {
                 }
             />
 
-            {/* KPI Summary Cards */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-                {/* Card 1: Total Automations */}
-                <Card className="p-4 space-y-1">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                        Total Automations
-                    </span>
-                    <div className="text-2xl font-black text-slate-900 dark:text-slate-100">
-                        {automations.length}
-                    </div>
-                    <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate">
-                        {automations.length === 1 ? "1 rule configured" : `${automations.length} rules configured`}
-                    </p>
-                </Card>
-
-                {/* Card 2: Active Rules */}
-                <Card className="p-4 space-y-1">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                        Active
-                    </span>
-                    <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
-                        {activeCount}
-                    </div>
-                    <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate">
-                        Running triggers
-                    </p>
-                </Card>
-
-                {/* Card 3: Paused Rules */}
-                <Card className="p-4 space-y-1">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                        Paused
-                    </span>
-                    <div className="text-2xl font-black text-slate-900 dark:text-slate-100">
-                        {pausedCount}
-                    </div>
-                    <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate">
-                        Temporarily disabled
-                    </p>
-                </Card>
-
-                {/* Card 4: Repeating / Scheduled */}
-                <Card className="p-4 space-y-1">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                        Repeating
-                    </span>
-                    <div className="text-2xl font-black text-amber-600 dark:text-amber-400">
-                        {repeatingCount}
-                    </div>
-                    <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate">
-                        Scheduled intervals
-                    </p>
-                </Card>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <StatCard
+                    label="Automations"
+                    value={automations.length.toLocaleString()}
+                    detail={pausedCount > 0 ? `${pausedCount} paused` : undefined}
+                    title={filterStatus === "paused" ? "Show all automations" : "Show only paused automations"}
+                    // Clickable while there's something to show, or to clear the filter.
+                    onClick={pausedCount > 0 || filterStatus === "paused" ? () => setFilterStatus(filterStatus === "paused" ? "all" : "paused") : undefined}
+                    isPressed={filterStatus === "paused"}
+                />
+                <StatCard label="Ran in last 24h" value={stats.firedLastDay.toLocaleString()} detail="automation and tracker pairs" />
+                <StatCard
+                    label="Cooling down"
+                    value={stats.coolingDown.toLocaleString()}
+                    detail="automation and tracker pairs"
+                    tone={stats.coolingDown > 0 ? "warn" : "default"}
+                />
+                <StatCard label="Repeating" value={repeatingCount.toLocaleString()} detail="on a schedule" />
             </div>
 
             {/* Filter & Search Toolbar: Expanding Search + Compact Custom Dropdowns */}
