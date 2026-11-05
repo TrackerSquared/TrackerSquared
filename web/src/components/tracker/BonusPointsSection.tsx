@@ -11,6 +11,7 @@ import {
 } from "../../utils/bonusConversion";
 import { BonusTierDrawerCard } from "./BonusTierDrawerCard";
 import { StatSectionHeading } from "./StatSectionHeading";
+import { selectableClass, selectableProps, type ChartSelection } from "./selectable";
 
 export interface BonusPointsSectionProps {
   tracker: Tracker;
@@ -26,6 +27,8 @@ export interface BonusPointsSectionProps {
     isNegative: boolean;
   };
   isLoading?: boolean;
+  // Makes the Bonus Points card a toggle for its line on the history chart.
+  bonusChart?: ChartSelection;
 }
 
 export function BonusPointsSection({
@@ -38,6 +41,7 @@ export function BonusPointsSection({
   prevBonus,
   bonusDelta,
   isLoading,
+  bonusChart,
 }: BonusPointsSectionProps) {
   const { settings } = useSettings();
   const conversion = tracker.definition?.bonus_conversion;
@@ -159,8 +163,11 @@ export function BonusPointsSection({
       {uploadConversion && uploadData && (
         <div className="space-y-3">
           <div className={`grid grid-cols-1 sm:grid-cols-3 gap-2.5 transition-opacity duration-150 ${isLoading ? "opacity-60" : "opacity-100"}`}>
-            {/* 1. Current Bonus Points */}
-            <div className="flex-1 min-w-[200px] bg-slate-50/70 hover:bg-white dark:bg-slate-900/60 dark:hover:bg-slate-800 border border-slate-200/70 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700 rounded-xl p-3 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between gap-1.5">
+            {/* 1. Current Bonus Points, which also toggles its line on the history chart */}
+            <div
+              {...selectableProps(bonusChart, "Bonus Points")}
+              className={`flex-1 min-w-[200px] bg-slate-50/70 hover:bg-white dark:bg-slate-900/60 dark:hover:bg-slate-800 border border-slate-200/70 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700 rounded-xl p-3 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between gap-1.5 ${selectableClass(bonusChart, "amber")}`}
+            >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <div className="w-6 h-6 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 border border-amber-100/80 dark:border-amber-900/40 flex items-center justify-center shrink-0 shadow-2xs">
@@ -397,8 +404,11 @@ export function BonusPointsSection({
       {tokensConversion && tokensData && (
         <div className="space-y-3">
           <div className={`grid grid-cols-1 sm:grid-cols-3 gap-2.5 transition-opacity duration-150 ${isLoading ? "opacity-60" : "opacity-100"}`}>
-            {/* 1. Current Bonus Points */}
-            <div className="flex-1 min-w-[200px] bg-slate-50/70 hover:bg-white dark:bg-slate-900/60 dark:hover:bg-slate-800 border border-slate-200/70 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700 rounded-xl p-3 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between gap-1.5">
+            {/* 1. Current Bonus Points, which also toggles its line on the history chart */}
+            <div
+              {...selectableProps(bonusChart, "Bonus Points")}
+              className={`flex-1 min-w-[200px] bg-slate-50/70 hover:bg-white dark:bg-slate-900/60 dark:hover:bg-slate-800 border border-slate-200/70 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700 rounded-xl p-3 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between gap-1.5 ${selectableClass(bonusChart, "amber")}`}
+            >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <div className="w-6 h-6 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 border border-amber-100/80 dark:border-amber-900/40 flex items-center justify-center shrink-0 shadow-2xs">

@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef, useCallback } from "react"
+import { useState, useMemo, useEffect, useRef } from "react"
 import { useParams, useSearchParams, useNavigate } from "react-router-dom"
 import {
     bytesToString,
@@ -14,14 +14,25 @@ import {
 import { useTracker } from "../hooks/useTracker"
 import { useTrackerData } from "../hooks/useTrackerData"
 import { getTrackers } from "../api/tracker"
-import { GraphContainer } from "../components/ui/GraphContainer"
 import { CountBadge } from "../components/ui/SectionCard"
 import { StatSectionHeading } from "../components/tracker/StatSectionHeading"
 import { MetricCard, MetricChip } from "../components/tracker/MetricCard"
 import { balancedRowSizes } from "../components/tracker/metricRows"
 
-import { LineChart } from "../components/charts/LineChart"
-import { ActivityChart } from "../components/charts/ActivityChart"
+import { TrackerHistoryChart } from "../components/charts/TrackerHistoryChart"
+import { HeroDelta, HeroStat } from "../components/tracker/HeroStat"
+import type { ChartSelection } from "../components/tracker/selectable"
+import {
+    HISTORY_CHART_DEFAULTS,
+    HISTORY_METRICS,
+    parseHistoryChartPrefs,
+    toggleMetric,
+    type HistoryMetricKey,
+} from "../components/tracker/historyMetrics"
+import { MetricToggle } from "../components/dashboard/MetricToggle"
+import { RangePills } from "../components/common/RangePills"
+import { ErrorBanner } from "../components/ui/ErrorBanner"
+import { RANGE_PRESETS, rangeFromSetting, type RangePreset } from "../utils/ranges"
 import { TrackerEditDrawer } from "../ui/TrackerEditDrawer"
 import { isTrackerEditTab, type TrackerEditTab } from "../ui/tracker-settings/editTabs"
 import { UserscriptDrawer } from "../ui/UserscriptDrawer"
@@ -46,12 +57,12 @@ import { TrackerProfileHeader } from "../components/tracker/TrackerProfileHeader
 import { isDataSource } from "../utils/sources"
 import queryCache from "../utils/cache"
 import { RefreshButton } from "../components/common/RefreshButton"
-import { CheckIcon, ClockIcon, PencilIcon, RefreshIcon, SyncIcon, WarningIcon, XIcon } from "../components/ui/icons"
+import { CheckIcon, ClockIcon, PencilIcon, RefreshIcon, SyncIcon, WarningIcon } from "../components/ui/icons"
 import { useUrlState } from "../hooks/useUrlState"
 import { useBack, usePageTitle } from "../hooks/useBack"
 import { BackLink } from "../components/common/BackLink"
 import { useStoredState } from "../hooks/useStoredState"
-import { oneOfParam, parseFlags, storageKey } from "../utils/viewState"
+import { oneOfParam, storageKey } from "../utils/viewState"
 import { Button, IconButton } from "../components/ui/Button"
 import { buttonClass } from "../components/ui/buttonStyles"
 import { Alert } from "../components/ui/Alert"
@@ -84,44 +95,43 @@ const ICON_TICKET = <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" strok
 const ICON_SCALE = <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M12 3v17.25m0 0c-1.472 0-2.882.265-4.185.75M12 20.25c1.472 0 2.882.265 4.185.75M18.75 4.97A48.416 48.416 0 0 0 12 4.5c-2.291 0-4.545.16-6.75.47m13.5 0c1.01.143 2.01.317 3 .52m-3-.52 2.62 10.726c.122.499-.106 1.028-.589 1.202a5.988 5.988 0 0 1-2.031.352 5.988 5.988 0 0 1-2.031-.352c-.483-.174-.711-.703-.59-1.202L18.75 4.971Zm-16.5.52c.99-.203 1.99-.377 3-.52m0 0 2.62 10.726c.122.499-.106 1.028-.589 1.202a5.989 5.989 0 0 1-2.031.352 5.989 5.989 0 0 1-2.031-.352c-.483-.174-.711-.703-.59-1.202L5.25 4.971Z" /></svg>
 const ICON_SPARKLES = <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z" /></svg>
 
-const GRAPH_RANGE_OPTIONS: { label: string; value: QueryRange; title: string }[] = [
-    { label: "1h", value: "1h", title: "Last 1 Hour" },
-    { label: "6h", value: "6h", title: "Last 6 Hours" },
-    { label: "1d", value: "1d", title: "Last 24 Hours" },
-    { label: "1w", value: "1w", title: "Last 7 Days (Default)" },
-    { label: "1m", value: "1m", title: "Last 30 Days" },
+// The ranges the tracker page offers. One picker sets both the "vs previous"
+// deltas and the history chart's window.
+const TRACKER_RANGE_PRESETS: readonly RangePreset[] = [
+    { value: "1h", label: "1h", title: "Last hour" },
+    { value: "6h", label: "6h", title: "Last 6 hours" },
+    ...RANGE_PRESETS,
 ]
+const TRACKER_RANGE_PARAM = oneOfParam<QueryRange>(TRACKER_RANGE_PRESETS.map((p) => p.value))
+const HOUR_MS = 3600 * 1000
+const RANGE_MS: Partial<Record<QueryRange, number>> = { "1h": HOUR_MS, "6h": 6 * HOUR_MS, "1d": 24 * HOUR_MS, "1w": 7 * 24 * HOUR_MS, "1M": 30 * 24 * HOUR_MS }
 
-const GRAPH_RANGE_PARAM = oneOfParam<QueryRange>(GRAPH_RANGE_OPTIONS.map((o) => o.value))
-// The overview's pills use the settings' own values, "1m" for a month.
-const OVERVIEW_RANGE_PARAM = oneOfParam<QueryRange>(["1d", "1w", "1m"])
+// Which lines the history chart shows and how it scales them: a view
+// preference, remembered in this browser and shared by every tracker.
+const HISTORY_CHART_KEY = storageKey("tracker", "history_chart")
+const ZOOM_OPTIONS = [
+    { value: "fit", label: "Fit", title: "Fit each axis to its data" },
+    { value: "zero", label: "Zero", title: "Start each axis at zero" },
+] as const
 
-const TRAFFIC_CHART_KEY = storageKey("tracker", "traffic_chart")
-const TRAFFIC_CHART_DEFAULTS = {
-    zoomed: true,
-    upload: false,
-    download: false,
-    buffer: true,
-    rawBuffer: false,
-    ratio: true,
-    bonusPoints: false,
-    seedsize: false,
-    requiredRatio: false,
+function HistoryIcon() {
+    return (
+        <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+        </svg>
+    )
 }
-const parseTrafficChart = (v: unknown) => parseFlags(v, TRAFFIC_CHART_DEFAULTS)
 
-const ACTIVITY_CHART_KEY = storageKey("tracker", "activity_chart")
-const ACTIVITY_CHART_DEFAULTS = { zoomed: true, seeding: true, uploads: true, snatched: true, tokens: true }
-const parseActivityChart = (v: unknown) => parseFlags(v, ACTIVITY_CHART_DEFAULTS)
-
-// A setter for one flag of a stored flag set, taking a value or an updater
-// like useState's.
-function flagSetter<T extends Record<string, boolean>>(
-    setFlags: (update: (prev: T) => T) => void,
-    key: keyof T
-) {
-    return (update: boolean | ((prev: boolean) => boolean)) =>
-        setFlags((prev) => ({ ...prev, [key]: typeof update === "function" ? update(prev[key]) : update }))
+// What fills the chart card when there's no chart to draw.
+function ChartPlaceholder({ children, loading = false }: { children: React.ReactNode; loading?: boolean }) {
+    return (
+        <div
+            className={`w-full h-[300px] rounded-xl bg-slate-50/50 dark:bg-slate-950/40 flex flex-col items-center justify-center text-center p-6 border border-dashed border-slate-200 dark:border-slate-800 gap-3 ${loading ? "animate-pulse" : ""}`}
+        >
+            {loading && <div className="w-8 h-8 rounded-full border-2 border-slate-300 dark:border-slate-700 border-t-blue-600 dark:border-t-blue-500 animate-spin" />}
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400 max-w-sm">{children}</p>
+        </div>
+    )
 }
 
 const EMPTY_STATS: Stats = { upload: null, download: null, bonus_points: null, seeding: null }
@@ -233,11 +243,11 @@ function TrackerDetailView({ id }: { id: number }) {
     const back = useBack()
     const [searchParams, setSearchParams] = useSearchParams()
     const defaultRange = settings.defaultDashboardRange || "1w"
-    const [overviewRange, setOverviewRange] = useUrlState("range", OVERVIEW_RANGE_PARAM, defaultRange)
+    const [range, setRange] = useUrlState("range", TRACKER_RANGE_PARAM, rangeFromSetting(defaultRange))
     const activeTab = searchParams.get("tab")
     const progressionSectionRef = useRef<HTMLDivElement>(null)
 
-    const { tracker, stats: loadedStats, customMetrics, sources, isLoading, error, refetch } = useTracker(id, overviewRange)
+    const { tracker, stats: loadedStats, customMetrics, sources, isLoading, error, refetch } = useTracker(id, range)
     // A tracker with no data points yet has no stats. Reading from an all-null
     // stats object keeps every metric showing "—" without null checks everywhere.
     const hasData = loadedStats !== null
@@ -256,33 +266,16 @@ function TrackerDetailView({ id }: { id: number }) {
         }
     }, [activeTab, isLoading, tracker])
 
-    // Each chart's range is in the URL. Its lines and zoom are a view
-    // preference, remembered in this browser and shared by every tracker.
-    const [graphRange, setGraphRange] = useUrlState("traffic_range", GRAPH_RANGE_PARAM, defaultRange)
-    const [traffic, setTraffic] = useStoredState(TRAFFIC_CHART_KEY, TRAFFIC_CHART_DEFAULTS, parseTrafficChart)
-    const [isZoomed, setIsZoomed] = [traffic.zoomed, flagSetter(setTraffic, "zoomed")]
-    const [showUpload, setShowUpload] = [traffic.upload, flagSetter(setTraffic, "upload")]
-    const [showDownload, setShowDownload] = [traffic.download, flagSetter(setTraffic, "download")]
-    const [showBuffer, setShowBuffer] = [traffic.buffer, flagSetter(setTraffic, "buffer")]
-    const [showRawBuffer, setShowRawBuffer] = [traffic.rawBuffer, flagSetter(setTraffic, "rawBuffer")]
-    const [showRatio, setShowRatio] = [traffic.ratio, flagSetter(setTraffic, "ratio")]
-    const [showBonusPoints, setShowBonusPoints] = [traffic.bonusPoints, flagSetter(setTraffic, "bonusPoints")]
-    const [showSeedsize, setShowSeedsize] = [traffic.seedsize, flagSetter(setTraffic, "seedsize")]
-    const [showRequiredRatio, setShowRequiredRatio] = [traffic.requiredRatio, flagSetter(setTraffic, "requiredRatio")]
-
-    const [activityGraphRange, setActivityGraphRange] = useUrlState("activity_range", GRAPH_RANGE_PARAM, defaultRange)
-    const [activity, setActivity] = useStoredState(ACTIVITY_CHART_KEY, ACTIVITY_CHART_DEFAULTS, parseActivityChart)
-    const [isActivityZoomed, setIsActivityZoomed] = [activity.zoomed, flagSetter(setActivity, "zoomed")]
-    const [showSeeding, setShowSeeding] = [activity.seeding, flagSetter(setActivity, "seeding")]
-    const [showUploads, setShowUploads] = [activity.uploads, flagSetter(setActivity, "uploads")]
-    const [showSnatched, setShowSnatched] = [activity.snatched, flagSetter(setActivity, "snatched")]
-    const [showTokens, setShowTokens] = [activity.tokens, flagSetter(setActivity, "tokens")]
-
-    const overviewRangeOptions = useMemo<{ label: string; value: QueryRange; title: string }[]>(() => [
-        { label: "1d", value: "1d", title: "Last 24 Hours" + (settings.defaultDashboardRange === "1d" ? " (Default)" : "") },
-        { label: "1w", value: "1w", title: "Last 7 Days" + (settings.defaultDashboardRange === "1w" ? " (Default)" : "") },
-        { label: "1m", value: "1m", title: "Last 30 Days" + (settings.defaultDashboardRange === "1m" ? " (Default)" : "") },
-    ], [settings.defaultDashboardRange])
+    const [chartPrefs, setChartPrefs] = useStoredState(HISTORY_CHART_KEY, HISTORY_CHART_DEFAULTS, parseHistoryChartPrefs)
+    // Clicking a metric card adds its line to the chart, or takes it off.
+    const chartToggle = (key: HistoryMetricKey): ChartSelection => ({
+        selected: chartPrefs.metrics.includes(key),
+        onToggle: () => setChartPrefs((prev) => ({ ...prev, metrics: toggleMetric(prev.metrics, key) })),
+    })
+    const rangePresets = useMemo(() => {
+        const def = rangeFromSetting(defaultRange)
+        return TRACKER_RANGE_PRESETS.map((p) => (p.value === def ? { ...p, title: `${p.title} (default)` } : p))
+    }, [defaultRange])
 
     // Edit drawer. ?edit=<tab> opens it, e.g. from a dashboard warning link.
     const [editTab, setEditTab] = useState<TrackerEditTab | null>(() => {
@@ -307,40 +300,11 @@ function TrackerDetailView({ id }: { id: number }) {
         if (tracker) userscript.install(tracker.slug, tracker.name)
     }
 
-    const calculateTimeRange = useCallback((range: QueryRange, anchorMs: number): { from: Date; to: Date } => {
-        let ms = 7 * 24 * 3600 * 1000
-        switch (range) {
-            case "1h":
-                ms = 1 * 3600 * 1000
-                break
-            case "6h":
-                ms = 6 * 3600 * 1000
-                break
-            case "1d":
-                ms = 24 * 3600 * 1000
-                break
-            case "1w":
-                ms = 7 * 24 * 3600 * 1000
-                break
-            case "1m":
-                ms = 30 * 24 * 3600 * 1000
-                break
-        }
-        return {
-            from: new Date(anchorMs - ms),
-            to: new Date(anchorMs),
-        }
-    }, [])
-
     const [timeAnchor, setTimeAnchor] = useState(() => Date.now())
-
-    const { from: graphFrom, to: graphTo } = useMemo(() => {
-        return calculateTimeRange(graphRange, timeAnchor)
-    }, [calculateTimeRange, graphRange, timeAnchor])
-
-    const { from: activityGraphFrom, to: activityGraphTo } = useMemo(() => {
-        return calculateTimeRange(activityGraphRange, timeAnchor)
-    }, [calculateTimeRange, activityGraphRange, timeAnchor])
+    const { graphFrom, graphTo } = useMemo(
+        () => ({ graphFrom: new Date(timeAnchor - (RANGE_MS[range] ?? RANGE_MS["1w"]!)), graphTo: new Date(timeAnchor) }),
+        [range, timeAnchor]
+    )
 
     const {
         data: chartData,
@@ -348,13 +312,6 @@ function TrackerDetailView({ id }: { id: number }) {
         error: chartError,
         refetch: refetchChart,
     } = useTrackerData(id, graphFrom, graphTo)
-
-    const {
-        data: activityChartData,
-        isLoading: isActivityChartLoading,
-        error: activityChartError,
-        refetch: refetchActivityChart,
-    } = useTrackerData(id, activityGraphFrom, activityGraphTo)
 
     const [isRefreshingAll, setIsRefreshingAll] = useState(false)
 
@@ -383,8 +340,9 @@ function TrackerDetailView({ id }: { id: number }) {
     const { canSync, isSyncing: isSyncingSources, feedback: sourceSyncFeedback, sync: syncSources } =
         useSourceSync(id, sources, () => void handleRefresh())
 
-    const handleOverviewRangeChange = (newRange: QueryRange) => {
-        if (newRange !== overviewRange) setOverviewRange(newRange)
+    const handleRangeChange = (newRange: QueryRange) => {
+        setTimeAnchor(Date.now())
+        setRange(newRange)
     }
 
     const handlePointClick = (point: { timestamp: Date; source?: DataPointSource }) => {
@@ -552,6 +510,7 @@ function TrackerDetailView({ id }: { id: number }) {
 
     if (hasBonusConversion && settings.combineBonusAndBuffer && currentBufferBytes != null) {
         addCard("raw-buffer", {
+            chart: chartToggle("raw_buffer"),
             label: "Raw Buffer",
             icon: ICON_DB,
             tone: "sky",
@@ -561,13 +520,16 @@ function TrackerDetailView({ id }: { id: number }) {
         })
     }
     if (showBonusInSecondary) {
-        addCard("bonus", { label: "Bonus Points", icon: ICON_STAR, tone: "amber", value: fmtCount(currentBonus), prev: fmtCount(prevBonus), delta: bonusDelta })
+        addCard("bonus", {
+            chart: chartToggle("bonus_points"), label: "Bonus Points", icon: ICON_STAR, tone: "amber", value: fmtCount(currentBonus), prev: fmtCount(prevBonus), delta: bonusDelta })
     }
     if (hasSeeding) {
-        addCard("seeding", { label: "Seeding", icon: ICON_GLOBE, tone: "teal", value: fmtCount(currentSeeding, "torrents"), prev: fmtCount(prevSeeding), delta: seedingDelta })
+        addCard("seeding", {
+            chart: chartToggle("seeding"), label: "Seeding", icon: ICON_GLOBE, tone: "teal", value: fmtCount(currentSeeding, "torrents"), prev: fmtCount(prevSeeding), delta: seedingDelta })
     }
     if (hasSeedsize) {
         addCard("seedsize", {
+            chart: chartToggle("seedsize"),
             label: "Seed Size",
             icon: ICON_DB,
             tone: "cyan",
@@ -577,17 +539,21 @@ function TrackerDetailView({ id }: { id: number }) {
         })
     }
     if (hasUploads) {
-        addCard("uploads", { label: "Uploads", icon: ICON_UPLOAD, tone: "violet", value: fmtCount(currentUploads, "torrents"), prev: fmtCount(prevUploads), delta: uploadsDelta })
+        addCard("uploads", {
+            chart: chartToggle("uploads"), label: "Uploads", icon: ICON_UPLOAD, tone: "violet", value: fmtCount(currentUploads, "torrents"), prev: fmtCount(prevUploads), delta: uploadsDelta })
     }
     if (hasSnatched) {
-        addCard("snatched", { label: "Snatched", icon: ICON_DOWNLOAD, tone: "rose", value: fmtCount(currentSnatched, "torrents"), prev: fmtCount(prevSnatched), delta: snatchedDelta })
+        addCard("snatched", {
+            chart: chartToggle("snatched"), label: "Snatched", icon: ICON_DOWNLOAD, tone: "rose", value: fmtCount(currentSnatched, "torrents"), prev: fmtCount(prevSnatched), delta: snatchedDelta })
     }
     if (hasTokens) {
-        addCard("tokens", { label: "Tokens", icon: ICON_TICKET, tone: "amber", value: fmtCount(currentTokens, "tokens"), prev: fmtCount(prevTokens), delta: tokensDelta })
+        addCard("tokens", {
+            chart: chartToggle("tokens"), label: "Tokens", icon: ICON_TICKET, tone: "amber", value: fmtCount(currentTokens, "tokens"), prev: fmtCount(prevTokens), delta: tokensDelta })
     }
     if (hasRequiredRatio) {
         const meetsRequired = currentRequiredRatio != null && currentRatioNum >= currentRequiredRatio
         addCard("required_ratio", {
+            chart: chartToggle("required_ratio"),
             label: "Req. Ratio",
             icon: ICON_SCALE,
             tone: "rose",
@@ -608,9 +574,10 @@ function TrackerDetailView({ id }: { id: number }) {
     }
     if (hasAvgSeedtime) {
         addCard("average_seedtime", {
+            chart: chartToggle("average_seedtime"),
             label: "Avg Seedtime",
             icon: <ClockIcon strokeWidth={2.2} />,
-            tone: "violet",
+            tone: "fuchsia",
             value: currentAvgSeedtime != null ? formatDuration(currentAvgSeedtime) : "—",
             valueTitle: formatDetailedDuration(currentAvgSeedtime),
             prev: prevAvgSeedtime != null ? formatDuration(prevAvgSeedtime) : "—",
@@ -664,7 +631,17 @@ function TrackerDetailView({ id }: { id: number }) {
         rowStart += size
     }
 
-    const hasActivityData = hasSeeding || hasUploads || hasSnatched || hasTokens
+    // The metrics that have a card to click, so can go on the chart.
+    const chartable = new Set<HistoryMetricKey>(["upload", "download", "buffer", "ratio"])
+    for (const id of secondaryCards.map((c) => c.id)) {
+        const key = id === "raw-buffer" ? "raw_buffer" : id === "bonus" ? "bonus_points" : id
+        if (key in HISTORY_METRICS) chartable.add(key as HistoryMetricKey)
+    }
+    if (hasBonus) chartable.add("bonus_points")
+    const chartMetrics = chartPrefs.metrics.filter((k) => chartable.has(k)).map((k) => HISTORY_METRICS[k])
+
+    const ratioIsGood = currentRatioNum >= 1
+    const arrow = (d: { isPositive: boolean; isNegative: boolean }) => (d.isPositive ? "↑" : d.isNegative ? "↓" : "")
 
     return (
         <PageShell>
@@ -761,213 +738,66 @@ function TrackerDetailView({ id }: { id: number }) {
                     title="Performance Metrics"
                     icon={<PerformanceIcon />}
                     note={hasData && stats.start && stats.end && <>{formatDate(stats.start)} – {formatDate(stats.end)}</>}
-                    trailing={
-                        <div className="inline-flex items-center p-1 bg-slate-100/90 dark:bg-slate-800/90 rounded-xl border border-slate-200/60 dark:border-slate-700/60 shadow-2xs">
-                            {overviewRangeOptions.map((opt) => {
-                                const isActive = overviewRange === opt.value
-                                return (
-                                    <button
-                                        key={opt.value}
-                                        type="button"
-                                        onClick={() => handleOverviewRangeChange(opt.value)}
-                                        title={opt.title}
-                                        className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${isActive
-                                                ? "bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs ring-1 ring-slate-950/5 dark:ring-slate-700"
-                                                : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/50 dark:hover:bg-slate-700/50"
-                                            }`}
-                                    >
-                                        {opt.label}
-                                    </button>
-                                )
-                            })}
-                        </div>
-                    }
+                    trailing={<RangePills presets={rangePresets} value={range} onChange={handleRangeChange} />}
                 />
 
                 {/* 1. Key Performance Metrics (Always 4-wide on desktop, prominent Hero cards) */}
                 <div className={`grid grid-cols-2 lg:grid-cols-4 gap-4 transition-opacity duration-150 ${isLoading ? "opacity-60" : "opacity-100"}`}>
-                    {/* 1. Upload */}
-                    <Card className="relative overflow-hidden p-5 pt-5.5 hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700 transition-all duration-200 flex flex-col justify-between space-y-3">
-                        <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-400" />
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-                                Upload
-                            </span>
-                            <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/50 flex items-center justify-center shrink-0 shadow-2xs">
-                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 10.5L12 3m0 0l7.5 7.5M12 3v18" />
-                                </svg>
-                            </div>
-                        </div>
-
-                        <div>
-                            <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
-                                {currentUpload != null ? bytesToString(currentUpload, settings.unitSystem) : "—"}
-                            </div>
-
-                            <div className="mt-2.5 flex items-center justify-between gap-2 flex-wrap">
-                                <span
-                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold ${uploadDelta.isPositive
-                                            ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-600/20 dark:ring-emerald-500/30"
-                                            : uploadDelta.isNegative
-                                                ? "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 ring-1 ring-rose-600/20 dark:ring-rose-500/30"
-                                                : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
-                                        }`}
-                                >
-                                    {uploadDelta.isPositive && "↑"}
-                                    {uploadDelta.isNegative && "↓"}
-                                    {uploadDelta.text}
-                                </span>
-                                <span className="text-xs text-slate-400 dark:text-slate-500 whitespace-nowrap">
-                                    Prev: {prevUpload != null ? bytesToString(prevUpload, settings.unitSystem) : "—"}
-                                </span>
-                            </div>
-                        </div>
-                    </Card>
-
-                    {/* 2. Download */}
-                    <Card className="relative overflow-hidden p-5 pt-5.5 hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700 transition-all duration-200 flex flex-col justify-between space-y-3">
-                        <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-indigo-500 to-blue-500" />
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-                                Download
-                            </span>
-                            <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-900/50 flex items-center justify-center shrink-0 shadow-2xs">
-                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 13.5L12 21m0 0l-7.5-7.5M12 21V3" />
-                                </svg>
-                            </div>
-                        </div>
-
-                        <div>
-                            <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
-                                {currentDownload != null ? bytesToString(currentDownload, settings.unitSystem) : "—"}
-                            </div>
-
-                            <div className="mt-2.5 flex items-center justify-between gap-2 flex-wrap">
-                                <span
-                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold ${downloadDelta.isPositive
-                                            ? "bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-400 ring-1 ring-indigo-600/20 dark:ring-indigo-500/30"
-                                            : downloadDelta.isNegative
-                                                ? "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
-                                                : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
-                                        }`}
-                                >
-                                    {downloadDelta.isPositive && "↑"}
-                                    {downloadDelta.isNegative && "↓"}
-                                    {downloadDelta.text}
-                                </span>
-                                <span className="text-xs text-slate-400 dark:text-slate-500 whitespace-nowrap">
-                                    Prev: {prevDownload != null ? bytesToString(prevDownload, settings.unitSystem) : "—"}
-                                </span>
-                            </div>
-                        </div>
-                    </Card>
-
-                    {/* 3. Buffer */}
-                    <Card className="relative overflow-hidden p-5 pt-5.5 hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700 transition-all duration-200 flex flex-col justify-between space-y-3">
-                        <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-sky-500 to-cyan-400" />
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate" title="Buffer">
-                                Buffer
-                            </span>
-                            <div
-                                className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border shadow-2xs ${displayBufferBytes != null && displayBufferBytes >= 0
-                                        ? "bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 border-sky-100 dark:border-sky-900/50"
-                                        : "bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border-rose-100 dark:border-rose-900/50"
-                                    }`}
-                            >
-                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 5.625c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125" />
-                                </svg>
-                            </div>
-                        </div>
-
-                        <div>
-                            <div
-                                className={`text-2xl sm:text-3xl font-black tracking-tight ${displayBufferBytes != null && displayBufferBytes > 0
-                                        ? "text-slate-900 dark:text-slate-100"
-                                        : displayBufferBytes === 0
-                                            ? "text-slate-700 dark:text-slate-300"
-                                            : displayBufferBytes != null
-                                                ? "text-rose-600 dark:text-rose-400"
-                                                : "text-slate-400 dark:text-slate-500"
-                                    }`}
-                            >
-                                {formatBuffer(displayBufferBytes)}
-                            </div>
-
-                            <div className="mt-2.5 flex items-center justify-between gap-2 flex-wrap">
-                                <span
-                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold ${bufferDelta.isPositive
-                                            ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-600/20 dark:ring-emerald-500/30"
-                                            : bufferDelta.isNegative
-                                                ? "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 ring-1 ring-rose-600/20 dark:ring-rose-500/30"
-                                                : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
-                                        }`}
-                                >
-                                    {bufferDelta.isPositive && "↑"}
-                                    {bufferDelta.isNegative && "↓"}
-                                    {bufferDelta.text}
-                                </span>
-                                <span className="text-xs text-slate-400 dark:text-slate-500 whitespace-nowrap">
-                                    Prev: {formatBuffer(displayPrevBufferBytes)}
-                                </span>
-                            </div>
-                        </div>
-                    </Card>
-
-                    {/* 4. Ratio */}
-                    <Card className="relative overflow-hidden p-5 pt-5.5 hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700 transition-all duration-200 flex flex-col justify-between space-y-3">
-                        <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-purple-500 to-pink-500" />
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-                                Ratio
-                            </span>
-                            <div
-                                className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border shadow-2xs ${currentRatioNum !== null && (currentRatioNum >= 1 || currentRatioNum === Infinity)
-                                        ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border-emerald-100 dark:border-emerald-900/50"
-                                        : "bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 border-amber-100 dark:border-amber-900/50"
-                                    }`}
-                            >
-                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v17.25m0 0c-1.472 0-2.882.265-4.185.75M12 20.25c1.472 0 2.882.265 4.185.75M18.75 4.97A48.416 48.416 0 0012 4.5c-2.291 0-4.545.16-6.75.47m13.5 0c1.01.143 2.01.317 3 .52m-3-.52l2.62 10.726c.122.499-.106 1.028-.589 1.202a5.988 5.988 0 01-2.031.352 5.988 5.988 0 01-2.031-.352c-.483-.174-.711-.703-.59-1.202L18.75 4.971zm-16.5.52c.99-.203 1.99-.377 3-.52m0 0l2.62 10.726c.122.499-.106 1.028-.589 1.202a5.989 5.989 0 01-2.031.352 5.989 5.989 0 01-2.031-.352c-.483-.174-.711-.703-.59-1.202L5.25 4.971z" />
-                                </svg>
-                            </div>
-                        </div>
-
-                        <div>
-                            <div
-                                className={`text-2xl sm:text-3xl font-black tracking-tight ${currentRatioNum !== null && (currentRatioNum >= 1 || currentRatioNum === Infinity)
-                                        ? "text-emerald-600 dark:text-emerald-400"
-                                        : currentRatioNum !== null
-                                            ? "text-amber-600 dark:text-amber-400"
-                                            : "text-slate-400 dark:text-slate-500"
-                                    }`}
-                            >
-                                {currentRatioStr}
-                            </div>
-
-                            <div className="mt-2.5 flex items-center justify-between gap-2 flex-wrap">
-                                <span
-                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold ${deltaRatio !== null && deltaRatio > 0
-                                            ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-600/20 dark:ring-emerald-500/30"
-                                            : deltaRatio !== null && deltaRatio < 0
-                                                ? "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 ring-1 ring-rose-600/20 dark:ring-rose-500/30"
-                                                : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
-                                        }`}
-                                >
-                                    {deltaRatio === null && "—"}
-                                    {deltaRatio !== null && deltaRatio > 0 && `↑ +${deltaRatio.toFixed(2)}`}
-                                    {deltaRatio !== null && deltaRatio < 0 && `↓ ${deltaRatio.toFixed(2)}`}
-                                    {deltaRatio === 0 && "±0.00"}
-                                </span>
-                                <span className="text-xs text-slate-400 dark:text-slate-500 whitespace-nowrap">
-                                    Prev: {prevRatioStr}
-                                </span>
-                            </div>
-                        </div>
-                    </Card>
+                    <HeroStat
+                        label="Upload"
+                        icon={<svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M4.5 10.5L12 3m0 0l7.5 7.5M12 3v18" /></svg>}
+                        tone="emerald"
+                        value={currentUpload != null ? bytesToString(currentUpload, settings.unitSystem) : "—"}
+                        delta={<HeroDelta tone={uploadDelta.isPositive ? "emerald" : uploadDelta.isNegative ? "rose" : "neutral"}>{arrow(uploadDelta)}{uploadDelta.text}</HeroDelta>}
+                        prev={prevUpload != null ? bytesToString(prevUpload, settings.unitSystem) : "—"}
+                        chart={chartToggle("upload")}
+                    />
+                    <HeroStat
+                        label="Download"
+                        icon={<svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 13.5L12 21m0 0l-7.5-7.5M12 21V3" /></svg>}
+                        tone="indigo"
+                        value={currentDownload != null ? bytesToString(currentDownload, settings.unitSystem) : "—"}
+                        // More download isn't bad news, so a fall is neutral rather than red.
+                        delta={<HeroDelta tone={downloadDelta.isPositive ? "indigo" : "neutral"}>{arrow(downloadDelta)}{downloadDelta.text}</HeroDelta>}
+                        prev={prevDownload != null ? bytesToString(prevDownload, settings.unitSystem) : "—"}
+                        chart={chartToggle("download")}
+                    />
+                    <HeroStat
+                        label="Buffer"
+                        icon={<svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 5.625c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125" /></svg>}
+                        tone="sky"
+                        iconState={displayBufferBytes != null && displayBufferBytes < 0 ? "bad" : undefined}
+                        value={formatBuffer(displayBufferBytes)}
+                        valueClassName={
+                            displayBufferBytes == null
+                                ? "text-slate-400 dark:text-slate-500"
+                                : displayBufferBytes > 0
+                                ? "text-slate-900 dark:text-slate-100"
+                                : displayBufferBytes === 0
+                                ? "text-slate-700 dark:text-slate-300"
+                                : "text-rose-600 dark:text-rose-400"
+                        }
+                        delta={<HeroDelta tone={bufferDelta.isPositive ? "emerald" : bufferDelta.isNegative ? "rose" : "neutral"}>{arrow(bufferDelta)}{bufferDelta.text}</HeroDelta>}
+                        prev={formatBuffer(displayPrevBufferBytes)}
+                        chart={chartToggle("buffer")}
+                    />
+                    <HeroStat
+                        label="Ratio"
+                        icon={<svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M12 3v17.25m0 0c-1.472 0-2.882.265-4.185.75M12 20.25c1.472 0 2.882.265 4.185.75M18.75 4.97A48.416 48.416 0 0012 4.5c-2.291 0-4.545.16-6.75.47m13.5 0c1.01.143 2.01.317 3 .52m-3-.52l2.62 10.726c.122.499-.106 1.028-.589 1.202a5.988 5.988 0 01-2.031.352 5.988 5.988 0 01-2.031-.352c-.483-.174-.711-.703-.59-1.202L18.75 4.971zm-16.5.52c.99-.203 1.99-.377 3-.52m0 0l2.62 10.726c.122.499-.106 1.028-.589 1.202a5.989 5.989 0 01-2.031.352 5.989 5.989 0 01-2.031-.352c-.483-.174-.711-.703-.59-1.202L5.25 4.971z" /></svg>}
+                        tone="purple"
+                        iconState={ratioIsGood ? "good" : "warn"}
+                        value={currentRatioStr}
+                        valueClassName={
+                            currentRatioStr === "—" ? "text-slate-400 dark:text-slate-500" : ratioIsGood ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"
+                        }
+                        delta={
+                            <HeroDelta tone={deltaRatio !== null && deltaRatio > 0 ? "emerald" : deltaRatio !== null && deltaRatio < 0 ? "rose" : "neutral"}>
+                                {deltaRatio === null ? "—" : deltaRatio > 0 ? `↑ +${deltaRatio.toFixed(2)}` : deltaRatio < 0 ? `↓ ${deltaRatio.toFixed(2)}` : "±0.00"}
+                            </HeroDelta>
+                        }
+                        prev={prevRatioStr}
+                        chart={chartToggle("ratio")}
+                    />
                 </div>
 
                 {/* 2. Additional / Secondary Metrics (Balanced, 2-Line Mini Cards) */}
@@ -992,6 +822,55 @@ function TrackerDetailView({ id }: { id: number }) {
                 )}
             </div>
 
+            {/* History: the metrics picked above, over the same range */}
+            <section className="space-y-3">
+                <StatSectionHeading
+                    title="History"
+                    icon={<HistoryIcon />}
+                    tone="slate"
+                    note="Click a metric to add or remove its line"
+                    trailing={
+                        <>
+                            {chartMetrics.length > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() => setChartPrefs((prev) => ({ ...prev, metrics: [] }))}
+                                    className="text-[11px] font-semibold text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                                >
+                                    Clear
+                                </button>
+                            )}
+                            <MetricToggle
+                                options={ZOOM_OPTIONS}
+                                value={chartPrefs.zoomed ? "fit" : "zero"}
+                                onChange={(v) => setChartPrefs((prev) => ({ ...prev, zoomed: v === "fit" }))}
+                            />
+                        </>
+                    }
+                />
+                <Card className="p-4 sm:p-5">
+                    {chartError ? (
+                        <ErrorBanner message={`Failed to load chart data: ${chartError.message || "Unknown error"}`} onAction={refetchChart} />
+                    ) : chartMetrics.length === 0 ? (
+                        <ChartPlaceholder>Click any metric above to chart its history.</ChartPlaceholder>
+                    ) : !chartData || chartData.length === 0 ? (
+                        <ChartPlaceholder loading={isChartLoading}>
+                            {isChartLoading ? "Loading history…" : "No data points recorded for this tracker in the selected range."}
+                        </ChartPlaceholder>
+                    ) : (
+                        <div className={`transition-opacity duration-200 ${isChartLoading ? "opacity-40 pointer-events-none" : "opacity-100"}`}>
+                            <TrackerHistoryChart
+                                data={chartData}
+                                metrics={chartMetrics}
+                                bonusConversion={tracker.definition?.bonus_conversion}
+                                isZoomed={chartPrefs.zoomed}
+                                onPointClick={handlePointClick}
+                            />
+                        </div>
+                    )}
+                </Card>
+            </section>
+
             {/* Dedicated Bonus Points Section (renders when bonus_conversion is configured) */}
             <BonusPointsSection
                 tracker={tracker}
@@ -1003,6 +882,7 @@ function TrackerDetailView({ id }: { id: number }) {
                 prevBonus={prevBonus}
                 bonusDelta={bonusDelta}
                 isLoading={isLoading}
+                bonusChart={hasBonus ? chartToggle("bonus_points") : undefined}
             />
 
             {/* Dedicated User Group Progression Section (renders when user_groups or milestones are configured) */}
@@ -1022,377 +902,6 @@ function TrackerDetailView({ id }: { id: number }) {
                     initialExpanded={activeTab === "progression"}
                 />
             </div>
-
-            {/* Traffic History Chart */}
-            <GraphContainer
-                title="Traffic Graph"
-                subtitle={`${formatDate(graphFrom, true)} – ${formatDate(graphTo, true)}`}
-                isLoading={isChartLoading}
-                isEmpty={!chartData || chartData.length === 0}
-                emptyMessage="No historical data points recorded for this tracker in the selected time range."
-                error={chartError}
-                onRetry={refetchChart}
-                headerActions={
-                    <div className="flex items-center gap-3">
-                        {/* 1. Zoom / Scale Mode Switcher */}
-                        <div className="inline-flex items-center p-1 bg-slate-100/90 dark:bg-slate-800/90 rounded-xl border border-slate-200/60 dark:border-slate-700/60 shadow-2xs">
-                            <button
-                                type="button"
-                                onClick={() => setIsZoomed(true)}
-                                title="Scale Y-axis dynamically to fit data min/max"
-                                className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${isZoomed
-                                        ? "bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs ring-1 ring-slate-950/5 dark:ring-white/10"
-                                        : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/50 dark:hover:bg-slate-700/50"
-                                    }`}
-                            >
-                                Fit Scale
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setIsZoomed(false)}
-                                title="Scale Y-axis starting from zero baseline"
-                                className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${!isZoomed
-                                        ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 shadow-xs ring-1 ring-slate-950/5 dark:ring-white/10"
-                                        : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/50 dark:hover:bg-slate-700/50"
-                                    }`}
-                            >
-                                Zero Base
-                            </button>
-                        </div>
-
-                        {/* 2. Graph Range Selector */}
-                        <div className="inline-flex items-center p-1 bg-slate-100/90 dark:bg-slate-800/90 rounded-xl border border-slate-200/60 dark:border-slate-700/60 shadow-2xs">
-                            {GRAPH_RANGE_OPTIONS.map((opt) => {
-                                const isActive = graphRange === opt.value
-                                return (
-                                    <button
-                                        key={opt.value}
-                                        type="button"
-                                        onClick={() => {
-                                            setTimeAnchor(Date.now())
-                                            setGraphRange(opt.value)
-                                        }}
-                                        title={opt.title}
-                                        className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${isActive
-                                                ? "bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs ring-1 ring-slate-950/5 dark:ring-white/10"
-                                                : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/50 dark:hover:bg-slate-700/50"
-                                            }`}
-                                    >
-                                        {opt.label}
-                                    </button>
-                                )
-                            })}
-                        </div>
-                    </div>
-                }
-                subHeader={
-                    <div className="bg-slate-50/80 dark:bg-slate-950/50 rounded-xl p-2.5 border border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        {/* Metric Toggles */}
-                        <div className="flex flex-wrap items-center gap-1.5">
-                            <button
-                                type="button"
-                                onClick={() => setShowUpload((prev) => !prev)}
-                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${showUpload
-                                        ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-600/20 dark:ring-emerald-500/30 shadow-2xs"
-                                        : "text-slate-400 dark:text-slate-400 bg-white/60 dark:bg-slate-800/60 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200/60 dark:border-slate-700/60"
-                                    }`}
-                            >
-                                <span className={`w-2 h-2 rounded-full ${showUpload ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-600"}`} />
-                                Upload
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setShowDownload((prev) => !prev)}
-                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${showDownload
-                                        ? "bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-400 ring-1 ring-indigo-600/20 dark:ring-indigo-500/30 shadow-2xs"
-                                        : "text-slate-400 dark:text-slate-400 bg-white/60 dark:bg-slate-800/60 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200/60 dark:border-slate-700/60"
-                                    }`}
-                            >
-                                <span className={`w-2 h-2 rounded-full ${showDownload ? "bg-indigo-500" : "bg-slate-300 dark:bg-slate-600"}`} />
-                                Download
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setShowBuffer((prev) => !prev)}
-                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${showBuffer
-                                        ? "bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-400 ring-1 ring-sky-600/20 dark:ring-sky-500/30 shadow-2xs"
-                                        : "text-slate-400 dark:text-slate-400 bg-white/60 dark:bg-slate-800/60 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200/60 dark:border-slate-700/60"
-                                    }`}
-                            >
-                                <span className={`w-2 h-2 rounded-full ${showBuffer ? "bg-sky-500" : "bg-slate-300 dark:bg-slate-600"}`} />
-                                Buffer
-                            </button>
-                            {hasBonusConversion && settings.combineBonusAndBuffer && (
-                                <button
-                                    type="button"
-                                    onClick={() => setShowRawBuffer((prev) => !prev)}
-                                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${showRawBuffer
-                                            ? "bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-400 ring-1 ring-sky-600/20 dark:ring-sky-500/30 shadow-2xs"
-                                            : "text-slate-400 dark:text-slate-400 bg-white/60 dark:bg-slate-800/60 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200/60 dark:border-slate-700/60"
-                                        }`}
-                                >
-                                    <span className={`w-2 h-2 rounded-full ${showRawBuffer ? "bg-sky-600" : "bg-slate-300 dark:bg-slate-600"}`} />
-                                    Raw Buffer
-                                </button>
-                            )}
-                            <button
-                                type="button"
-                                onClick={() => setShowRatio((prev) => !prev)}
-                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${showRatio
-                                        ? "bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-400 ring-1 ring-purple-600/20 dark:ring-purple-500/30 shadow-2xs"
-                                        : "text-slate-400 dark:text-slate-400 bg-white/60 dark:bg-slate-800/60 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200/60 dark:border-slate-700/60"
-                                    }`}
-                            >
-                                <span className={`w-2 h-2 rounded-full ${showRatio ? "bg-purple-500" : "bg-slate-300 dark:bg-slate-600"}`} />
-                                Ratio
-                            </button>
-                            {hasBonus && (
-                                <button
-                                    type="button"
-                                    onClick={() => setShowBonusPoints((prev) => !prev)}
-                                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${showBonusPoints
-                                            ? "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 ring-1 ring-amber-600/20 dark:ring-amber-500/30 shadow-2xs"
-                                            : "text-slate-400 dark:text-slate-400 bg-white/60 dark:bg-slate-800/60 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200/60 dark:border-slate-700/60"
-                                        }`}
-                                >
-                                    <span className={`w-2 h-2 rounded-full ${showBonusPoints ? "bg-amber-500" : "bg-slate-300 dark:bg-slate-600"}`} />
-                                    Bonus Points
-                                </button>
-                            )}
-                            {hasSeedsize && (
-                                <button
-                                    type="button"
-                                    onClick={() => setShowSeedsize((prev) => !prev)}
-                                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${showSeedsize
-                                            ? "bg-cyan-50 dark:bg-cyan-950/50 text-cyan-700 dark:text-cyan-400 ring-1 ring-cyan-600/20 dark:ring-cyan-500/30 shadow-2xs"
-                                            : "text-slate-400 dark:text-slate-400 bg-white/60 dark:bg-slate-800/60 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200/60 dark:border-slate-700/60"
-                                        }`}
-                                >
-                                    <span className={`w-2 h-2 rounded-full ${showSeedsize ? "bg-cyan-500" : "bg-slate-300 dark:bg-slate-600"}`} />
-                                    Seed Size
-                                </button>
-                            )}
-                            {hasRequiredRatio && (
-                                <button
-                                    type="button"
-                                    onClick={() => setShowRequiredRatio((prev) => !prev)}
-                                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${showRequiredRatio
-                                            ? "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 ring-1 ring-rose-600/20 dark:ring-rose-500/30 shadow-2xs"
-                                            : "text-slate-400 dark:text-slate-400 bg-white/60 dark:bg-slate-800/60 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200/60 dark:border-slate-700/60"
-                                        }`}
-                                >
-                                    <span className={`w-2 h-2 rounded-full ${showRequiredRatio ? "bg-rose-500" : "bg-slate-300 dark:bg-slate-600"}`} />
-                                    Required Ratio
-                                </button>
-                            )}
-                        </div>
-
-                        {(() => {
-                            const hasTrafficSelected = Boolean(showUpload || showDownload || showBuffer || showRawBuffer || showRatio || showBonusPoints || showSeedsize || showRequiredRatio)
-                            return (
-                                <button
-                                    type="button"
-                                    disabled={!hasTrafficSelected}
-                                    onClick={() => {
-                                        setShowUpload(false)
-                                        setShowDownload(false)
-                                        setShowBuffer(false)
-                                        setShowRawBuffer(false)
-                                        setShowRatio(false)
-                                        setShowBonusPoints(false)
-                                        setShowSeedsize(false)
-                                        setShowRequiredRatio(false)
-                                    }}
-                                    className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-md transition-colors self-start sm:self-auto shrink-0 ${
-                                        hasTrafficSelected
-                                            ? "text-slate-400 hover:text-slate-600 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800/50 cursor-pointer"
-                                            : "text-slate-300 dark:text-slate-700 cursor-not-allowed"
-                                    }`}
-                                    title="Clear all selected metrics"
-                                >
-                                    <XIcon className="w-3 h-3" strokeWidth={2.2} />
-                                    Clear
-                                </button>
-                            )
-                        })()}
-                    </div>
-                }
-            >
-                <LineChart
-                    data={chartData}
-                    bonusConversion={tracker.definition?.bonus_conversion}
-                    isZoomed={isZoomed}
-                    showUpload={showUpload}
-                    showDownload={showDownload}
-                    showBuffer={showBuffer}
-                    showRawBuffer={showRawBuffer}
-                    showRatio={showRatio}
-                    showBonusPoints={showBonusPoints}
-                    showSeedsize={showSeedsize}
-                    showRequiredRatio={showRequiredRatio}
-                    onPointClick={handlePointClick}
-                />
-            </GraphContainer>
-
-            {/* Activity History Chart */}
-            {hasActivityData && (
-                <GraphContainer
-                    title="Activity Graph"
-                    subtitle={`${formatDate(activityGraphFrom, true)} – ${formatDate(activityGraphTo, true)}`}
-                    isLoading={isActivityChartLoading}
-                    isEmpty={!activityChartData || activityChartData.length === 0}
-                    emptyMessage="No historical torrent activity data points recorded for this tracker in the selected time range."
-                    error={activityChartError}
-                    onRetry={refetchActivityChart}
-                    headerActions={
-                        <div className="flex items-center gap-3">
-                            {/* 1. Zoom / Scale Mode Switcher */}
-                            <div className="inline-flex items-center p-1 bg-slate-100/90 dark:bg-slate-800/90 rounded-xl border border-slate-200/60 dark:border-slate-700/60 shadow-2xs">
-                                <button
-                                    type="button"
-                                    onClick={() => setIsActivityZoomed(true)}
-                                    title="Scale Y-axis dynamically to fit data min/max"
-                                    className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${isActivityZoomed
-                                            ? "bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs ring-1 ring-slate-950/5 dark:ring-white/10"
-                                            : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/50 dark:hover:bg-slate-700/50"
-                                        }`}
-                                >
-                                    Fit Scale
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setIsActivityZoomed(false)}
-                                    title="Scale Y-axis starting from zero baseline"
-                                    className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${!isActivityZoomed
-                                            ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 shadow-xs ring-1 ring-slate-950/5 dark:ring-white/10"
-                                            : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/50 dark:hover:bg-slate-700/50"
-                                        }`}
-                                >
-                                    Zero Base
-                                </button>
-                            </div>
-
-                            {/* 2. Graph Range Selector */}
-                            <div className="inline-flex items-center p-1 bg-slate-100/90 dark:bg-slate-800/90 rounded-xl border border-slate-200/60 dark:border-slate-700/60 shadow-2xs">
-                                {GRAPH_RANGE_OPTIONS.map((opt) => {
-                                    const isActive = activityGraphRange === opt.value
-                                    return (
-                                        <button
-                                            key={opt.value}
-                                            type="button"
-                                            onClick={() => {
-                                                setTimeAnchor(Date.now())
-                                                setActivityGraphRange(opt.value)
-                                            }}
-                                            title={opt.title}
-                                            className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${isActive
-                                                    ? "bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs ring-1 ring-slate-950/5 dark:ring-white/10"
-                                                    : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/50 dark:hover:bg-slate-700/50"
-                                                }`}
-                                        >
-                                            {opt.label}
-                                        </button>
-                                    )
-                                })}
-                            </div>
-                        </div>
-                    }
-                    subHeader={
-                        <div className="bg-slate-50/80 dark:bg-slate-950/50 rounded-xl p-2.5 border border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            {/* Metric Toggles */}
-                            <div className="flex flex-wrap items-center gap-1.5">
-                                {hasSeeding && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowSeeding((prev) => !prev)}
-                                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${showSeeding
-                                                ? "bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-400 ring-1 ring-teal-600/20 dark:ring-teal-500/30 shadow-2xs"
-                                                : "text-slate-400 dark:text-slate-400 bg-white/60 dark:bg-slate-800/60 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200/60 dark:border-slate-700/60"
-                                            }`}
-                                    >
-                                        <span className={`w-2 h-2 rounded-full ${showSeeding ? "bg-teal-500" : "bg-slate-300 dark:bg-slate-600"}`} />
-                                        Seeding Torrents
-                                    </button>
-                                )}
-                                {hasUploads && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowUploads((prev) => !prev)}
-                                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${showUploads
-                                                ? "bg-violet-50 dark:bg-violet-950/50 text-violet-700 dark:text-violet-400 ring-1 ring-violet-600/20 dark:ring-violet-500/30 shadow-2xs"
-                                                : "text-slate-400 dark:text-slate-400 bg-white/60 dark:bg-slate-800/60 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200/60 dark:border-slate-700/60"
-                                            }`}
-                                    >
-                                        <span className={`w-2 h-2 rounded-full ${showUploads ? "bg-violet-500" : "bg-slate-300 dark:bg-slate-600"}`} />
-                                        Uploads
-                                    </button>
-                                )}
-                                {hasSnatched && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowSnatched((prev) => !prev)}
-                                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${showSnatched
-                                                ? "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 ring-1 ring-rose-600/20 dark:ring-rose-500/30 shadow-2xs"
-                                                : "text-slate-400 dark:text-slate-400 bg-white/60 dark:bg-slate-800/60 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200/60 dark:border-slate-700/60"
-                                            }`}
-                                    >
-                                        <span className={`w-2 h-2 rounded-full ${showSnatched ? "bg-rose-500" : "bg-slate-300 dark:bg-slate-600"}`} />
-                                        Snatched
-                                    </button>
-                                )}
-                                {hasTokens && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowTokens((prev) => !prev)}
-                                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${showTokens
-                                                ? "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 ring-1 ring-amber-600/20 dark:ring-amber-500/30 shadow-2xs"
-                                                : "text-slate-400 dark:text-slate-400 bg-white/60 dark:bg-slate-800/60 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200/60 dark:border-slate-700/60"
-                                            }`}
-                                    >
-                                        <span className={`w-2 h-2 rounded-full ${showTokens ? "bg-amber-500" : "bg-slate-300 dark:bg-slate-600"}`} />
-                                        Tokens
-                                    </button>
-                                )}
-                            </div>
-
-                            {(() => {
-                                const hasActivitySelected = Boolean(showSeeding || showUploads || showSnatched || showTokens)
-                                return (
-                                    <button
-                                        type="button"
-                                        disabled={!hasActivitySelected}
-                                        onClick={() => {
-                                            setShowSeeding(false)
-                                            setShowUploads(false)
-                                            setShowSnatched(false)
-                                            setShowTokens(false)
-                                        }}
-                                        className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-md transition-colors self-start sm:self-auto shrink-0 ${
-                                            hasActivitySelected
-                                                ? "text-slate-400 hover:text-slate-600 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800/50 cursor-pointer"
-                                                : "text-slate-300 dark:text-slate-700 cursor-not-allowed"
-                                        }`}
-                                        title="Clear all selected metrics"
-                                    >
-                                        <XIcon className="w-3 h-3" strokeWidth={2.2} />
-                                        Clear
-                                    </button>
-                                )
-                            })()}
-                        </div>
-                    }
-                >
-                    <ActivityChart
-                        data={activityChartData}
-                        isZoomed={isActivityZoomed}
-                        showSeeding={showSeeding}
-                        showUploads={showUploads}
-                        showSnatched={showSnatched}
-                        showTokens={showTokens}
-                        onPointClick={handlePointClick}
-                    />
-                </GraphContainer>
-            )}
 
             {/* Tracker Automations */}
             <TrackerAutomationsSection
