@@ -37,7 +37,7 @@ export function DashboardTile({ title, icon, iconClassName = "text-blue-600 dark
           )}
         </div>
       </header>
-      <div className={`flex-1 min-h-0 overflow-y-auto [scrollbar-width:thin] ${flush ? "" : "px-4 py-3"}`}>{children}</div>
+      <div className={`flex-1 min-h-0 overflow-y-auto [scrollbar-width:thin] [scrollbar-color:var(--color-slate-300)_transparent] dark:[scrollbar-color:var(--color-slate-700)_transparent] ${flush ? "" : "px-4 py-3"}`}>{children}</div>
     </section>
   );
 }

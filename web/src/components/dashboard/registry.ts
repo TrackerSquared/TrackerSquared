@@ -4,6 +4,8 @@ import type { WidgetProps } from "./types";
 import { SummaryCards } from "./SummaryCards";
 import { TrackerRail } from "./TrackerRail";
 import { AttentionWidget } from "./AttentionWidget";
+import { TargetsWidget } from "./TargetsWidget";
+import { GroupEventsWidget } from "./GroupEventsWidget";
 
 export interface WidgetDef {
   title: string;
@@ -27,6 +29,16 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     title: "Needs attention",
     description: "Stale or failing sources, and how fresh your data is",
     Component: AttentionWidget,
+  },
+  targets: {
+    title: "Targets",
+    description: "Targets in progress, closest to done first",
+    Component: TargetsWidget,
+  },
+  groupEvents: {
+    title: "Group changes",
+    description: "Recent promotions and demotions",
+    Component: GroupEventsWidget,
   },
 };
 
