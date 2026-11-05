@@ -335,7 +335,9 @@ function TrackerDetailView({ id }: { id: number }) {
         if (newRange === overviewRange) return
         setSearchParams((prev) => {
             const next = new URLSearchParams(prev)
-            if (newRange === "1w") {
+            // Only the user's default is left implicit, so the URL stays clean
+            // without ever resolving to a different range than the one chosen.
+            if (newRange === defaultRange) {
                 next.delete("range")
             } else {
                 next.set("range", newRange)
