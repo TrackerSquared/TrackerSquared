@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useMemo, useRef, useDeferredValue } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { getTrackersWithStats, normalizeQueryRange } from "../api/tracker";
+import { getTrackersWithStats, trackersWithStatsKey } from "../api/tracker";
 import { describeBulkSync, useBulkSync } from "../hooks/useBulkSync";
 import { useQuery } from "../hooks/useQuery";
 import type { QueryRange, TrackerWithStats } from "../types/tracker";
@@ -33,8 +33,7 @@ export function Dashboard() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [range, setRange] = useState<QueryRange>(defaultRange);
-  const normalizedRange = normalizeQueryRange(range);
-  const statsCacheKey = `trackers_with_stats:${normalizedRange}:::`;
+  const statsCacheKey = trackersWithStatsKey({ range });
 
   const {
     data: trackersWithStats = [],
@@ -43,7 +42,7 @@ export function Dashboard() {
     refetch,
   } = useQuery<TrackerWithStats[]>(
     statsCacheKey,
-    () => getTrackersWithStats({ range: normalizedRange }),
+    () => getTrackersWithStats({ range }),
     { staleTimeMs: 180_000, keepPreviousData: true }
   );
 

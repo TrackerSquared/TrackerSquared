@@ -70,6 +70,21 @@ export function normalizeQueryRange(range?: QueryRange): QueryRange {
     return range;
 }
 
+// The single source of truth for this query's cache key. Pages that read or
+// subscribe to the cache use it too, so they always agree with the fetch.
+export function trackersWithStatsKey({
+    range = "1w",
+    from,
+    to,
+}: {
+    range?: QueryRange;
+    from?: Date | string;
+    to?: Date | string;
+} = {}): string {
+    const iso = (d?: Date | string) => (d instanceof Date ? d.toISOString() : d || "");
+    return `trackers_with_stats:${normalizeQueryRange(range)}:${iso(from)}:${iso(to)}`;
+}
+
 export async function getTrackersWithStats({
     range = "1w",
     from,
@@ -82,7 +97,7 @@ export async function getTrackersWithStats({
     forceRefresh?: boolean;
 } = {}): Promise<TrackerWithStats[]> {
     const normalizedRange = normalizeQueryRange(range);
-    const cacheKey = `trackers_with_stats:${normalizedRange}:${from instanceof Date ? from.toISOString() : from || ""}:${to instanceof Date ? to.toISOString() : to || ""}`;
+    const cacheKey = trackersWithStatsKey({ range, from, to });
     if (!forceRefresh) {
         const cached = queryCache.get<TrackerWithStats[]>(cacheKey);
         if (cached) return cached;

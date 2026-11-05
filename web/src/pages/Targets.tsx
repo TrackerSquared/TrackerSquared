@@ -2,7 +2,7 @@ import { useState, useMemo, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { TargetProgression, TrackerWithStats } from "../types/tracker";
 import { getAllTargets, deleteTargetById, clearCompletedTargets } from "../api/progression";
-import { getTrackersWithStats } from "../api/tracker";
+import { getTrackersWithStats, trackersWithStatsKey } from "../api/tracker";
 import { useQuery } from "../hooks/useQuery";
 import { useSettings } from "../context/SettingsContext";
 import { useToast } from "../context/ToastContext";
@@ -41,7 +41,7 @@ export function Targets() {
     error: trackersError,
     refetch: refetchTrackers,
   } = useQuery<TrackerWithStats[]>(
-    "trackers_with_stats:1M:::",
+    trackersWithStatsKey({ range: "1M" }),
     () => getTrackersWithStats({ range: "1M" }),
     { staleTimeMs: 180_000 }
   );

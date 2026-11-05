@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   getTrackersWithStats,
-  normalizeQueryRange,
+  trackersWithStatsKey,
   updateTracker,
   deleteTracker,
 } from "../api/tracker";
@@ -54,8 +54,7 @@ export function Trackers() {
   const { settings } = useSettings();
   const defaultRange = settings.defaultDashboardRange || "1w";
   const [range, setRange] = useState<QueryRange>(defaultRange);
-  const normalizedRange = normalizeQueryRange(range);
-  const cacheKey = `trackers_with_stats:${normalizedRange}:::`;
+  const cacheKey = trackersWithStatsKey({ range });
 
   const {
     data: trackersWithStats = [],

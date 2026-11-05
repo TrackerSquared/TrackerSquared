@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
-import { getTrackersWithStats } from "../api/tracker";
+import { getTrackersWithStats, trackersWithStatsKey } from "../api/tracker";
 import queryCache from "../utils/cache";
 import type { QueryRange, TrackerWithStats } from "../types/tracker";
 import type { AnalyticsTab, SourceBreakdown } from "../types/analytics";
@@ -46,12 +46,12 @@ export function Analytics() {
     const activeTab: AnalyticsTab =
         tabParam && VALID_TABS.includes(tabParam) ? tabParam : "portfolio";
 
-    const statsCacheKey = `trackers_with_stats:${defaultRange}:::`;
+    const statsCacheKey = trackersWithStatsKey({ range: defaultRange });
     const [trackersWithStats, setTrackersWithStats] = useState<TrackerWithStats[]>(() => {
         return queryCache.get<TrackerWithStats[]>(statsCacheKey) || [];
     });
     const [trackersWith7dStats, setTrackersWith7dStats] = useState<TrackerWithStats[]>(() => {
-        return queryCache.get<TrackerWithStats[]>("trackers_with_stats:1w:::") || [];
+        return queryCache.get<TrackerWithStats[]>(trackersWithStatsKey({ range: "1w" })) || [];
     });
     const [sourceBreakdown, setSourceBreakdown] = useState<SourceBreakdown | null>(() => {
         return queryCache.get<SourceBreakdown>("analytics:sync_counts::") || null;
@@ -184,7 +184,7 @@ export function Analytics() {
         setRange(newRange);
         setCustomFrom(undefined);
         setCustomTo(undefined);
-        const hasCached = queryCache.has(`trackers_with_stats:${newRange}:::`);
+        const hasCached = queryCache.has(trackersWithStatsKey({ range: newRange }));
         if (hasCached) {
             setIsUpdating(true);
         } else {
