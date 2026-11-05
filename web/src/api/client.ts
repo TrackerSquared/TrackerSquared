@@ -1,4 +1,4 @@
-import axios, { type AxiosError, isAxiosError, type AxiosResponse, type AxiosRequestConfig } from "axios";
+import axios, { type AxiosError, isAxiosError } from "axios";
 
 export { isAxiosError };
 
@@ -12,26 +12,6 @@ export const apiClient = axios.create({
         "Content-Type": "application/json",
     },
 });
-
-const inFlightGets = new Map<string, Promise<unknown>>();
-
-const originalGet = apiClient.get.bind(apiClient);
-apiClient.get = function <T = unknown, R = AxiosResponse<T>, D = unknown>(
-    url: string,
-    config?: AxiosRequestConfig<D>
-): Promise<R> {
-    const key = `GET:${url}:${JSON.stringify(config?.params || {})}`;
-    const existing = inFlightGets.get(key);
-    if (existing) {
-        return existing as Promise<R>;
-    }
-    const promise = (originalGet(url, config) as Promise<R>).finally(() => {
-        inFlightGets.delete(key);
-    });
-    inFlightGets.set(key, promise);
-    return promise;
-} as typeof apiClient.get;
-
 
 // The server replies with JSON ({error} or {message}) from some handlers and
 // plain text from http.Error in others, so read both.
