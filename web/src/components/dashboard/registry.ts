@@ -6,6 +6,8 @@ import { TrackerRail } from "./TrackerRail";
 import { AttentionWidget } from "./AttentionWidget";
 import { TargetsWidget } from "./TargetsWidget";
 import { GroupEventsWidget } from "./GroupEventsWidget";
+import { AutomationsWidget } from "./AutomationsWidget";
+import { MoversWidget } from "./MoversWidget";
 
 export interface WidgetDef {
   title: string;
@@ -39,6 +41,16 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     title: "Group changes",
     description: "Recent promotions and demotions",
     Component: GroupEventsWidget,
+  },
+  automations: {
+    title: "Automations fired",
+    description: "The automations that ran most recently",
+    Component: AutomationsWidget,
+  },
+  movers: {
+    title: "Biggest movers",
+    description: "Trackers whose upload, buffer, bonus or ratio changed most",
+    Component: MoversWidget,
   },
 };
 
