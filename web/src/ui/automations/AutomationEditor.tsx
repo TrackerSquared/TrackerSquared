@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react"
+import React, { useState, useEffect, useMemo } from "react"
 import type {
     Automation,
     Trigger,
@@ -16,6 +16,7 @@ import type { Tracker } from "../../types/tracker"
 import { TriggerTreeBuilder } from "./TriggerTreeBuilder"
 import { ActionPipelineBuilder } from "./ActionPipelineBuilder"
 import { CustomSelect } from "../../components/common/CustomSelect"
+import { useQuery } from "../../hooks/useQuery"
 import { getTrackers } from "../../api/tracker"
 import { useSettings } from "../../context/SettingsContext"
 import { formatTimestamp } from "../../utils/format"
@@ -193,7 +194,8 @@ export function AutomationEditor({
         ]
     })
 
-    const [availableTrackers, setAvailableTrackers] = useState<Tracker[]>([])
+    const { data: trackersData } = useQuery<Tracker[]>("trackers:all", () => getTrackers())
+    const availableTrackers = useMemo(() => trackersData ?? [], [trackersData])
     const [selectedTrackerIds, setSelectedTrackerIds] = useState<Set<number>>(() => {
         if (lockTrackerSelection && defaultTrackerId != null) {
             return new Set([defaultTrackerId])
@@ -256,30 +258,15 @@ export function AutomationEditor({
         setUnrestoredDraft(null)
     }
 
-    useEffect(() => {
-        let ignore = false
-        getTrackers()
-            .then((data) => {
-                if (!ignore) {
-                    setAvailableTrackers(data)
-                    // If creating a brand new automation and no tracker selected yet, default to first available tracker
-                    if (!automation && defaultTrackerId == null && data.length > 0) {
-                        setSelectedTrackerIds((prev) => {
-                            if (prev.size === 0) {
-                                return new Set([data[0].id])
-                            }
-                            return prev
-                        })
-                    }
-                }
-            })
-            .catch((err) => {
-                console.error("Failed to load trackers for automation editor", err)
-            })
-        return () => {
-            ignore = true
+    // A new automation with no tracker chosen starts on the first tracker,
+    // once the list is in.
+    const [defaultApplied, setDefaultApplied] = useState(false)
+    if (!defaultApplied && trackersData) {
+        setDefaultApplied(true)
+        if (!automation && defaultTrackerId == null && trackersData.length > 0 && selectedTrackerIds.size === 0) {
+            setSelectedTrackerIds(new Set([trackersData[0].id]))
         }
-    }, [automation, defaultTrackerId])
+    }
 
     const handleSwitchToConditional = () => {
         setIsRepeating(false)

@@ -4,30 +4,14 @@ import type { ProwlarrIndexer, ProwlarrSyncProfile, ProwlarrActionPayload, Prowl
 
 const api = apiClient
 
-let syncProfilesCache: ProwlarrSyncProfile[] | null = null
-let syncProfilesPromise: Promise<ProwlarrSyncProfile[]> | null = null
-
-export async function getSyncProfiles(forceRefresh = false): Promise<ProwlarrSyncProfile[]> {
-    if (syncProfilesCache && !forceRefresh) {
-        return syncProfilesCache
+export async function getSyncProfiles(): Promise<ProwlarrSyncProfile[]> {
+    try {
+        const { data } = await api.get<ProwlarrSyncProfile[]>("/prowlarr/sync-profiles")
+        return Array.isArray(data) ? data : []
+    } catch (err) {
+        console.error("Failed to fetch Prowlarr sync profiles", err)
+        throw err
     }
-    if (syncProfilesPromise && !forceRefresh) {
-        return syncProfilesPromise
-    }
-
-    syncProfilesPromise = api.get<ProwlarrSyncProfile[]>("/prowlarr/sync-profiles")
-        .then((res) => {
-            syncProfilesCache = Array.isArray(res.data) ? res.data : []
-            syncProfilesPromise = null
-            return syncProfilesCache
-        })
-        .catch((err) => {
-            syncProfilesPromise = null
-            console.error("Failed to fetch Prowlarr sync profiles", err)
-            throw err
-        })
-
-    return syncProfilesPromise
 }
 
 export async function getAllIndexers(): Promise<ProwlarrIndexer[]> {
@@ -141,7 +125,6 @@ export async function getProwlarrCredentials(): Promise<ProwlarrCredentials | nu
 export async function updateProwlarrCredentials(creds: ProwlarrCredentials): Promise<void> {
     try {
         await api.put("/prowlarr/credentials", creds)
-        syncProfilesCache = null
         queryCache.invalidate("prowlarr");
         queryCache.invalidate("prowlarr_indexers");
     } catch (err) {
@@ -153,7 +136,6 @@ export async function updateProwlarrCredentials(creds: ProwlarrCredentials): Pro
 export async function deleteProwlarrCredentials(): Promise<void> {
     try {
         await api.delete("/prowlarr/credentials")
-        syncProfilesCache = null
         queryCache.invalidate("prowlarr");
         queryCache.invalidate("prowlarr_indexers");
     } catch (err) {

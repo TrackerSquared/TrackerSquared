@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
+import { useQuery } from "./useQuery"
 import {
     getSyncProfiles,
     getTrackerIndexers,
@@ -26,52 +27,24 @@ export interface UseTrackerProwlarrResult {
 }
 
 export function useTrackerProwlarr(trackerId: number): UseTrackerProwlarrResult {
-    const isInvalidId = Number.isNaN(trackerId)
-    const [indexers, setIndexers] = useState<ProwlarrIndexer[]>([])
-    const [syncProfiles, setSyncProfiles] = useState<ProwlarrSyncProfile[]>([])
-    const [isLoading, setIsLoading] = useState(!isInvalidId)
-    const [error, setError] = useState<Error | null>(null)
+    const enabled = !Number.isNaN(trackerId)
+    const indexersQuery = useQuery<ProwlarrIndexer[]>(
+        `prowlarr_indexers:${trackerId}`,
+        () => getTrackerIndexers(trackerId),
+        { enabled }
+    )
+    const profilesQuery = useQuery<ProwlarrSyncProfile[]>("prowlarr:sync_profiles", () => getSyncProfiles(), { enabled })
+    const indexers = useMemo(() => indexersQuery.data ?? [], [indexersQuery.data])
+    const syncProfiles = useMemo(() => profilesQuery.data ?? [], [profilesQuery.data])
+    const setIndexers = indexersQuery.setData
     const [runningActionId, setRunningActionId] = useState<string | null>(null)
-    const [reloadCounter, setReloadCounter] = useState(0)
 
+    const refetchIndexers = indexersQuery.refetch
+    const refetchProfiles = profilesQuery.refetch
     const refetch = useCallback(() => {
-        setIsLoading(true)
-        setError(null)
-        setReloadCounter((c) => c + 1)
-    }, [])
-
-    useEffect(() => {
-        if (Number.isNaN(trackerId)) return
-
-        let ignore = false
-
-        Promise.all([
-            getTrackerIndexers(trackerId),
-            getSyncProfiles(),
-        ])
-            .then(([indexersData, profilesData]) => {
-                if (!ignore) {
-                    setIndexers(indexersData)
-                    setSyncProfiles(profilesData)
-                    setError(null)
-                }
-            })
-            .catch((err) => {
-                if (!ignore) {
-                    console.error("Failed to load Prowlarr data for tracker", err)
-                    setError(err instanceof Error ? err : new Error(String(err)))
-                }
-            })
-            .finally(() => {
-                if (!ignore) {
-                    setIsLoading(false)
-                }
-            })
-
-        return () => {
-            ignore = true
-        }
-    }, [trackerId, reloadCounter])
+        refetchIndexers(true)
+        refetchProfiles(true)
+    }, [refetchIndexers, refetchProfiles])
 
     const syncProfilesMap = useMemo(() => {
         const map = new Map<number, ProwlarrSyncProfile>()
@@ -88,7 +61,7 @@ export function useTrackerProwlarr(trackerId: number): UseTrackerProwlarrResult 
 
             const targetActive = !currentEnable
             // Optimistic update
-            setIndexers((prev) =>
+            setIndexers((prev = []) =>
                 prev.map((idx) => (idx.id === indexerId ? { ...idx, enable: targetActive } : idx))
             )
 
@@ -97,7 +70,7 @@ export function useTrackerProwlarr(trackerId: number): UseTrackerProwlarrResult 
                 return { success: true }
             } catch (err) {
                 // Revert optimistic update
-                setIndexers((prev) =>
+                setIndexers((prev = []) =>
                     prev.map((idx) => (idx.id === indexerId ? { ...idx, enable: currentEnable } : idx))
                 )
                 const msg = err instanceof Error ? err.message : "Failed to toggle indexer status"
@@ -106,7 +79,7 @@ export function useTrackerProwlarr(trackerId: number): UseTrackerProwlarrResult 
                 setRunningActionId(null)
             }
         },
-        []
+        [setIndexers]
     )
 
     const changeSyncProfile = useCallback(
@@ -117,7 +90,7 @@ export function useTrackerProwlarr(trackerId: number): UseTrackerProwlarrResult 
             const previousProfileId = indexers.find((i) => i.id === indexerId)?.appProfileId
 
             // Optimistic update
-            setIndexers((prev) =>
+            setIndexers((prev = []) =>
                 prev.map((idx) => (idx.id === indexerId ? { ...idx, appProfileId: newProfileId } : idx))
             )
 
@@ -127,7 +100,7 @@ export function useTrackerProwlarr(trackerId: number): UseTrackerProwlarrResult 
             } catch (err) {
                 // Revert optimistic update
                 if (previousProfileId !== undefined) {
-                    setIndexers((prev) =>
+                    setIndexers((prev = []) =>
                         prev.map((idx) => (idx.id === indexerId ? { ...idx, appProfileId: previousProfileId } : idx))
                     )
                 }
@@ -137,7 +110,7 @@ export function useTrackerProwlarr(trackerId: number): UseTrackerProwlarrResult 
                 setRunningActionId(null)
             }
         },
-        [indexers]
+        [indexers, setIndexers]
     )
 
     const toggleAllIndexers = useCallback(
@@ -148,7 +121,7 @@ export function useTrackerProwlarr(trackerId: number): UseTrackerProwlarrResult 
             const previousIndexers = indexers
 
             // Optimistic update
-            setIndexers((prev) => prev.map((idx) => ({ ...idx, enable: active })))
+            setIndexers((prev = []) => prev.map((idx) => ({ ...idx, enable: active })))
 
             try {
                 await setTrackerIndexersActive(trackerId, active)
@@ -162,7 +135,7 @@ export function useTrackerProwlarr(trackerId: number): UseTrackerProwlarrResult 
                 setRunningActionId(null)
             }
         },
-        [trackerId, indexers]
+        [trackerId, indexers, setIndexers]
     )
 
     const linkIndexers = useCallback(
@@ -172,8 +145,8 @@ export function useTrackerProwlarr(trackerId: number): UseTrackerProwlarrResult 
 
             try {
                 await saveTrackerIndexers(trackerId, prowlarrIds)
-                const updated = await getTrackerIndexers(trackerId)
-                setIndexers(updated)
+                // Saving cleared the cached list; wait for it to reload.
+                await refetchIndexers()
                 return { success: true }
             } catch (err) {
                 const msg = err instanceof Error ? err.message : "Failed to link indexers"
@@ -182,7 +155,7 @@ export function useTrackerProwlarr(trackerId: number): UseTrackerProwlarrResult 
                 setRunningActionId(null)
             }
         },
-        [trackerId]
+        [trackerId, refetchIndexers]
     )
 
     const unlinkIndexer = useCallback(
@@ -198,8 +171,7 @@ export function useTrackerProwlarr(trackerId: number): UseTrackerProwlarrResult 
                     setIndexers([])
                 } else {
                     await saveTrackerIndexers(trackerId, remainingIds)
-                    const updated = await getTrackerIndexers(trackerId)
-                    setIndexers(updated)
+                    await refetchIndexers()
                 }
                 return { success: true }
             } catch (err) {
@@ -209,15 +181,15 @@ export function useTrackerProwlarr(trackerId: number): UseTrackerProwlarrResult 
                 setRunningActionId(null)
             }
         },
-        [trackerId, indexers]
+        [trackerId, indexers, refetchIndexers, setIndexers]
     )
 
     return {
         indexers,
         syncProfiles,
         syncProfilesMap,
-        isLoading,
-        error,
+        isLoading: indexersQuery.isLoading || profilesQuery.isLoading,
+        error: indexersQuery.error ?? profilesQuery.error,
         runningActionId,
         toggleIndexerActive,
         changeSyncProfile,

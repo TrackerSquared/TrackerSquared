@@ -1,8 +1,8 @@
-import { useState, useEffect } from "react"
 import type { AutomationAction, ActionType } from "../../types/automation"
 import type { Tracker } from "../../types/tracker"
 import type { ProwlarrIndexer, ProwlarrSyncProfile } from "../../types/prowlarr"
 import { getAllIndexers, getSyncProfiles } from "../../api/prowlarr"
+import { useQuery } from "../../hooks/useQuery"
 import { useTrackerActions } from "../../hooks/useTrackerActions"
 import { CustomSelect } from "../../components/common/CustomSelect"
 import { TrackerSelect } from "../../components/common/TrackerSelect"
@@ -10,6 +10,9 @@ import { Button } from "../../components/ui/Button"
 import { PlusIcon, SpinnerIcon } from "../../components/ui/icons"
 import { Alert } from "../../components/ui/Alert"
 import { inputClass } from "../../components/ui/formStyles"
+
+const NO_INDEXERS: ProwlarrIndexer[] = []
+const NO_PROFILES: ProwlarrSyncProfile[] = []
 
 interface ActionPipelineBuilderProps {
     actions: AutomationAction[]
@@ -32,24 +35,11 @@ export function ActionPipelineBuilder({
     defaultTrackerId,
     onTrackerActionSelectedTrackerChange,
 }: ActionPipelineBuilderProps) {
-    const [allIndexers, setAllIndexers] = useState<ProwlarrIndexer[]>([])
-    const [syncProfiles, setSyncProfiles] = useState<ProwlarrSyncProfile[]>([])
-
-    useEffect(() => {
-        let ignore = false
-        Promise.all([
-            getAllIndexers().catch(() => [] as ProwlarrIndexer[]),
-            getSyncProfiles().catch(() => [] as ProwlarrSyncProfile[]),
-        ]).then(([indexers, profiles]) => {
-            if (!ignore) {
-                setAllIndexers(indexers)
-                setSyncProfiles(profiles)
-            }
-        })
-        return () => {
-            ignore = true
-        }
-    }, [])
+    // Only fill the Prowlarr pickers, so the builder still works without them.
+    const { data: allIndexers = NO_INDEXERS } = useQuery<ProwlarrIndexer[]>("prowlarr:all_indexers", () => getAllIndexers(), {
+        staleTimeMs: 30_000,
+    })
+    const { data: syncProfiles = NO_PROFILES } = useQuery<ProwlarrSyncProfile[]>("prowlarr:sync_profiles", () => getSyncProfiles())
 
     const handleAddAction = () => {
         onChange([...actions, { ...DEFAULT_ACTION }])

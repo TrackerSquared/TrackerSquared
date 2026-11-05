@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react"
+import { useState, useMemo } from "react"
+import { useQuery } from "../../hooks/useQuery"
 import { Drawer } from "../../components/common/Drawer"
 import type { Automation } from "../../types/automation"
 import type { Tracker } from "../../types/tracker"
@@ -59,59 +60,38 @@ function LinkTrackersContent({
     automation,
     trackerId,
 }: LinkTrackersDrawerProps) {
-    const [allTrackers, setAllTrackers] = useState<Tracker[]>([])
-    const [allAutomations, setAllAutomations] = useState<Automation[]>([])
+    const trackersQuery = useQuery<Tracker[]>("trackers:all", () => getTrackers())
+    // Only needed when linking automations to a tracker.
+    const automationsQuery = useQuery<Automation[]>("automations:all", () => getAutomations(), {
+        enabled: !automation && trackerId != null,
+    })
+    const allTrackers = useMemo(() => trackersQuery.data ?? [], [trackersQuery.data])
+    const allAutomations = useMemo(() => automationsQuery.data ?? [], [automationsQuery.data])
     const [selectedIds, setSelectedIds] = useState<Set<number>>(() => {
         if (automation) {
             return new Set(automation.trackers?.map((t) => t.tracker_id) || [])
         }
         return new Set()
     })
-    const [isLoading, setIsLoading] = useState(true)
+    const isLoading = trackersQuery.isLoading || automationsQuery.isLoading
     const [isSaving, setIsSaving] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const [search, setSearch] = useState("")
 
-    useEffect(() => {
-        let ignore = false
+    const loadError = trackersQuery.error ?? automationsQuery.error
+    const loadErrorMessage = loadError ? `Failed to load data: ${loadError.message}` : null
 
-        if (automation) {
-            // Mode 1: Link trackers to automation
-            getTrackers()
-                .then((data) => {
-                    if (!ignore) setAllTrackers(data)
-                })
-                .catch((err) => {
-                    if (!ignore) setError("Failed to load trackers: " + err.message)
-                })
-                .finally(() => {
-                    if (!ignore) setIsLoading(false)
-                })
-        } else if (trackerId != null) {
-            // Mode 2: Link automations to tracker
-            Promise.all([getAutomations(), getTrackers()])
-                .then(([autos, trk]) => {
-                    if (!ignore) {
-                        setAllAutomations(autos)
-                        setAllTrackers(trk)
-                        const linked = autos
-                            .filter((a) => a.trackers?.some((t) => t.tracker_id === trackerId))
-                            .map((a) => a.id)
-                        setSelectedIds(new Set(linked))
-                    }
-                })
-                .catch((err) => {
-                    if (!ignore) setError("Failed to load data: " + err.message)
-                })
-                .finally(() => {
-                    if (!ignore) setIsLoading(false)
-                })
-        }
-
-        return () => {
-            ignore = true
-        }
-    }, [automation, trackerId])
+    // Linking automations to a tracker starts from the ones already linked,
+    // once they're in.
+    const [preselected, setPreselected] = useState(false)
+    if (!preselected && !automation && trackerId != null && automationsQuery.data) {
+        setPreselected(true)
+        setSelectedIds(new Set(
+            automationsQuery.data
+                .filter((a) => a.trackers?.some((t) => t.tracker_id === trackerId))
+                .map((a) => a.id)
+        ))
+    }
 
     const toggleId = (id: number) => {
         setSelectedIds((prev) => {
@@ -182,6 +162,9 @@ function LinkTrackersContent({
 
                 {/* List Body */}
                 <div className="p-4 flex-1 overflow-y-auto space-y-2 min-h-0">
+                    {loadErrorMessage && (
+                        <Alert tone="error">{loadErrorMessage}</Alert>
+                    )}
                     {error && (
                         <Alert tone="error">{error}</Alert>
                     )}

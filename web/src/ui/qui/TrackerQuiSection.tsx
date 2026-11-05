@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { useTrackerSources } from "../../hooks/useTrackerSources";
 import { useTrackerQui } from "../../hooks/useTrackerQui";
 import { useToast } from "../../context/ToastContext";
 import { LinkQuiDrawer } from "./LinkQuiDrawer";
@@ -8,8 +9,6 @@ import { SectionCard, SectionEmpty, SectionSkeleton } from "../../components/ui/
 import { Button } from "../../components/ui/Button";
 import { PencilIcon, PlusIcon } from "../../components/ui/icons";
 import { SourceSwitch } from "../tracker-settings/SourceSwitch";
-import { getSources } from "../../api/sources";
-import type { Source } from "../../types/tracker";
 import { RefreshButton } from "../../components/common/RefreshButton";
 import { ErrorBanner } from "../../components/ui/ErrorBanner";
 import { Alert } from "../../components/ui/Alert";
@@ -43,19 +42,8 @@ export function TrackerQuiSection({ trackerId, trackerName, trackerUrl, onSource
     const [isLinkModalOpen, setIsLinkModalOpen] = useState(false);
 
     // The qui sync source, switched on and off from this widget's header.
-    const [quiSource, setQuiSource] = useState<Source | null>(null);
-    const loadQuiSource = useCallback(async () => {
-        try {
-            const sources = await getSources(trackerId);
-            setQuiSource(sources.find((s) => s.source === "qui") ?? null);
-        } catch (err) {
-            console.error("Failed to load qui source", err);
-        }
-    }, [trackerId]);
-    useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        loadQuiSource();
-    }, [loadQuiSource]);
+    const sourcesQuery = useTrackerSources(trackerId);
+    const quiSource = sourcesQuery.data?.find((s) => s.source === "qui") ?? null;
 
     const handleSave = async (data: { tracker_urls: string[]; sync_metrics: QuiSyncMetric[] }) => {
         const result = await saveQui(data);
@@ -95,7 +83,8 @@ export function TrackerQuiSection({ trackerId, trackerName, trackerUrl, onSource
                                 source={quiSource}
                                 size="sm"
                                 onChanged={async () => {
-                                    await loadQuiSource();
+                                    // The change cleared the cached sources; wait for the reload.
+                                    await sourcesQuery.refetch();
                                     onSourceChange?.();
                                 }}
                             />

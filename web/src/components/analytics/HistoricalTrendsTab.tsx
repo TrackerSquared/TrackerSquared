@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useMemo, useCallback } from "react";
 import { useUrlState } from "../../hooks/useUrlState";
 import { useStoredState } from "../../hooks/useStoredState";
 import { oneOfParam, storageKey } from "../../utils/viewState";
@@ -24,7 +24,7 @@ import {
 } from "../../utils/format";
 import { useSettings } from "../../context/SettingsContext";
 import { getTrackerColor } from "../../api/analytics";
-import { queryCache } from "../../utils/cache";
+import { useQuery } from "../../hooks/useQuery";
 import { calculateReserveBuffer } from "../../utils/bonusConversion";
 import { trackerLabel } from "../../utils/trackers";
 import { Button } from "../ui/Button";
@@ -167,68 +167,22 @@ export function HistoricalTrendsTab({
         return `analytics:history:${fromStr}:${toStr}:${queryBounds.resolution}`;
     }, [range, customFrom, customTo, queryBounds.resolution]);
 
-    const [dataPoints, setDataPoints] = useState<TrackerDataPoint[]>(() => {
-        return queryCache.get<TrackerDataPoint[]>(cacheKey) || [];
-    });
-    const [isLoading, setIsLoading] = useState(() => {
-        return !queryCache.has(cacheKey);
-    });
-    const [error, setError] = useState<string | null>(null);
-
-    // Fetch historical data points
-    const loadHistory = useCallback(async (forceRefresh = false) => {
-        if (!queryCache.has(cacheKey) || forceRefresh) {
-            setIsLoading(true);
-        }
-        setError(null);
-        try {
-            const points = await listDataPoints({
+    const historyQuery = useQuery<TrackerDataPoint[]>(
+        cacheKey,
+        () =>
+            listDataPoints({
                 from: queryBounds.from,
                 to: queryBounds.to,
                 resolution: queryBounds.resolution,
                 limit: 5000,
                 order: "ASC",
-            });
-            queryCache.set(cacheKey, points, 180_000);
-            setDataPoints(points);
-        } catch (err: unknown) {
-            console.error("Failed to load historical analytics datapoints", err);
-            const msg = err instanceof Error ? err.message : "Failed to load historical data";
-            setError(msg);
-        } finally {
-            setIsLoading(false);
-        }
-    }, [cacheKey, queryBounds]);
-
-    useEffect(() => {
-        let ignore = false;
-
-        listDataPoints({
-            from: queryBounds.from,
-            to: queryBounds.to,
-            resolution: queryBounds.resolution,
-            limit: 5000,
-            order: "ASC",
-        })
-            .then((points) => {
-                if (!ignore) {
-                    queryCache.set(cacheKey, points, 180_000);
-                    setDataPoints(points);
-                    setIsLoading(false);
-                }
-            })
-            .catch((err) => {
-                if (!ignore) {
-                    console.error("Failed to load historical analytics datapoints", err);
-                    setError(err instanceof Error ? err.message : "Failed to load historical data");
-                    setIsLoading(false);
-                }
-            });
-
-        return () => {
-            ignore = true;
-        };
-    }, [cacheKey, queryBounds]);
+            }),
+        // A new range keeps the old chart up until its data lands.
+        { staleTimeMs: 180_000, keepPreviousData: true }
+    );
+    const dataPoints = useMemo(() => historyQuery.data ?? [], [historyQuery.data]);
+    const isLoading = historyQuery.isLoading;
+    const error = historyQuery.error ? historyQuery.error.message || "Failed to load historical data" : null;
 
     const trackerMap = useMemo(() => {
         return new Map(trackersWithStats.map((t) => [t.tracker.id, t.tracker]));
@@ -769,7 +723,7 @@ export function HistoricalTrendsTab({
                     <div className="h-96 flex flex-col items-center justify-center gap-3 text-center p-6">
                         <div className="text-rose-600 dark:text-rose-400 font-bold text-sm">Failed to load history</div>
                         <div className="text-xs text-slate-400 dark:text-slate-500 max-w-sm">{error}</div>
-                        <Button variant="primary" icon={<RefreshIcon />} onClick={() => loadHistory(true)}>
+                        <Button variant="primary" icon={<RefreshIcon />} onClick={() => historyQuery.refetch(true)}>
                             Retry Query
                         </Button>
                     </div>

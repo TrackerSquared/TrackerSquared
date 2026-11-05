@@ -93,6 +93,8 @@ export function Analytics() {
         queryCache.invalidate("trackers");
         queryCache.invalidate("trackers_with_stats");
         queryCache.invalidate("analytics");
+        queryCache.invalidate("all_group_events");
+        queryCache.invalidate("all_targets");
         await refetch(true);
     };
 

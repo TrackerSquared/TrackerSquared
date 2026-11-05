@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from "react"
+import { useState, useCallback, useMemo } from "react"
+import { useQuery } from "./useQuery"
 import type { Automation } from "../types/automation"
 import {
     getTrackerAutomations,
@@ -8,51 +9,25 @@ import {
 } from "../api/automation"
 
 export function useTrackerAutomations(trackerId: number) {
-    const [automations, setAutomations] = useState<Automation[]>([])
-    const [isLoading, setIsLoading] = useState(true)
-    const [error, setError] = useState<Error | null>(null)
+    const query = useQuery<Automation[]>(
+        `tracker_automations:${trackerId}`,
+        () => getTrackerAutomations(trackerId),
+        { enabled: !Number.isNaN(trackerId) }
+    )
+    const automations = useMemo(() => query.data ?? [], [query.data])
+    const setAutomations = query.setData
     const [runningActionId, setRunningActionId] = useState<string | null>(null)
-    const [retryCount, setRetryCount] = useState(0)
 
+    const refetchQuery = query.refetch
     const refetch = useCallback(() => {
-        setIsLoading(true)
-        setError(null)
-        setRetryCount((c) => c + 1)
-    }, [])
-
-    useEffect(() => {
-        if (Number.isNaN(trackerId)) return
-        let ignore = false
-
-        getTrackerAutomations(trackerId)
-            .then((data) => {
-                if (!ignore) {
-                    setAutomations(data)
-                    setError(null)
-                }
-            })
-            .catch((err) => {
-                if (!ignore) {
-                    console.error(`Failed to fetch automations for tracker ${trackerId}`, err)
-                    setError(err instanceof Error ? err : new Error("Failed to load automations"))
-                }
-            })
-            .finally(() => {
-                if (!ignore) {
-                    setIsLoading(false)
-                }
-            })
-
-        return () => {
-            ignore = true
-        }
-    }, [trackerId, retryCount])
+        refetchQuery(true)
+    }, [refetchQuery])
 
     const toggleEnabled = async (id: number, currentEnabled: boolean): Promise<{ success: boolean; message?: string }> => {
         const actionKey = `toggle-${id}`
         setRunningActionId(actionKey)
 
-        setAutomations((prev) =>
+        setAutomations((prev = []) =>
             prev.map((a) => (a.id === id ? { ...a, is_enabled: !currentEnabled } : a))
         )
 
@@ -60,7 +35,7 @@ export function useTrackerAutomations(trackerId: number) {
             await updateAutomation(id, { is_enabled: !currentEnabled })
             return { success: true }
         } catch (err) {
-            setAutomations((prev) =>
+            setAutomations((prev = []) =>
                 prev.map((a) => (a.id === id ? { ...a, is_enabled: currentEnabled } : a))
             )
             const msg = err instanceof Error ? err.message : "Failed to toggle status"
@@ -75,7 +50,7 @@ export function useTrackerAutomations(trackerId: number) {
         setRunningActionId(actionKey)
         try {
             await unlinkTrackerFromAutomation(id, trackerId)
-            setAutomations((prev) => prev.filter((a) => a.id !== id))
+            setAutomations((prev = []) => prev.filter((a) => a.id !== id))
             return { success: true }
         } catch (err) {
             const msg = err instanceof Error ? err.message : "Failed to unlink automation"
@@ -101,8 +76,9 @@ export function useTrackerAutomations(trackerId: number) {
 
     return {
         automations,
-        isLoading,
-        error,
+        // Also true while reloading, so the refresh button shows it.
+        isLoading: query.isLoading || query.isUpdating,
+        error: query.error,
         runningActionId,
         refetch,
         toggleEnabled,

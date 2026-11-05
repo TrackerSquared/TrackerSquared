@@ -1,6 +1,8 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { getTrackerQui } from "../../api/qui";
+import { type ReactNode } from "react";
 import { getTrackerIndexers } from "../../api/prowlarr";
+import { useQuery } from "../../hooks/useQuery";
+import { useTrackerQui } from "../../hooks/useTrackerQui";
+import type { ProwlarrIndexer } from "../../types/prowlarr";
 import type { Definition, Source, Tracker } from "../../types/tracker";
 import { formatCooldown } from "../../utils/binaryUnits";
 import { TrackerAvatar } from "../../components/ui/TrackerAvatar";
@@ -68,26 +70,18 @@ function sourceItem(sources: Source[], name: Source["source"], label: string): {
 
 // What the wizard set up, at a glance, with a way back to each step.
 export function SummaryStep({ tracker, details, definition, sources, hasCredentials, includesApi, includesUserscript, onEdit }: SummaryStepProps) {
-    const [quiDomains, setQuiDomains] = useState<number | null>(null);
-    const [indexerCount, setIndexerCount] = useState<number | null>(null);
-
-    // Integrations are edited by their own components, so read them fresh here.
-    useEffect(() => {
-        let isMounted = true;
-        getTrackerQui(tracker.id)
-            .then((q) => isMounted && setQuiDomains(q?.tracker_urls?.length ?? 0))
-            .catch(() => isMounted && setQuiDomains(0));
+    // Shared with the integration components that edit these, so changes made
+    // there show here.
+    const qui = useTrackerQui(tracker.id);
+    const indexersQuery = useQuery<ProwlarrIndexer[]>(`prowlarr_indexers:${tracker.id}`, () =>
         getTrackerIndexers(tracker.id)
-            .then((list) => isMounted && setIndexerCount(list.length))
-            .catch(() => isMounted && setIndexerCount(0));
-        return () => {
-            isMounted = false;
-        };
-    }, [tracker.id]);
+    );
+    const quiDomains = qui.isLoading ? null : qui.quiTracker?.tracker_urls?.length ?? 0;
+    const indexerCount = indexersQuery.data?.length ?? null;
 
     const api = sourceItem(sources, "api", "API sync");
     const userscript = sourceItem(sources, "userscript", "Userscript sync");
-    const qui = sourceItem(sources, "qui", "qui sync");
+    const quiSync = sourceItem(sources, "qui", "qui sync");
 
     return (
         <div className="space-y-4">
@@ -132,12 +126,20 @@ export function SummaryStep({ tracker, details, definition, sources, hasCredenti
                     </Card>
                 )}
                 <Card title="Integrations" step="integrations" onEdit={onEdit}>
-                    <Item state={quiDomains ? "done" : qui.state === "done" ? "warn" : "off"}>
-                        {quiDomains === null ? "Checking qui…" : quiDomains > 0 ? `qui linked (${quiDomains} domain${quiDomains === 1 ? "" : "s"})` : "qui not linked"}
+                    <Item state={qui.error ? "warn" : quiDomains ? "done" : quiSync.state === "done" ? "warn" : "off"}>
+                        {qui.error
+                            ? "Couldn't check qui"
+                            : quiDomains === null
+                            ? "Checking qui…"
+                            : quiDomains > 0
+                            ? `qui linked (${quiDomains} domain${quiDomains === 1 ? "" : "s"})`
+                            : "qui not linked"}
                     </Item>
-                    <Item state={qui.state}>{qui.text}</Item>
-                    <Item state={indexerCount ? "done" : "off"}>
-                        {indexerCount === null
+                    <Item state={quiSync.state}>{quiSync.text}</Item>
+                    <Item state={indexersQuery.error ? "warn" : indexerCount ? "done" : "off"}>
+                        {indexersQuery.error
+                            ? "Couldn't check Prowlarr"
+                            : indexerCount === null
                             ? "Checking Prowlarr…"
                             : indexerCount > 0
                             ? `${indexerCount} Prowlarr indexer${indexerCount === 1 ? "" : "s"}`

@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
-import { getSources } from "../../api/sources";
+import { useTrackerSources } from "../../hooks/useTrackerSources";
 import { getApiErrorMessage } from "../../api/client";
-import type { DataSource, Source, Tracker } from "../../types/tracker";
+import type { DataSource, Tracker } from "../../types/tracker";
 import { DATA_SOURCES } from "../../utils/sources";
 import { supportsApiSync } from "../../utils/definitions";
 import { useUserscripts } from "../../hooks/useUserscripts";
@@ -15,22 +14,10 @@ interface TrackerSourcesSectionProps {
 
 // Enable and frequency controls for each source, for the edit drawer.
 export function TrackerSourcesSection({ tracker, onSaved }: TrackerSourcesSectionProps) {
-    const [sources, setSources] = useState<Source[] | null>(null);
-    const [loadError, setLoadError] = useState<string | null>(null);
+    const sourcesQuery = useTrackerSources(tracker.id);
+    const sources = sourcesQuery.data;
+    const loadError = sourcesQuery.error ? getApiErrorMessage(sourcesQuery.error, "Failed to load sources.") : null;
     const { hasUserscript, isLoading: scriptsLoading } = useUserscripts();
-
-    const refresh = useCallback(async () => {
-        try {
-            setSources(await getSources(tracker.id));
-        } catch (err) {
-            setLoadError(getApiErrorMessage(err, "Failed to load sources."));
-        }
-    }, [tracker.id]);
-
-    useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        refresh();
-    }, [refresh]);
 
     // API needs a definition with API steps; the userscript needs a script for this tracker.
     const isSupported = (name: DataSource): boolean => {
@@ -39,7 +26,7 @@ export function TrackerSourcesSection({ tracker, onSaved }: TrackerSourcesSectio
         return true;
     };
 
-    if (loadError) return <Alert tone="error">{loadError}</Alert>;
+    if (loadError && !sources) return <Alert tone="error">{loadError}</Alert>;
     // Wait for the userscript list too, so its card doesn't pop in afterwards.
     if (!sources || scriptsLoading) {
         return (
@@ -70,7 +57,8 @@ export function TrackerSourcesSection({ tracker, onSaved }: TrackerSourcesSectio
                         source={source}
                         canSyncNow={tracker.is_active}
                         onChanged={async () => {
-                            await refresh();
+                            // The change cleared the cached sources; wait for the reload.
+                            await sourcesQuery.refetch();
                             onSaved();
                         }}
                     />

@@ -47,7 +47,7 @@ export function QuiConfigDrawer({
                 url: cleanUrl || currentUrl,
                 api_key: cleanKey || undefined,
             });
-            const configs = await getQuiConfigurations(true).catch(() => ({}));
+            const configs = await getQuiConfigurations().catch(() => ({}));
             const count = Object.keys(configs).length;
             setFeedback({
                 type: "success",

@@ -36,7 +36,7 @@ async function loadProwlarrStatus(): Promise<ProwlarrStatus> {
         return { credentials, connected: false, profiles: [], indexers: [], errorMessage: null };
     }
     try {
-        const [profiles, indexers] = await Promise.all([getSyncProfiles(true), getAllIndexers()]);
+        const [profiles, indexers] = await Promise.all([getSyncProfiles(), getAllIndexers()]);
         return { credentials, connected: true, profiles, indexers, errorMessage: null };
     } catch (err: unknown) {
         const errorMessage = err instanceof Error ? err.message : "Unable to reach Prowlarr instance";
@@ -50,7 +50,7 @@ async function loadQuiStatus(): Promise<QuiStatus> {
         return { credentials, connected: false, configurations: {}, errorMessage: null };
     }
     try {
-        const configurations = await getQuiConfigurations(true);
+        const configurations = await getQuiConfigurations();
         return { credentials, connected: true, configurations, errorMessage: null };
     } catch (err: unknown) {
         const errorMessage = err instanceof Error ? err.message : "Unable to reach qui instance";

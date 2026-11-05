@@ -14,7 +14,7 @@ import {
 } from "../utils/format"
 import { useTracker } from "../hooks/useTracker"
 import { useTrackerData } from "../hooks/useTrackerData"
-import { getTrackerData, getTrackers } from "../api/tracker"
+import { getTrackers } from "../api/tracker"
 import { GraphContainer } from "../components/ui/GraphContainer"
 import { SectionCard } from "../components/ui/SectionCard"
 import { TrackerAvatar } from "../components/ui/TrackerAvatar"
@@ -367,14 +367,9 @@ function TrackerDetailView({ id }: { id: number }) {
             queryCache.invalidatePrefix(`tracker_targets:${id}`)
             queryCache.invalidatePrefix(`tracker_actions:${id}`)
 
-            const nextGraphBounds = calculateTimeRange(graphRange, now)
-            const nextActivityBounds = calculateTimeRange(activityGraphRange, now)
-
-            await Promise.all([
-                refetch(true),
-                getTrackerData(id, { resolution: "auto", from: nextGraphBounds.from, to: nextGraphBounds.to }),
-                getTrackerData(id, { resolution: "auto", from: nextActivityBounds.from, to: nextActivityBounds.to }),
-            ])
+            // The new time anchor gives the charts new keys, so they load on
+            // their own; only the tracker itself is awaited here.
+            await refetch(true)
         } finally {
             setIsRefreshingAll(false)
         }

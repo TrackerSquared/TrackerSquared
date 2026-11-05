@@ -274,6 +274,7 @@ export async function getCredentials(id: number): Promise<Credentials> {
 export async function updateCredentials(id: number, credentialsRequest: UpdateCredentialsInput): Promise<CredentialTestResult> {
     try {
         await api.patch(`/trackers/${id}/credentials`, credentialsRequest)
+        queryCache.invalidate(`tracker_credentials:${id}`);
         return { ok: true }
     } catch (error) {
         return credentialFailure(error)

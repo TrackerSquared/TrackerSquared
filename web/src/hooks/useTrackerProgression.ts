@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from "react";
+import { useCallback, useMemo } from "react";
+import { useQuery } from "./useQuery";
 import type { GroupEvent, GroupProgression, Target, TargetType } from "../types/tracker";
 import {
   getTrackerProgression,
@@ -8,97 +9,43 @@ import {
   deleteTarget,
 } from "../api/progression";
 
-import queryCache from "../utils/cache";
-
 export function useTrackerProgression(trackerId: number | null | undefined) {
   const isValid = trackerId != null && Number.isFinite(trackerId);
-  const progKey = isValid ? `tracker_progression:${trackerId}` : "";
-  const eventsKey = isValid ? `tracker_group_events:${trackerId}` : "";
-  const targetsKey = isValid ? `tracker_targets:${trackerId}` : "";
+  const progressionQuery = useQuery<GroupProgression[]>(
+    `tracker_progression:${trackerId}`,
+    () => getTrackerProgression(trackerId!),
+    { enabled: isValid }
+  );
+  const eventsQuery = useQuery<GroupEvent[]>(
+    `tracker_group_events:${trackerId}`,
+    () => getTrackerGroupEvents(trackerId!),
+    { enabled: isValid }
+  );
+  const targetsQuery = useQuery<Target[]>(
+    `tracker_targets:${trackerId}`,
+    () => getTrackerTargets(trackerId!),
+    { enabled: isValid }
+  );
 
-  const [progression, setProgression] = useState<GroupProgression[]>(() => {
-    return isValid ? (queryCache.get<GroupProgression[]>(progKey) || []) : [];
-  });
-  const [events, setEvents] = useState<GroupEvent[]>(() => {
-    return isValid ? (queryCache.get<GroupEvent[]>(eventsKey) || []) : [];
-  });
-  const [targets, setTargets] = useState<Target[]>(() => {
-    return isValid ? (queryCache.get<Target[]>(targetsKey) || []) : [];
-  });
-  const [isLoading, setIsLoading] = useState<boolean>(() => {
-    if (!isValid) return false;
-    return !queryCache.has(progKey) || !queryCache.has(eventsKey) || !queryCache.has(targetsKey);
-  });
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const [error, setError] = useState<Error | null>(null);
+  const progression = useMemo(() => progressionQuery.data ?? [], [progressionQuery.data]);
+  const events = useMemo(() => eventsQuery.data ?? [], [eventsQuery.data]);
+  const targets = useMemo(() => targetsQuery.data ?? [], [targetsQuery.data]);
+  const setTargets = targetsQuery.setData;
+  const queries = [progressionQuery, eventsQuery, targetsQuery];
+  const isLoading = queries.some((q) => q.isLoading);
+  const isRefreshing = queries.some((q) => q.isUpdating);
+  const error = progressionQuery.error ?? eventsQuery.error ?? targetsQuery.error;
 
+  const refetchProgression = progressionQuery.refetch;
+  const refetchEvents = eventsQuery.refetch;
+  const refetchTargets = targetsQuery.refetch;
   const refetch = useCallback(async (forceRefresh = false) => {
-    if (!isValid) return;
-    if (forceRefresh) {
-      setIsRefreshing(true);
-      queryCache.invalidate(progKey);
-      queryCache.invalidate(eventsKey);
-      queryCache.invalidate(targetsKey);
-    } else if (!queryCache.has(progKey) || !queryCache.has(eventsKey) || !queryCache.has(targetsKey)) {
-      setIsLoading(true);
-    }
-    setError(null);
-    try {
-      const [progData, eventsData, targetsData] = await Promise.all([
-        getTrackerProgression(trackerId!).catch((err) => {
-          console.warn("Could not load progression:", err);
-          return [] as GroupProgression[];
-        }),
-        getTrackerGroupEvents(trackerId!).catch((err) => {
-          console.warn("Could not load group events:", err);
-          return [] as GroupEvent[];
-        }),
-        getTrackerTargets(trackerId!).catch((err) => {
-          console.warn("Could not load tracker targets:", err);
-          return [] as Target[];
-        }),
-      ]);
-      setProgression(progData);
-      setEvents(eventsData);
-      setTargets(targetsData);
-    } catch (err) {
-      setError(err instanceof Error ? err : new Error("Failed to load progression data"));
-    } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
-    }
-  }, [isValid, trackerId, progKey, eventsKey, targetsKey]);
-
-  useEffect(() => {
-    if (!isValid) return;
-
-    let ignore = false;
-
-    Promise.all([
-      getTrackerProgression(trackerId!),
-      getTrackerGroupEvents(trackerId!),
-      getTrackerTargets(trackerId!),
-    ])
-      .then(([progData, eventsData, targetsData]) => {
-        if (!ignore) {
-          setProgression(progData);
-          setEvents(eventsData);
-          setTargets(targetsData);
-          setError(null);
-          setIsLoading(false);
-        }
-      })
-      .catch((err) => {
-        if (!ignore) {
-          setError(err instanceof Error ? err : new Error("Failed to load progression data"));
-          setIsLoading(false);
-        }
-      });
-
-    return () => {
-      ignore = true;
-    };
-  }, [isValid, trackerId, progKey, eventsKey, targetsKey]);
+    await Promise.all([
+      refetchProgression(forceRefresh),
+      refetchEvents(forceRefresh),
+      refetchTargets(forceRefresh),
+    ]);
+  }, [refetchProgression, refetchEvents, refetchTargets]);
 
   const handleSetTarget = useCallback(
     async (targetRef: string, targetType: TargetType = "user_group"): Promise<Target | null> => {
@@ -108,14 +55,14 @@ export function useTrackerProgression(trackerId: number | null | undefined) {
           target_type: targetType,
           target_ref: targetRef,
         });
-        setTargets((prev) => [...prev.filter((t) => t.id !== newTarget.id), newTarget]);
+        setTargets((prev = []) => [...prev.filter((t) => t.id !== newTarget.id), newTarget]);
         return newTarget;
       } catch (err) {
         console.error("Failed to create target:", err);
         throw err;
       }
     },
-    [trackerId]
+    [trackerId, setTargets]
   );
 
   const handleRemoveTarget = useCallback(
@@ -123,13 +70,13 @@ export function useTrackerProgression(trackerId: number | null | undefined) {
       if (!trackerId) return;
       try {
         await deleteTarget(trackerId, targetId);
-        setTargets((prev) => prev.filter((t) => t.id !== targetId));
+        setTargets((prev = []) => prev.filter((t) => t.id !== targetId));
       } catch (err) {
         console.error("Failed to remove target:", err);
         throw err;
       }
     },
-    [trackerId]
+    [trackerId, setTargets]
   );
 
   return {

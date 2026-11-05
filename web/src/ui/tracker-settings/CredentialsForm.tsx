@@ -1,5 +1,6 @@
 import React, { useEffect, useImperativeHandle, useState, type Ref } from "react";
 import { getCredentials, testCredentials, updateCredentials } from "../../api/tracker";
+import { useQuery } from "../../hooks/useQuery";
 import { isAxiosError } from "../../api/client";
 import type { Credentials, CredentialTestResult, Tracker, UpdateCredentialsInput } from "../../types/tracker";
 import { INPUT_CLASS, LABEL_CLASS } from "../../components/ui/formStyles";
@@ -51,34 +52,33 @@ function ConfiguredBadge({ masked }: { masked?: string }) {
 
 // Test and save a tracker's credentials. Used by the add wizard and the edit drawer.
 export function CredentialsForm({ tracker, onSaved, onSavedSecretChange, hideActions = false, ref }: CredentialsFormProps) {
-    const [existing, setExisting] = useState<Credentials | null>(null);
+    // Only masked values come back. A 404 means nothing has been saved yet;
+    // useQuery treats a cached null as a miss, so wrap the result.
+    const credentialsQuery = useQuery<{ credentials: Credentials | null }>(
+        `tracker_credentials:${tracker.id}`,
+        async () => {
+            try {
+                return { credentials: await getCredentials(tracker.id) };
+            } catch (err) {
+                if (isAxiosError(err) && err.response?.status === 404) return { credentials: null };
+                throw err;
+            }
+        }
+    );
+    const existing = credentialsQuery.data?.credentials ?? null;
+    const isLoading = credentialsQuery.isLoading;
     const [formData, setFormData] = useState<FormState>(EMPTY_FORM);
-    const [isLoading, setIsLoading] = useState(true);
     const [isTesting, setIsTesting] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [feedback, setFeedback] = useState<Feedback | null>(null);
 
-    useEffect(() => {
-        let isMounted = true;
-        getCredentials(tracker.id)
-            .then((data) => {
-                if (!isMounted) return;
-                setExisting(data);
-                setFormData((prev) => ({ ...prev, username: data.username || "" }));
-            })
-            .catch((err) => {
-                // 404 just means nothing has been saved yet.
-                if (isMounted && !(isAxiosError(err) && err.response?.status === 404)) {
-                    setFeedback({ kind: "error", message: "Failed to load the saved credentials." });
-                }
-            })
-            .finally(() => {
-                if (isMounted) setIsLoading(false);
-            });
-        return () => {
-            isMounted = false;
-        };
-    }, [tracker.id]);
+    // The username isn't secret, so the form starts from the saved one.
+    const [usernameSeeded, setUsernameSeeded] = useState(false);
+    if (!usernameSeeded && credentialsQuery.data) {
+        setUsernameSeeded(true);
+        const username = credentialsQuery.data.credentials?.username;
+        if (username) setFormData((prev) => ({ ...prev, username }));
+    }
 
     const hasSavedSecret = Boolean(existing?.password || existing?.api_key || existing?.cookies);
 
@@ -128,9 +128,9 @@ export function CredentialsForm({ tracker, onSaved, onSavedSecretChange, hideAct
         showResult(result, "Credentials tested and saved.");
         if (!result.ok) return false;
 
-        // Masked values come back from the server, so reload rather than keeping secrets in state.
+        // Saving cleared the cached credentials, so the masked values reload
+        // rather than the secrets staying in state.
         setFormData((prev) => ({ ...EMPTY_FORM, username: prev.username }));
-        getCredentials(tracker.id).then(setExisting).catch(() => {});
         onSaved();
         return true;
     };
@@ -159,6 +159,7 @@ export function CredentialsForm({ tracker, onSaved, onSavedSecretChange, hideAct
 
     return (
         <form onSubmit={handleSubmit} className="space-y-4">
+            {credentialsQuery.error && <Alert tone="error">Failed to load the saved credentials.</Alert>}
             {feedback && <Alert tone={feedback.kind}>{feedback.message}</Alert>}
 
             <div className="space-y-1.5">

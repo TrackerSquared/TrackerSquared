@@ -41,7 +41,7 @@ export function ProwlarrConfigDrawer({
         setIsTesting(true);
         try {
             const [profs, idxs] = await Promise.all([
-                getSyncProfiles(true).catch(() => []),
+                getSyncProfiles().catch(() => []),
                 getAllIndexers().catch(() => []),
             ]);
             if (profs.length > 0 || idxs.length > 0) {

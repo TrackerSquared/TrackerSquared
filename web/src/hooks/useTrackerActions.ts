@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import axios from "axios"
 import { getTrackerActions, performTrackerAction } from "../api/tracker"
 import type { TrackerAction } from "../types/tracker"
-
-import queryCache from "../utils/cache"
+import { useQuery } from "./useQuery"
 
 export interface ActionFeedback {
     type: "success" | "error"
@@ -51,37 +50,19 @@ function parseErrorMessage(err: unknown): string {
 }
 
 export const useTrackerActions = (trackerId: number): UseTrackerActionsResult => {
-    const isInvalidId = Number.isNaN(trackerId)
-    const cacheKey = `tracker_actions:${trackerId}`
-    const [actions, setActions] = useState<TrackerAction[]>(() => {
-        return !isInvalidId ? (queryCache.get<TrackerAction[]>(cacheKey) || []) : []
-    })
-    const [isLoading, setIsLoading] = useState(() => {
-        return !isInvalidId && !queryCache.has(cacheKey)
-    })
-    const [error, setError] = useState<Error | null>(null)
+    const query = useQuery<TrackerAction[]>(
+        `tracker_actions:${trackerId}`,
+        () => getTrackerActions(trackerId),
+        { enabled: !Number.isNaN(trackerId) }
+    )
+    const actions = useMemo(() => query.data ?? [], [query.data])
     const [runningActionId, setRunningActionId] = useState<string | null>(null)
     const [feedback, setFeedback] = useState<Record<string, ActionFeedback>>({})
 
+    const refetchQuery = query.refetch
     const refetch = useCallback(async (forceRefresh = false) => {
-        if (Number.isNaN(trackerId)) return
-        if (forceRefresh) {
-            queryCache.invalidate(cacheKey)
-        } else if (!queryCache.has(cacheKey)) {
-            setIsLoading(true)
-        }
-        setError(null)
-        try {
-            const data = await getTrackerActions(trackerId)
-            setActions(data)
-        } catch (err) {
-            console.error("Failed to load tracker actions", err)
-            setError(err instanceof Error ? err : new Error(String(err)))
-            setActions([])
-        } finally {
-            setIsLoading(false)
-        }
-    }, [trackerId, cacheKey])
+        await refetchQuery(forceRefresh)
+    }, [refetchQuery])
 
     const clearFeedback = useCallback((actionId: string) => {
         setFeedback((prev) => {
@@ -91,35 +72,6 @@ export const useTrackerActions = (trackerId: number): UseTrackerActionsResult =>
             return next
         })
     }, [])
-
-    useEffect(() => {
-        if (Number.isNaN(trackerId)) {
-            return
-        }
-
-        let ignore = false
-
-        getTrackerActions(trackerId)
-            .then((data) => {
-                if (!ignore) {
-                    setActions(data)
-                    setError(null)
-                    setIsLoading(false)
-                }
-            })
-            .catch((err) => {
-                if (!ignore) {
-                    console.error("Failed to load tracker actions", err)
-                    setError(err instanceof Error ? err : new Error(String(err)))
-                    setActions([])
-                    setIsLoading(false)
-                }
-            })
-
-        return () => {
-            ignore = true
-        }
-    }, [trackerId, cacheKey])
 
     const executeAction = useCallback(async (actionId: string): Promise<ActionResult> => {
         if (runningActionId) {
@@ -156,8 +108,8 @@ export const useTrackerActions = (trackerId: number): UseTrackerActionsResult =>
 
     return {
         actions,
-        isLoading,
-        error,
+        isLoading: query.isLoading,
+        error: query.error,
         runningActionId,
         feedback,
         executeAction,

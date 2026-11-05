@@ -4,7 +4,8 @@ import { useBack } from "../hooks/useBack"
 import { AnimatePresence, motion } from "motion/react"
 import { addTracker, deleteTracker, getTracker, getTrackers, updateTracker } from "../api/tracker"
 import { useQuery } from "../hooks/useQuery"
-import { getSources, syncTrackerSources } from "../api/sources"
+import { syncTrackerSources } from "../api/sources"
+import { useTrackerSources } from "../hooks/useTrackerSources"
 import { getQuiCredentials } from "../api/qui"
 import { getProwlarrCredentials } from "../api/prowlarr"
 import { getApiErrorMessage } from "../api/client"
@@ -12,7 +13,7 @@ import { useUserscriptInstall } from "../hooks/useUserscriptInstall"
 import { supportsApiSync } from "../utils/definitions"
 import { useDefinitions } from "../hooks/useDefinitions"
 import { useUserscripts } from "../hooks/useUserscripts"
-import type { DataSource, Source, Tracker } from "../types/tracker"
+import type { DataSource, Tracker } from "../types/tracker"
 import { TrackerDetailsFields } from "../ui/tracker-settings/TrackerDetailsFields"
 import { CredentialsForm } from "../ui/tracker-settings/CredentialsForm"
 import { SourceToggle } from "../ui/tracker-settings/SourceToggle"
@@ -95,9 +96,7 @@ export function AddTracker() {
     const [direction, setDirection] = useState(1)
     const [details, setDetails] = useState<TrackerDetailsValue>(() => detailsForDefinition(undefined))
     const [tracker, setTracker] = useState<Tracker | null>(null)
-    const [sources, setSources] = useState<Source[]>([])
     const [hasCredentials, setHasCredentials] = useState(false)
-    const [integrations, setIntegrations] = useState<{ qui: boolean; prowlarr: boolean } | null>(null)
     const [syncOnFinish, setSyncOnFinish] = useState(true)
     // Installs use the user's userscript settings (defaults or per-tracker override).
     const userscript = useUserscriptInstall()
@@ -147,21 +146,30 @@ export function AddTracker() {
     }, [])
 
     // Whether qui and Prowlarr are set up globally, for the integrations step.
-    useEffect(() => {
-        if (step !== "integrations" || integrations) return
-        Promise.all([getQuiCredentials().catch(() => null), getProwlarrCredentials().catch(() => null)]).then(
-            ([qui, prowlarr]) => setIntegrations({ qui: Boolean(qui?.url), prowlarr: Boolean(prowlarr?.url) })
-        )
-    }, [step, integrations])
+    // A failed check leaves the integration showing, as if it were set up.
+    const onIntegrations = step === "integrations"
+    const { data: quiConfigured } = useQuery<boolean>(
+        "qui:configured",
+        () => getQuiCredentials().then((c) => Boolean(c?.url), () => true),
+        { enabled: onIntegrations }
+    )
+    const { data: prowlarrConfigured } = useQuery<boolean>(
+        "prowlarr:configured",
+        () => getProwlarrCredentials().then((c) => Boolean(c?.url), () => true),
+        { enabled: onIntegrations }
+    )
+    const integrations =
+        quiConfigured === undefined || prowlarrConfigured === undefined
+            ? null
+            : { qui: quiConfigured, prowlarr: prowlarrConfigured }
 
+    // Enabling or disabling a source clears these, so the switches reload on their own.
+    const sourcesQuery = useTrackerSources(tracker?.id ?? NaN)
+    const sources = useMemo(() => sourcesQuery.data ?? [], [sourcesQuery.data])
+    const refetchSources = sourcesQuery.refetch
     const refreshSources = useCallback(async () => {
-        if (createdIdRef.current === null) return
-        try {
-            setSources(await getSources(createdIdRef.current))
-        } catch (err) {
-            console.error("Failed to load sources", err)
-        }
-    }, [])
+        await refetchSources()
+    }, [refetchSources])
 
     const goTo = (next: AddTrackerStep) => {
         setError(null)

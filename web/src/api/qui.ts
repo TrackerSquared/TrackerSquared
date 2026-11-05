@@ -4,35 +4,14 @@ import type { QuiCredentials, QuiConfigurations, QuiTracker } from "../types/qui
 
 const api = apiClient
 
-let quiConfigurationsCache: QuiConfigurations | null = null
-let quiConfigurationsPromise: Promise<QuiConfigurations> | null = null
-
-export async function getQuiConfigurations(forceRefresh = false): Promise<QuiConfigurations> {
-    if (quiConfigurationsCache && !forceRefresh) {
-        return quiConfigurationsCache
+export async function getQuiConfigurations(): Promise<QuiConfigurations> {
+    try {
+        const { data } = await api.get<QuiConfigurations>("/qui/trackers-configuration")
+        return data && typeof data === "object" ? data : {}
+    } catch (err) {
+        console.error("Failed to fetch qui tracker configurations", err)
+        throw err
     }
-    if (quiConfigurationsPromise && !forceRefresh) {
-        return quiConfigurationsPromise
-    }
-
-    quiConfigurationsPromise = api.get<QuiConfigurations>("/qui/trackers-configuration")
-        .then((res) => {
-            quiConfigurationsCache = res.data && typeof res.data === "object" ? res.data : {}
-            quiConfigurationsPromise = null
-            return quiConfigurationsCache
-        })
-        .catch((err) => {
-            quiConfigurationsPromise = null
-            console.error("Failed to fetch qui tracker configurations", err)
-            throw err
-        })
-
-    return quiConfigurationsPromise
-}
-
-export function clearQuiConfigurationsCache(): void {
-    quiConfigurationsCache = null
-    quiConfigurationsPromise = null
 }
 
 export async function getQuiCredentials(): Promise<QuiCredentials | null> {
@@ -51,7 +30,6 @@ export async function getQuiCredentials(): Promise<QuiCredentials | null> {
 export async function updateQuiCredentials(creds: QuiCredentials): Promise<void> {
     try {
         await api.put("/qui/credentials", creds)
-        clearQuiConfigurationsCache()
         queryCache.invalidate("qui")
     } catch (err) {
         console.error("Failed to update qui credentials", err)
@@ -62,7 +40,6 @@ export async function updateQuiCredentials(creds: QuiCredentials): Promise<void>
 export async function deleteQuiCredentials(): Promise<void> {
     try {
         await api.delete("/qui/credentials")
-        clearQuiConfigurationsCache()
         queryCache.invalidate("qui")
     } catch (err) {
         console.error("Failed to delete qui credentials", err)

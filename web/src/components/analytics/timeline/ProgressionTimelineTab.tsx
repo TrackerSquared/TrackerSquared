@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback, type FC } from "react";
+import { useState, useMemo, useCallback, type FC } from "react";
 import { useUrlState } from "../../../hooks/useUrlState";
 import { intParam, oneOfParam } from "../../../utils/viewState";
 import { motion } from "motion/react";
@@ -14,7 +14,7 @@ import { HorizontalTimelineCanvas } from "./HorizontalTimelineCanvas";
 import { TimelineFilterBar } from "./TimelineFilterBar";
 import { GroupEventHistoryDrawer } from "./GroupEventHistoryDrawer";
 import { springTransition } from "./timelineVariants";
-import queryCache from "../../../utils/cache";
+import { useQuery } from "../../../hooks/useQuery";
 import { trackerLabel } from "../../../utils/trackers";
 import { Button } from "../../ui/Button";
 import { ClockIcon } from "../../ui/icons";
@@ -38,17 +38,26 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
   const [selectedCategory, setSelectedCategory] = useUrlState("category", CATEGORY_PARAM, "all");
   const [isHistoryDrawerOpen, setIsHistoryDrawerOpen] = useState(false);
 
-  // Raw fetched events
-  const [groupEvents, setGroupEvents] = useState<GroupEvent[]>(() => {
-    return queryCache.get<GroupEvent[]>("all_group_events:") || [];
-  });
-  const [targets, setTargets] = useState<TargetProgression[]>(() => {
-    return queryCache.get<TargetProgression[]>("all_targets") || [];
-  });
-  const [isLoading, setIsLoading] = useState<boolean>(() => {
-    return !queryCache.has("all_group_events:") || !queryCache.has("all_targets");
-  });
-  const [error, setError] = useState<string | null>(null);
+  // Same keys as the dashboard widgets and Targets page, so they share data.
+  const eventsQuery = useQuery<GroupEvent[]>("all_group_events:", () => getAllGroupEvents());
+  const targetsQuery = useQuery<TargetProgression[]>("all_targets", () => getAllTargets());
+  const groupEvents = useMemo(() => eventsQuery.data ?? [], [eventsQuery.data]);
+  const targets = useMemo(() => targetsQuery.data ?? [], [targetsQuery.data]);
+  const isLoading = eventsQuery.isLoading || targetsQuery.isLoading;
+  const loadError = eventsQuery.error ?? targetsQuery.error;
+  const error = loadError ? loadError.message || "Failed to load timeline data" : null;
+
+  // Edits and deletes already invalidate the events; waiting on the reload
+  // lets the drawer show the new list before it closes the form.
+  const refetchEvents = eventsQuery.refetch;
+  const reloadEvents = useCallback(async () => {
+    await refetchEvents(true);
+  }, [refetchEvents]);
+
+  const retryLoad = () => {
+    if (eventsQuery.error) eventsQuery.refetch(true);
+    if (targetsQuery.error) targetsQuery.refetch(true);
+  };
 
   // Quick tracker map lookup
   const trackerMap = useMemo(() => {
@@ -63,71 +72,6 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
     () => trackersWithStats.map((tws) => tws.tracker),
     [trackersWithStats]
   );
-
-  // Fetch group events and targets across full continuous history
-  const loadTimelineData = useCallback(async (forceRefresh = true) => {
-    if (!queryCache.has("all_group_events:") || !queryCache.has("all_targets") || forceRefresh) {
-      if (!queryCache.has("all_group_events:") || !queryCache.has("all_targets")) {
-        setIsLoading(true);
-      }
-    }
-    setError(null);
-    try {
-      const [fetchedEvents, fetchedTargets] = await Promise.all([
-        getAllGroupEvents().catch((err) => {
-          console.warn("Failed to fetch group events:", err);
-          return [] as GroupEvent[];
-        }),
-        getAllTargets().catch((err) => {
-          console.warn("Failed to fetch targets:", err);
-          return [] as TargetProgression[];
-        }),
-      ]);
-
-      setGroupEvents(fetchedEvents);
-      setTargets(fetchedTargets);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to load timeline data";
-      setError(msg);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    let ignore = false;
-    const fetchTimeline = async () => {
-      try {
-        const [fetchedEvents, fetchedTargets] = await Promise.all([
-          getAllGroupEvents().catch((err) => {
-            console.warn("Failed to fetch group events:", err);
-            return [] as GroupEvent[];
-          }),
-          getAllTargets().catch((err) => {
-            console.warn("Failed to fetch targets:", err);
-            return [] as TargetProgression[];
-          }),
-        ]);
-        if (!ignore) {
-          setGroupEvents(fetchedEvents);
-          setTargets(fetchedTargets);
-        }
-      } catch (err: unknown) {
-        if (!ignore) {
-          const msg = err instanceof Error ? err.message : "Failed to load timeline data";
-          setError(msg);
-        }
-      } finally {
-        if (!ignore) {
-          setIsLoading(false);
-        }
-      }
-    };
-    void fetchTimeline();
-    return () => {
-      ignore = true;
-    };
-  }, []);
 
   // Continuous timeline date boundary calculation:
   // Starts from earliest recorded event (with 1 month padding) to now (+ 1 month padding)
@@ -313,7 +257,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
   // Delete event handler
   const handleDeleteGroupEvent = async (id: number) => {
     await deleteGroupEvent(id);
-    await loadTimelineData();
+    await reloadEvents();
   };
 
   // Filter counts calculation
@@ -480,7 +424,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
           </p>
         </Card>
       ) : error ? (
-        <ErrorBanner message={error} onAction={() => loadTimelineData(true)} />
+        <ErrorBanner message={error} onAction={retryLoad} />
       ) : filteredEvents.length === 0 ? (
         /* Empty State */
         <motion.div
@@ -533,7 +477,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
         onClose={() => setIsHistoryDrawerOpen(false)}
         events={groupEvents}
         trackers={trackers}
-        onEventUpdated={loadTimelineData}
+        onEventUpdated={reloadEvents}
       />
     </div>
   );

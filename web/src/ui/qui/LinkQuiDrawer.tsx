@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo } from "react";
+import { useQuery } from "../../hooks/useQuery";
 import { getQuiConfigurations } from "../../api/qui";
 import type { QuiConfigurations, QuiSyncMetric } from "../../types/qui";
 
@@ -60,8 +61,12 @@ function LinkQuiContent({
     trackerName,
     trackerUrl,
 }: LinkQuiDrawerProps) {
-    const [configurations, setConfigurations] = useState<QuiConfigurations>({});
-    const [isLoading, setIsLoading] = useState(true);
+    // qui's own list, which can change outside this app, so kept briefly.
+    const configurationsQuery = useQuery<QuiConfigurations>("qui:configurations", () => getQuiConfigurations(), {
+        staleTimeMs: 30_000,
+    });
+    const configurations = useMemo(() => configurationsQuery.data ?? {}, [configurationsQuery.data]);
+    const isLoading = configurationsQuery.isLoading;
     const [isSaving, setIsSaving] = useState(false);
     const [isUnlinking, setIsUnlinking] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -90,63 +95,46 @@ function LinkQuiContent({
         };
     }, []);
 
-    useEffect(() => {
-        let ignore = false;
+    // Once the presets are in, keep saved domains that aren't in any preset as
+    // custom ones and suggest the preset that matches this tracker.
+    const [seeded, setSeeded] = useState(false);
+    if (!seeded && configurationsQuery.data) {
+        setSeeded(true);
+        const data = configurationsQuery.data;
 
-        getQuiConfigurations()
-            .then((data) => {
-                if (ignore) return;
-                setConfigurations(data);
+        // Populate custom URLs from initialUrls if they aren't part of any preset
+        const allPresetDomains = new Set<string>();
+        Object.values(data).forEach((domains) => domains.forEach((d) => allPresetDomains.add(d)));
+        const customs = initialUrls.filter((u) => !allPresetDomains.has(u));
+        if (customs.length > 0) {
+            setCustomUrls(customs);
+        }
 
-                // Populate custom URLs from initialUrls if they aren't part of any preset
-                const allPresetDomains = new Set<string>();
-                Object.values(data).forEach((domains) => domains.forEach((d) => allPresetDomains.add(d)));
-                const customs = initialUrls.filter((u) => !allPresetDomains.has(u));
-                if (customs.length > 0) {
-                    setCustomUrls(customs);
+        // Auto-suggest preset based on tracker name or url match
+        const keys = Object.keys(data);
+        if (keys.length > 0) {
+            const host = normalizeHost(trackerUrl || "");
+            const nameLower = (trackerName || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+            const matchedKey = keys.find((k) => {
+                const kLower = k.toLowerCase().replace(/[^a-z0-9]/g, "");
+                if (nameLower && (kLower.includes(nameLower) || nameLower.includes(kLower))) {
+                    return true;
                 }
-
-                // Auto-suggest preset based on tracker name or url match
-                const keys = Object.keys(data);
-                if (keys.length > 0) {
-                    const host = normalizeHost(trackerUrl || "");
-                    const nameLower = (trackerName || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-
-                    const matchedKey = keys.find((k) => {
-                        const kLower = k.toLowerCase().replace(/[^a-z0-9]/g, "");
-                        if (nameLower && (kLower.includes(nameLower) || nameLower.includes(kLower))) {
-                            return true;
-                        }
-                        if (host) {
-                            const domains = data[k] || [];
-                            return domains.some((d) => hostsMatch(d, host));
-                        }
-                        return false;
-                    });
-
-                    if (matchedKey) {
-                        setSelectedPreset(matchedKey);
-                    } else {
-                        setSelectedPreset(keys[0]);
-                    }
+                if (host) {
+                    const domains = data[k] || [];
+                    return domains.some((d) => hostsMatch(d, host));
                 }
-            })
-            .catch((err) => {
-                if (!ignore) {
-                    console.error("Failed to load qui configurations", err);
-                    setError("Failed to load qui tracker configurations. Please ensure qui is reachable.");
-                }
-            })
-            .finally(() => {
-                if (!ignore) {
-                    setIsLoading(false);
-                }
+                return false;
             });
 
-        return () => {
-            ignore = true;
-        };
-    }, [trackerName, trackerUrl, initialUrls]);
+            if (matchedKey) {
+                setSelectedPreset(matchedKey);
+            } else {
+                setSelectedPreset(keys[0]);
+            }
+        }
+    }
 
     const activePresetDomains = useMemo(() => {
         if (!selectedPreset || !configurations[selectedPreset]) return [];
@@ -252,6 +240,9 @@ function LinkQuiContent({
                         <Alert tone="error" onDismiss={() => setError(null)}>
                             {error}
                         </Alert>
+                    )}
+                    {configurationsQuery.error && (
+                        <Alert tone="error">Failed to load qui tracker configurations. Please ensure qui is reachable.</Alert>
                     )}
 
                     {/* Section 1: Presets from qui */}

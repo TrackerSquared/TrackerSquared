@@ -1,6 +1,7 @@
-import React, { useEffect, useState, useMemo } from "react"
+import React, { useState, useMemo } from "react"
 import { Drawer } from "../../components/common/Drawer"
 import { getAllIndexers } from "../../api/prowlarr"
+import { useQuery } from "../../hooks/useQuery"
 import type { ProwlarrIndexer } from "../../types/prowlarr"
 
 interface LinkIndexersDrawerProps {
@@ -70,40 +71,18 @@ function LinkIndexersContent({
     onSave,
     trackerUrl,
 }: LinkIndexersDrawerProps) {
-    const [allIndexers, setAllIndexers] = useState<ProwlarrIndexer[]>([])
+    // Prowlarr's own list, which can change outside this app, so kept briefly.
+    const indexersQuery = useQuery<ProwlarrIndexer[]>("prowlarr:all_indexers", () => getAllIndexers(), {
+        staleTimeMs: 30_000,
+    })
+    const allIndexers = useMemo(() => indexersQuery.data ?? [], [indexersQuery.data])
+    const isLoading = indexersQuery.isLoading
     const [selectedIds, setSelectedIds] = useState<Set<number>>(() => new Set(alreadyLinkedIds))
     const [searchTerm, setSearchTerm] = useState("")
-    const [isLoading, setIsLoading] = useState(true)
     const [isSaving, setIsSaving] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const [autoMatchMessage, setAutoMatchMessage] = useState<string | null>(null)
 
-
-    useEffect(() => {
-        let ignore = false
-
-        getAllIndexers()
-            .then((data) => {
-                if (!ignore) {
-                    setAllIndexers(data)
-                }
-            })
-            .catch((err) => {
-                if (!ignore) {
-                    console.error("Failed to load Prowlarr indexers", err)
-                    setError("Failed to load available indexers from Prowlarr. Please verify that Prowlarr is reachable.")
-                }
-            })
-            .finally(() => {
-                if (!ignore) {
-                    setIsLoading(false)
-                }
-            })
-
-        return () => {
-            ignore = true
-        }
-    }, [])
 
     const matchedMap = useMemo(() => {
         const map = new Map<number, boolean>()
@@ -285,6 +264,9 @@ function LinkIndexersContent({
 
                 {/* Body Content (Dedicated Scrollable Container with overscroll containment) */}
                 <div className="p-4 flex-1 overflow-y-auto overscroll-contain space-y-2 min-h-0">
+                    {indexersQuery.error && (
+                        <Alert tone="error">Failed to load available indexers from Prowlarr. Please verify that Prowlarr is reachable.</Alert>
+                    )}
                     {error && (
                         <Alert tone="error">{error}</Alert>
                     )}
