@@ -92,11 +92,13 @@ export function healthSeverity(health: TrackerHealth | null): number {
 
 // Whether a tracker belongs under a health filter. Problem states match if any
 // source is in that state, so a tracker with one stale and one failing source
-// shows under both. "ok" means every source is OK, and "none" means no sources.
-export function matchesHealth(isActive: boolean, sources: Source[], filter: TrackerHealth): boolean {
+// shows under both. "ok" means every source is OK, "none" means no sources,
+// and "attention" means any source is stale or failing.
+export function matchesHealth(isActive: boolean, sources: Source[], filter: TrackerHealth | "attention"): boolean {
     if (!isActive) return false;
     if (filter === "none") return sources.length === 0;
     if (filter === "ok") return sources.length > 0 && sources.every((s) => s.status === "ok");
+    if (filter === "attention") return sources.some((s) => s.status === "stale" || s.status === "error");
     return sources.some((s) => s.status === filter);
 }
 

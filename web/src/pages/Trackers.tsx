@@ -10,14 +10,12 @@ import { useQuery } from "../hooks/useQuery";
 import { describeSyncError, syncTrackerSources } from "../api/sources";
 import { describeBulkSync, useBulkSync } from "../hooks/useBulkSync";
 import { DATA_SOURCES, SOURCE_LABELS, TRACKER_HEALTH_VALUES, healthSeverity, matchesHealth, trackerHealth } from "../utils/sources";
-import { getTrackerIndexers, getProwlarrCredentials } from "../api/prowlarr";
 import { useToast } from "../context/ToastContext";
 import type { Tracker, TrackerWithStats } from "../types/tracker";
 import { TrackersHeader } from "../components/trackers/TrackersHeader";
 import {
   TrackersToolbar,
   type StatusFilter,
-  type ProwlarrFilter,
   type SourceFilter,
   type HealthFilter,
   type TableSortOption,
@@ -51,40 +49,9 @@ import { oneOfParam, storageKey, stringParam } from "../utils/viewState";
 import queryCache from "../utils/cache";
 import { PageShell } from "../components/ui/PageShell";
 
-interface ProwlarrInfo {
-  count: number;
-  anyActive: boolean;
-}
-
-// Under "prowlarr_indexers", so linking or toggling any tracker's indexers
-// reloads it.
-function prowlarrInfoKey(trackerIds: number[]): string {
-  return `prowlarr_indexers:summary:${[...trackerIds].sort((a, b) => a - b).join(",")}`;
-}
-
-// One request per tracker, so it's skipped when Prowlarr isn't set up. A
-// tracker whose lookup fails is left out of the map.
-async function loadProwlarrInfo(trackerIds: number[]): Promise<Map<number, ProwlarrInfo>> {
-  const map = new Map<number, ProwlarrInfo>();
-  const creds = await getProwlarrCredentials();
-  if (!creds?.url) return map;
-
-  const results = await Promise.allSettled(trackerIds.map((id) => getTrackerIndexers(id)));
-  results.forEach((r, i) => {
-    if (r.status === "fulfilled") {
-      map.set(trackerIds[i], {
-        count: r.value.length,
-        anyActive: r.value.some((idx) => idx.enable),
-      });
-    }
-  });
-  return map;
-}
-
 const STATUS_PARAM = oneOfParam<StatusFilter>(["all", "active", "paused"]);
-const PROWLARR_PARAM = oneOfParam<ProwlarrFilter>(["all", "linked", "unlinked"]);
 const SOURCE_PARAM = oneOfParam<SourceFilter>(["all", "none", ...DATA_SOURCES]);
-const HEALTH_PARAM = oneOfParam<HealthFilter>(["all", ...TRACKER_HEALTH_VALUES]);
+const HEALTH_PARAM = oneOfParam<HealthFilter>(["all", "attention", ...TRACKER_HEALTH_VALUES]);
 const SORT_PARAM = oneOfParam<TableSortOption>(
   TRACKER_SORT_FIELDS.flatMap(({ field }): TableSortOption[] => [`${field}-desc`, `${field}-asc`])
 );
@@ -123,13 +90,6 @@ export function Trackers() {
     }
   );
 
-  const trackerIds = useMemo(() => trackersWithStats.map((t) => t.tracker.id), [trackersWithStats]);
-  const { data: prowlarrInfoData } = useQuery<Map<number, ProwlarrInfo>>(
-    prowlarrInfoKey(trackerIds),
-    () => loadProwlarrInfo(trackerIds),
-    { enabled: trackerIds.length > 0 }
-  );
-  const prowlarrInfoMap = useMemo(() => prowlarrInfoData ?? new Map<number, ProwlarrInfo>(), [prowlarrInfoData]);
   const [isUpdatingState, setIsUpdating] = useState(false);
   const isUpdating = isQueryUpdating || isUpdatingState;
 
@@ -164,20 +124,18 @@ export function Trackers() {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useUrlState("q", stringParam, "");
   const [statusFilter, setStatusFilter] = useUrlState("status", STATUS_PARAM, "all");
-  const [prowlarrFilter, setProwlarrFilter] = useUrlState("prowlarr", PROWLARR_PARAM, "all");
   const [sourceFilter, setSourceFilter] = useUrlState("source", SOURCE_PARAM, "all");
   const [healthFilter, setHealthFilter] = useUrlState("health", HEALTH_PARAM, "all");
   const [sortOption, setSortOption] = useUrlState("sort", SORT_PARAM, "buffer-desc", { remember: SORT_KEY });
 
   const handleSearchChange = useCallback((query: string) => setSearchQuery(query), [setSearchQuery]);
   const handleStatusFilterChange = useCallback((v: StatusFilter) => setStatusFilter(v), [setStatusFilter]);
-  const handleProwlarrFilterChange = useCallback((v: ProwlarrFilter) => setProwlarrFilter(v), [setProwlarrFilter]);
   const handleSourceFilterChange = useCallback((v: SourceFilter) => setSourceFilter(v), [setSourceFilter]);
   const handleHealthFilterChange = useCallback((v: HealthFilter) => setHealthFilter(v), [setHealthFilter]);
   const handleSortChange = useCallback((v: TableSortOption) => setSortOption(v), [setSortOption]);
 
   const handleResetFilters = useCallback(() => {
-    setSearchQuery("", { clear: ["status", "prowlarr", "source", "health"] });
+    setSearchQuery("", { clear: ["status", "source", "health"] });
   }, [setSearchQuery]);
 
   // Selection State
@@ -246,7 +204,6 @@ export function Trackers() {
   const handleRefresh = async () => {
     queryCache.invalidate("trackers");
     queryCache.invalidate("trackers_with_stats");
-    queryCache.invalidate("prowlarr_indexers");
     await refetch(true);
   };
 
@@ -399,32 +356,21 @@ export function Trackers() {
       result = result.filter(({ tracker }) => !tracker.is_active);
     }
 
-    // 3. Prowlarr Filter
-    if (prowlarrFilter === "linked") {
-      result = result.filter(
-        ({ tracker }) => (prowlarrInfoMap.get(tracker.id)?.count ?? 0) > 0
-      );
-    } else if (prowlarrFilter === "unlinked") {
-      result = result.filter(
-        ({ tracker }) => (prowlarrInfoMap.get(tracker.id)?.count ?? 0) === 0
-      );
-    }
-
-    // 4. Data Source Filter
+    // 3. Data Source Filter
     if (sourceFilter === "none") {
       result = result.filter(({ sources }) => sources.length === 0);
     } else if (sourceFilter !== "all") {
       result = result.filter(({ sources }) => sources.some((s) => s.source === sourceFilter));
     }
 
-    // 5. Source Health Filter (paused trackers have no health, so never match)
+    // 4. Source Health Filter (paused trackers have no health, so never match)
     if (healthFilter !== "all") {
       result = result.filter(({ tracker, sources }) =>
         matchesHealth(tracker.is_active, sources, healthFilter)
       );
     }
 
-    // 6. Sorting. Metric columns sort by what they show.
+    // 5. Sorting. Metric columns sort by what they show.
     const { field, direction } = parseTrackerSortOption(sortOption);
     const combine = settings.combineBonusAndBuffer;
     result.sort((a, b) => {
@@ -452,11 +398,9 @@ export function Trackers() {
     trackersWithStats,
     searchQuery,
     statusFilter,
-    prowlarrFilter,
     sourceFilter,
     healthFilter,
     sortOption,
-    prowlarrInfoMap,
     settings.combineBonusAndBuffer,
     view,
   ]);
@@ -486,33 +430,6 @@ export function Trackers() {
     [findPathwayTracker]
   );
 
-  // KPI Calculations
-  const activeCount = trackersWithStats.filter((t) => t.tracker.is_active).length;
-  const pausedCount = trackersWithStats.length - activeCount;
-  const prowlarrLinkedCount = Array.from(prowlarrInfoMap.values()).filter(
-    (info) => info.count > 0
-  ).length;
-
-  const totalBuffer = useMemo(() => {
-    let buf = 0;
-    for (const { stats } of trackersWithStats) {
-      if (stats) {
-        buf += (stats.current.upload ?? 0) - (stats.current.download ?? 0);
-      }
-    }
-    return buf;
-  }, [trackersWithStats]);
-
-  const totalSeeding = useMemo(() => {
-    let seed = 0;
-    for (const { stats } of trackersWithStats) {
-      if (stats) {
-        seed += stats.current.seeding ?? 0;
-      }
-    }
-    return seed;
-  }, [trackersWithStats]);
-
   if (isLoading && trackersWithStats.length === 0) {
     return (
       <PageShell>
@@ -525,13 +442,10 @@ export function Trackers() {
     <PageShell className={BATCH_BAR_SPACE_CLASS}>
       {/* Header & KPI Summary Ribbon */}
       <TrackersHeader
-        totalCount={trackersWithStats.length}
-        activeCount={activeCount}
-        pausedCount={pausedCount}
-        prowlarrLinkedCount={prowlarrLinkedCount}
-        totalBuffer={totalBuffer}
-        totalSeeding={totalSeeding}
+        trackersWithStats={trackersWithStats}
         view={view}
+        isShowingAttention={healthFilter === "attention"}
+        onToggleAttention={() => setHealthFilter(healthFilter === "attention" ? "all" : "attention")}
         onViewChange={handleViewChange}
         isRefreshing={isQueryUpdating}
         onRefresh={handleRefresh}
@@ -544,8 +458,6 @@ export function Trackers() {
         onSearchChange={handleSearchChange}
         statusFilter={statusFilter}
         onStatusFilterChange={handleStatusFilterChange}
-        prowlarrFilter={prowlarrFilter}
-        onProwlarrFilterChange={handleProwlarrFilterChange}
         sourceFilter={sourceFilter}
         onSourceFilterChange={handleSourceFilterChange}
         healthFilter={healthFilter}

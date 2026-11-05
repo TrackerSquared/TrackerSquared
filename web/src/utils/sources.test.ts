@@ -77,6 +77,14 @@ describe("source utilities", () => {
             assert.equal(matchesHealth(false, [], "none"), false);
             assert.equal(matchesHealth(false, mixed, "stale"), false);
         });
+
+        it("matches 'attention' when any source is stale or failing, on active trackers only", () => {
+            assert.equal(matchesHealth(true, [source("ok"), source("stale", "qui")], "attention"), true);
+            assert.equal(matchesHealth(true, [source("error")], "attention"), true);
+            assert.equal(matchesHealth(true, [source("ok"), source("new", "qui")], "attention"), false);
+            assert.equal(matchesHealth(true, [], "attention"), false);
+            assert.equal(matchesHealth(false, mixed, "attention"), false);
+        });
     });
 
     describe("describeDuration", () => {

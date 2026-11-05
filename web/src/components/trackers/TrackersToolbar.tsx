@@ -5,7 +5,8 @@ import { COLUMNS, type ColumnKey } from "./columns";
 import type { DataSource } from "../../types/tracker";
 import { DATA_SOURCES, SOURCE_LABELS, TRACKER_HEALTH_VALUES, type TrackerHealth } from "../../utils/sources";
 
-const HEALTH_LABELS: Record<TrackerHealth, string> = {
+const HEALTH_LABELS: Record<Exclude<HealthFilter, "all">, string> = {
+  attention: "Needs Attention",
   stale: "Stale",
   error: "Error",
   none: "No Sources",
@@ -14,10 +15,10 @@ const HEALTH_LABELS: Record<TrackerHealth, string> = {
 };
 
 export type StatusFilter = "all" | "active" | "paused";
-export type ProwlarrFilter = "all" | "linked" | "unlinked";
 // "none" finds trackers with no source enabled, e.g. right after the upgrade.
 export type SourceFilter = "all" | DataSource | "none";
-export type HealthFilter = "all" | TrackerHealth;
+// "attention" is any stale or failing source, as counted in the header.
+export type HealthFilter = "all" | "attention" | TrackerHealth;
 import {
   TRACKER_SORT_FIELDS,
   type TableSortOption,
@@ -39,8 +40,6 @@ interface TrackersToolbarProps {
   onSearchChange: (query: string) => void;
   statusFilter: StatusFilter;
   onStatusFilterChange: (status: StatusFilter) => void;
-  prowlarrFilter: ProwlarrFilter;
-  onProwlarrFilterChange: (filter: ProwlarrFilter) => void;
   sourceFilter: SourceFilter;
   onSourceFilterChange: (filter: SourceFilter) => void;
   healthFilter: HealthFilter;
@@ -59,8 +58,6 @@ export function TrackersToolbar({
   onSearchChange,
   statusFilter,
   onStatusFilterChange,
-  prowlarrFilter,
-  onProwlarrFilterChange,
   sourceFilter,
   onSourceFilterChange,
   healthFilter,
@@ -123,7 +120,6 @@ export function TrackersToolbar({
 
   const activeFilterCount =
     (statusFilter !== "all" ? 1 : 0) +
-    (prowlarrFilter !== "all" ? 1 : 0) +
     (sourceFilter !== "all" ? 1 : 0) +
     (healthFilter !== "all" ? 1 : 0);
 
@@ -208,7 +204,6 @@ export function TrackersToolbar({
                     type="button"
                     onClick={() => {
                       onStatusFilterChange("all");
-                      onProwlarrFilterChange("all");
                       onSourceFilterChange("all");
                       onHealthFilterChange("all");
                     }}
@@ -280,7 +275,7 @@ export function TrackersToolbar({
                   Source Health
                 </span>
                 <div className="space-y-0.5">
-                  {(["all", ...TRACKER_HEALTH_VALUES] as HealthFilter[]).map((option) => {
+                  {(["all", "attention", ...TRACKER_HEALTH_VALUES] as HealthFilter[]).map((option) => {
                     const isSelected = healthFilter === option;
                     return (
                       <button
@@ -337,57 +332,6 @@ export function TrackersToolbar({
                 </div>
               </div>
 
-              <div className="border-t border-slate-100 dark:border-slate-800 my-1" />
-
-              {/* Prowlarr Section */}
-              <div className="px-2 pt-1">
-                <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block px-1 mb-1">
-                  Prowlarr Integration
-                </span>
-                <div className="space-y-0.5">
-                  <button
-                    type="button"
-                    onClick={() => onProwlarrFilterChange("all")}
-                    className={`w-full text-left px-2 py-1.5 rounded-lg flex items-center justify-between transition-colors cursor-pointer ${
-                      prowlarrFilter === "all"
-                        ? "bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-bold"
-                        : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
-                    }`}
-                  >
-                    <span>All Trackers</span>
-                    {prowlarrFilter === "all" && <CheckIcon className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" strokeWidth={2.5} />}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => onProwlarrFilterChange("linked")}
-                    className={`w-full text-left px-2 py-1.5 rounded-lg flex items-center justify-between transition-colors cursor-pointer ${
-                      prowlarrFilter === "linked"
-                        ? "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold"
-                        : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
-                    }`}
-                  >
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-indigo-600" />
-                      <span>Linked to Prowlarr</span>
-                    </span>
-                    {prowlarrFilter === "linked" && <CheckIcon className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" strokeWidth={2.5} />}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => onProwlarrFilterChange("unlinked")}
-                    className={`w-full text-left px-2 py-1.5 rounded-lg flex items-center justify-between transition-colors cursor-pointer ${
-                      prowlarrFilter === "unlinked"
-                        ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-bold"
-                        : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
-                    }`}
-                  >
-                    <span>Not Linked</span>
-                    {prowlarrFilter === "unlinked" && <CheckIcon className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" strokeWidth={2.5} />}
-                  </button>
-                </div>
-              </div>
             </div>
           )}
         </div>

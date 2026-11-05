@@ -36,6 +36,12 @@ const EMPTY_CLASS = "text-slate-400 dark:text-slate-500 text-xs";
 const VALUE_CLASS = "text-slate-800 dark:text-slate-100";
 const UP_CLASS = "text-emerald-600 dark:text-emerald-400";
 const DOWN_CLASS = "text-amber-600 dark:text-amber-400";
+const NEGATIVE_CLASS = "text-red-600 dark:text-red-400";
+
+// Buffer is the one current value that's coloured: in credit or in debt.
+function bufferClass(value: number): string {
+  return value > 0 ? UP_CLASS : value < 0 ? NEGATIVE_CLASS : VALUE_CLASS;
+}
 
 // Columns where a rise is bad news, so their changes are coloured the other way round.
 const HIGHER_IS_WORSE: ReadonlySet<MetricColumn> = new Set(["download", "snatched", "required_ratio"]);
@@ -67,7 +73,7 @@ function formatMetric(
       text = formatDuration(value);
       title = formatDetailedDuration(value);
     } else text = formatDeltaNumber(value).text.replace(/^\+/, "");
-    return { text, className: VALUE_CLASS, title };
+    return { text, className: column === "buffer" ? bufferClass(value) : VALUE_CLASS, title };
   }
 
   const delta = BYTES.has(column)

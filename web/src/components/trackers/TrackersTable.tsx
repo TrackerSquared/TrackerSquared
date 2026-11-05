@@ -102,7 +102,7 @@ export function TrackersTable({
           No trackers configured yet
         </h3>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
-          Add your private trackers to track ratios, sync stats, and link Prowlarr indexers.
+          Add a tracker to start following its ratio, buffer and sync health.
         </p>
         <Button variant="primary" icon={<PlusIcon />} onClick={onAddTracker} className="mt-4">
           Add First Tracker

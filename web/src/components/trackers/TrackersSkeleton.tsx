@@ -16,11 +16,11 @@ export function TrackersSkeleton() {
       </div>
 
       {/* KPI Chips Skeleton */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        {[1, 2, 3, 4, 5, 6].map((i) => (
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {[1, 2, 3, 4].map((i) => (
           <div
             key={i}
-            className="h-16 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3 shadow-2xs animate-pulse space-y-1.5"
+            className="h-[76px] bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3 shadow-xs animate-pulse space-y-1.5"
           >
             <div className="h-3 w-16 bg-slate-200 dark:bg-slate-800 rounded" />
             <div className="h-5 w-20 bg-slate-100 dark:bg-slate-800/60 rounded" />
