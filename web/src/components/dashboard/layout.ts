@@ -1,113 +1,156 @@
-// The dashboard's layout: which widgets show, in what order, at what size.
-// Pure data and functions, so it can be stored, checked and tested on its own.
+// The dashboard's layout: where each widget sits on the grid and how big it
+// is. Pure data and functions, so it can be stored, checked and tested alone.
 
-export const WIDGET_IDS = ["trackerRail", "summary", "attention", "targets", "groupEvents", "automations", "movers", "fleetHistory"] as const;
-export type WidgetId = (typeof WIDGET_IDS)[number];
+export const GRID_COLS = 12;
+// One grid row is ROW_HEIGHT tall with GRID_GAP between rows and columns.
+export const ROW_HEIGHT = 32;
+export const GRID_GAP = 16;
 
-// Width on a 12-column grid at desktop: s = 4, m = 6, l = 8, full = 12.
-export type WidgetSize = "s" | "m" | "l" | "full";
-export const WIDGET_SIZES: readonly WidgetSize[] = ["s", "m", "l", "full"];
+// A size in grid units: columns wide, rows tall.
+export interface GridSize {
+  w: number;
+  h: number;
+}
+
+export interface WidgetSizeSpec {
+  min: GridSize;
+  max: GridSize;
+  default: GridSize;
+}
+
+// Every widget and the sizes it can take. Adding a widget starts here; the
+// registry then has to describe it, which TypeScript enforces.
+export const WIDGET_SPECS = {
+  trackerRail: { min: { w: 2, h: 2 }, max: { w: 12, h: 8 }, default: { w: 12, h: 2 } },
+  summary: { min: { w: 3, h: 3 }, max: { w: 12, h: 9 }, default: { w: 6, h: 7 } },
+  fleetHistory: { min: { w: 3, h: 3 }, max: { w: 12, h: 12 }, default: { w: 6, h: 7 } },
+  attention: { min: { w: 3, h: 3 }, max: { w: 12, h: 12 }, default: { w: 4, h: 7 } },
+  movers: { min: { w: 3, h: 3 }, max: { w: 12, h: 12 }, default: { w: 4, h: 7 } },
+  targets: { min: { w: 3, h: 3 }, max: { w: 12, h: 12 }, default: { w: 4, h: 7 } },
+  groupEvents: { min: { w: 3, h: 3 }, max: { w: 12, h: 12 }, default: { w: 6, h: 7 } },
+  automations: { min: { w: 3, h: 3 }, max: { w: 12, h: 12 }, default: { w: 6, h: 7 } },
+} satisfies Record<string, WidgetSizeSpec>;
+
+export type WidgetId = keyof typeof WIDGET_SPECS;
+export const WIDGET_IDS = Object.keys(WIDGET_SPECS) as WidgetId[];
 
 export interface WidgetPlacement {
   id: WidgetId;
-  size: WidgetSize;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
   hidden: boolean;
 }
 
 export type DashboardLayout = WidgetPlacement[];
 
-export interface WidgetSpec {
-  defaultSize: WidgetSize;
-  // Height in grid rows for each size the widget can take. A size missing
-  // here isn't offered. Heights are fixed so the grid packs neatly.
-  rows: Partial<Record<WidgetSize, number>>;
-}
+const place = (id: WidgetId, x: number, y: number): WidgetPlacement => ({ id, x, y, ...WIDGET_SPECS[id].default, hidden: false });
 
-export const WIDGET_SPECS: Record<WidgetId, WidgetSpec> = {
-  trackerRail: { defaultSize: "full", rows: { m: 1, l: 1, full: 1 } },
-  summary: { defaultSize: "m", rows: { s: 4, m: 4, l: 2, full: 2 } },
-  attention: { defaultSize: "s", rows: { s: 4, m: 4, l: 4, full: 3 } },
-  targets: { defaultSize: "s", rows: { s: 4, m: 4, l: 4, full: 3 } },
-  groupEvents: { defaultSize: "m", rows: { s: 4, m: 4, l: 4, full: 3 } },
-  automations: { defaultSize: "m", rows: { s: 4, m: 4, l: 4, full: 3 } },
-  movers: { defaultSize: "s", rows: { s: 4, m: 4, l: 4, full: 3 } },
-  fleetHistory: { defaultSize: "m", rows: { s: 4, m: 4, l: 4, full: 3 } },
-};
-
-// Packs into full rows on desktop: the rail, then summary beside the
-// sparkline, three lists, and the two activity feeds.
+// The rail across the top, then summary beside the sparkline, three lists,
+// and the two activity feeds.
 export const DEFAULT_LAYOUT: DashboardLayout = [
-  { id: "trackerRail", size: "full", hidden: false },
-  { id: "summary", size: "m", hidden: false },
-  { id: "fleetHistory", size: "m", hidden: false },
-  { id: "attention", size: "s", hidden: false },
-  { id: "movers", size: "s", hidden: false },
-  { id: "targets", size: "s", hidden: false },
-  { id: "groupEvents", size: "m", hidden: false },
-  { id: "automations", size: "m", hidden: false },
+  place("trackerRail", 0, 0),
+  place("summary", 0, 2),
+  place("fleetHistory", 6, 2),
+  place("attention", 0, 9),
+  place("movers", 4, 9),
+  place("targets", 8, 9),
+  place("groupEvents", 0, 16),
+  place("automations", 6, 16),
 ];
 
-export function allowedSizes(id: WidgetId): WidgetSize[] {
-  return WIDGET_SIZES.filter((size) => WIDGET_SPECS[id].rows[size] !== undefined);
-}
-
-export function widgetRows(placement: WidgetPlacement): number {
-  return WIDGET_SPECS[placement.id].rows[placement.size] ?? 1;
-}
-
 function isWidgetId(value: unknown): value is WidgetId {
-  return typeof value === "string" && (WIDGET_IDS as readonly string[]).includes(value);
+  return typeof value === "string" && Object.hasOwn(WIDGET_SPECS, value);
 }
 
-// Turns whatever was stored into a usable layout. Unknown widgets and repeats
-// are dropped, a size the widget can't take becomes its default, and widgets
-// added since the layout was saved go on the end.
+const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+const isGridNumber = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
+
+// The first free row below everything placed.
+function bottom(layout: DashboardLayout): number {
+  return layout.reduce((max, p) => Math.max(max, p.y + p.h), 0);
+}
+
+// Turns whatever was stored into a usable layout. Unknown widgets, repeats
+// and entries without grid numbers are dropped; sizes are kept within the
+// widget's limits and positions within the grid; widgets missing from the
+// stored layout go at the bottom at their default size. A layout saved before
+// the grid had positions gives the default layout.
 export function reconcileLayout(stored: unknown): DashboardLayout {
   if (!Array.isArray(stored)) return DEFAULT_LAYOUT.map((p) => ({ ...p }));
+  const isOldFormat = stored.some((e) => typeof e === "object" && e !== null && "size" in e && !("x" in e));
+  if (isOldFormat) return DEFAULT_LAYOUT.map((p) => ({ ...p }));
 
   const seen = new Set<WidgetId>();
   const layout: DashboardLayout = [];
   for (const entry of stored) {
     if (typeof entry !== "object" || entry === null) continue;
-    const { id, size, hidden } = entry as Record<string, unknown>;
+    const { id, x, y, w, h, hidden } = entry as Record<string, unknown>;
     if (!isWidgetId(id) || seen.has(id)) continue;
+    if (!isGridNumber(x) || !isGridNumber(y) || !isGridNumber(w) || !isGridNumber(h)) continue;
     seen.add(id);
-    const validSize = allowedSizes(id).includes(size as WidgetSize) ? (size as WidgetSize) : WIDGET_SPECS[id].defaultSize;
-    layout.push({ id, size: validSize, hidden: hidden === true });
+    const { min, max } = WIDGET_SPECS[id];
+    const width = clamp(Math.round(w), min.w, max.w);
+    layout.push({
+      id,
+      x: clamp(Math.round(x), 0, GRID_COLS - width),
+      y: Math.max(0, Math.round(y)),
+      w: width,
+      h: clamp(Math.round(h), min.h, max.h),
+      hidden: hidden === true,
+    });
   }
 
-  for (const placement of DEFAULT_LAYOUT) {
-    if (!seen.has(placement.id)) layout.push({ ...placement });
+  for (const id of WIDGET_IDS) {
+    if (seen.has(id)) continue;
+    layout.push({ id, x: 0, y: bottom(layout), ...WIDGET_SPECS[id].default, hidden: false });
   }
   return layout;
 }
 
-// Edits made in edit mode. Each returns a new layout and leaves the old one
-// alone; an id or size that doesn't apply leaves the layout as it was.
-
-// Moves a widget to where another one is, shifting the rest along.
-export function moveWidget(layout: DashboardLayout, id: WidgetId, overId: WidgetId): DashboardLayout {
-  const from = layout.findIndex((p) => p.id === id);
-  const to = layout.findIndex((p) => p.id === overId);
-  if (from < 0 || to < 0 || from === to) return layout;
-  const next = [...layout];
-  const [moved] = next.splice(from, 1);
-  next.splice(to, 0, moved);
-  return next;
+// What the grid reports back after a drag or resize.
+export interface GridItem {
+  i: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
 }
 
-export function resizeWidget(layout: DashboardLayout, id: WidgetId, size: WidgetSize): DashboardLayout {
-  if (!allowedSizes(id).includes(size)) return layout;
-  return layout.map((p) => (p.id === id ? { ...p, size } : p));
+// Copies the grid's positions into the layout, leaving hidden widgets as they
+// are. Gives back the same layout when nothing moved, so callers can skip
+// saving.
+export function applyGridChange(layout: DashboardLayout, items: readonly GridItem[]): DashboardLayout {
+  const byId = new Map(items.map((item) => [item.i, item]));
+  let changed = false;
+  const next = layout.map((p) => {
+    const item = byId.get(p.id);
+    if (p.hidden || !item) return p;
+    if (item.x === p.x && item.y === p.y && item.w === p.w && item.h === p.h) return p;
+    changed = true;
+    return { ...p, x: item.x, y: item.y, w: item.w, h: item.h };
+  });
+  return changed ? next : layout;
 }
 
 export function hideWidget(layout: DashboardLayout, id: WidgetId): DashboardLayout {
   return layout.map((p) => (p.id === id ? { ...p, hidden: true } : p));
 }
 
-// Shows a hidden widget again, at the end so it's easy to find.
+// Shows a hidden widget again at the bottom, at the size it last had.
 export function showWidget(layout: DashboardLayout, id: WidgetId): DashboardLayout {
-  const placement = layout.find((p) => p.id === id);
-  if (!placement) return layout;
-  return [...layout.filter((p) => p.id !== id), { ...placement, hidden: false }];
+  const y = bottom(layout.filter((p) => !p.hidden));
+  return layout.map((p) => (p.id === id && p.hidden ? { ...p, x: 0, y, hidden: false } : p));
+}
+
+// Visible widgets top to bottom, then left to right: the order they stack in
+// on a narrow screen.
+export function stackOrder(layout: DashboardLayout): WidgetPlacement[] {
+  return layout.filter((p) => !p.hidden).sort((a, b) => a.y - b.y || a.x - b.x);
+}
+
+// A tile's height in pixels for a height in rows.
+export function tileHeightPx(h: number): number {
+  return h * ROW_HEIGHT + (h - 1) * GRID_GAP;
 }

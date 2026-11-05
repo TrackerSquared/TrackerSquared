@@ -10,6 +10,7 @@ import { RangePills } from "../components/common/RangePills";
 import { reconcileLayout } from "../components/dashboard/layout";
 import { WIDGETS } from "../components/dashboard/registry";
 import { DashboardGrid } from "../components/dashboard/DashboardGrid";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 import { PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "../components/ui/buttonStyles";
 import { PENCIL_ICON, PLUS_ICON, REFRESH_ICON } from "../components/ui/sectionIcons";
 import queryCache from "../utils/cache";
@@ -18,7 +19,10 @@ import { rangeFromSetting, rangePresetsWithDefault } from "../utils/ranges";
 
 export function Dashboard() {
   const { settings, updateSetting } = useSettings();
-  const [editing, setEditing] = useState(false);
+  // Layouts are arranged on a desktop-sized grid; phones get a single column.
+  const stacked = !useMediaQuery("(min-width: 768px)");
+  const [editingRequested, setEditing] = useState(false);
+  const editing = editingRequested && !stacked;
 
   // Escape leaves edit mode, unless a drag is using it to cancel.
   useEffect(() => {
@@ -108,16 +112,18 @@ export function Dashboard() {
             </>
           ) : (
             <>
-              <button
-                type="button"
-                onClick={() => setEditing(true)}
-                disabled={isEmpty}
-                className={SECONDARY_BUTTON_CLASS}
-                title="Choose which widgets show, their order and size"
-              >
-                <span className="text-slate-500 dark:text-slate-400">{PENCIL_ICON}</span>
-                Customise
-              </button>
+              {!stacked && (
+                <button
+                  type="button"
+                  onClick={() => setEditing(true)}
+                  disabled={isEmpty}
+                  className={SECONDARY_BUTTON_CLASS}
+                  title="Choose which widgets show, where, and how big"
+                >
+                  <span className="text-slate-500 dark:text-slate-400">{PENCIL_ICON}</span>
+                  Customise
+                </button>
+              )}
 
               <button
                 type="button"
@@ -174,15 +180,16 @@ export function Dashboard() {
         <DashboardGrid
           layout={settings.dashboardLayout}
           editing={editing}
+          stacked={stacked}
           onLayoutChange={(layout) => updateSetting("dashboardLayout", layout)}
           className={`transition-opacity duration-150 ${isUpdating ? "opacity-70" : "opacity-100"}`}
-          renderWidget={(placement) => {
+          renderWidget={(placement, size) => {
             const { title, Component } = WIDGETS[placement.id];
             return isFirstLoad ? (
               <div className="h-full min-h-24 rounded-2xl bg-slate-200/60 dark:bg-slate-800/60 animate-pulse" />
             ) : (
               <WidgetErrorBoundary widgetName={title}>
-                <Component trackersWithStats={trackersWithStats} range={range} />
+                <Component trackersWithStats={trackersWithStats} range={range} size={size} />
               </WidgetErrorBoundary>
             );
           }}

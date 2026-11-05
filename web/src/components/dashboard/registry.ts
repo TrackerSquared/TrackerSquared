@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import type { WidgetId, WidgetSize } from "./layout";
+import type { WidgetId } from "./layout";
 import type { WidgetProps } from "./types";
 import { SummaryCards } from "./SummaryCards";
 import { TrackerRail } from "./TrackerRail";
@@ -10,6 +10,11 @@ import { AutomationsWidget } from "./AutomationsWidget";
 import { MoversWidget } from "./MoversWidget";
 import { FleetHistoryWidget } from "./FleetHistoryWidget";
 
+// To add a widget:
+//   1. give it an id and size limits in WIDGET_SPECS (layout.ts);
+//   2. write a component that takes WidgetProps and lays itself out from
+//      props.size (grid units), usually inside a DashboardTile;
+//   3. describe it here. Saved layouts pick it up at the bottom automatically.
 export interface WidgetDef {
   title: string;
   // One line for the hidden-widgets tray.
@@ -59,25 +64,3 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     Component: FleetHistoryWidget,
   },
 };
-
-// Grid classes per size and height. Full literal names so Tailwind can find
-// them: phones stack everything, tablets use half or full width.
-export const SIZE_CLASSES: Record<WidgetSize, string> = {
-  s: "col-span-12 md:col-span-6 lg:col-span-4",
-  m: "col-span-12 md:col-span-6",
-  l: "col-span-12 lg:col-span-8",
-  full: "col-span-12",
-};
-
-const ROW_CLASSES: Record<number, string> = {
-  1: "md:row-span-1",
-  2: "md:row-span-2",
-  3: "md:row-span-3",
-  4: "md:row-span-4",
-  5: "md:row-span-5",
-  6: "md:row-span-6",
-};
-
-export function rowClass(rows: number): string {
-  return ROW_CLASSES[rows] ?? ROW_CLASSES[1];
-}
