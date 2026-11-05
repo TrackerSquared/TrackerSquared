@@ -25,26 +25,17 @@ export async function fetchDownsampledFleetHistory(from: Date, to: Date) {
     });
 }
 
-import queryCache from "../utils/cache";
-
 export async function fetchSourceDataPointCounts(
     from?: Date,
-    to?: Date,
-    forceRefresh = false
+    to?: Date
 ): Promise<SourceBreakdown> {
-    const cacheKey = `analytics:sync_counts:${from ? from.toISOString() : ''}:${to ? to.toISOString() : ''}`;
-    if (!forceRefresh) {
-        const cached = queryCache.get<SourceBreakdown>(cacheKey);
-        if (cached) return cached;
-    }
     try {
         const counts = await Promise.all(
-            DATA_SOURCES.map((source) => getDataPointsCount({ source, from, to }, forceRefresh))
+            DATA_SOURCES.map((source) => getDataPointsCount({ source, from, to }))
         );
         const result = calculateSourceBreakdown(
             Object.fromEntries(DATA_SOURCES.map((source, i) => [source, counts[i]]))
         );
-        queryCache.set(cacheKey, result, 180_000);
         return result;
     } catch (err) {
         console.error("Failed to fetch source datapoint counts", err);

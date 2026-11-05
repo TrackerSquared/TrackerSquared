@@ -372,8 +372,8 @@ function TrackerDetailView({ id }: { id: number }) {
 
             await Promise.all([
                 refetch(true),
-                getTrackerData(id, { resolution: "auto", from: nextGraphBounds.from, to: nextGraphBounds.to }, true),
-                getTrackerData(id, { resolution: "auto", from: nextActivityBounds.from, to: nextActivityBounds.to }, true),
+                getTrackerData(id, { resolution: "auto", from: nextGraphBounds.from, to: nextGraphBounds.to }),
+                getTrackerData(id, { resolution: "auto", from: nextActivityBounds.from, to: nextActivityBounds.to }),
             ])
         } finally {
             setIsRefreshingAll(false)

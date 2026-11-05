@@ -4,32 +4,19 @@ import type { DefinitionDTO } from "../types/tracker";
 
 const api = apiClient;
 
-export async function getDefinitions(forceRefresh = false): Promise<DefinitionDTO[]> {
-    const cacheKey = "definitions:all";
-    if (!forceRefresh) {
-        const cached = queryCache.get<DefinitionDTO[]>(cacheKey);
-        if (cached) return cached;
-    }
+export async function getDefinitions(): Promise<DefinitionDTO[]> {
     try {
         const { data } = await api.get<DefinitionDTO[]>("/definitions");
-        const defs = Array.isArray(data) ? data : [];
-        queryCache.set(cacheKey, defs, 600_000); // 10 minutes
-        return defs;
+        return Array.isArray(data) ? data : [];
     } catch (error) {
         console.error("Failed to fetch definitions", error);
         throw error;
     }
 }
 
-export async function getDefinition(slug: string, forceRefresh = false): Promise<DefinitionDTO> {
-    const cacheKey = `definition:${slug}`;
-    if (!forceRefresh) {
-        const cached = queryCache.get<DefinitionDTO>(cacheKey);
-        if (cached) return cached;
-    }
+export async function getDefinition(slug: string): Promise<DefinitionDTO> {
     try {
         const { data } = await api.get<DefinitionDTO>(`/definitions/${encodeURIComponent(slug)}`);
-        queryCache.set(cacheKey, data, 600_000);
         return data;
     } catch (error) {
         console.error(`Failed to fetch definition ${slug}`, error);

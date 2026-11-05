@@ -30,16 +30,10 @@ export async function getSyncProfiles(forceRefresh = false): Promise<ProwlarrSyn
     return syncProfilesPromise
 }
 
-export async function getAllIndexers(forceRefresh = false): Promise<ProwlarrIndexer[]> {
-    const cacheKey = "prowlarr:all_indexers";
-    if (!forceRefresh) {
-        const cached = queryCache.get<ProwlarrIndexer[]>(cacheKey);
-        if (cached) return cached;
-    }
+export async function getAllIndexers(): Promise<ProwlarrIndexer[]> {
     try {
         const { data } = await api.get<ProwlarrIndexer[]>("/prowlarr/indexers")
         const indexers = Array.isArray(data) ? data : []
-        queryCache.set(cacheKey, indexers, 180_000);
         return indexers;
     } catch (err) {
         console.error("Failed to fetch all Prowlarr indexers", err)
@@ -47,20 +41,12 @@ export async function getAllIndexers(forceRefresh = false): Promise<ProwlarrInde
     }
 }
 
-export async function getTrackerIndexers(trackerId: number, forceRefresh = false): Promise<ProwlarrIndexer[]> {
-    const cacheKey = `prowlarr_indexers:${trackerId}`;
-    if (!forceRefresh) {
-        const cached = queryCache.get<ProwlarrIndexer[]>(cacheKey);
-        if (cached) return cached;
-    }
+export async function getTrackerIndexers(trackerId: number): Promise<ProwlarrIndexer[]> {
     try {
         const { data } = await api.get<ProwlarrIndexer[]>(`/trackers/${trackerId}/prowlarr`)
-        const indexers = Array.isArray(data) ? data : [];
-        queryCache.set(cacheKey, indexers, 180_000);
-        return indexers;
+        return Array.isArray(data) ? data : [];
     } catch (err) {
         if (isAxiosError(err) && err.response?.status === 404) {
-            queryCache.set(cacheKey, [], 180_000);
             return []
         }
         console.error(`Failed to fetch indexers for tracker ${trackerId}`, err)
@@ -137,19 +123,12 @@ export async function setIndexerSyncProfile(indexerId: number, syncProfileId: nu
     })
 }
 
-export async function getProwlarrCredentials(forceRefresh = false): Promise<ProwlarrCredentials | null> {
-    const cacheKey = "prowlarr:credentials";
-    if (!forceRefresh) {
-        const cached = queryCache.get<ProwlarrCredentials | null>(cacheKey);
-        if (cached !== null) return cached;
-    }
+export async function getProwlarrCredentials(): Promise<ProwlarrCredentials | null> {
     try {
         const { data } = await api.get<ProwlarrCredentials>("/prowlarr/credentials")
-        queryCache.set(cacheKey, data, 60_000);
         return data
     } catch (err: unknown) {
         if (isAxiosError(err) && err.response?.status === 404) {
-            queryCache.set(cacheKey, null, 60_000);
             return null
         }
         console.error("Failed to fetch Prowlarr credentials", err)

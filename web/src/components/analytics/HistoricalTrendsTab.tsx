@@ -188,7 +188,7 @@ export function HistoricalTrendsTab({
                 resolution: queryBounds.resolution,
                 limit: 5000,
                 order: "ASC",
-            }, forceRefresh);
+            });
             queryCache.set(cacheKey, points, 180_000);
             setDataPoints(points);
         } catch (err: unknown) {

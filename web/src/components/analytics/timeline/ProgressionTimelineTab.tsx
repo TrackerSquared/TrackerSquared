@@ -74,11 +74,11 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
     setError(null);
     try {
       const [fetchedEvents, fetchedTargets] = await Promise.all([
-        getAllGroupEvents(undefined, undefined, forceRefresh).catch((err) => {
+        getAllGroupEvents().catch((err) => {
           console.warn("Failed to fetch group events:", err);
           return [] as GroupEvent[];
         }),
-        getAllTargets(forceRefresh).catch((err) => {
+        getAllTargets().catch((err) => {
           console.warn("Failed to fetch targets:", err);
           return [] as TargetProgression[];
         }),
@@ -99,11 +99,11 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
     const fetchTimeline = async () => {
       try {
         const [fetchedEvents, fetchedTargets] = await Promise.all([
-          getAllGroupEvents(undefined, undefined, false).catch((err) => {
+          getAllGroupEvents().catch((err) => {
             console.warn("Failed to fetch group events:", err);
             return [] as GroupEvent[];
           }),
-          getAllTargets(false).catch((err) => {
+          getAllTargets().catch((err) => {
             console.warn("Failed to fetch targets:", err);
             return [] as TargetProgression[];
           }),

@@ -21,7 +21,7 @@ export function TrackerSourcesSection({ tracker, onSaved }: TrackerSourcesSectio
 
     const refresh = useCallback(async () => {
         try {
-            setSources(await getSources(tracker.id, true));
+            setSources(await getSources(tracker.id));
         } catch (err) {
             setLoadError(getApiErrorMessage(err, "Failed to load sources."));
         }

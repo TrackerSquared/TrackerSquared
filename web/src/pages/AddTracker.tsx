@@ -157,7 +157,7 @@ export function AddTracker() {
     const refreshSources = useCallback(async () => {
         if (createdIdRef.current === null) return
         try {
-            setSources(await getSources(createdIdRef.current, true))
+            setSources(await getSources(createdIdRef.current))
         } catch (err) {
             console.error("Failed to load sources", err)
         }
@@ -179,12 +179,12 @@ export function AddTracker() {
         }
         if (tracker) {
             await updateTracker(tracker.id, toUpdateInput(details, false))
-            setTracker(await getTracker(tracker.id, true))
+            setTracker(await getTracker(tracker.id))
         } else {
             const created = await addTracker(toCreateInput(details, false))
             createdIdRef.current = created.id
             // Re-read so the tracker carries its definition for the later steps.
-            setTracker(await getTracker(created.id, true))
+            setTracker(await getTracker(created.id))
         }
         return true
     }

@@ -32,18 +32,11 @@ function parseTargetProgression(dto: TargetProgressionDTO): TargetProgression {
 }
 
 export async function getTrackerProgression(
-  trackerId: number,
-  forceRefresh = false
+  trackerId: number
 ): Promise<GroupProgression[]> {
-  const cacheKey = `tracker_progression:${trackerId}`;
-  if (!forceRefresh) {
-    const cached = queryCache.get<GroupProgression[]>(cacheKey);
-    if (cached) return cached;
-  }
   try {
     const { data } = await api.get<GroupProgression[]>(`/trackers/${trackerId}/progression`);
     if (!data || !Array.isArray(data)) return [];
-    queryCache.set(cacheKey, data, 180_000);
     return data;
   } catch (error) {
     console.error(`Failed to fetch progression for tracker ${trackerId}`, error);
@@ -52,20 +45,12 @@ export async function getTrackerProgression(
 }
 
 export async function getTrackerGroupEvents(
-  trackerId: number,
-  forceRefresh = false
+  trackerId: number
 ): Promise<GroupEvent[]> {
-  const cacheKey = `tracker_group_events:${trackerId}`;
-  if (!forceRefresh) {
-    const cached = queryCache.get<GroupEvent[]>(cacheKey);
-    if (cached) return cached;
-  }
   try {
     const { data } = await api.get<GroupEventDTO[]>(`/trackers/${trackerId}/group-events`);
     if (!data || !Array.isArray(data)) return [];
-    const parsed = data.map(parseGroupEvent);
-    queryCache.set(cacheKey, parsed, 180_000);
-    return parsed;
+    return data.map(parseGroupEvent);
   } catch (error) {
     console.error(`Failed to fetch group events for tracker ${trackerId}`, error);
     throw error;
@@ -73,20 +58,12 @@ export async function getTrackerGroupEvents(
 }
 
 export async function getTrackerTargets(
-  trackerId: number,
-  forceRefresh = false
+  trackerId: number
 ): Promise<Target[]> {
-  const cacheKey = `tracker_targets:${trackerId}`;
-  if (!forceRefresh) {
-    const cached = queryCache.get<Target[]>(cacheKey);
-    if (cached) return cached;
-  }
   try {
     const { data } = await api.get<TargetDTO[]>(`/trackers/${trackerId}/targets`);
     if (!data || !Array.isArray(data)) return [];
-    const parsed = data.map(parseTarget);
-    queryCache.set(cacheKey, parsed, 180_000);
-    return parsed;
+    return data.map(parseTarget);
   } catch (error) {
     console.error(`Failed to fetch targets for tracker ${trackerId}`, error);
     throw error;
@@ -94,19 +71,11 @@ export async function getTrackerTargets(
 }
 
 export async function getAllTargets(
-  forceRefresh = false
 ): Promise<TargetProgression[]> {
-  const cacheKey = "all_targets";
-  if (!forceRefresh) {
-    const cached = queryCache.get<TargetProgression[]>(cacheKey);
-    if (cached) return cached;
-  }
   try {
     const { data } = await api.get<TargetProgressionDTO[]>("/targets");
     if (!data || !Array.isArray(data)) return [];
-    const parsed = data.map(parseTargetProgression);
-    queryCache.set(cacheKey, parsed, 180_000);
-    return parsed;
+    return data.map(parseTargetProgression);
   } catch (error) {
     console.error("Failed to fetch all targets", error);
     throw error;
@@ -153,26 +122,17 @@ export async function clearCompletedTargets(targetIds: number[]): Promise<void> 
 
 export async function getAllGroupEvents(
   from?: Date,
-  to?: Date,
-  forceRefresh = false
+  to?: Date
 ): Promise<GroupEvent[]> {
   const params = new URLSearchParams();
   if (from) params.set("from", from.toISOString());
   if (to) params.set("to", to.toISOString());
   const queryString = params.toString() ? `?${params.toString()}` : "";
-  const cacheKey = `all_group_events:${queryString}`;
-
-  if (!forceRefresh) {
-    const cached = queryCache.get<GroupEvent[]>(cacheKey);
-    if (cached) return cached;
-  }
 
   try {
     const { data } = await api.get<GroupEventDTO[]>(`/group-events${queryString}`);
     if (!data || !Array.isArray(data)) return [];
-    const parsed = data.map(parseGroupEvent);
-    queryCache.set(cacheKey, parsed, 180_000);
-    return parsed;
+    return data.map(parseGroupEvent);
   } catch (error) {
     console.error("Failed to fetch fleet group events", error);
     throw error;

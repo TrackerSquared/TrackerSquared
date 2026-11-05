@@ -46,7 +46,7 @@ export function TrackerQuiSection({ trackerId, trackerName, trackerUrl, onSource
     const [quiSource, setQuiSource] = useState<Source | null>(null);
     const loadQuiSource = useCallback(async () => {
         try {
-            const sources = await getSources(trackerId, true);
+            const sources = await getSources(trackerId);
             setQuiSource(sources.find((s) => s.source === "qui") ?? null);
         } catch (err) {
             console.error("Failed to load qui source", err);

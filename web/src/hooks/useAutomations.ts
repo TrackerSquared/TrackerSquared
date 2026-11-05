@@ -37,8 +37,8 @@ export function useAutomations() {
         setError(null)
         try {
             const [autoData, trackerData] = await Promise.all([
-                getAutomations(forceRefresh),
-                getTrackers(forceRefresh).catch((e) => {
+                getAutomations(),
+                getTrackers().catch((e) => {
                     console.error("Failed to load trackers list for automations", e)
                     return [] as Tracker[]
                 }),

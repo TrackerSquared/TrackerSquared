@@ -26,17 +26,10 @@ function invalidateTrackerCaches(trackerId: number) {
     queryCache.invalidate(`tracker_sources:${trackerId}`);
 }
 
-export async function getSources(trackerId: number, forceRefresh = false): Promise<Source[]> {
-    const cacheKey = `tracker_sources:${trackerId}`;
-    if (!forceRefresh) {
-        const cached = queryCache.get<Source[]>(cacheKey);
-        if (cached) return cached;
-    }
+export async function getSources(trackerId: number): Promise<Source[]> {
     try {
         const { data } = await api.get<SourceDTO[] | null>(`/trackers/${trackerId}/sources`)
-        const parsed = (data ?? []).map(parseSource);
-        queryCache.set(cacheKey, parsed, 60_000);
-        return parsed;
+        return (data ?? []).map(parseSource);
     } catch (error) {
         console.error("failed to fetch sources", error)
         throw error

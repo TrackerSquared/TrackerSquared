@@ -8,32 +8,19 @@ import type {
 
 const api = apiClient
 
-export async function getAutomations(forceRefresh = false): Promise<Automation[]> {
-    const cacheKey = "automations:all";
-    if (!forceRefresh) {
-        const cached = queryCache.get<Automation[]>(cacheKey);
-        if (cached) return cached;
-    }
+export async function getAutomations(): Promise<Automation[]> {
     try {
         const { data } = await api.get<Automation[]>("/automations")
-        const list = Array.isArray(data) ? data : [];
-        queryCache.set(cacheKey, list, 180_000);
-        return list;
+        return Array.isArray(data) ? data : [];
     } catch (error) {
         console.error("Failed to fetch automations", error)
         throw error
     }
 }
 
-export async function getAutomation(id: number, forceRefresh = false): Promise<Automation> {
-    const cacheKey = `automation:${id}`;
-    if (!forceRefresh) {
-        const cached = queryCache.get<Automation>(cacheKey);
-        if (cached) return cached;
-    }
+export async function getAutomation(id: number): Promise<Automation> {
     try {
         const { data } = await api.get<Automation>(`/automations/${id}`)
-        queryCache.set(cacheKey, data, 180_000);
         return data
     } catch (error) {
         console.error(`Failed to fetch automation ${id}`, error)
@@ -89,20 +76,12 @@ export async function testAutomation(id: number, trackerId?: number): Promise<vo
     }
 }
 
-export async function getTrackerAutomations(trackerId: number, forceRefresh = false): Promise<Automation[]> {
-    const cacheKey = `tracker_automations:${trackerId}`;
-    if (!forceRefresh) {
-        const cached = queryCache.get<Automation[]>(cacheKey);
-        if (cached) return cached;
-    }
+export async function getTrackerAutomations(trackerId: number): Promise<Automation[]> {
     try {
         const { data } = await api.get<Automation[]>(`/trackers/${trackerId}/automations`)
-        const list = Array.isArray(data) ? data : [];
-        queryCache.set(cacheKey, list, 180_000);
-        return list;
+        return Array.isArray(data) ? data : [];
     } catch (error) {
         if (isAxiosError(error) && error.response?.status === 404) {
-            queryCache.set(cacheKey, [], 180_000);
             return []
         }
         console.error(`Failed to fetch automations for tracker ${trackerId}`, error)

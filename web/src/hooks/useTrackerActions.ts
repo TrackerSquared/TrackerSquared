@@ -72,7 +72,7 @@ export const useTrackerActions = (trackerId: number): UseTrackerActionsResult =>
         }
         setError(null)
         try {
-            const data = await getTrackerActions(trackerId, forceRefresh)
+            const data = await getTrackerActions(trackerId)
             setActions(data)
         } catch (err) {
             console.error("Failed to load tracker actions", err)

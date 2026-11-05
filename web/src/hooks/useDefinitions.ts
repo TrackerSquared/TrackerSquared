@@ -1,4 +1,4 @@
-import { getDefinitions } from "../api/tracker"
+import { getDefinitions } from "../api/definitions"
 import type { Definition } from "../types/tracker"
 import { useQuery } from "./useQuery"
 

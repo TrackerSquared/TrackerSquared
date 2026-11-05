@@ -35,19 +35,12 @@ export function clearQuiConfigurationsCache(): void {
     quiConfigurationsPromise = null
 }
 
-export async function getQuiCredentials(forceRefresh = false): Promise<QuiCredentials | null> {
-    const cacheKey = "qui_credentials";
-    if (!forceRefresh) {
-        const cached = queryCache.get<QuiCredentials | null>(cacheKey);
-        if (cached !== null) return cached;
-    }
+export async function getQuiCredentials(): Promise<QuiCredentials | null> {
     try {
         const { data } = await api.get<QuiCredentials>("/qui/credentials")
-        queryCache.set(cacheKey, data, 300_000);
         return data
     } catch (err: unknown) {
         if (isAxiosError(err) && err.response?.status === 404) {
-            queryCache.set(cacheKey, null, 300_000);
             return null
         }
         console.error("Failed to fetch qui credentials", err)
@@ -86,19 +79,12 @@ export async function testQuiCredentials(creds?: QuiCredentials): Promise<void> 
     }
 }
 
-export async function getTrackerQui(trackerId: number, forceRefresh = false): Promise<QuiTracker | null> {
-    const cacheKey = `tracker_qui:${trackerId}`;
-    if (!forceRefresh) {
-        const cached = queryCache.get<QuiTracker | null>(cacheKey);
-        if (cached !== null) return cached;
-    }
+export async function getTrackerQui(trackerId: number): Promise<QuiTracker | null> {
     try {
         const { data } = await api.get<QuiTracker>(`/trackers/${trackerId}/qui`)
-        queryCache.set(cacheKey, data, 300_000);
         return data
     } catch (err: unknown) {
         if (isAxiosError(err) && err.response?.status === 404) {
-            queryCache.set(cacheKey, null, 300_000);
             return null
         }
         console.error(`Failed to fetch qui settings for tracker ${trackerId}`, err)

@@ -1,4 +1,4 @@
-import type { GetDataRequest, CreateTrackerInput, QueryRange, Tracker, TrackerDataPoint, TrackerDataPointDTO, TrackerDTO, TrackerStats, TrackerStatsDTO, Credentials, UpdateCredentialsInput, UpdateTrackerInput, TrackerWithStats, TrackerWithStatsDTO, DefinitionDTO, TrackerAction, CredentialTestResult, CredentialTestFailureReason } from "../types/tracker"
+import type { GetDataRequest, CreateTrackerInput, QueryRange, Tracker, TrackerDataPoint, TrackerDataPointDTO, TrackerDTO, TrackerStats, TrackerStatsDTO, Credentials, UpdateCredentialsInput, UpdateTrackerInput, TrackerWithStats, TrackerWithStatsDTO, TrackerAction, CredentialTestResult, CredentialTestFailureReason } from "../types/tracker"
 import apiClient, { isAxiosError } from "./client"
 import { parseSource } from "./sources"
 import queryCache from "../utils/cache"
@@ -45,18 +45,11 @@ function parseTrackerStats(dto: TrackerStatsDTO | null): TrackerStats | null {
     }
 }
 
-export async function getTrackers(forceRefresh = false): Promise<Tracker[]> {
-    const cacheKey = "trackers:all";
-    if (!forceRefresh) {
-        const cached = queryCache.get<Tracker[]>(cacheKey);
-        if (cached) return cached;
-    }
+export async function getTrackers(): Promise<Tracker[]> {
     try {
         const { data: raw } = await api.get<TrackerDTO[]>("/trackers")
         if (!raw || !Array.isArray(raw)) return []
-        const parsed = raw.map(parseTracker);
-        queryCache.set(cacheKey, parsed, 180_000);
-        return parsed;
+        return raw.map(parseTracker);
     } catch (error) {
         console.error("failed to fetch trackers", error)
         throw error
@@ -83,19 +76,12 @@ export async function getTrackersWithStats({
     range = "1w",
     from,
     to,
-    forceRefresh = false,
 }: {
     range?: QueryRange;
     from?: Date | string;
     to?: Date | string;
-    forceRefresh?: boolean;
 } = {}): Promise<TrackerWithStats[]> {
     const normalizedRange = normalizeQueryRange(range);
-    const cacheKey = trackersWithStatsKey({ range, from, to });
-    if (!forceRefresh) {
-        const cached = queryCache.get<TrackerWithStats[]>(cacheKey);
-        if (cached) return cached;
-    }
     try {
         const params: Record<string, string> = { include_stats: "true" };
         if (normalizedRange) {
@@ -106,26 +92,17 @@ export async function getTrackersWithStats({
 
         const { data: raw } = await api.get<TrackerWithStatsDTO[]>("/trackers", { params });
         if (!raw || !Array.isArray(raw)) return [];
-        const parsed = raw.map(parseTrackerWithStats);
-        queryCache.set(cacheKey, parsed, 180_000);
-        return parsed;
+        return raw.map(parseTrackerWithStats);
     } catch (error) {
         console.error("failed to fetch trackers", error);
         throw error
     }
 }
 
-export async function getTracker(id: number, forceRefresh = false): Promise<Tracker> {
-    const cacheKey = `tracker:${id}`;
-    if (!forceRefresh) {
-        const cached = queryCache.get<Tracker>(cacheKey);
-        if (cached) return cached;
-    }
+export async function getTracker(id: number): Promise<Tracker> {
     try {
         const { data } = await api.get<TrackerDTO>(`/trackers/${id}`);
-        const parsed = parseTracker(data);
-        queryCache.set(cacheKey, parsed, 180_000);
-        return parsed;
+        return parseTracker(data);
     } catch (error) {
         console.error("failed to fetch tracker", error);
         throw error;
@@ -134,21 +111,14 @@ export async function getTracker(id: number, forceRefresh = false): Promise<Trac
 
 export async function getTrackerWithStats(
     id: number,
-    { range = "1w", forceRefresh = false }: { range?: QueryRange; forceRefresh?: boolean } = {}
+    { range = "1w" }: { range?: QueryRange } = {}
 ): Promise<TrackerWithStats> {
     const normalizedRange = normalizeQueryRange(range);
-    const cacheKey = `tracker_stats:${id}:${normalizedRange}`;
-    if (!forceRefresh) {
-        const cached = queryCache.get<TrackerWithStats>(cacheKey);
-        if (cached) return cached;
-    }
     try {
         const params: Record<string, string> = { include_stats: "true" };
         if (normalizedRange) params.range = normalizedRange;
         const { data } = await api.get<TrackerWithStatsDTO>(`/trackers/${id}`, { params });
-        const parsed = parseTrackerWithStats(data);
-        queryCache.set(cacheKey, parsed, 180_000);
-        return parsed;
+        return parseTrackerWithStats(data);
     } catch (error) {
         console.error("failed to fetch tracker stats", error);
         throw error;
@@ -157,8 +127,7 @@ export async function getTrackerWithStats(
 
 export async function getTrackerData(
     id: number,
-    params: Partial<GetDataRequest>,
-    forceRefresh = false
+    params: Partial<GetDataRequest>
 ): Promise<TrackerDataPoint[]> {
     const queryParams = {
         resolution: params.resolution || "auto",
@@ -166,19 +135,12 @@ export async function getTrackerData(
         to: params.to instanceof Date ? params.to.toISOString() : params.to,
         source: params.source,
     };
-    const cacheKey = `tracker_data:${id}:${JSON.stringify(queryParams)}`;
-    if (!forceRefresh) {
-        const cached = queryCache.get<TrackerDataPoint[]>(cacheKey);
-        if (cached) return cached;
-    }
     try {
         const { data } = await api.get<TrackerDataPointDTO[]>(`/trackers/${id}/data`, { params: queryParams });
         if (!data || !Array.isArray(data)) {
             return [];
         }
-        const parsed = data.map(parseTrackerData);
-        queryCache.set(cacheKey, parsed, 180_000);
-        return parsed;
+        return data.map(parseTrackerData);
     } catch (error) {
         console.error("failed to fetch data", error);
         throw error;
@@ -318,37 +280,13 @@ export async function updateCredentials(id: number, credentialsRequest: UpdateCr
     }
 }
 
-export async function getDefinitions(forceRefresh = false): Promise<DefinitionDTO[]> {
-    const cacheKey = "definitions:all";
-    if (!forceRefresh) {
-        const cached = queryCache.get<DefinitionDTO[]>(cacheKey);
-        if (cached) return cached;
-    }
-    try {
-        const { data } = await api.get<DefinitionDTO[]>("/definitions")
-        const defs = Array.isArray(data) ? data : [];
-        queryCache.set(cacheKey, defs, 60_000);
-        return defs;
-    } catch (error) {
-        console.error("failed to fetch definitions", error)
-        throw error
-    }
-}
-
-export async function getTrackerActions(id: number, forceRefresh = false): Promise<TrackerAction[]> {
-    const cacheKey = `tracker_actions:${id}`;
-    if (!forceRefresh) {
-        const cached = queryCache.get<TrackerAction[]>(cacheKey);
-        if (cached) return cached;
-    }
+export async function getTrackerActions(id: number): Promise<TrackerAction[]> {
     try {
         const { data } = await api.get<TrackerAction[] | null>(`/trackers/${id}/actions`)
         const actions = Array.isArray(data) ? data : []
-        queryCache.set(cacheKey, actions, 300_000);
         return actions;
     } catch (error) {
         if (isAxiosError(error) && error.response?.status === 404) {
-            queryCache.set(cacheKey, [], 300_000);
             return []
         }
         console.error("failed to fetch tracker actions", error)

@@ -74,10 +74,10 @@ export function SummaryStep({ tracker, details, definition, sources, hasCredenti
     // Integrations are edited by their own components, so read them fresh here.
     useEffect(() => {
         let isMounted = true;
-        getTrackerQui(tracker.id, true)
+        getTrackerQui(tracker.id)
             .then((q) => isMounted && setQuiDomains(q?.tracker_urls?.length ?? 0))
             .catch(() => isMounted && setQuiDomains(0));
-        getTrackerIndexers(tracker.id, true)
+        getTrackerIndexers(tracker.id)
             .then((list) => isMounted && setIndexerCount(list.length))
             .catch(() => isMounted && setIndexerCount(0));
         return () => {

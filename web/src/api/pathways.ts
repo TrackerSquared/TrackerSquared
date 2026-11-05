@@ -1,14 +1,8 @@
 import type { FullRoute, PathwaysStatus, PathwayTracker, PathwayTrackerDetail, Route, RouteFilters } from "../types/pathways";
 import apiClient, { isAxiosError } from "./client";
-import queryCache from "../utils/cache";
 import { joinableFiltersToParams, routeFiltersToParams } from "../utils/pathwayFilters";
 
 const api = apiClient;
-
-// Route costs grow with account age, so personalised results go stale sooner
-// than the dataset itself, which only changes with a new build.
-const DATASET_TTL = 300_000;
-const PROGRESS_TTL = 60_000;
 
 export function pathwayTrackersKey(): string {
     return "pathways:trackers";
@@ -22,17 +16,10 @@ export function joinableKey(filters: Pick<RouteFilters, "activeOnly" | "inviteFo
     return `pathways:joinable:${joinableFiltersToParams(filters).toString()}`;
 }
 
-export async function getPathwayTrackers(forceRefresh = false): Promise<PathwayTracker[]> {
-    const cacheKey = pathwayTrackersKey();
-    if (!forceRefresh) {
-        const cached = queryCache.get<PathwayTracker[]>(cacheKey);
-        if (cached) return cached;
-    }
+export async function getPathwayTrackers(): Promise<PathwayTracker[]> {
     try {
         const { data } = await api.get<PathwayTracker[]>("/pathways/trackers");
-        const trackers = Array.isArray(data) ? data : [];
-        queryCache.set(cacheKey, trackers, DATASET_TTL);
-        return trackers;
+        return Array.isArray(data) ? data : [];
     } catch (error) {
         console.error("Failed to fetch pathway trackers", error);
         throw error;
@@ -58,19 +45,12 @@ export async function getPathwayTracker(name: string): Promise<PathwayTrackerDet
 }
 
 // The best route to `to` from each tracker the user is in.
-export async function getRoutesTo(to: string, filters: RouteFilters, forceRefresh = false): Promise<FullRoute[]> {
-    const cacheKey = routesToKey(to, filters);
-    if (!forceRefresh) {
-        const cached = queryCache.get<FullRoute[]>(cacheKey);
-        if (cached) return cached;
-    }
+export async function getRoutesTo(to: string, filters: RouteFilters): Promise<FullRoute[]> {
     const params = routeFiltersToParams(filters);
     params.set("to", to);
     try {
         const { data } = await api.get<FullRoute[]>("/pathways/routes", { params });
-        const routes = Array.isArray(data) ? data : [];
-        queryCache.set(cacheKey, routes, PROGRESS_TTL);
-        return routes;
+        return Array.isArray(data) ? data : [];
     } catch (error) {
         console.error(`Failed to fetch routes to ${to}`, error);
         throw error;
@@ -79,19 +59,11 @@ export async function getRoutesTo(to: string, filters: RouteFilters, forceRefres
 
 // Invites the user can apply for now, from trackers they're in.
 export async function getJoinable(
-    filters: Pick<RouteFilters, "activeOnly" | "inviteForumsOnly">,
-    forceRefresh = false
+    filters: Pick<RouteFilters, "activeOnly" | "inviteForumsOnly">
 ): Promise<Route[]> {
-    const cacheKey = joinableKey(filters);
-    if (!forceRefresh) {
-        const cached = queryCache.get<Route[]>(cacheKey);
-        if (cached) return cached;
-    }
     try {
         const { data } = await api.get<Route[]>("/pathways/joinable", { params: joinableFiltersToParams(filters) });
-        const routes = Array.isArray(data) ? data : [];
-        queryCache.set(cacheKey, routes, PROGRESS_TTL);
-        return routes;
+        return Array.isArray(data) ? data : [];
     } catch (error) {
         console.error("Failed to fetch joinable routes", error);
         throw error;

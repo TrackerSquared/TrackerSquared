@@ -45,15 +45,15 @@ export function useTrackerProgression(trackerId: number | null | undefined) {
     setError(null);
     try {
       const [progData, eventsData, targetsData] = await Promise.all([
-        getTrackerProgression(trackerId!, forceRefresh).catch((err) => {
+        getTrackerProgression(trackerId!).catch((err) => {
           console.warn("Could not load progression:", err);
           return [] as GroupProgression[];
         }),
-        getTrackerGroupEvents(trackerId!, forceRefresh).catch((err) => {
+        getTrackerGroupEvents(trackerId!).catch((err) => {
           console.warn("Could not load group events:", err);
           return [] as GroupEvent[];
         }),
-        getTrackerTargets(trackerId!, forceRefresh).catch((err) => {
+        getTrackerTargets(trackerId!).catch((err) => {
           console.warn("Could not load tracker targets:", err);
           return [] as Target[];
         }),

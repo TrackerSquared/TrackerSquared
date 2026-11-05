@@ -47,14 +47,8 @@ function addFieldParams(queryParams: Record<string, string | number>, params: Da
 }
 
 export async function listDataPoints(
-  params: DataPointFilterParams = {},
-  forceRefresh = false
+  params: DataPointFilterParams = {}
 ): Promise<TrackerDataPoint[]> {
-  const cacheKey = `datapoints:${JSON.stringify(params)}`;
-  if (!forceRefresh) {
-    const cached = queryCache.get<TrackerDataPoint[]>(cacheKey);
-    if (cached) return cached;
-  }
   try {
     const queryParams: Record<string, string | number> = {};
     if (params.limit !== undefined) queryParams.limit = params.limit;
@@ -83,9 +77,7 @@ export async function listDataPoints(
     if (!data || !Array.isArray(data)) {
       return [];
     }
-    const parsed = data.map(parseTrackerData);
-    queryCache.set(cacheKey, parsed, 120_000);
-    return parsed;
+    return data.map(parseTrackerData);
   } catch (error) {
     console.error("Failed to list datapoints", error);
     throw error;
@@ -93,14 +85,8 @@ export async function listDataPoints(
 }
 
 export async function getDataPointsCount(
-  params: DataPointFilterParams = {},
-  forceRefresh = false
+  params: DataPointFilterParams = {}
 ): Promise<number> {
-  const cacheKey = `datapoints_count:${JSON.stringify(params)}`;
-  if (!forceRefresh) {
-    const cached = queryCache.get<number>(cacheKey);
-    if (cached !== null) return cached;
-  }
   try {
     const queryParams: Record<string, string | number> = {};
     if (params.tracker_id !== undefined && params.tracker_id !== 0) {
@@ -121,9 +107,7 @@ export async function getDataPointsCount(
     const { data } = await api.get<DataPointCountResponse>("/data/count", {
       params: queryParams,
     });
-    const count = data.count;
-    queryCache.set(cacheKey, count, 120_000);
-    return count;
+    return data.count;
   } catch (error) {
     console.error("Failed to fetch datapoints count", error);
     throw error;
@@ -190,7 +174,7 @@ export async function deleteDataPoint(
 export async function listAllDataPoints(
   params: Omit<DataPointFilterParams, "limit" | "offset"> = {}
 ): Promise<TrackerDataPoint[]> {
-  return listDataPoints(params, true);
+  return listDataPoints(params);
 }
 
 // A failed bulk request. Nothing was changed, since the server runs each

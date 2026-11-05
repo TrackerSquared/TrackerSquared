@@ -1,5 +1,4 @@
 import apiClient from "./client";
-import queryCache from "../utils/cache";
 
 export interface UserscriptMetadata {
     name: string;
@@ -15,17 +14,10 @@ export interface UserscriptMetadata {
     backoff_minutes: number;
 }
 
-export async function getUserscripts(forceRefresh = false): Promise<UserscriptMetadata[]> {
-    const cacheKey = "userscripts:all";
-    if (!forceRefresh) {
-        const cached = queryCache.get<UserscriptMetadata[]>(cacheKey);
-        if (cached) return cached;
-    }
+export async function getUserscripts(): Promise<UserscriptMetadata[]> {
     try {
         const { data } = await apiClient.get<UserscriptMetadata[]>("/userscripts");
-        const list = Array.isArray(data) ? data : [];
-        queryCache.set(cacheKey, list, 600_000); // 10 minutes
-        return list;
+        return Array.isArray(data) ? data : [];
     } catch (error) {
         console.error("Failed to fetch available userscripts", error);
         return [];

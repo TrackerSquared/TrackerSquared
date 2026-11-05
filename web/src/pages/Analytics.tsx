@@ -43,13 +43,13 @@ function presetStart(range: QueryRange, now: Date): Date | undefined {
     return days ? new Date(now.getTime() - days * DAY_MS) : undefined;
 }
 
-async function fetchAnalytics(range: QueryRange, from: Date | undefined, to: Date | undefined, forceRefresh: boolean): Promise<AnalyticsData> {
+async function fetchAnalytics(range: QueryRange, from: Date | undefined, to: Date | undefined): Promise<AnalyticsData> {
     const countFrom = from ?? presetStart(range, new Date());
     const [stats, sources, stats7d] = await Promise.all([
-        getTrackersWithStats({ range, from, to, forceRefresh }),
-        fetchSourceDataPointCounts(countFrom, to, forceRefresh),
+        getTrackersWithStats({ range, from, to }),
+        fetchSourceDataPointCounts(countFrom, to),
         // The 7-day figures the deck shows beside any range.
-        normalizeQueryRange(range) === "1w" && !from ? null : getTrackersWithStats({ range: "1w", forceRefresh }),
+        normalizeQueryRange(range) === "1w" && !from ? null : getTrackersWithStats({ range: "1w" }),
     ]);
     return { stats, stats7d: stats7d ?? stats, sources, fetchedAt: new Date() };
 }
@@ -71,7 +71,7 @@ export function Analytics() {
     const iso = (d?: Date) => d?.toISOString() ?? "";
     const { data, isLoading, isUpdating, error, refetch } = useQuery<AnalyticsData>(
         `analytics:page:${normalizeQueryRange(range)}:${iso(customFrom)}:${iso(customTo)}`,
-        () => fetchAnalytics(range, customFrom, customTo, false),
+        () => fetchAnalytics(range, customFrom, customTo),
         { keepPreviousData: true }
     );
     const trackersWithStats = data?.stats ?? [];
