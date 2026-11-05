@@ -1,111 +1,63 @@
+import { BatchBar, BatchBarButton } from "../common/BatchBar";
 import { SyncIcon, TrashIcon } from "../ui/icons";
+
+const POWER_ICON = (
+  <svg className="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
+    <path strokeLinecap="round" strokeLinejoin="round" d="M5.636 5.636a9 9 0 1 0 12.728 0M12 3v9" />
+  </svg>
+);
 
 interface TrackersBatchBarProps {
   selectedCount: number;
+  // Whether any selected tracker is enabled. If so the toggle disables them
+  // all, to be safe; it only enables when every selected one is paused.
+  anyActive: boolean;
   isSyncing: boolean;
   isUpdating: boolean;
   onSyncSelected: () => void;
-  onEnableSelected: () => void;
-  onPauseSelected: () => void;
-  onToggleProwlarrSelected: () => void;
+  onSetActive: (active: boolean) => void;
   onDeleteSelected: () => void;
   onClearSelection: () => void;
 }
 
+// The Trackers page's actions for selected rows: sync, enable or disable, and
+// delete.
 export function TrackersBatchBar({
   selectedCount,
+  anyActive,
   isSyncing,
   isUpdating,
   onSyncSelected,
-  onEnableSelected,
-  onPauseSelected,
-  onToggleProwlarrSelected,
+  onSetActive,
   onDeleteSelected,
   onClearSelection,
 }: TrackersBatchBarProps) {
-  if (selectedCount === 0) return null;
-
+  const busy = isSyncing || isUpdating;
   return (
-    <div className="fixed bottom-6 inset-x-0 z-40 flex justify-center px-4 pointer-events-none animate-in fade-in slide-in-from-bottom-4 duration-200">
-      <div className="pointer-events-auto flex flex-wrap items-center gap-2 sm:gap-3 bg-slate-900/95 text-white backdrop-blur-md px-4 py-2.5 rounded-2xl shadow-2xl border border-slate-700/60 text-xs">
-        {/* Selection Count Pill */}
-        <div className="flex items-center gap-2 pr-2 border-r border-slate-700">
-          <span className="w-5 h-5 rounded-full bg-blue-500 text-white font-bold flex items-center justify-center text-[11px]">
-            {selectedCount}
-          </span>
-          <span className="font-semibold text-slate-200 hidden sm:inline">
-            selected
-          </span>
-        </div>
-
-        {/* Sync Selected */}
-        <button
-          type="button"
-          onClick={onSyncSelected}
-          disabled={isSyncing || isUpdating}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-100 hover:text-white font-semibold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
-          title="Sync selected trackers"
-        >
-          <SyncIcon className={`w-3.5 h-3.5 ${isSyncing ? "animate-pulse text-blue-400" : "text-slate-400"}`} />
-          <span>{isSyncing ? "Syncing..." : "Sync"}</span>
-        </button>
-
-        {/* Enable Selected */}
-        <button
-          type="button"
-          onClick={onEnableSelected}
-          disabled={isUpdating}
-          className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-400 font-semibold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
-          title="Activate selected trackers"
-        >
-          Enable
-        </button>
-
-        {/* Pause Selected */}
-        <button
-          type="button"
-          onClick={onPauseSelected}
-          disabled={isUpdating}
-          className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-amber-400 font-semibold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
-          title="Pause selected trackers"
-        >
-          Pause
-        </button>
-
-        {/* Toggle in Prowlarr */}
-        <button
-          type="button"
-          onClick={onToggleProwlarrSelected}
-          disabled={isUpdating}
-          className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-indigo-300 hover:text-indigo-200 font-semibold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
-          title="Toggle indexers for selected trackers in Prowlarr"
-        >
-          <span>📡</span>
-          <span>Prowlarr</span>
-        </button>
-
-        {/* Delete Selected */}
-        <button
-          type="button"
-          onClick={onDeleteSelected}
-          disabled={isUpdating}
-          className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-red-600/80 hover:bg-red-600 text-white font-semibold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
-          title="Delete selected trackers"
-        >
-          <TrashIcon className="w-3.5 h-3.5" />
-          <span>Delete</span>
-        </button>
-
-        {/* Deselect All */}
-        <button
-          type="button"
-          onClick={onClearSelection}
-          className="ml-1 text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
-          title="Clear selection"
-        >
-          ✕
-        </button>
-      </div>
-    </div>
+    <BatchBar count={selectedCount} onClear={onClearSelection}>
+      <BatchBarButton
+        label="Sync"
+        icon={<SyncIcon className="w-3.5 h-3.5 text-slate-400" />}
+        busy={isSyncing}
+        disabled={isUpdating}
+        title="Sync selected trackers"
+        onClick={onSyncSelected}
+      />
+      <BatchBarButton
+        label={anyActive ? "Disable" : "Enable"}
+        icon={POWER_ICON}
+        busy={isUpdating}
+        disabled={isSyncing}
+        title={anyActive ? "Pause syncing for the selected trackers" : "Resume syncing for the selected trackers"}
+        onClick={() => onSetActive(!anyActive)}
+      />
+      <BatchBarButton
+        label="Delete"
+        icon={<TrashIcon className="w-3.5 h-3.5" />}
+        tone="danger"
+        disabled={busy}
+        onClick={onDeleteSelected}
+      />
+    </BatchBar>
   );
 }

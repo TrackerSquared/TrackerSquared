@@ -10,12 +10,7 @@ import { useQuery } from "../hooks/useQuery";
 import { describeSyncError, syncTrackerSources } from "../api/sources";
 import { describeBulkSync, useBulkSync } from "../hooks/useBulkSync";
 import { DATA_SOURCES, SOURCE_LABELS, TRACKER_HEALTH_VALUES, healthSeverity, matchesHealth, trackerHealth } from "../utils/sources";
-import {
-  getTrackerIndexers,
-  saveTrackerIndexers,
-  setTrackerIndexersActive,
-  getProwlarrCredentials,
-} from "../api/prowlarr";
+import { getTrackerIndexers, getProwlarrCredentials } from "../api/prowlarr";
 import { useToast } from "../context/ToastContext";
 import type { QueryRange, Tracker, TrackerWithStats } from "../types/tracker";
 import { TrackersHeader } from "../components/trackers/TrackersHeader";
@@ -35,12 +30,13 @@ import {
 } from "../components/trackers/columns";
 import { TrackersTable } from "../components/trackers/TrackersTable";
 import { TrackersBatchBar } from "../components/trackers/TrackersBatchBar";
+import { BATCH_BAR_SPACE_CLASS } from "../components/common/BatchBar";
 import { TrackersSkeleton } from "../components/trackers/TrackersSkeleton";
 import { DeleteTrackerDialog } from "../components/trackers/DeleteTrackerDialog";
 import { TrackerEditDrawer } from "../ui/TrackerEditDrawer";
-import type { TrackerEditTab } from "../ui/tracker-settings/editTabs";
-import { LinkIndexersDrawer } from "../ui/prowlarr/LinkIndexersDrawer";
 import { useSettings } from "../context/SettingsContext";
+import { usePathwayTrackers } from "../hooks/usePathways";
+import { pathwayTrackerPath } from "../utils/pathwayDirectory";
 import { calculateEffectiveBuffer } from "../utils/bonusConversion";
 import type { TableSortField } from "../components/trackers/sort";
 import { trackerLabel as labelOf } from "../utils/trackers";
@@ -53,7 +49,6 @@ import { PageShell } from "../components/ui/PageShell";
 interface ProwlarrInfo {
   count: number;
   anyActive: boolean;
-  indexerIds: number[];
 }
 
 // Under "prowlarr_indexers", so linking or toggling any tracker's indexers
@@ -75,7 +70,6 @@ async function loadProwlarrInfo(trackerIds: number[]): Promise<Map<number, Prowl
       map.set(trackerIds[i], {
         count: r.value.length,
         anyActive: r.value.some((idx) => idx.enable),
-        indexerIds: r.value.map((idx) => idx.id),
       });
     }
   });
@@ -179,9 +173,8 @@ export function Trackers() {
     setSearchQuery("", { clear: ["status", "prowlarr", "source", "health"] });
   }, [setSearchQuery]);
 
-  // Selection & Expansion State
+  // Selection State
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
-  const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
 
   // Action & Sync States
   const [syncingIds, setSyncingIds] = useState<Set<number>>(new Set());
@@ -217,9 +210,7 @@ export function Trackers() {
   );
 
   // Modals State
-  const [editTarget, setEditTarget] = useState<{ tracker: Tracker; tab: TrackerEditTab } | null>(null);
-  const [linkingProwlarrTracker, setLinkingProwlarrTracker] =
-    useState<Tracker | null>(null);
+  const [editingTracker, setEditingTracker] = useState<Tracker | null>(null);
   const [deletingTrackers, setDeletingTrackers] = useState<Tracker[] | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -287,44 +278,9 @@ export function Trackers() {
     if (failures.length < results.length) await refetch(true);
   };
 
-  // Toggle Tracker Active/Inactive
-  const handleToggleActive = async (id: number, active: boolean) => {
-    try {
-      await updateTracker(id, { is_active: active });
-      setTrackersWithStats((prev) =>
-        (prev ?? []).map((item) =>
-          item.tracker.id === id
-            ? { ...item, tracker: { ...item.tracker, is_active: active } }
-            : item
-        )
-      );
-      addToast({
-        type: "success",
-        title: active ? "Tracker Activated" : "Tracker Paused",
-        message: `Tracker is now ${active ? "active" : "paused"}.`,
-      });
-    } catch (err) {
-      console.error(`Failed to toggle active for tracker ${id}`, err);
-      addToast({
-        type: "error",
-        title: "Update Failed",
-        message: "Failed to update tracker status.",
-      });
-    }
-  };
-
   // Selection handlers
   const handleToggleSelect = (id: number) => {
     setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  const handleToggleExpand = (id: number) => {
-    setExpandedIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
@@ -361,8 +317,8 @@ export function Trackers() {
       );
       addToast({
         type: "success",
-        title: active ? "Trackers Enabled" : "Trackers Paused",
-        message: `Updated status for ${ids.length} tracker(s).`,
+        title: active ? "Trackers Enabled" : "Trackers Disabled",
+        message: `${active ? "Enabled" : "Disabled"} ${ids.length} tracker(s).`,
       });
     } catch (err) {
       console.error("Batch status update failed", err);
@@ -371,30 +327,8 @@ export function Trackers() {
         title: "Batch Update Failed",
         message: "Failed to update some trackers.",
       });
-    } finally {
-      setIsUpdating(false);
-    }
-  };
-
-  const handleBatchToggleProwlarr = async () => {
-    const ids = Array.from(selectedIds);
-    if (ids.length === 0) return;
-
-    setIsUpdating(true);
-    try {
-      await Promise.all(ids.map((id) => setTrackerIndexersActive(id, true)));
-      addToast({
-        type: "success",
-        title: "Prowlarr Batch Enabled",
-        message: `Enabled Prowlarr indexers for ${ids.length} tracker(s).`,
-      });
-    } catch (err) {
-      console.error("Batch prowlarr update failed", err);
-      addToast({
-        type: "error",
-        title: "Prowlarr Update Failed",
-        message: "Failed to toggle Prowlarr for some trackers.",
-      });
+      // Some may have changed before one failed, so reload what the server has.
+      await refetch(true);
     } finally {
       setIsUpdating(false);
     }
@@ -616,6 +550,20 @@ export function Trackers() {
     }
   };
 
+  const selectedAnyActive = trackersWithStats.some(
+    ({ tracker }) => selectedIds.has(tracker.id) && tracker.is_active
+  );
+
+  // Pathways pages are keyed by the dataset's name for the definition.
+  const { findByName: findPathwayTracker } = usePathwayTrackers();
+  const pathwayPathFor = useCallback(
+    (tracker: Tracker) => {
+      const entry = findPathwayTracker(tracker.definition?.name);
+      return entry ? pathwayTrackerPath(entry.name) : null;
+    },
+    [findPathwayTracker]
+  );
+
   // KPI Calculations
   const activeCount = trackersWithStats.filter((t) => t.tracker.is_active).length;
   const pausedCount = trackersWithStats.length - activeCount;
@@ -652,7 +600,7 @@ export function Trackers() {
   }
 
   return (
-    <PageShell>
+    <PageShell className={BATCH_BAR_SPACE_CLASS}>
       {/* Header & KPI Summary Ribbon */}
       <TrackersHeader
         totalCount={trackersWithStats.length}
@@ -699,21 +647,16 @@ export function Trackers() {
           trackersWithStats={filteredAndSortedTrackers}
           visibleColumns={visibleColumns}
           selectedIds={selectedIds}
-          expandedIds={expandedIds}
           syncingIds={syncingIds}
           syncFeedbackMap={syncFeedbackMap}
           sortOption={sortOption}
           onSortChange={handleSortChange}
           onToggleSelectAll={handleToggleSelectAll}
           onToggleSelect={handleToggleSelect}
-          onToggleExpand={handleToggleExpand}
-          onToggleActive={handleToggleActive}
           onSyncTracker={handleSyncTracker}
-          onEditTracker={(t) => setEditTarget({ tracker: t, tab: "details" })}
-          onEditCredentials={(t) => setEditTarget({ tracker: t, tab: "credentials" })}
-          onLinkProwlarr={(t) => setLinkingProwlarrTracker(t)}
+          pathwayPathFor={pathwayPathFor}
+          onEditTracker={setEditingTracker}
           onDeleteTracker={(t) => setDeletingTrackers([t])}
-          onToast={addToast}
           onResetFilters={handleResetFilters}
           onAddTracker={() => navigate("/trackers/new")}
           totalTrackersCount={trackersWithStats.length}
@@ -723,12 +666,11 @@ export function Trackers() {
       {/* Batch Operations Action Bar */}
       <TrackersBatchBar
         selectedCount={selectedIds.size}
+        anyActive={selectedAnyActive}
         isSyncing={isBulkSyncing}
-        isUpdating={isUpdating || isBulkSyncing}
+        isUpdating={isUpdatingState}
         onSyncSelected={handleSyncSelected}
-        onEnableSelected={() => handleBatchStatus(true)}
-        onPauseSelected={() => handleBatchStatus(false)}
-        onToggleProwlarrSelected={handleBatchToggleProwlarr}
+        onSetActive={handleBatchStatus}
         onDeleteSelected={() => {
           const selectedTrackers = trackersWithStats
             .filter((t) => selectedIds.has(t.tracker.id))
@@ -740,31 +682,10 @@ export function Trackers() {
 
       {/* Modals */}
       <TrackerEditDrawer
-        tracker={editTarget?.tracker ?? null}
-        initialTab={editTarget?.tab}
-        onClose={() => setEditTarget(null)}
+        tracker={editingTracker}
+        onClose={() => setEditingTracker(null)}
         onSaved={() => refetch(true)}
         onDeleted={() => refetch(true)}
-      />
-
-      <LinkIndexersDrawer
-        isOpen={linkingProwlarrTracker !== null}
-        trackerName={linkingProwlarrTracker?.name}
-        trackerUrl={linkingProwlarrTracker?.url}
-        alreadyLinkedIds={
-          linkingProwlarrTracker ? prowlarrInfoMap.get(linkingProwlarrTracker.id)?.indexerIds ?? [] : []
-        }
-        onClose={() => setLinkingProwlarrTracker(null)}
-        onSave={async (ids) => {
-          if (!linkingProwlarrTracker) return;
-          await saveTrackerIndexers(linkingProwlarrTracker.id, ids);
-          setLinkingProwlarrTracker(null);
-          addToast({
-            type: "success",
-            title: "Indexers Linked",
-            message: `Updated linked indexers for ${linkingProwlarrTracker.name}.`,
-          });
-        }}
       />
 
       {deletingTrackers && (

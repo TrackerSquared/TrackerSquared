@@ -27,7 +27,7 @@ export function BatchBar({ count, onClear, note, children }: BatchBarProps) {
         if (count === 0) return;
         const onKeyDown = (e: KeyboardEvent) => {
             if (e.key !== "Escape" || e.defaultPrevented) return;
-            if (document.querySelector('[role="dialog"], [role="listbox"]')) return;
+            if (document.querySelector('[role="dialog"], [role="listbox"], [role="menu"]')) return;
             onClear();
         };
         document.addEventListener("keydown", onKeyDown);

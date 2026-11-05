@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, memo, type MouseEvent as ReactMouseEvent } from "react";
+import { memo } from "react";
 import { Link } from "react-router-dom";
 import type { Source, Tracker, TrackerStats } from "../../types/tracker";
 import type { ColumnKey } from "./columns";
@@ -17,14 +17,14 @@ import { isMetricSupportedByTracker } from "../../utils/metricRegistry";
 import { useSettings } from "../../context/SettingsContext";
 import { TrackerAvatar } from "../ui/TrackerAvatar";
 import { UserGroupBadge } from "../tracker/UserGroupBadge";
-import { SourceChips } from "../tracker/SourceChips";
+import { TrackerStatusOrb } from "../tracker/TrackerStatusOrb";
 import { TrackerWarningButton } from "../tracker/TrackerWarningButton";
 import { hasServerSyncedSource } from "../../api/sources";
 import { calculateEffectiveBuffer } from "../../utils/bonusConversion";
+import { trackerHealth } from "../../utils/sources";
 import { trackerPath } from "../../utils/trackers";
-import { CheckIcon, ChevronRightIcon, SyncIcon, XIcon } from "../ui/icons";
-import { IconButton } from "../ui/Button";
-
+import { CheckIcon, SyncIcon, XIcon } from "../ui/icons";
+import { TrackersRowMenu } from "./TrackersRowMenu";
 
 interface TrackersTableRowProps {
   tracker: Tracker;
@@ -32,16 +32,13 @@ interface TrackersTableRowProps {
   sources: Source[];
   visibleColumns: Set<ColumnKey>;
   isSelected: boolean;
-  isExpanded: boolean;
   isSyncing: boolean;
   syncFeedback: string | null;
+  // The tracker's Pathways page, or null when it isn't in the dataset.
+  pathwayPath: string | null;
   onToggleSelect: () => void;
-  onToggleExpand: () => void;
-  onToggleActive: (active: boolean) => Promise<void>;
   onSync: () => Promise<void>;
   onEditTracker: () => void;
-  onEditCredentials: () => void;
-  onLinkProwlarr: () => void;
   onDelete: () => void;
 }
 
@@ -51,50 +48,19 @@ export const TrackersTableRow = memo(function TrackersTableRow({
   sources,
   visibleColumns,
   isSelected,
-  isExpanded,
   isSyncing,
   syncFeedback,
+  pathwayPath,
   onToggleSelect,
-  onToggleExpand,
-  onToggleActive,
   onSync,
   onEditTracker,
-  onEditCredentials,
-  onLinkProwlarr,
   onDelete,
 }: TrackersTableRowProps) {
   const { settings } = useSettings();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const canSync = hasServerSyncedSource(sources);
   const isSyncSuccess = syncFeedback === "Synced";
   const isSyncFailure = syncFeedback !== null && !isSyncSuccess;
-  const [isTogglingStatus, setIsTogglingStatus] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const handleClickOutside = (e: globalThis.MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setIsMenuOpen(false);
-      }
-    };
-    if (isMenuOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [isMenuOpen]);
-
-  const handleStatusToggle = async (e: ReactMouseEvent) => {
-    e.stopPropagation();
-    if (isTogglingStatus) return;
-    setIsTogglingStatus(true);
-    try {
-      await onToggleActive(!tracker.is_active);
-    } finally {
-      setIsTogglingStatus(false);
-    }
-  };
 
   // Calculations
   const uploadBytes = stats?.current.upload ?? null;
@@ -175,47 +141,34 @@ export const TrackersTableRow = memo(function TrackersTableRow({
 
   return (
     <tr
-      onClick={onToggleExpand}
-      className={`group border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors cursor-pointer ${
+      className={`group border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors ${
         isSelected ? "bg-blue-50/40 dark:bg-blue-950/30" : ""
       } ${!tracker.is_active ? "opacity-75" : ""}`}
     >
-      {/* 1. Checkbox & Expand Chevron */}
-      <td className="py-3.5 pl-4 pr-2 w-14 min-w-[56px] whitespace-nowrap">
-        <div className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={isSelected}
-            onClick={(e) => e.stopPropagation()}
-            onChange={onToggleSelect}
-            aria-label={`Select ${tracker.name}`}
-            className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 dark:border-slate-600 dark:bg-slate-800 cursor-pointer"
-          />
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleExpand();
-            }}
-            title={isExpanded ? "Collapse row details" : "Expand row details"}
-            className="p-1 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800 rounded-md transition-colors cursor-pointer"
-          >
-            <ChevronRightIcon className={`w-3.5 h-3.5 transition-transform duration-150 ${
-                isExpanded ? "rotate-90 text-blue-600 dark:text-blue-400" : ""
-              }`} strokeWidth={2.5} />
-          </button>
-        </div>
+      {/* 1. Checkbox */}
+      <td className="py-3.5 pl-4 pr-2 w-10 min-w-[40px] whitespace-nowrap">
+        <input
+          type="checkbox"
+          checked={isSelected}
+          onChange={onToggleSelect}
+          aria-label={`Select ${tracker.name}`}
+          className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 dark:border-slate-600 dark:bg-slate-800 cursor-pointer"
+        />
       </td>
 
       {/* 2. Tracker Identity (Guaranteed no wrapping) */}
       <td className="py-3.5 px-3 min-w-[200px] max-w-[300px] whitespace-nowrap">
         <div className="flex items-center gap-2.5 min-w-0">
-          <TrackerAvatar slug={tracker.slug} label={tracker.definition?.abbr} name={tracker.name} size="sm" variant="dark" />
+          <TrackerStatusOrb
+            health={trackerHealth(tracker.is_active, sources)}
+            ringClass="ring-white dark:ring-slate-900 group-hover:ring-slate-50 dark:group-hover:ring-slate-800"
+          >
+            <TrackerAvatar slug={tracker.slug} label={tracker.definition?.abbr} name={tracker.name} size="sm" variant="dark" />
+          </TrackerStatusOrb>
 
           <div className="flex items-center gap-1.5 min-w-0">
             <Link
               to={trackerPath(tracker)}
-              onClick={(e) => e.stopPropagation()}
               className="font-bold text-slate-900 dark:text-slate-100 text-xs sm:text-sm hover:text-blue-600 dark:hover:text-blue-400 transition-colors truncate block"
               title={tracker.name}
             >
@@ -231,7 +184,6 @@ export const TrackersTableRow = memo(function TrackersTableRow({
                 href={tracker.url}
                 target="_blank"
                 rel="noreferrer"
-                onClick={(e) => e.stopPropagation()}
                 className="text-slate-400 dark:text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 transition-colors p-0.5 shrink-0"
                 title={`Visit website for ${tracker.name}`}
               >
@@ -253,30 +205,6 @@ export const TrackersTableRow = memo(function TrackersTableRow({
           </div>
         </div>
       </td>
-
-      {/* 3. Status Switch */}
-      {visibleColumns.has("status") && (
-        <td className="py-3.5 px-3 w-28 min-w-[112px] whitespace-nowrap">
-          <button
-            type="button"
-            onClick={handleStatusToggle}
-            disabled={isTogglingStatus}
-            title={`Click to ${tracker.is_active ? "pause" : "activate"} tracker`}
-            className={`w-22 justify-center inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-              tracker.is_active
-                ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 border border-emerald-200/80 dark:border-emerald-800/60"
-                : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700"
-            }`}
-          >
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${
-                tracker.is_active ? "bg-emerald-500 animate-pulse" : "bg-slate-400 dark:bg-slate-500"
-              }`}
-            />
-            <span>{tracker.is_active ? "Active" : "Paused"}</span>
-          </button>
-        </td>
-      )}
 
       {/* User Group */}
       {visibleColumns.has("group") && (
@@ -458,20 +386,18 @@ export const TrackersTableRow = memo(function TrackersTableRow({
         </td>
       )}
 
-      {/* 12. Last Sync & Frequency */}
+      {/* 12. Last Sync */}
       {visibleColumns.has("sync") && (
         <td className="py-3.5 px-3 w-32 min-w-[128px] whitespace-nowrap">
-          <div>
-            <span
-              className="text-xs text-slate-700 dark:text-slate-300 font-medium block"
-              title={stats ? getTimestampTooltip(tracker.last_sync) : "Enable a data source in the tracker's settings to start collecting data"}
-            >
-              {stats ? formatTimestamp(tracker.last_sync, settings.timeFormat) : "No data yet"}
-            </span>
-            <SourceChips sources={sources} className="mt-1" />
-          </div>
+          <span
+            className="text-xs text-slate-700 dark:text-slate-300 font-medium"
+            title={stats ? getTimestampTooltip(tracker.last_sync) : "Enable a data source in the tracker's settings to start collecting data"}
+          >
+            {stats ? formatTimestamp(tracker.last_sync, settings.timeFormat) : "No data yet"}
+          </span>
         </td>
       )}
+
 
       {/* Uploads */}
       {visibleColumns.has("uploads") && (
@@ -545,22 +471,16 @@ export const TrackersTableRow = memo(function TrackersTableRow({
         </td>
       )}
 
-      {/* 13. Actions & Kebab Menu */}
+      {/* 13. Actions */}
       <td className="py-3.5 pl-3 pr-4 w-20 min-w-[80px] whitespace-nowrap text-right">
-        <div
-          className="flex items-center justify-end gap-1.5 relative"
-          onClick={(e) => e.stopPropagation()}
-        >
+        <div className="flex items-center justify-end gap-1.5">
           <TrackerWarningButton tracker={tracker} sources={sources} align="right" />
 
           {/* Quick Manual Sync Button */}
           <div className="relative">
             <button
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onSync();
-              }}
+              onClick={() => onSync()}
               disabled={isSyncing || !canSync}
               title={
                 syncFeedback
@@ -584,97 +504,13 @@ export const TrackersTableRow = memo(function TrackersTableRow({
             </button>
           </div>
 
-          {/* Kebab More Menu */}
-          <div className="relative" ref={menuRef}>
-            <IconButton
-              variant="ghost"
-              size="sm"
-              onClick={(e) => {
-                e.stopPropagation();
-                setIsMenuOpen(!isMenuOpen);
-              }}
-              aria-label="More actions"
-              icon={
-                <svg fill="currentColor" viewBox="0 0 20 20" aria-hidden>
-                  <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
-                </svg>
-              }
-            />
-
-            {isMenuOpen && (
-              <div className="absolute right-0 top-full mt-1 w-48 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-lg py-1 z-30 text-left animate-in fade-in zoom-in-95 duration-100">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsMenuOpen(false);
-                    onEditTracker();
-                  }}
-                  className="w-full px-3 py-2 text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
-                >
-                  <span>⚙️</span>
-                  <span>Edit Tracker Settings</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsMenuOpen(false);
-                    onEditCredentials();
-                  }}
-                  className="w-full px-3 py-2 text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
-                >
-                  <span>🔑</span>
-                  <span>Edit Credentials</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsMenuOpen(false);
-                    onLinkProwlarr();
-                  }}
-                  className="w-full px-3 py-2 text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
-                >
-                  <span>📡</span>
-                  <span>Link Prowlarr Indexer</span>
-                </button>
-
-                <Link
-                  to={trackerPath(tracker)}
-                  className="w-full px-3 py-2 text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2"
-                >
-                  <span>📊</span>
-                  <span>View Detail Page</span>
-                </Link>
-
-                {tracker.url && (
-                  <a
-                    href={tracker.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="w-full px-3 py-2 text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2"
-                  >
-                    <span>🌐</span>
-                    <span>Visit Tracker Site</span>
-                  </a>
-                )}
-
-                <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsMenuOpen(false);
-                    onDelete();
-                  }}
-                  className="w-full px-3 py-2 text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 flex items-center gap-2 cursor-pointer"
-                >
-                  <span>🗑️</span>
-                  <span>Delete Tracker</span>
-                </button>
-              </div>
-            )}
-          </div>
+          <TrackersRowMenu
+            trackerName={tracker.name}
+            detailPath={trackerPath(tracker)}
+            pathwayPath={pathwayPath}
+            onEdit={onEditTracker}
+            onDelete={onDelete}
+          />
         </div>
       </td>
     </tr>

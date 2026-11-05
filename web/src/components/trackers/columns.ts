@@ -1,7 +1,6 @@
 import { storageKey } from "../../utils/viewState";
 
 export type ColumnKey =
-  | "status"
   | "group"
   | "ratio"
   | "buffer"
@@ -26,13 +25,6 @@ export interface ColumnDefinition {
 }
 
 export const COLUMNS: ColumnDefinition[] = [
-  {
-    key: "status",
-    label: "Status",
-    defaultVisible: true,
-    headerClasses: "w-28 min-w-[112px] whitespace-nowrap",
-    cellClasses: "w-28 min-w-[112px] whitespace-nowrap",
-  },
   {
     key: "group",
     label: "User Group",
@@ -133,6 +125,10 @@ export const COLUMNS: ColumnDefinition[] = [
   },
 ];
 
+function isColumnKey(value: unknown): value is ColumnKey {
+  return COLUMNS.some((c) => c.key === value);
+}
+
 const STORAGE_KEY = storageKey("trackers", "columns");
 const LEGACY_STORAGE_KEY = "tracker_squared_visible_columns_v3";
 
@@ -143,7 +139,9 @@ export function getInitialVisibleColumns(): Set<ColumnKey> {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          return new Set(parsed as ColumnKey[]);
+          // Drops columns that no longer exist, e.g. the old Status column.
+          const known = parsed.filter(isColumnKey);
+          if (known.length > 0) return new Set(known);
         }
       }
       // Migrate v3 storage if present
@@ -151,7 +149,7 @@ export function getInitialVisibleColumns(): Set<ColumnKey> {
       if (legacy) {
         const parsed = JSON.parse(legacy);
         if (Array.isArray(parsed)) {
-          const migrated = new Set<ColumnKey>(parsed as ColumnKey[]);
+          const migrated = new Set<ColumnKey>(parsed.filter(isColumnKey));
           if (migrated.has("upload")) {
             migrated.delete("upload");
             migrated.add("seedsize");

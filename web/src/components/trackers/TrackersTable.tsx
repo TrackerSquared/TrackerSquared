@@ -1,9 +1,7 @@
-import { Fragment } from "react";
 import type { TrackerWithStats, Tracker } from "../../types/tracker";
 import type { TableSortOption } from "./TrackersToolbar";
 import type { ColumnKey } from "./columns";
 import { TrackersTableRow } from "./TrackersTableRow";
-import { TrackersRowDrawer } from "./TrackersRowDrawer";
 import { Button } from "../ui/Button";
 import { PlusIcon } from "../ui/icons";
 import { Card } from "../ui/Card";
@@ -12,21 +10,17 @@ interface TrackersTableProps {
   trackersWithStats: TrackerWithStats[];
   visibleColumns: Set<ColumnKey>;
   selectedIds: Set<number>;
-  expandedIds: Set<number>;
   syncingIds: Set<number>;
   syncFeedbackMap: Map<number, string>;
   sortOption: TableSortOption;
   onSortChange: (sort: TableSortOption) => void;
   onToggleSelectAll: () => void;
   onToggleSelect: (id: number) => void;
-  onToggleExpand: (id: number) => void;
-  onToggleActive: (id: number, active: boolean) => Promise<void>;
   onSyncTracker: (id: number) => Promise<void>;
   onEditTracker: (tracker: Tracker) => void;
-  onEditCredentials: (tracker: Tracker) => void;
-  onLinkProwlarr: (tracker: Tracker) => void;
   onDeleteTracker: (tracker: Tracker) => void;
-  onToast: (toast: { type: "success" | "error"; title: string; message: string }) => void;
+  // A tracker's Pathways page, or null when it isn't in the dataset.
+  pathwayPathFor: (tracker: Tracker) => string | null;
   onResetFilters: () => void;
   onAddTracker: () => void;
   totalTrackersCount: number;
@@ -36,21 +30,16 @@ export function TrackersTable({
   trackersWithStats,
   visibleColumns,
   selectedIds,
-  expandedIds,
   syncingIds,
   syncFeedbackMap,
   sortOption,
   onSortChange,
   onToggleSelectAll,
   onToggleSelect,
-  onToggleExpand,
-  onToggleActive,
   onSyncTracker,
   onEditTracker,
-  onEditCredentials,
-  onLinkProwlarr,
   onDeleteTracker,
-  onToast,
+  pathwayPathFor,
   onResetFilters,
   onAddTracker,
   totalTrackersCount,
@@ -102,8 +91,6 @@ export function TrackersTable({
     return <span className="text-slate-300 ml-1">▲</span>;
   };
 
-  const totalVisibleCols = 3 + visibleColumns.size; // Checkbox/Expand + Tracker + columns + Actions
-
   if (totalTrackersCount === 0) {
     return (
       <Card className="p-12 text-center">
@@ -152,8 +139,8 @@ export function TrackersTable({
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="bg-slate-50/90 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider select-none">
-              {/* Checkbox & Expand */}
-              <th scope="col" className="py-3 pl-4 pr-2 w-14 min-w-[56px] whitespace-nowrap">
+              {/* Checkbox */}
+              <th scope="col" className="py-3 pl-4 pr-2 w-10 min-w-[40px] whitespace-nowrap">
                 <input
                   type="checkbox"
                   checked={isAllSelected}
@@ -177,13 +164,6 @@ export function TrackersTable({
                   {getSortIcon("name-asc", "name-desc")}
                 </button>
               </th>
-
-              {/* Status */}
-              {visibleColumns.has("status") && (
-                <th scope="col" className="py-3 px-3 w-28 min-w-[112px] whitespace-nowrap">
-                  Status
-                </th>
-              )}
 
               {/* User Group */}
               {visibleColumns.has("group") && (
@@ -361,53 +341,23 @@ export function TrackersTable({
           </thead>
 
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 text-xs">
-            {trackersWithStats.map(({ tracker, stats, sources }) => {
-              const isSelected = selectedIds.has(tracker.id);
-              const isExpanded = expandedIds.has(tracker.id);
-              const isSyncing = syncingIds.has(tracker.id);
-              const syncFeedback = syncFeedbackMap.get(tracker.id) || null;
-
-              return (
-                <Fragment key={tracker.id}>
-                  <TrackersTableRow
-                    tracker={tracker}
-                    stats={stats}
-                    sources={sources}
-                    visibleColumns={visibleColumns}
-                    isSelected={isSelected}
-                    isExpanded={isExpanded}
-                    isSyncing={isSyncing}
-                    syncFeedback={syncFeedback}
-                    onToggleSelect={() => onToggleSelect(tracker.id)}
-                    onToggleExpand={() => onToggleExpand(tracker.id)}
-                    onToggleActive={(active) => onToggleActive(tracker.id, active)}
-                    onSync={() => onSyncTracker(tracker.id)}
-                    onEditTracker={() => onEditTracker(tracker)}
-                    onEditCredentials={() => onEditCredentials(tracker)}
-                    onLinkProwlarr={() => onLinkProwlarr(tracker)}
-                    onDelete={() => onDeleteTracker(tracker)}
-                  />
-
-                  {isExpanded && (
-                    <tr className="bg-slate-50/50 dark:bg-slate-950/40">
-                      <td colSpan={totalVisibleCols} className="p-0 border-b border-slate-200 dark:border-slate-800">
-                        <div className="w-full min-w-0">
-                          <TrackersRowDrawer
-                            tracker={tracker}
-                            sources={sources}
-                            onOpenLinkModal={() => onLinkProwlarr(tracker)}
-                            onEditTracker={() => onEditTracker(tracker)}
-                            onEditCredentials={() => onEditCredentials(tracker)}
-                            onToast={onToast}
-                            onCollapse={() => onToggleExpand(tracker.id)}
-                          />
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-                </Fragment>
-              );
-            })}
+            {trackersWithStats.map(({ tracker, stats, sources }) => (
+              <TrackersTableRow
+                key={tracker.id}
+                tracker={tracker}
+                stats={stats}
+                sources={sources}
+                visibleColumns={visibleColumns}
+                isSelected={selectedIds.has(tracker.id)}
+                isSyncing={syncingIds.has(tracker.id)}
+                syncFeedback={syncFeedbackMap.get(tracker.id) ?? null}
+                pathwayPath={pathwayPathFor(tracker)}
+                onToggleSelect={() => onToggleSelect(tracker.id)}
+                onSync={() => onSyncTracker(tracker.id)}
+                onEditTracker={() => onEditTracker(tracker)}
+                onDelete={() => onDeleteTracker(tracker)}
+              />
+            ))}
           </tbody>
         </table>
       </div>
