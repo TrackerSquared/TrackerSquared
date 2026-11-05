@@ -1,5 +1,5 @@
 import type { Tracker, TrackerWithStats } from "../../types/tracker";
-import { sourceProblems } from "../../utils/sources.ts";
+import { newestSync, sourceProblems } from "../../utils/sources.ts";
 import type { TrackerWarningEntry } from "../tracker/TrackerWarningsList";
 
 export interface FleetHealth {
@@ -36,9 +36,8 @@ export function summariseFleetHealth(trackersWithStats: TrackerWithStats[], now:
     if (sources.some((s) => s.status === "new")) health.waiting.push(tracker);
 
     // A tracker's freshness is its newest data from any source.
-    const synced = sources.flatMap((s) => (s.last_sync ? [s.last_sync] : []));
-    if (synced.length === 0) continue;
-    const lastSync = new Date(Math.max(...synced.map((d) => d.getTime())));
+    const lastSync = newestSync(sources);
+    if (!lastSync) continue;
     if (!health.oldest || lastSync < health.oldest.lastSync) health.oldest = { tracker, lastSync };
   }
 

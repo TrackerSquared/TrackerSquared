@@ -21,7 +21,7 @@ export interface WidgetSizeSpec {
 // Every widget and the sizes it can take. Adding a widget starts here; the
 // registry then has to describe it, which TypeScript enforces.
 export const WIDGET_SPECS = {
-  trackerRail: { min: { w: 2, h: 2 }, max: { w: 12, h: 8 }, default: { w: 12, h: 2 } },
+  trackerRail: { min: { w: 1, h: 2 }, max: { w: 12, h: 24 }, default: { w: 12, h: 2 } },
   summary: { min: { w: 3, h: 3 }, max: { w: 12, h: 9 }, default: { w: 6, h: 7 } },
   fleetHistory: { min: { w: 3, h: 3 }, max: { w: 12, h: 12 }, default: { w: 6, h: 7 } },
   attention: { min: { w: 3, h: 3 }, max: { w: 12, h: 12 }, default: { w: 4, h: 7 } },
@@ -41,6 +41,9 @@ export interface WidgetPlacement {
   w: number;
   h: number;
   hidden: boolean;
+  // The widget's own settings, e.g. which metrics it shows. Each widget checks
+  // what it finds here itself, so this is only known to be an object.
+  options?: Record<string, unknown>;
 }
 
 export type DashboardLayout = WidgetPlacement[];
@@ -66,6 +69,7 @@ function isWidgetId(value: unknown): value is WidgetId {
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 const isGridNumber = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
+const isPlainObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 // The first free row below everything placed.
 function bottom(layout: DashboardLayout): number {
@@ -86,20 +90,22 @@ export function reconcileLayout(stored: unknown): DashboardLayout {
   const layout: DashboardLayout = [];
   for (const entry of stored) {
     if (typeof entry !== "object" || entry === null) continue;
-    const { id, x, y, w, h, hidden } = entry as Record<string, unknown>;
+    const { id, x, y, w, h, hidden, options } = entry as Record<string, unknown>;
     if (!isWidgetId(id) || seen.has(id)) continue;
     if (!isGridNumber(x) || !isGridNumber(y) || !isGridNumber(w) || !isGridNumber(h)) continue;
     seen.add(id);
     const { min, max } = WIDGET_SPECS[id];
     const width = clamp(Math.round(w), min.w, max.w);
-    layout.push({
+    const placement: WidgetPlacement = {
       id,
       x: clamp(Math.round(x), 0, GRID_COLS - width),
       y: Math.max(0, Math.round(y)),
       w: width,
       h: clamp(Math.round(h), min.h, max.h),
       hidden: hidden === true,
-    });
+    };
+    if (isPlainObject(options)) placement.options = { ...options };
+    layout.push(placement);
   }
 
   for (const id of WIDGET_IDS) {
@@ -132,6 +138,10 @@ export function applyGridChange(layout: DashboardLayout, items: readonly GridIte
     return { ...p, x: item.x, y: item.y, w: item.w, h: item.h };
   });
   return changed ? next : layout;
+}
+
+export function setWidgetOptions(layout: DashboardLayout, id: WidgetId, options: Record<string, unknown>): DashboardLayout {
+  return layout.map((p) => (p.id === id ? { ...p, options } : p));
 }
 
 export function hideWidget(layout: DashboardLayout, id: WidgetId): DashboardLayout {

@@ -22,7 +22,7 @@ function effectiveBuffer(s: Stats, bonusPoints: number | null, target?: BonusCon
 
 // How much one metric changed over the range, or null when it can't be told
 // (no stats, a missing value, or a ratio with nothing downloaded).
-function changeIn(tracker: Tracker, stats: TrackerWithStats["stats"], metric: MoverMetric): number | null {
+export function metricChange(tracker: Tracker, stats: TrackerWithStats["stats"], metric: MoverMetric): number | null {
   if (!stats) return null;
   const { current, previous, delta } = stats;
   switch (metric) {
@@ -53,7 +53,7 @@ function changeIn(tracker: Tracker, stats: TrackerWithStats["stats"], metric: Mo
 export function rankMovers(trackersWithStats: TrackerWithStats[], metric: MoverMetric, limit: number): Mover[] {
   const movers: Mover[] = [];
   for (const { tracker, stats } of trackersWithStats) {
-    const change = changeIn(tracker, stats, metric);
+    const change = metricChange(tracker, stats, metric);
     if (change == null || change === 0 || !Number.isFinite(change)) continue;
     movers.push({ tracker, change });
   }

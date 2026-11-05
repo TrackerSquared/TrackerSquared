@@ -8,15 +8,19 @@ import {
   WIDGET_SPECS,
   applyGridChange,
   hideWidget,
+  setWidgetOptions,
   showWidget,
   stackOrder,
   tileHeightPx,
   type DashboardLayout,
   type GridSize,
+  type WidgetId,
   type WidgetPlacement,
 } from "./layout";
 import { WIDGETS } from "./registry";
 import { SECONDARY_BUTTON_CLASS } from "../ui/buttonStyles";
+import { Drawer } from "../common/Drawer";
+import type { TrackerWithStats } from "../../types/tracker";
 import { PLUS_ICON } from "../ui/sectionIcons";
 
 // On a phone, tiles stack and render at this narrow width.
@@ -28,6 +32,11 @@ interface DashboardGridProps {
   // Phones: one column in layout order, no editing.
   stacked: boolean;
   onLayoutChange: (layout: DashboardLayout) => void;
+  // The tallest a widget may be at a width, below its spec's max, when that
+  // depends on the data. Leave out until the data has loaded.
+  maxRows?: (id: WidgetId, w: number) => number | undefined;
+  // What widgets' settings panels need.
+  trackersWithStats: TrackerWithStats[];
   renderWidget: (placement: WidgetPlacement, size: GridSize) => ReactNode;
   className?: string;
 }
@@ -35,28 +44,44 @@ interface DashboardGridProps {
 // The dashboard grid. Tiles float up to fill gaps. In edit mode they can be
 // dragged from anywhere and resized from the corner, snapping to the grid,
 // within each widget's limits; hidden widgets wait in a tray below.
-export function DashboardGrid({ layout, editing, stacked, onLayoutChange, renderWidget, className = "" }: DashboardGridProps) {
+export function DashboardGrid({ layout, editing, stacked, onLayoutChange, maxRows, trackersWithStats, renderWidget, className = "" }: DashboardGridProps) {
+  // The widget whose settings panel is open.
+  const [customising, setCustomising] = useState<WidgetId | null>(null);
+  const customised = customising ? layout.find((p) => p.id === customising) : undefined;
+  const Editor = customising ? WIDGETS[customising].OptionsEditor : undefined;
   const { width, containerRef, mounted } = useContainerWidth();
   // The size of the tile being resized, so its widget can adapt as you drag
   // rather than only when you let go.
   const [resizing, setResizing] = useState<{ id: string; size: GridSize } | null>(null);
   const sizeOf = (p: WidgetPlacement): GridSize => (resizing?.id === p.id ? resizing.size : { w: p.w, h: p.h });
-  const visible = useMemo(() => layout.filter((p) => !p.hidden), [layout]);
+  // Heights capped by maxRows, so a widget never sits taller than its content
+  // needs; the grid then saves the capped height.
+  const visible = useMemo(
+    () =>
+      layout
+        .filter((p) => !p.hidden)
+        .map((p) => {
+          const cap = maxRows?.(p.id, p.w);
+          return cap !== undefined && p.h > cap ? { ...p, h: cap } : p;
+        }),
+    [layout, maxRows]
+  );
   const hidden = layout.filter((p) => p.hidden);
 
   const gridLayout = useMemo<Layout>(
     () =>
       visible.map((p) => {
         const { min, max } = WIDGET_SPECS[p.id];
-        return { i: p.id, x: p.x, y: p.y, w: p.w, h: p.h, minW: min.w, minH: min.h, maxW: max.w, maxH: max.h };
+        const maxH = Math.max(min.h, Math.min(max.h, maxRows?.(p.id, p.w) ?? max.h));
+        return { i: p.id, x: p.x, y: p.y, w: p.w, h: p.h, minW: min.w, minH: min.h, maxW: max.w, maxH };
       }),
-    [visible]
+    [visible, maxRows]
   );
 
   if (stacked) {
     return (
       <div className={`space-y-4 ${className}`}>
-        {stackOrder(layout).map((p) => (
+        {stackOrder(visible).map((p) => (
           <div key={p.id} style={{ height: tileHeightPx(p.h) }}>
             {renderWidget(p, { w: Math.min(p.w, STACKED_SIZE_W), h: p.h })}
           </div>
@@ -90,7 +115,13 @@ export function DashboardGrid({ layout, editing, stacked, onLayoutChange, render
           >
             {visible.map((p) => (
               <div key={p.id}>
-                <GridTile placement={p} size={sizeOf(p)} editing={editing} onHide={() => onLayoutChange(hideWidget(layout, p.id))}>
+                <GridTile
+                  placement={p}
+                  size={sizeOf(p)}
+                  editing={editing}
+                  onHide={() => onLayoutChange(hideWidget(layout, p.id))}
+                  onCustomise={WIDGETS[p.id].OptionsEditor ? () => setCustomising(p.id) : undefined}
+                >
                   {renderWidget(p, sizeOf(p))}
                 </GridTile>
               </div>
@@ -98,6 +129,24 @@ export function DashboardGrid({ layout, editing, stacked, onLayoutChange, render
           </ReactGridLayout>
         )}
       </div>
+
+      <Drawer
+        isOpen={Boolean(Editor && customised)}
+        onClose={() => setCustomising(null)}
+        title={customising ? `Customise ${WIDGETS[customising].title}` : ""}
+        description={customising ? WIDGETS[customising].description : undefined}
+        width="md"
+      >
+        <div className="flex-1 overflow-y-auto p-6">
+          {Editor && customised && (
+            <Editor
+              options={customised.options}
+              onChange={(options) => onLayoutChange(setWidgetOptions(layout, customised.id, options))}
+              trackersWithStats={trackersWithStats}
+            />
+          )}
+        </div>
+      </Drawer>
 
       {editing && (
         <section className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-4">
@@ -134,13 +183,15 @@ interface GridTileProps {
   size: GridSize;
   editing: boolean;
   onHide: () => void;
+  // Opens the widget's settings, for widgets that have some.
+  onCustomise?: () => void;
   children: ReactNode;
 }
 
 // One tile. While editing, the whole tile is the drag handle and the widget
 // stays visible (but can't be used), so you can see how it changes as you
 // resize it. A small badge shows the size and a Hide button.
-function GridTile({ placement, size, editing, onHide, children }: GridTileProps) {
+function GridTile({ placement, size, editing, onHide, onCustomise, children }: GridTileProps) {
   const title = WIDGETS[placement.id].title;
   return (
     <div
@@ -154,18 +205,35 @@ function GridTile({ placement, size, editing, onHide, children }: GridTileProps)
       </div>
 
       {editing && (
-        <div className="absolute top-2 right-2 z-10 inline-flex items-center gap-1 pl-2 pr-0.5 py-0.5 rounded-lg bg-slate-900/85 dark:bg-slate-700/90 text-white shadow-md">
-          <span className="text-[11px] font-semibold tabular-nums">
-            {size.w}×{size.h}
-          </span>
+        <div className="absolute top-2 right-2 z-10 inline-flex items-center gap-0.5 px-1 py-0.5 rounded-lg bg-slate-900/85 dark:bg-slate-700/90 text-white shadow-md">
+          {size.w > 1 && (
+            <span className="text-[11px] font-semibold tabular-nums pr-0.5">
+              {size.w}×{size.h}
+            </span>
+          )}
+          {onCustomise && (
+            <button
+              type="button"
+              onClick={onCustomise}
+              aria-label={`Customise ${title}`}
+              title={`Choose what ${title} shows`}
+              className="tile-no-drag inline-flex items-center p-1 rounded-md hover:bg-white/20 cursor-pointer"
+            >
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75" />
+              </svg>
+            </button>
+          )}
           <button
             type="button"
             onClick={onHide}
             aria-label={`Hide ${title}`}
             title={`Hide ${title}`}
-            className="tile-no-drag inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-semibold hover:bg-white/20 cursor-pointer"
+            className="tile-no-drag inline-flex items-center p-1 rounded-md hover:bg-white/20 cursor-pointer"
           >
-            Hide
+            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M3.98 8.223A10.477 10.477 0 0 0 1.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.451 10.451 0 0 1 12 4.5c4.756 0 8.773 3.162 10.065 7.498a10.522 10.522 0 0 1-4.293 5.774M6.228 6.228 3 3m3.228 3.228 3.65 3.65m7.894 7.894L21 21m-3.228-3.228-3.65-3.65m0 0a3 3 0 1 0-4.243-4.243m4.242 4.242L9.88 9.88" />
+            </svg>
           </button>
         </div>
       )}

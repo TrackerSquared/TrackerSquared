@@ -1,14 +1,17 @@
 import { useMemo, type ReactNode } from "react";
-import type { TrackerWithStats } from "../../types/tracker";
 import type { UnitSystemOption } from "../../types/settings";
-import { bytesToString, formatDeltaBytes, formatDeltaNumber, formatBuffer } from "../../utils/format";
+import { bytesToString, formatBuffer, formatDeltaBytes, formatDeltaDuration, formatDeltaNumber, formatDeltaRatio, formatDuration } from "../../utils/format";
 import { useSettings } from "../../context/SettingsContext";
-import { calculateReserveBuffer, calculateEffectiveBuffer } from "../../utils/bonusConversion";
 import { rangeLabel } from "../../utils/ranges";
-import type { WidgetProps } from "./types";
+import { sumFleet, type FleetTotals } from "./fleetTotals";
+import { blocksThatFit } from "./widgetSize";
+import type { WidgetOptionsEditorProps, WidgetProps } from "./types";
+import { PriorityList } from "./PriorityList";
+import { TileMessage } from "./TileStates";
+import { parseSummaryOptions, shownMetrics, type SummaryMetric } from "./summaryOptions";
 
 type Delta = ReturnType<typeof formatDeltaBytes>;
-type Tone = "emerald" | "indigo" | "sky" | "amber" | "rose";
+type Tone = "emerald" | "indigo" | "sky" | "amber" | "rose" | "violet" | "teal" | "slate" | "cyan";
 
 // Full class names per tone, so Tailwind can find them.
 const TONES: Record<Tone, { icon: string; chip: string; value: string }> = {
@@ -37,6 +40,26 @@ const TONES: Record<Tone, { icon: string; chip: string; value: string }> = {
     chip: "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 ring-1 ring-rose-600/20 dark:ring-rose-500/30",
     value: "text-rose-600 dark:text-rose-400",
   },
+  violet: {
+    icon: "bg-violet-50 dark:bg-violet-950/50 text-violet-600 dark:text-violet-400",
+    chip: "bg-violet-50 dark:bg-violet-950/50 text-violet-700 dark:text-violet-300 ring-1 ring-violet-600/20 dark:ring-violet-500/30",
+    value: "text-slate-900 dark:text-slate-100",
+  },
+  teal: {
+    icon: "bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400",
+    chip: "bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 ring-1 ring-teal-600/20 dark:ring-teal-500/30",
+    value: "text-slate-900 dark:text-slate-100",
+  },
+  cyan: {
+    icon: "bg-cyan-50 dark:bg-cyan-950/50 text-cyan-600 dark:text-cyan-400",
+    chip: "bg-cyan-50 dark:bg-cyan-950/50 text-cyan-700 dark:text-cyan-300 ring-1 ring-cyan-600/20 dark:ring-cyan-500/30",
+    value: "text-slate-900 dark:text-slate-100",
+  },
+  slate: {
+    icon: "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300",
+    chip: "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 ring-1 ring-slate-500/20 dark:ring-slate-500/30",
+    value: "text-slate-900 dark:text-slate-100",
+  },
 };
 
 const NEUTRAL_CHIP = "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400";
@@ -46,12 +69,17 @@ const ICON_PATHS = {
   download: "M19.5 13.5L12 21m0 0l-7.5-7.5M12 21V3",
   buffer:
     "M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 5.625c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125",
+  ratio: "M3 7.5 7.5 3m0 0L12 7.5M7.5 3v13.5m13.5 0L16.5 21m0 0L12 16.5m4.5 4.5V7.5",
+  seedsize:
+    "M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9",
+  seeding: "M12 3v6m0 0 3-3m-3 3L9 6m-6 9h4.5l1.5 3h6l1.5-3H21m-18 0v3.75A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V15",
+  seedtime: "M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
   bonus:
     "M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z",
 };
 
 interface CardSpec {
-  key: string;
+  key: SummaryMetric;
   label: string;
   icon: string;
   tone: Tone;
@@ -64,71 +92,27 @@ interface CardSpec {
   aside?: ReactNode;
 }
 
-interface FleetTotals {
-  upload: number;
-  download: number;
-  buffer: number;
-  bonusPoints: number;
-  bonusBuffer: number;
-  effectiveBuffer: number;
-  uploadDelta: number;
-  downloadDelta: number;
-  bufferDelta: number;
-  bonusPointsDelta: number;
-  bonusBufferDelta: number;
-  effectiveBufferDelta: number;
-}
-
-// Sums current values and their change over the range across all trackers.
-function sumFleet(trackersWithStats: TrackerWithStats[]): FleetTotals {
-  const t: FleetTotals = {
-    upload: 0, download: 0, buffer: 0, bonusPoints: 0, bonusBuffer: 0, effectiveBuffer: 0,
-    uploadDelta: 0, downloadDelta: 0, bufferDelta: 0, bonusPointsDelta: 0, bonusBufferDelta: 0, effectiveBufferDelta: 0,
-  };
-
-  for (const { tracker, stats } of trackersWithStats) {
-    if (!stats) continue;
-    const curUp = stats.current.upload ?? 0;
-    const curDown = stats.current.download ?? 0;
-    const curBP = stats.current.bonus_points ?? 0;
-    const prevUp = stats.previous.upload ?? curUp;
-    const prevDown = stats.previous.download ?? curDown;
-    const prevBP = stats.previous.bonus_points ?? curBP;
-
-    t.upload += curUp;
-    t.download += curDown;
-    t.bonusPoints += curBP;
-    t.uploadDelta += stats.delta.upload ?? 0;
-    t.downloadDelta += stats.delta.download ?? 0;
-    t.bonusPointsDelta += stats.delta.bonus_points ?? 0;
-
-    const uploadTarget = tracker.definition?.bonus_conversion?.upload;
-    const curBonusBuf = calculateReserveBuffer(curBP, uploadTarget);
-    t.bonusBuffer += curBonusBuf;
-    t.bonusBufferDelta += curBonusBuf - calculateReserveBuffer(prevBP, uploadTarget);
-
-    const curRealBuf = curUp - curDown;
-    const prevRealBuf = prevUp - prevDown;
-    const curEff = calculateEffectiveBuffer(curRealBuf, curBP, uploadTarget, { upload: curUp, download: curDown }) ?? curRealBuf;
-    const prevEff = calculateEffectiveBuffer(prevRealBuf, prevBP, uploadTarget, { upload: prevUp, download: prevDown }) ?? prevRealBuf;
-    t.effectiveBuffer += curEff;
-    t.effectiveBufferDelta += curEff - prevEff;
-  }
-
-  t.buffer = t.upload - t.download;
-  t.bufferDelta = t.uploadDelta - t.downloadDelta;
-  return t;
-}
-
 function compactPoints(points: number): string {
   if (points >= 1_000_000) return `${(points / 1_000_000).toFixed(1)}M pts`;
   if (points >= 1000) return `${Math.round(points / 1000)}k pts`;
   return `${points} pts`;
 }
 
+// Every card, most important first. A small tile shows the first few.
 function buildCards(t: FleetTotals, combine: boolean, unitSystem: UnitSystemOption): CardSpec[] {
   const buffer = combine ? t.effectiveBuffer : t.buffer;
+  const ratioChange = t.ratio != null && t.previousRatio != null ? t.ratio - t.previousRatio : null;
   return [
+    {
+      key: "buffer",
+      label: "Buffer",
+      icon: ICON_PATHS.buffer,
+      tone: "sky",
+      alarm: buffer < 0,
+      value: formatBuffer(buffer, unitSystem),
+      delta: formatDeltaBytes(combine ? t.effectiveBufferDelta : t.bufferDelta, unitSystem),
+      fallIsBad: true,
+    },
     {
       key: "upload",
       label: "Upload",
@@ -146,16 +130,6 @@ function buildCards(t: FleetTotals, combine: boolean, unitSystem: UnitSystemOpti
       value: bytesToString(t.download, unitSystem),
       delta: formatDeltaBytes(t.downloadDelta, unitSystem),
       fallIsBad: false,
-    },
-    {
-      key: "buffer",
-      label: "Buffer",
-      icon: ICON_PATHS.buffer,
-      tone: "sky",
-      alarm: buffer < 0,
-      value: formatBuffer(buffer, unitSystem),
-      delta: formatDeltaBytes(combine ? t.effectiveBufferDelta : t.bufferDelta, unitSystem),
-      fallIsBad: true,
     },
     combine
       ? {
@@ -179,6 +153,42 @@ function buildCards(t: FleetTotals, combine: boolean, unitSystem: UnitSystemOpti
           delta: formatDeltaNumber(t.bonusPointsDelta),
           fallIsBad: true,
         },
+    {
+      key: "ratio",
+      label: "Ratio",
+      icon: ICON_PATHS.ratio,
+      tone: "violet",
+      value: t.ratio == null ? "∞" : t.ratio.toFixed(2),
+      delta: formatDeltaRatio(ratioChange),
+      fallIsBad: true,
+    },
+    {
+      key: "seedsize",
+      label: "Seed size",
+      icon: ICON_PATHS.seedsize,
+      tone: "teal",
+      value: bytesToString(t.seedsize, unitSystem),
+      delta: formatDeltaBytes(t.seedsizeDelta, unitSystem),
+      fallIsBad: false,
+    },
+    {
+      key: "seeding",
+      label: "Seeding",
+      icon: ICON_PATHS.seeding,
+      tone: "slate",
+      value: t.seeding.toLocaleString(),
+      delta: formatDeltaNumber(t.seedingDelta),
+      fallIsBad: false,
+    },
+    {
+      key: "seedtime",
+      label: "Avg seedtime",
+      icon: ICON_PATHS.seedtime,
+      tone: "cyan",
+      value: formatDuration(t.avgSeedtime),
+      delta: formatDeltaDuration(t.avgSeedtimeDelta),
+      fallIsBad: true,
+    },
   ];
 }
 
@@ -221,23 +231,83 @@ function SummaryCard({ card, label }: { card: CardSpec; label: string }) {
   );
 }
 
-// Fleet totals for upload, download, buffer and bonus, with their change over
-// the range. Four across when the tile is wide, two by two when it isn't.
-export function SummaryCards({ trackersWithStats, range }: WidgetProps) {
-  const { settings } = useSettings();
-  const cards = useMemo(
-    () => buildCards(sumFleet(trackersWithStats), settings.combineBonusAndBuffer, settings.unitSystem),
-    [trackersWithStats, settings.combineBonusAndBuffer, settings.unitSystem]
-  );
-  const label = rangeLabel(range);
+// The smallest a card can be and still show its value and change.
+const CARD_MIN_PX = 120;
 
-  return (
-    <div className="@container h-full">
-      <div className="grid h-full grid-cols-2 @2xl:grid-cols-4 gap-4">
-        {cards.map((card) => (
-          <SummaryCard key={card.key} card={card} label={label} />
-        ))}
+// Cards per row for a tile this many columns wide.
+function cardsPerRow(w: number): number {
+  if (w >= 8) return 4;
+  if (w >= 4) return 2;
+  return 1;
+}
+
+// Names for the settings panel. Bonus reads as either, depending on whether
+// bonus is combined into buffer.
+const METRIC_NAMES: Record<SummaryMetric, string> = {
+  buffer: "Buffer",
+  upload: "Upload",
+  download: "Download",
+  bonus: "Bonus buffer / points",
+  ratio: "Ratio",
+  seedsize: "Seed size",
+  seeding: "Seeding",
+  seedtime: "Average seedtime",
+};
+
+// Fleet totals with their change over the range. The tile shows as many cards
+// as fit, taking the chosen metrics in order (by default: buffer, upload,
+// download, bonus, ratio, seed size, seeding, average seedtime).
+export function SummaryCards({ trackersWithStats, range, size, options }: WidgetProps) {
+  const { settings } = useSettings();
+  const cards = useMemo(() => {
+    const all = buildCards(sumFleet(trackersWithStats), settings.combineBonusAndBuffer, settings.unitSystem);
+    const byKey = new Map(all.map((c) => [c.key, c]));
+    return shownMetrics(parseSummaryOptions(options)).map((key) => byKey.get(key)!);
+  }, [trackersWithStats, settings.combineBonusAndBuffer, settings.unitSystem, options]);
+  const label = rangeLabel(range);
+  const perRow = cardsPerRow(size.w);
+  const shown = cards.slice(0, perRow * blocksThatFit(size.h, CARD_MIN_PX));
+
+  if (shown.length === 0) {
+    return (
+      <div className="h-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+        <TileMessage>No metrics chosen. Use Customise to pick some.</TileMessage>
       </div>
+    );
+  }
+
+  // Columns no wider than the cards need, so a lone card isn't stretched.
+  const cols = Math.min(perRow, shown.length);
+  return (
+    <div
+      className="grid h-full gap-4"
+      style={{
+        gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+        gridTemplateRows: `repeat(${Math.ceil(shown.length / cols)}, minmax(0, 1fr))`,
+      }}
+    >
+      {shown.map((card) => (
+        <SummaryCard key={card.key} card={card} label={label} />
+      ))}
+    </div>
+  );
+}
+
+// Choose which metrics the summary shows and in what order. The tile shows as
+// many as fit, from the top.
+export function SummaryOptionsEditor({ options, onChange }: WidgetOptionsEditorProps) {
+  const { metrics } = parseSummaryOptions(options);
+  const save = (next: typeof metrics) => onChange({ ...options, metrics: next });
+  return (
+    <div className="space-y-3">
+      <p className="text-xs text-slate-500 dark:text-slate-400">
+        Tick the metrics to show and drag them into order. The tile shows as many as fit, from the top.
+      </p>
+      <PriorityList
+        items={metrics.map((m) => ({ key: m.key, label: METRIC_NAMES[m.key], shown: m.shown }))}
+        onReorder={(keys) => save(keys.map((key) => metrics.find((m) => m.key === key)!))}
+        onToggle={(key, shown) => save(metrics.map((m) => (m.key === key ? { ...m, shown } : m)))}
+      />
     </div>
   );
 }

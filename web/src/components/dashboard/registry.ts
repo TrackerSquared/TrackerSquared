@@ -1,8 +1,10 @@
 import type { ComponentType } from "react";
-import type { WidgetId } from "./layout";
-import type { WidgetProps } from "./types";
-import { SummaryCards } from "./SummaryCards";
-import { TrackerRail } from "./TrackerRail";
+import { WIDGET_SPECS, type WidgetId } from "./layout";
+import type { TrackerWithStats } from "../../types/tracker";
+import { railFitRows } from "./railLayout";
+import type { WidgetOptionsEditorProps, WidgetProps } from "./types";
+import { SummaryCards, SummaryOptionsEditor } from "./SummaryCards";
+import { RailOptionsEditor, TrackerRail } from "./TrackerRail";
 import { AttentionWidget } from "./AttentionWidget";
 import { TargetsWidget } from "./TargetsWidget";
 import { GroupEventsWidget } from "./GroupEventsWidget";
@@ -15,11 +17,19 @@ import { FleetHistoryWidget } from "./FleetHistoryWidget";
 //   2. write a component that takes WidgetProps and lays itself out from
 //      props.size (grid units), usually inside a DashboardTile;
 //   3. describe it here. Saved layouts pick it up at the bottom automatically.
+//      If how tall it's worth being depends on the data (e.g. how many
+//      trackers there are), give it fitRows; if it has settings, give it an
+//      OptionsEditor, and read them from props.options.
 export interface WidgetDef {
   title: string;
   // One line for the hidden-widgets tray.
   description: string;
   Component: ComponentType<WidgetProps>;
+  // The most rows worth having at a width, given the data: past this there'd
+  // be empty space. Limits resizing below the spec's max.
+  fitRows?: (w: number, data: { trackersWithStats: TrackerWithStats[] }) => number;
+  // The widget's settings panel, opened from its Customise button in edit mode.
+  OptionsEditor?: ComponentType<WidgetOptionsEditorProps>;
 }
 
 export const WIDGETS: Record<WidgetId, WidgetDef> = {
@@ -27,11 +37,15 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     title: "Trackers",
     description: "Quick links to every tracker, with their health",
     Component: TrackerRail,
+    OptionsEditor: RailOptionsEditor,
+    fitRows: (w, { trackersWithStats }) =>
+      railFitRows(w, trackersWithStats.length, WIDGET_SPECS.trackerRail.min.h, WIDGET_SPECS.trackerRail.max.h),
   },
   summary: {
     title: "Summary",
     description: "Fleet upload, download, buffer and bonus totals",
     Component: SummaryCards,
+    OptionsEditor: SummaryOptionsEditor,
   },
   attention: {
     title: "Needs attention",

@@ -7,6 +7,7 @@ import {
   WIDGET_SPECS,
   applyGridChange,
   hideWidget,
+  setWidgetOptions,
   reconcileLayout,
   showWidget,
   stackOrder,
@@ -104,6 +105,17 @@ describe("reconcileLayout", () => {
     assert.deepEqual(layout[1], { id: "trackerRail", x: 8, y: 3, w: 4, h: 3, hidden: false });
   });
 
+  it("keeps a widget's options when they're an object, and drops anything else", () => {
+    const layout = reconcileLayout([
+      { id: "summary", x: 0, y: 0, w: 4, h: 4, options: { metrics: ["ratio"] } },
+      { id: "trackerRail", x: 0, y: 4, w: 4, h: 4, options: ["nope"] },
+      { id: "movers", x: 0, y: 8, w: 4, h: 4, options: "nope" },
+    ]);
+    assert.deepEqual(layout[0].options, { metrics: ["ratio"] });
+    assert.equal("options" in layout[1], false);
+    assert.equal("options" in layout[2], false);
+  });
+
   it("only hides a widget when hidden is true", () => {
     const layout = reconcileLayout([{ id: "summary", x: 0, y: 0, w: 4, h: 4, hidden: "yes" }]);
     assert.equal(layout[0].hidden, false);
@@ -150,6 +162,14 @@ describe("layout edits", () => {
   it("gives back the same layout when nothing moved", () => {
     const items = base.map((p) => ({ i: p.id, x: p.x, y: p.y, w: p.w, h: p.h }));
     assert.equal(applyGridChange(base, items), base);
+  });
+
+  it("sets one widget's options, and keeps them through grid changes", () => {
+    const next = setWidgetOptions(base, "summary", { metrics: ["buffer"] });
+    assert.deepEqual(next[1].options, { metrics: ["buffer"] });
+    assert.equal(next[0].options, undefined);
+    const moved = applyGridChange(next, [{ i: "summary", x: 0, y: 0, w: 6, h: 7 }]);
+    assert.deepEqual(moved[1].options, { metrics: ["buffer"] });
   });
 
   it("hides a widget where it is", () => {

@@ -44,7 +44,10 @@ export function Drawer({ isOpen, onClose, title, description, icon, iconTile = t
     useEffect(() => {
         if (!isOpen) return
         const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === "Escape") onClose()
+            if (e.key !== "Escape") return
+            // Handled here, so page-level Escape handlers can leave it alone.
+            e.preventDefault()
+            onClose()
         }
         document.addEventListener("keydown", handleKeyDown)
         return () => document.removeEventListener("keydown", handleKeyDown)

@@ -7,7 +7,7 @@ import type { QueryRange, TrackerWithStats } from "../types/tracker";
 import { useSettings } from "../context/SettingsContext";
 import { WidgetErrorBoundary } from "../components/common/WidgetErrorBoundary";
 import { RangePills } from "../components/common/RangePills";
-import { reconcileLayout } from "../components/dashboard/layout";
+import { reconcileLayout, type WidgetId } from "../components/dashboard/layout";
 import { WIDGETS } from "../components/dashboard/registry";
 import { DashboardGrid } from "../components/dashboard/DashboardGrid";
 import { useMediaQuery } from "../hooks/useMediaQuery";
@@ -81,6 +81,11 @@ export function Dashboard() {
   };
 
   const isFirstLoad = isLoading && trackersWithStats.length === 0;
+
+  const maxRows = useCallback(
+    (id: WidgetId, w: number) => WIDGETS[id].fitRows?.(w, { trackersWithStats }),
+    [trackersWithStats]
+  );
   const isEmpty = !isLoading && trackersWithStats.length === 0;
 
   return (
@@ -181,6 +186,8 @@ export function Dashboard() {
           layout={settings.dashboardLayout}
           editing={editing}
           stacked={stacked}
+          maxRows={isFirstLoad ? undefined : maxRows}
+          trackersWithStats={trackersWithStats}
           onLayoutChange={(layout) => updateSetting("dashboardLayout", layout)}
           className={`transition-opacity duration-150 ${isUpdating ? "opacity-70" : "opacity-100"}`}
           renderWidget={(placement, size) => {
@@ -189,7 +196,7 @@ export function Dashboard() {
               <div className="h-full min-h-24 rounded-2xl bg-slate-200/60 dark:bg-slate-800/60 animate-pulse" />
             ) : (
               <WidgetErrorBoundary widgetName={title}>
-                <Component trackersWithStats={trackersWithStats} range={range} size={size} />
+                <Component trackersWithStats={trackersWithStats} range={range} size={size} options={placement.options} />
               </WidgetErrorBoundary>
             );
           }}

@@ -8,4 +8,14 @@ export interface WidgetProps {
   range: QueryRange;
   // The tile's size in grid units, for choosing how much to show.
   size: GridSize;
+  // The widget's saved settings, as set by its OptionsEditor. Unchecked: each
+  // widget parses its own.
+  options?: Record<string, unknown>;
+}
+
+// What a widget's settings panel gets, opened from Customise in edit mode.
+export interface WidgetOptionsEditorProps {
+  options?: Record<string, unknown>;
+  onChange: (options: Record<string, unknown>) => void;
+  trackersWithStats: TrackerWithStats[];
 }

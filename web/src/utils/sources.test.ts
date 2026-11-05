@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { datapointKey, describeDuration, healthSeverity, matchesHealth, sourceProblems, trackerHealth, worstSourceStatus } from "./sources.ts";
+import { datapointKey, describeDuration, healthSeverity, matchesHealth, newestSync, sourceProblems, trackerHealth, worstSourceStatus } from "./sources.ts";
 import type { Source, SourceStatus } from "../types/tracker";
 
 function source(status: SourceStatus, name: Source["source"] = "api"): Source {
@@ -8,6 +8,19 @@ function source(status: SourceStatus, name: Source["source"] = "api"): Source {
 }
 
 describe("source utilities", () => {
+    describe("newestSync", () => {
+        it("returns the latest sync across sources", () => {
+            const older = { ...source("ok"), last_sync: new Date("2026-11-01T00:00:00Z") };
+            const newer = { ...source("stale", "qui"), last_sync: new Date("2026-11-03T00:00:00Z") };
+            assert.equal(newestSync([older, newer, source("new", "userscript")])?.toISOString(), "2026-11-03T00:00:00.000Z");
+        });
+
+        it("returns null when no source has synced", () => {
+            assert.equal(newestSync([source("new")]), null);
+            assert.equal(newestSync([]), null);
+        });
+    });
+
     describe("worstSourceStatus", () => {
         it("returns null when no sources are enabled", () => {
             assert.equal(worstSourceStatus([]), null);

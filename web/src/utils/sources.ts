@@ -42,6 +42,15 @@ export function isSameDatapoint(
     return datapointKey(a) === datapointKey(b);
 }
 
+// When a tracker last sent data from any source, or null if none has yet.
+export function newestSync(sources: Source[]): Date | null {
+    let newest: Date | null = null;
+    for (const s of sources) {
+        if (s.last_sync && (!newest || s.last_sync > newest)) newest = s.last_sync;
+    }
+    return newest;
+}
+
 // A tracker's overall health for lists: its most severe source status, or
 // "none" when it's active but has no sources. Paused trackers have no health,
 // since they never sync and shouldn't raise warnings.
