@@ -13,6 +13,7 @@ import { useToast } from "../context/ToastContext"
 import { CustomSelect } from "../components/common/CustomSelect"
 import { TrackerSelect } from "../components/common/TrackerSelect"
 import { trackerLabel } from "../utils/trackers"
+import { RefreshButton } from "../components/common/RefreshButton"
 
 export function Automations() {
     const {
@@ -135,16 +136,12 @@ export function Automations() {
 
                 {/* Header Action: Refresh & New Automation */}
                 <div className="flex items-center gap-2">
-                    <button
-                        type="button"
+                    <RefreshButton
+                        what="automations"
+                        busy={isRefreshing}
                         onClick={async () => {
                             try {
                                 await refetch(true)
-                                addToast({
-                                    type: "success",
-                                    title: "Refreshed",
-                                    message: "Automations reloaded from server",
-                                })
                             } catch {
                                 addToast({
                                     type: "error",
@@ -153,15 +150,7 @@ export function Automations() {
                                 })
                             }
                         }}
-                        disabled={isRefreshing}
-                        className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
-                        title="Force refresh automations from server"
-                    >
-                        <svg className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin" : ""}`} fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
-                        </svg>
-                        <span>Refresh</span>
-                    </button>
+                    />
                     <button
                         type="button"
                         onClick={() => setIsCreateModalOpen(true)}

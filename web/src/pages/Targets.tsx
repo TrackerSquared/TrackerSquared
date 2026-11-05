@@ -16,6 +16,7 @@ import {
   type ComputedTargetProgress,
 } from "../utils/targetEvaluation";
 import { trackerLabel } from "../utils/trackers";
+import { RefreshButton } from "../components/common/RefreshButton";
 
 type StatusTab = "active" | "completed";
 type SortOption = "progress_desc" | "progress_asc" | "tracker_asc" | "date_desc";
@@ -26,6 +27,7 @@ export function Targets() {
   const {
     data: targets = [],
     isLoading: isTargetsLoading,
+    isUpdating: isTargetsUpdating,
     error: targetsError,
     refetch: refetchTargets,
     setData: setTargets,
@@ -38,6 +40,7 @@ export function Targets() {
   const {
     data: trackersWithStats = [],
     isLoading: isTrackersLoading,
+    isUpdating: isTrackersUpdating,
     error: trackersError,
     refetch: refetchTrackers,
   } = useQuery<TrackerWithStats[]>(
@@ -354,8 +357,13 @@ export function Targets() {
           </p>
         </div>
 
-        {/* Header Action: Add Target */}
+        {/* Header Action: Refresh & Add Target */}
         <div className="flex items-center gap-2">
+          <RefreshButton
+            onClick={() => loadData(true)}
+            busy={isTargetsUpdating || isTrackersUpdating}
+            what="targets"
+          />
           <button
             type="button"
             onClick={() => setIsAddModalOpen(true)}

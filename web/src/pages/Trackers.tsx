@@ -44,6 +44,7 @@ import { useSettings } from "../context/SettingsContext";
 import { calculateEffectiveBuffer } from "../utils/bonusConversion";
 import { trackerLabel as labelOf } from "../utils/trackers";
 import { rangeFromSetting } from "../utils/ranges";
+import queryCache from "../utils/cache";
 
 interface ProwlarrInfo {
   count: number;
@@ -253,11 +254,7 @@ export function Trackers() {
   const [syncFeedbackMap, setSyncFeedbackMap] = useState<Map<number, string>>(
     new Map()
   );
-  const { isSyncing: isBulkSyncing, results: bulkSyncResults, run: runBulkSync } = useBulkSync();
-  // Batch sync shares the bulk endpoint, so track which button started a run.
-  const [bulkSyncKind, setBulkSyncKind] = useState<"all" | "selected" | null>(null);
-  const isSyncingAll = isBulkSyncing && bulkSyncKind === "all";
-  const [syncAllFeedback, setSyncAllFeedback] = useState<{ message: string; details: string } | null>(null);
+  const { isSyncing: isBulkSyncing, run: runBulkSync } = useBulkSync();
   const feedbackTimersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
 
   useEffect(() => {
@@ -375,15 +372,10 @@ export function Trackers() {
     setRange(newRange);
   };
 
-  // Sync All: the server syncs every tracker and skips inactive ones itself.
-  const handleSyncAll = async () => {
-    if (isBulkSyncing) return;
-    setBulkSyncKind("all");
-    setSyncAllFeedback(null);
-    const feedback = describeBulkSync(await runBulkSync(), trackerLabel);
-    setBulkSyncKind(null);
-    setSyncAllFeedback(feedback);
-    later(() => setSyncAllFeedback(null), feedback.details ? 8000 : 3500);
+  // Reloads what the server already has. Syncing is per row or per selection.
+  const handleRefresh = async () => {
+    queryCache.invalidate("trackers");
+    queryCache.invalidate("trackers_with_stats");
     await refetch(true);
   };
 
@@ -470,9 +462,7 @@ export function Trackers() {
   // Batch Operations
   const handleSyncSelected = async () => {
     if (isBulkSyncing || selectedIds.size === 0) return;
-    setBulkSyncKind("selected");
     const summary = await runBulkSync([...selectedIds]);
-    setBulkSyncKind(null);
     const { message, details } = describeBulkSync(summary, trackerLabel);
     addToast({
       type: summary && summary.failed === 0 && summary.completed ? "success" : "error",
@@ -801,11 +791,8 @@ export function Trackers() {
         totalSeeding={totalSeeding}
         range={range}
         onRangeChange={handleRangeChange}
-        isSyncingAll={isSyncingAll}
-        syncProgress={isSyncingAll ? bulkSyncResults.length : 0}
-        syncFeedback={syncAllFeedback?.message ?? null}
-        syncFeedbackDetails={syncAllFeedback?.details}
-        onSyncAll={handleSyncAll}
+        isRefreshing={isQueryUpdating}
+        onRefresh={handleRefresh}
         onAddTracker={() => navigate("/trackers/new")}
       />
 
@@ -864,7 +851,7 @@ export function Trackers() {
       {/* Batch Operations Action Bar */}
       <TrackersBatchBar
         selectedCount={selectedIds.size}
-        isSyncing={isBulkSyncing && bulkSyncKind === "selected"}
+        isSyncing={isBulkSyncing}
         isUpdating={isUpdating || isBulkSyncing}
         onSyncSelected={handleSyncSelected}
         onEnableSelected={() => handleBatchStatus(true)}

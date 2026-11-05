@@ -7,8 +7,9 @@ import { TrackerAutomationCard } from "./TrackerAutomationCard"
 import { AutomationDrawer } from "./AutomationDrawer"
 import { LinkTrackersDrawer } from "./LinkTrackersDrawer"
 import { CountBadge, SectionCard, SectionEmpty, SectionSkeleton } from "../../components/ui/SectionCard"
-import { ICON_BUTTON_CLASS, PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "../../components/ui/buttonStyles"
-import { LINK_ICON, PLUS_ICON, REFRESH_ICON } from "../../components/ui/sectionIcons"
+import { PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "../../components/ui/buttonStyles"
+import { LINK_ICON, PLUS_ICON } from "../../components/ui/sectionIcons"
+import { RefreshButton } from "../../components/common/RefreshButton"
 
 const AUTOMATION_ICON = (
     <svg fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
@@ -101,9 +102,7 @@ export function TrackerAutomationsSection({ trackerId, trackerName }: TrackerAut
                         <>
                             {newButton}
                             {linkButton}
-                            <button type="button" onClick={refetch} title="Refresh automations" className={ICON_BUTTON_CLASS}>
-                                {REFRESH_ICON}
-                            </button>
+                            <RefreshButton onClick={refetch} busy={isLoading} what="automations" />
                         </>
                     )
                 }

@@ -245,12 +245,6 @@ export function Datapoints() {
         refetchPoints(true),
         refetchCount(true),
       ]);
-
-      addToast({
-        type: "success",
-        title: "Refreshed",
-        message: "Datapoints reloaded from server",
-      });
     } catch (err) {
       console.error("Failed to refresh datapoints", err);
       addToast({

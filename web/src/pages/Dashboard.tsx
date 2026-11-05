@@ -1,7 +1,6 @@
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { getTrackersWithStats, trackersWithStatsKey } from "../api/tracker";
-import { describeBulkSync, useBulkSync } from "../hooks/useBulkSync";
 import { useQuery } from "../hooks/useQuery";
 import type { QueryRange, TrackerWithStats } from "../types/tracker";
 import { useSettings } from "../context/SettingsContext";
@@ -12,9 +11,9 @@ import { WIDGETS } from "../components/dashboard/registry";
 import { DashboardGrid } from "../components/dashboard/DashboardGrid";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "../components/ui/buttonStyles";
-import { PENCIL_ICON, PLUS_ICON, REFRESH_ICON } from "../components/ui/sectionIcons";
+import { PENCIL_ICON, PLUS_ICON } from "../components/ui/sectionIcons";
+import { RefreshButton } from "../components/common/RefreshButton";
 import queryCache from "../utils/cache";
-import { trackerLabel } from "../utils/trackers";
 import { rangeFromSetting, rangePresetsWithDefault } from "../utils/ranges";
 
 export function Dashboard() {
@@ -46,39 +45,11 @@ export function Dashboard() {
     { staleTimeMs: 180_000, keepPreviousData: true }
   );
 
-  // Sync all, with a short note under the button once it finishes.
-  const { isSyncing: isSyncingAll, results: syncAllResults, run: runSyncAll } = useBulkSync();
-  const [syncFeedback, setSyncFeedback] = useState<{ message: string; details: string } | null>(null);
-  const syncFeedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (syncFeedbackTimerRef.current) clearTimeout(syncFeedbackTimerRef.current);
-    };
-  }, []);
-
-  const showSyncFeedback = useCallback((feedback: { message: string; details: string }, duration: number) => {
-    if (syncFeedbackTimerRef.current) clearTimeout(syncFeedbackTimerRef.current);
-    setSyncFeedback(feedback);
-    syncFeedbackTimerRef.current = setTimeout(() => setSyncFeedback(null), duration);
-  }, []);
-
   const handleRefresh = useCallback(async () => {
     queryCache.invalidate("trackers");
     queryCache.invalidate("trackers_with_stats");
     await refetch(true);
   }, [refetch]);
-
-  const handleSyncAll = async () => {
-    if (isSyncingAll) return;
-    setSyncFeedback(null);
-    // No IDs: the server syncs every tracker and skips inactive ones itself.
-    const summary = await runSyncAll();
-    const names = new Map(trackersWithStats.map(({ tracker }) => [tracker.id, trackerLabel(tracker)]));
-    const feedback = describeBulkSync(summary, (id) => names.get(id) ?? `Tracker #${id}`);
-    showSyncFeedback(feedback, feedback.details ? 8000 : 3500);
-    await refetch(true);
-  };
 
   const isFirstLoad = isLoading && trackersWithStats.length === 0;
 
@@ -130,38 +101,7 @@ export function Dashboard() {
                 </button>
               )}
 
-              <button
-                type="button"
-                onClick={handleRefresh}
-                disabled={isUpdating}
-                className={SECONDARY_BUTTON_CLASS}
-                title="Refresh tracker stats and history"
-              >
-                <span className={isUpdating ? "animate-spin text-blue-600" : "text-slate-500 dark:text-slate-400"}>{REFRESH_ICON}</span>
-                Refresh
-              </button>
-
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={handleSyncAll}
-                  disabled={isSyncingAll || trackersWithStats.length === 0}
-                  className={SECONDARY_BUTTON_CLASS}
-                  title="Sync every enabled API and qui source on active trackers"
-                >
-                  <span className={isSyncingAll ? "animate-spin text-blue-600" : "text-slate-500 dark:text-slate-400"}>{REFRESH_ICON}</span>
-                  {isSyncingAll ? `Syncing...${syncAllResults.length ? ` (${syncAllResults.length})` : ""}` : "Sync All"}
-                </button>
-
-                {syncFeedback && (
-                  <div className="absolute right-0 top-full mt-1.5 z-20 px-2.5 py-1 bg-slate-900 dark:bg-slate-800 text-white text-[11px] font-medium rounded-lg shadow-md border border-slate-800 dark:border-slate-700 max-w-xs">
-                    <div className="whitespace-nowrap">{syncFeedback.message}</div>
-                    {syncFeedback.details && (
-                      <div className="mt-1 whitespace-pre-line text-rose-300 font-normal">{syncFeedback.details}</div>
-                    )}
-                  </div>
-                )}
-              </div>
+              <RefreshButton onClick={handleRefresh} busy={isUpdating} what="tracker stats and history" />
 
               <Link to="/trackers/new" className={PRIMARY_BUTTON_CLASS}>
                 {PLUS_ICON}

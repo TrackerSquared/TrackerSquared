@@ -8,6 +8,7 @@ import type { Tracker } from "../../types/tracker";
 import type { Automation } from "../../types/automation";
 import { useSettings } from "../../context/SettingsContext";
 import { trackerPath } from "../../utils/trackers";
+import { RefreshButton } from "../common/RefreshButton";
 
 function formatSeconds(secs: number): string {
     if (!secs) return "—";
@@ -120,17 +121,7 @@ export function JobsSettingsPanel() {
                     <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">Jobs & Scheduler</h2>
                     <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Inspect active background synchronization and automation schedules.</p>
                 </div>
-                <button
-                    type="button"
-                    onClick={loadJobs}
-                    disabled={loading}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer shadow-xs disabled:opacity-50"
-                >
-                    <svg className={`w-3.5 h-3.5 ${loading ? "animate-spin text-blue-600" : "text-slate-500 dark:text-slate-400"}`} fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
-                    </svg>
-                    Refresh Jobs
-                </button>
+                <RefreshButton onClick={loadJobs} busy={loading} what="jobs" />
             </div>
 
             {error && (

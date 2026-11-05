@@ -5,8 +5,9 @@ import { ProwlarrIndexerCard } from "./ProwlarrIndexerCard"
 import { LinkIndexersDrawer } from "./LinkIndexersDrawer"
 import { IntegrationLogo } from "../../components/ui/IntegrationLogo"
 import { CountBadge, SectionCard, SectionEmpty, SectionSkeleton } from "../../components/ui/SectionCard"
-import { ICON_BUTTON_CLASS, PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "../../components/ui/buttonStyles"
-import { PENCIL_ICON, PLUS_ICON, REFRESH_ICON } from "../../components/ui/sectionIcons"
+import { PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "../../components/ui/buttonStyles"
+import { PENCIL_ICON, PLUS_ICON } from "../../components/ui/sectionIcons"
+import { RefreshButton } from "../../components/common/RefreshButton"
 
 interface TrackerProwlarrSectionProps {
     trackerId: number
@@ -118,9 +119,7 @@ export function TrackerProwlarrSection({ trackerId, trackerName, trackerUrl }: T
                                 {PENCIL_ICON}
                                 <span>Manage Indexers</span>
                             </button>
-                            <button type="button" onClick={refetch} title="Refresh Prowlarr indexers" className={ICON_BUTTON_CLASS}>
-                                {REFRESH_ICON}
-                            </button>
+                            <RefreshButton onClick={refetch} busy={isLoading} what="Prowlarr indexers" />
                         </>
                     )
                 }

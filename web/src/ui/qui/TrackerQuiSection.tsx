@@ -5,11 +5,12 @@ import { LinkQuiDrawer } from "./LinkQuiDrawer";
 import type { QuiSyncMetric } from "../../types/qui";
 import { IntegrationLogo } from "../../components/ui/IntegrationLogo";
 import { SectionCard, SectionEmpty, SectionSkeleton } from "../../components/ui/SectionCard";
-import { ICON_BUTTON_CLASS, PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "../../components/ui/buttonStyles";
-import { PENCIL_ICON, PLUS_ICON, REFRESH_ICON } from "../../components/ui/sectionIcons";
+import { PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "../../components/ui/buttonStyles";
+import { PENCIL_ICON, PLUS_ICON } from "../../components/ui/sectionIcons";
 import { SourceSwitch } from "../tracker-settings/SourceSwitch";
 import { getSources } from "../../api/sources";
 import type { Source } from "../../types/tracker";
+import { RefreshButton } from "../../components/common/RefreshButton";
 
 interface TrackerQuiSectionProps {
     trackerId: number;
@@ -100,9 +101,7 @@ export function TrackerQuiSection({ trackerId, trackerName, trackerUrl, onSource
                                 {PENCIL_ICON}
                                 <span>Manage Domains & Metrics</span>
                             </button>
-                            <button type="button" onClick={refetch} title="Refresh qui settings" className={ICON_BUTTON_CLASS}>
-                                {REFRESH_ICON}
-                            </button>
+                            <RefreshButton onClick={refetch} busy={isLoading} what="qui settings" />
                         </>
                     )
                 }

@@ -45,6 +45,8 @@ import { TrackerWarningButton } from "../components/tracker/TrackerWarningButton
 import { DATA_SOURCES, isDataSource } from "../utils/sources"
 import queryCache from "../utils/cache"
 import type { TimeFormatOption } from "../types/settings"
+import { RefreshButton } from "../components/common/RefreshButton"
+import { SyncIcon } from "../components/ui/SyncIcon"
 
 const GRAPH_RANGE_OPTIONS: { label: string; value: QueryRange; title: string }[] = [
     { label: "1h", value: "1h", title: "Last 1 Hour" },
@@ -1130,17 +1132,29 @@ function TrackerDetailView({ id }: { id: number }) {
                         </svg>
                         <span>Edit Tracker</span>
                     </button>
-                    <button
-                        type="button"
-                        onClick={handleRefresh}
-                        disabled={isRefreshingAll}
-                        title="Force refresh tracker data"
-                        className="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 transition-all shadow-2xs cursor-pointer disabled:opacity-50"
-                    >
-                        <svg className={`w-4 h-4 ${isRefreshingAll ? "animate-spin" : ""}`} fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
-                        </svg>
-                    </button>
+                    {canSync && (
+                        <div className="relative">
+                            <button
+                                type="button"
+                                onClick={syncSources}
+                                disabled={isSyncingSources}
+                                title="Fetch new data from this tracker's API and qui sources"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-blue-600 dark:hover:text-blue-400 transition-all shadow-2xs cursor-pointer disabled:opacity-50"
+                            >
+                                <span className={`inline-flex ${isSyncingSources ? "text-blue-600 dark:text-blue-400 animate-pulse" : "text-slate-500 dark:text-slate-400"}`}>
+                                    <SyncIcon />
+                                </span>
+                                <span>{isSyncingSources ? "Syncing..." : sourceSyncFeedback === "Synced" ? "Synced" : "Sync"}</span>
+                            </button>
+                            {/* Failures show here once there's data; before that the banner below says it. */}
+                            {hasData && sourceSyncFeedback && sourceSyncFeedback !== "Synced" && (
+                                <div className="absolute right-0 top-full mt-1.5 z-20 px-2.5 py-1 bg-slate-900 dark:bg-slate-800 text-rose-300 text-[11px] font-medium rounded-lg shadow-md border border-slate-800 dark:border-slate-700 w-max max-w-xs">
+                                    {sourceSyncFeedback}
+                                </div>
+                            )}
+                        </div>
+                    )}
+                    <RefreshButton onClick={handleRefresh} busy={isRefreshingAll} what="this tracker's data" />
                 </div>
             </div>
 
@@ -1180,8 +1194,11 @@ function TrackerDetailView({ id }: { id: number }) {
                                 type="button"
                                 onClick={syncSources}
                                 disabled={isSyncingSources}
-                                className="inline-flex items-center justify-center px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors shadow-2xs cursor-pointer disabled:opacity-60"
+                                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors shadow-2xs cursor-pointer disabled:opacity-60"
                             >
+                                <span className={`inline-flex ${isSyncingSources ? "animate-pulse" : ""}`}>
+                                    <SyncIcon />
+                                </span>
                                 {isSyncingSources ? "Syncing..." : "Sync Now"}
                             </button>
                         )}

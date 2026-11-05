@@ -3,6 +3,7 @@ import { bytesToString } from "../../utils/format";
 import { useSettings } from "../../context/SettingsContext";
 import { rangePresetsWithDefault } from "../../utils/ranges";
 import { RangePills } from "../common/RangePills";
+import { RefreshButton } from "../common/RefreshButton";
 
 interface TrackersHeaderProps {
   totalCount: number;
@@ -13,13 +14,8 @@ interface TrackersHeaderProps {
   totalSeeding: number;
   range: QueryRange;
   onRangeChange: (range: QueryRange) => void;
-  isSyncingAll: boolean;
-  // Results received so far from the streamed sync.
-  syncProgress: number;
-  syncFeedback: string | null;
-  // One line per failed source, shown under the summary.
-  syncFeedbackDetails?: string;
-  onSyncAll: () => void;
+  isRefreshing: boolean;
+  onRefresh: () => void;
   onAddTracker: () => void;
 }
 
@@ -32,11 +28,8 @@ export function TrackersHeader({
   totalSeeding,
   range,
   onRangeChange,
-  isSyncingAll,
-  syncProgress,
-  syncFeedback,
-  syncFeedbackDetails,
-  onSyncAll,
+  isRefreshing,
+  onRefresh,
   onAddTracker,
 }: TrackersHeaderProps) {
   const { settings } = useSettings();
@@ -64,46 +57,7 @@ export function TrackersHeader({
         <div className="flex flex-wrap items-center gap-2.5">
           <RangePills presets={rangeOptions} value={range} onChange={onRangeChange} />
 
-          {/* Sync All Button with Feedback */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={onSyncAll}
-              disabled={isSyncingAll || totalCount === 0}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 border border-slate-200 dark:border-slate-700 text-xs font-semibold rounded-xl shadow-2xs transition-all disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-              title="Sync every enabled API and qui source on active trackers"
-            >
-              <svg
-                className={`w-3.5 h-3.5 ${
-                  isSyncingAll ? "animate-spin text-blue-600" : "text-slate-500 dark:text-slate-400"
-                }`}
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth="2"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"
-                />
-              </svg>
-              <span>
-                {isSyncingAll
-                  ? `Syncing...${syncProgress ? ` (${syncProgress})` : ""}`
-                  : "Sync All"}
-              </span>
-            </button>
-
-            {syncFeedback && (
-              <div className="absolute right-0 top-full mt-1.5 z-20 px-2.5 py-1 bg-slate-900 dark:bg-slate-800 text-white text-[11px] font-medium rounded-lg shadow-md border border-slate-800 dark:border-slate-700 animate-in fade-in zoom-in-95 max-w-xs">
-                <div className="whitespace-nowrap">{syncFeedback}</div>
-                {syncFeedbackDetails && (
-                  <div className="mt-1 whitespace-pre-line text-rose-300 font-normal">{syncFeedbackDetails}</div>
-                )}
-              </div>
-            )}
-          </div>
+          <RefreshButton onClick={onRefresh} busy={isRefreshing} what="trackers" />
 
           {/* Add Tracker Button */}
           <button
