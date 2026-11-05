@@ -3,6 +3,7 @@ import type { GroupEvent, GroupEventType, Tracker } from "../../../types/tracker
 import type { UpdateGroupEventInput } from "../../../api/progression";
 import { CustomSelect } from "../../common/CustomSelect";
 import { Button } from "../../ui/Button";
+import { PencilIcon } from "../../ui/icons";
 
 interface GroupEventEditFormProps {
   event: GroupEvent;
@@ -125,9 +126,7 @@ export const GroupEventEditForm: FC<GroupEventEditFormProps> = ({
     >
       <div className="flex items-center justify-between pb-1.5 border-b border-slate-200 dark:border-slate-700/80">
         <span className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-          <svg className="w-3.5 h-3.5 text-blue-500" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125" />
-          </svg>
+          <PencilIcon className="w-3.5 h-3.5 text-blue-500" />
           Edit Group Event
         </span>
         <span className="text-[10px] text-slate-400 dark:text-slate-500 font-mono">

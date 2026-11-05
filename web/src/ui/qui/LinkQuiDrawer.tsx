@@ -18,6 +18,8 @@ import { normalizeHost, hostsMatch } from "../../utils/trackerMatching";
 import { Drawer } from "../../components/common/Drawer";
 import { CustomSelect } from "../../components/common/CustomSelect";
 import { IntegrationLogo } from "../../components/ui/IntegrationLogo";
+import { Button, IconButton } from "../../components/ui/Button";
+import { PlusIcon, XIcon } from "../../components/ui/icons";
 
 const ALL_SYNC_METRICS: { key: QuiSyncMetric; label: string }[] = [
     { key: "seedsize", label: "Seed Size" },
@@ -333,13 +335,14 @@ function LinkQuiContent({
                                     placeholder="e.g. tracker.torrentleech.org"
                                     className="flex-1 px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                                 />
-                                <button
+                                <Button
+                                    size="sm"
+                                    icon={<PlusIcon />}
                                     type="submit"
                                     disabled={!customUrlInput.trim()}
-                                    className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors disabled:opacity-40 cursor-pointer"
                                 >
-                                    + Add
-                                </button>
+                                    Add
+                                </Button>
                             </form>
 
                             {/* Added Custom Domains */}
@@ -365,14 +368,14 @@ function LinkQuiContent({
                                                     />
                                                     <span className="truncate">{cUrl}</span>
                                                 </label>
-                                                <button
-                                                    type="button"
+                                                <IconButton
+                                                    variant="danger-ghost"
+                                                    size="sm"
+                                                    aria-label="Remove custom domain"
+                                                    icon={<XIcon />}
                                                     onClick={() => handleRemoveCustomUrl(cUrl)}
-                                                    className="text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 p-1 rounded-lg transition-colors cursor-pointer"
                                                     title="Remove custom domain"
-                                                >
-                                                    ✕
-                                                </button>
+                                                  />
                                             </div>
                                         );
                                     })}
@@ -429,40 +432,32 @@ function LinkQuiContent({
                 <div className="flex items-center justify-between px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/50 shrink-0">
                     <div>
                         {isAlreadyLinked && onUnlink && (
-                            <button
-                                type="button"
+                            <Button
+                                variant="danger"
+                                busy={isUnlinking}
                                 onClick={handleUnlink}
                                 disabled={isUnlinking || isSaving}
-                                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-rose-600 dark:text-rose-300 hover:text-white bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-600 dark:hover:bg-rose-600 border border-rose-200 dark:border-rose-900/50 rounded-xl transition-all shadow-2xs cursor-pointer disabled:opacity-50"
                             >
-                                <span>{isUnlinking ? "Unlinking..." : "Unlink qui"}</span>
-                            </button>
+                                Unlink qui
+                            </Button>
                         )}
                     </div>
 
                     <div className="flex items-center gap-2">
-                        <button
-                            type="button"
+                        <Button
                             onClick={onClose}
-                            className="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 transition-all shadow-2xs cursor-pointer"
                         >
                             Cancel
-                        </button>
+                        </Button>
 
-                        <button
-                            type="button"
+                        <Button
+                            variant="primary"
+                            busy={isSaving}
                             onClick={handleSave}
                             disabled={isSaving || selectedUrls.size === 0 || selectedMetrics.size === 0}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 rounded-xl transition-all shadow-xs disabled:opacity-50 cursor-pointer"
                         >
-                            {isSaving && (
-                                <svg className="w-3.5 h-3.5 animate-spin text-white" fill="none" viewBox="0 0 24 24">
-                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                                </svg>
-                            )}
-                            <span>{isSaving ? "Saving..." : isAlreadyLinked ? "Update Link" : "Save Link"}</span>
-                        </button>
+                            {isAlreadyLinked ? "Update Link" : "Save Link"}
+                        </Button>
                     </div>
                 </div>
         </>

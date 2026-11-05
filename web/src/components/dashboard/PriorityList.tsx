@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Reorder, useDragControls } from "motion/react";
+import { ChevronDownIcon, ChevronUpIcon } from "../ui/icons";
 
 export interface PriorityItem<K extends string | number> {
   key: K;
@@ -84,14 +85,10 @@ function PriorityRow<K extends string | number>({
       </button>
       <div className={`min-w-0 flex-1 text-sm ${hidden ? "opacity-50" : ""}`}>{item.label}</div>
       <button type="button" className={ROW_BUTTON} onClick={onUp} disabled={isFirst} aria-label="Move up">
-        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor" aria-hidden>
-          <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 15.75 7.5-7.5 7.5 7.5" />
-        </svg>
+        <ChevronUpIcon className="w-3.5 h-3.5" strokeWidth={2.5} />
       </button>
       <button type="button" className={ROW_BUTTON} onClick={onDown} disabled={isLast} aria-label="Move down">
-        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor" aria-hidden>
-          <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
-        </svg>
+        <ChevronDownIcon className="w-3.5 h-3.5" strokeWidth={2.5} />
       </button>
       {onToggle && item.shown !== undefined && (
         <input

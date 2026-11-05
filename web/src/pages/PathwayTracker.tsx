@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { CountBadge, SectionCard, SectionSkeleton } from "../components/ui/SectionCard";
-import { PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "../components/ui/buttonStyles";
 import { InviteForumsIcon } from "../components/tracker/ProgressionIcons";
 import { PathwayAvatar } from "../components/pathways/PathwayAvatar";
 import { InviteList } from "../components/pathways/InviteList";
@@ -18,6 +17,7 @@ import type { PathwayTrackerDetail } from "../types/pathways";
 import { findRoutePath } from "../utils/pathwayDirectory";
 import { parseTypes, routeStatus } from "../utils/pathwayRequirements";
 import { trackerPath } from "../utils/trackers";
+import { buttonClass } from "../components/ui/buttonStyles";
 
 const PAGE_CLASS = "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6";
 // Descriptions longer than this are cut to two lines until expanded.
@@ -61,12 +61,12 @@ function Header({ detail, links }: { detail: PathwayTrackerDetail; links: Pathwa
             <div className="shrink-0">
                 {detail.is_member
                     ? slug && (
-                          <Link to={trackerPath({ slug })} className={PRIMARY_BUTTON_CLASS}>
+                          <Link to={trackerPath({ slug })} className={buttonClass("primary")}>
                               Open tracker
                           </Link>
                       )
                     : detail.routes_in.length > 0 && (
-                          <Link to={findRoutePath(detail.name)} className={PRIMARY_BUTTON_CLASS}>
+                          <Link to={findRoutePath(detail.name)} className={buttonClass("primary")}>
                               Find a route
                           </Link>
                       )}
@@ -139,7 +139,7 @@ export function PathwayTracker() {
                 <BackLink />
                 <NoticeCard as="h1" title={`${name} isn't in the pathways data`}>
                     <p className="text-sm text-slate-500 dark:text-slate-400">Tracker names must match the dataset exactly.</p>
-                    <Link to="/pathways/browse" className={SECONDARY_BUTTON_CLASS}>
+                    <Link to="/pathways/browse" className={buttonClass("secondary")}>
                         Browse trackers
                     </Link>
                 </NoticeCard>

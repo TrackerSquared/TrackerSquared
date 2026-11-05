@@ -5,6 +5,7 @@ import { NAV_ROOT_STATE } from "../../utils/navigationOrigins";
 import { BellIcon, SettingsCogIcon } from "../notifications/NotificationIcons";
 import { NotificationDropdown } from "../notifications/NotificationDropdown";
 import { useNotification } from "../../context/NotificationContext";
+import { XIcon } from "../ui/icons";
 
 export function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -137,9 +138,7 @@ export function Navbar() {
               className="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 cursor-pointer"
             >
               {isMobileMenuOpen ? (
-                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
+                <XIcon className="w-6 h-6" />
               ) : (
                 <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />

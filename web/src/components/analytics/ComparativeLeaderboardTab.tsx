@@ -17,6 +17,7 @@ import { trackerLabel } from "../../utils/trackers";
 import { rangeLabel as formatRangeLabel } from "../../utils/ranges";
 import { useUrlState } from "../../hooks/useUrlState";
 import { intParam, oneOfParam, storageKey, stringParam } from "../../utils/viewState";
+import { SearchIcon } from "../ui/icons";
 
 type TableViewPreset = "overview" | "bandwidth" | "storage" | "health";
 type SortField =
@@ -253,15 +254,7 @@ export function ComparativeLeaderboardTab({
                             onChange={(e) => setSearchQuery(e.target.value)}
                             className="w-full text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 pl-8 text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                         />
-                        <svg
-                            className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-2.5 top-2"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            strokeWidth="2"
-                            stroke="currentColor"
-                        >
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-                        </svg>
+                        <SearchIcon className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-2.5 top-2" />
                     </div>
                 </div>
 

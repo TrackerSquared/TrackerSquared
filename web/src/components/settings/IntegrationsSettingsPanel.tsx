@@ -7,6 +7,7 @@ import { ProwlarrConfigDrawer } from "./ProwlarrConfigDrawer";
 import { QuiConfigDrawer } from "./QuiConfigDrawer";
 import { IntegrationLogo } from "../ui/IntegrationLogo";
 import { RefreshButton } from "../common/RefreshButton";
+import { ChevronDownIcon } from "../ui/icons";
 
 export function IntegrationsSettingsPanel() {
     // Prowlarr State
@@ -197,17 +198,9 @@ export function IntegrationsSettingsPanel() {
                                 }`}
                                 aria-hidden="true"
                             >
-                                <svg
-                                    className={`w-4 h-4 transition-transform duration-300 ease-in-out ${
+                                <ChevronDownIcon className={`w-4 h-4 transition-transform duration-300 ease-in-out ${
                                         isProwlarrDrawerOpen ? "rotate-180 text-blue-600" : ""
-                                    }`}
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    strokeWidth="2.5"
-                                    stroke="currentColor"
-                                >
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
-                                </svg>
+                                    }`} strokeWidth={2.5} />
                             </div>
                         </div>
                     </div>
@@ -331,17 +324,9 @@ export function IntegrationsSettingsPanel() {
                                 }`}
                                 aria-hidden="true"
                             >
-                                <svg
-                                    className={`w-4 h-4 transition-transform duration-300 ease-in-out ${
+                                <ChevronDownIcon className={`w-4 h-4 transition-transform duration-300 ease-in-out ${
                                         isQuiDrawerOpen ? "rotate-180 text-blue-600" : ""
-                                    }`}
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    strokeWidth="2.5"
-                                    stroke="currentColor"
-                                >
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
-                                </svg>
+                                    }`} strokeWidth={2.5} />
                             </div>
                         </div>
                     </div>

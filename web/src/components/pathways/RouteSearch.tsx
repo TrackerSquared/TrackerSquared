@@ -5,12 +5,13 @@ import { usePathwayFilters } from "../../hooks/usePathwayFilters";
 import { describeRouteFilters } from "../../utils/pathwayFilters";
 import { pathwayTrackerPath } from "../../utils/pathwayDirectory";
 import { SectionSkeleton } from "../ui/SectionCard";
-import { SECONDARY_BUTTON_CLASS } from "../ui/buttonStyles";
 import { ErrorBanner } from "../ui/ErrorBanner";
 import { NoticeCard } from "../ui/NoticeCard";
 import { DestinationPicker } from "./DestinationPicker";
 import { RouteCard } from "./RouteCard";
 import { RouteFiltersBar } from "./RouteFiltersBar";
+import { buttonClass } from "../ui/buttonStyles";
+import { Button } from "../ui/Button";
 
 // "Find a route": pick a destination, see the best route from each tracker
 // you're in, cheapest first.
@@ -65,7 +66,7 @@ export function RouteSearch() {
                         invite thread.
                     </p>
                     {joinableCount > 0 && (
-                        <Link to="/pathways/joinable" className={SECONDARY_BUTTON_CLASS}>
+                        <Link to="/pathways/joinable" className={buttonClass("secondary")}>
                             You can apply to {joinableCount} {joinableCount === 1 ? "tracker" : "trackers"} right now
                         </Link>
                     )}
@@ -76,7 +77,7 @@ export function RouteSearch() {
                 </NoticeCard>
             ) : errorStatus === 409 ? (
                 <NoticeCard title={`You're already in ${to}`}>
-                    <Link to={pathwayTrackerPath(to)} className={SECONDARY_BUTTON_CLASS}>
+                    <Link to={pathwayTrackerPath(to)} className={buttonClass("secondary")}>
                         See where {to} recruits to
                     </Link>
                 </NoticeCard>
@@ -103,9 +104,9 @@ export function RouteSearch() {
                             <p className="text-sm text-slate-500 dark:text-slate-400">
                                 Nothing gets there with your filters: {activeFilters.join(" · ")}.
                             </p>
-                            <button type="button" onClick={clearFilters} className={SECONDARY_BUTTON_CLASS}>
+                            <Button onClick={clearFilters}>
                                 Clear filters
-                            </button>
+                            </Button>
                         </>
                     ) : (
                         <p className="text-sm text-slate-500 dark:text-slate-400 max-w-lg mx-auto">

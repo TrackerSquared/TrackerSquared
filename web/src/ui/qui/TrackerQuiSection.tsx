@@ -5,8 +5,8 @@ import { LinkQuiDrawer } from "./LinkQuiDrawer";
 import type { QuiSyncMetric } from "../../types/qui";
 import { IntegrationLogo } from "../../components/ui/IntegrationLogo";
 import { SectionCard, SectionEmpty, SectionSkeleton } from "../../components/ui/SectionCard";
-import { PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "../../components/ui/buttonStyles";
-import { PENCIL_ICON, PLUS_ICON } from "../../components/ui/sectionIcons";
+import { Button } from "../../components/ui/Button";
+import { PencilIcon, PlusIcon } from "../../components/ui/icons";
 import { SourceSwitch } from "../tracker-settings/SourceSwitch";
 import { getSources } from "../../api/sources";
 import type { Source } from "../../types/tracker";
@@ -97,10 +97,10 @@ export function TrackerQuiSection({ trackerId, trackerName, trackerUrl, onSource
                                     onSourceChange?.();
                                 }}
                             />
-                            <button type="button" onClick={() => setIsLinkModalOpen(true)} className={SECONDARY_BUTTON_CLASS}>
-                                {PENCIL_ICON}
+                            <Button onClick={() => setIsLinkModalOpen(true)}>
+                                <PencilIcon />
                                 <span>Manage Domains & Metrics</span>
-                            </button>
+                            </Button>
                             <RefreshButton onClick={refetch} busy={isLoading} what="qui settings" />
                         </>
                     )
@@ -112,10 +112,10 @@ export function TrackerQuiSection({ trackerId, trackerName, trackerUrl, onSource
                     <SectionEmpty
                         message="Pull seed size and seeding counts for this tracker from your qBittorrent client through qui."
                         action={
-                            <button type="button" onClick={() => setIsLinkModalOpen(true)} className={PRIMARY_BUTTON_CLASS}>
-                                {PLUS_ICON}
+                            <Button variant="primary" onClick={() => setIsLinkModalOpen(true)}>
+                                <PlusIcon />
                                 <span>Link qui</span>
-                            </button>
+                            </Button>
                         }
                     />
                 ) : (

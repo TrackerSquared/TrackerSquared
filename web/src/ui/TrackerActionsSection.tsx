@@ -3,7 +3,7 @@ import { useTrackerActions } from "../hooks/useTrackerActions"
 import { useToast } from "../context/ToastContext"
 import { CountBadge, SectionCard } from "../components/ui/SectionCard"
 import { Button } from "../components/ui/Button"
-import { CheckIcon, XIcon } from "../components/ui/icons"
+import { CheckIcon, WarningIcon, XIcon } from "../components/ui/icons"
 
 const ACTION_ICON = (
     <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden>
@@ -102,9 +102,7 @@ export function TrackerActionsSection({
                 {/* Inactive Tracker Notice (if inactive) */}
                 {!isActive && (
                     <div className="rounded-xl border border-amber-200 dark:border-amber-900/50 bg-amber-50/70 dark:bg-amber-950/40 p-3 text-xs text-amber-800 dark:text-amber-300 flex items-center gap-2">
-                        <svg className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
-                        </svg>
+                        <WarningIcon className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
                         <span>Tracker is currently inactive. Actions may fail if credentials or upstream access are inactive.</span>
                     </div>
                 )}

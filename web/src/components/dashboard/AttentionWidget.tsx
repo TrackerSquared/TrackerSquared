@@ -11,7 +11,7 @@ import { TileMessage } from "./TileStates";
 import { ageFraction, compactAge, syncRows, syncStats, type SourceSync, type SyncRow } from "./attention";
 import { showsStatCards } from "./widgetSize";
 import type { WidgetProps } from "./types";
-import { SyncIcon } from "../ui/SyncIcon";
+import { SyncIcon } from "../ui/icons";
 
 const SYNC_ICON = <SyncIcon />;
 

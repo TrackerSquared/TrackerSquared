@@ -5,8 +5,8 @@ import { ProwlarrIndexerCard } from "./ProwlarrIndexerCard"
 import { LinkIndexersDrawer } from "./LinkIndexersDrawer"
 import { IntegrationLogo } from "../../components/ui/IntegrationLogo"
 import { CountBadge, SectionCard, SectionEmpty, SectionSkeleton } from "../../components/ui/SectionCard"
-import { PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "../../components/ui/buttonStyles"
-import { PENCIL_ICON, PLUS_ICON } from "../../components/ui/sectionIcons"
+import { Button } from "../../components/ui/Button"
+import { PencilIcon, PlusIcon } from "../../components/ui/icons"
 import { RefreshButton } from "../../components/common/RefreshButton"
 
 interface TrackerProwlarrSectionProps {
@@ -107,18 +107,18 @@ export function TrackerProwlarrSection({ trackerId, trackerName, trackerUrl }: T
                     hasIndexers && (
                         <>
                             {/* Enable All is the main action only when everything is off */}
-                            <button
-                                type="button"
+                            <Button
+                                variant={anyActive ? "secondary" : "primary"}
                                 onClick={handleToggleAll}
-                                disabled={runningActionId !== null}
-                                className={anyActive ? SECONDARY_BUTTON_CLASS : PRIMARY_BUTTON_CLASS}
+                                disabled={runningActionId !== null && !isToggleAllRunning}
+                                busy={isToggleAllRunning}
                             >
-                                {isToggleAllRunning ? "Updating..." : anyActive ? "Disable All" : "Enable All"}
-                            </button>
-                            <button type="button" onClick={() => setIsLinkModalOpen(true)} className={SECONDARY_BUTTON_CLASS}>
-                                {PENCIL_ICON}
+                                {anyActive ? "Disable All" : "Enable All"}
+                            </Button>
+                            <Button onClick={() => setIsLinkModalOpen(true)}>
+                                <PencilIcon />
                                 <span>Manage Indexers</span>
-                            </button>
+                            </Button>
                             <RefreshButton onClick={refetch} busy={isLoading} what="Prowlarr indexers" />
                         </>
                     )
@@ -130,10 +130,10 @@ export function TrackerProwlarrSection({ trackerId, trackerName, trackerUrl }: T
                     <SectionEmpty
                         message="Link this tracker's Prowlarr indexers to see their sync profiles and RSS, and switch them on or off."
                         action={
-                            <button type="button" onClick={() => setIsLinkModalOpen(true)} className={PRIMARY_BUTTON_CLASS}>
-                                {PLUS_ICON}
+                            <Button variant="primary" onClick={() => setIsLinkModalOpen(true)}>
+                                <PlusIcon />
                                 <span>Link Indexers</span>
-                            </button>
+                            </Button>
                         }
                     />
                 ) : (

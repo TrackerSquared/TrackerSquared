@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { SECONDARY_BUTTON_CLASS } from "./buttonStyles";
+import { Button } from "./Button";
 
 interface ErrorBannerProps {
     message: ReactNode;
@@ -14,9 +14,9 @@ export function ErrorBanner({ message, actionLabel = "Try again", onAction }: Er
         <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 text-rose-800 dark:text-rose-200 text-sm flex flex-wrap items-center justify-between gap-3">
             <span>{message}</span>
             {onAction && (
-                <button type="button" onClick={onAction} className={SECONDARY_BUTTON_CLASS}>
+                <Button onClick={onAction}>
                     {actionLabel}
-                </button>
+                </Button>
             )}
         </div>
     );

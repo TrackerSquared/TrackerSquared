@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { Button } from "../ui/Button";
 
 interface Props {
   children: ReactNode;
@@ -88,20 +89,17 @@ export class RootErrorBoundary extends Component<Props, State> {
             )}
 
             <div className="flex items-center justify-center gap-3 pt-2">
-              <button
-                type="button"
+              <Button
+                variant="primary"
                 onClick={this.handleReload}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-xs"
               >
                 Reload Application
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
                 onClick={this.handleReset}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
               >
                 Return to Dashboard
-              </button>
+              </Button>
             </div>
           </div>
         </div>

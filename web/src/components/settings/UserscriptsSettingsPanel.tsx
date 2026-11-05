@@ -23,7 +23,7 @@ import { NumberSettingInput } from "./userscripts/NumberSettingInput";
 import { trackerPath } from "../../utils/trackers";
 import { Button, IconButton } from "../ui/Button";
 import { buttonClass } from "../ui/buttonStyles";
-import { XIcon } from "../ui/icons";
+import { SearchIcon, XIcon } from "../ui/icons";
 
 const USERSCRIPT_INFO_BANNER_KEY = storageKey("userscripts", "hide_banner");
 
@@ -431,9 +431,7 @@ export function UserscriptsSettingsPanel() {
                 {/* Search Bar */}
                 <div className="relative flex-1 min-w-[200px] max-w-sm">
                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
-                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-                        </svg>
+                        <SearchIcon className="w-3.5 h-3.5" />
                     </div>
                     <input
                         type="text"

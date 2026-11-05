@@ -6,6 +6,7 @@ import { formatCostShort, fullRouteStatus, hopCosts, threadState } from "../../u
 import { PathwayAvatar } from "./PathwayAvatar";
 import { RouteStatusIcon, ThreadNote } from "./PathwayStatus";
 import { RouteHop } from "./RouteHop";
+import { ChevronDownIcon, ChevronRightIcon } from "../ui/icons";
 
 interface RouteCardProps {
     route: FullRoute;
@@ -83,9 +84,7 @@ export function RouteCard({ route, isBest, defaultOpen, highlighted = false, lin
                             <Fragment key={`${name}-${i}`}>
                                 {i > 0 && (
                                     <li aria-hidden="true" className="text-slate-300 dark:text-slate-600">
-                                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor">
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-                                        </svg>
+                                        <ChevronRightIcon className="w-3.5 h-3.5" strokeWidth={2.5} />
                                     </li>
                                 )}
                                 <li
@@ -122,16 +121,7 @@ export function RouteCard({ route, isBest, defaultOpen, highlighted = false, lin
                         aria-label={`${open ? "Hide" : "Show"} the steps from ${origin}`}
                         className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer ml-auto sm:ml-0"
                     >
-                        <svg
-                            className={`w-4 h-4 transition-transform ${open ? "rotate-180" : ""}`}
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            strokeWidth="2"
-                            stroke="currentColor"
-                            aria-hidden="true"
-                        >
-                            <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
-                        </svg>
+                        <ChevronDownIcon className={`w-4 h-4 transition-transform ${open ? "rotate-180" : ""}`} />
                     </button>
                 </div>
             </div>

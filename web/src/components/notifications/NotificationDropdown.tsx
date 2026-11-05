@@ -5,6 +5,7 @@ import { useNotification } from "../../context/NotificationContext";
 import { NotificationTypeIcon, EyeMarkReadIcon, TrashIcon } from "./NotificationIcons";
 import type { Action } from "../../types/automation";
 import type { NotificationItem } from "../../types/notification";
+import { XIcon } from "../ui/icons";
 
 interface NotificationDropdownProps {
   isOpen: boolean;
@@ -279,9 +280,7 @@ function NotificationRow({
           ) : currentFilter === "all" ? (
             <EyeMarkReadIcon className="w-4 h-4 text-blue-500 hover:text-blue-600" />
           ) : (
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-            </svg>
+            <XIcon className="w-3.5 h-3.5" />
           )}
         </button>
 

@@ -17,6 +17,7 @@ import { springTransition } from "./timelineVariants";
 import queryCache from "../../../utils/cache";
 import { trackerLabel } from "../../../utils/trackers";
 import { Button } from "../../ui/Button";
+import { ClockIcon } from "../../ui/icons";
 
 interface ProgressionTimelineTabProps {
   trackersWithStats: TrackerWithStats[];
@@ -394,9 +395,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
           onClick={() => setIsHistoryDrawerOpen(true)}
           className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 shadow-2xs hover:shadow-xs transition-all cursor-pointer self-start sm:self-auto"
         >
-          <svg className="w-4 h-4 text-blue-500" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-          </svg>
+          <ClockIcon className="w-4 h-4 text-blue-500" />
           <span>Event History</span>
           <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 font-bold">
             {groupEvents.length}
@@ -498,9 +497,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
           className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-12 text-center space-y-4 shadow-sm"
         >
           <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto text-slate-400">
-            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-            </svg>
+            <ClockIcon className="w-6 h-6" strokeWidth={1.5} />
           </div>
           <div className="max-w-md mx-auto space-y-1">
             <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">

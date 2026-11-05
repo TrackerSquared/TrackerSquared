@@ -7,8 +7,6 @@ export const LABEL_CLASS = "text-xs font-bold text-slate-700 dark:text-slate-300
 
 export const HELP_CLASS = "text-[11px] text-slate-500 dark:text-slate-400 leading-snug";
 
-export { PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "../../components/ui/buttonStyles";
-
 // A bordered group of related fields, like the sections in the automation editor.
 export const SECTION_CLASS =
     "rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4";

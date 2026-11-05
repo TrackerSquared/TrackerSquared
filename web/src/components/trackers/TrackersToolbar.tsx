@@ -28,6 +28,7 @@ import {
   getTrackerSortFieldLabel,
   getTrackerSortDirectionTooltip,
 } from "./sort";
+import { SearchIcon } from "../ui/icons";
 
 export type { TableSortOption, TableSortField, TableSortDirection };
 
@@ -132,19 +133,7 @@ export function TrackersToolbar({
       {/* Search Input Box */}
       <div className="relative flex-1 min-w-[220px]">
         <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-          <svg
-            className="w-4 h-4"
-            fill="none"
-            viewBox="0 0 24 24"
-            strokeWidth="2"
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
-            />
-          </svg>
+          <SearchIcon className="w-4 h-4" />
         </div>
 
         <input

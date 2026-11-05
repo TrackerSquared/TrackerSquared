@@ -11,6 +11,7 @@ import {
   MilestoneSignpostIcon,
   PerkUnlockIcon,
 } from "../tracker/ProgressionIcons";
+import { Button } from "../ui/Button";
 
 export interface AddTargetDrawerProps {
   isOpen: boolean;
@@ -302,20 +303,19 @@ function AddTargetForm({
         </div>
 
         <div className={`${DRAWER_FOOTER_CLASS} justify-end`}>
-          <button
-            type="button"
+          <Button
             onClick={onClose}
-            className="px-4 py-2 text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="primary"
             type="submit"
-            disabled={!selectedRef || isSubmitting}
-            className="px-5 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-40 rounded-xl shadow-xs transition-colors cursor-pointer disabled:cursor-not-allowed flex items-center gap-1.5"
+            busy={isSubmitting}
+            disabled={!selectedRef}
           >
-            {isSubmitting ? "Setting Target..." : "Pin Target"}
-          </button>
+            Pin Target
+          </Button>
         </div>
       </form>
   );

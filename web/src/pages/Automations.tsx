@@ -17,6 +17,8 @@ import { trackerLabel } from "../utils/trackers"
 import { RefreshButton } from "../components/common/RefreshButton"
 import { useUrlState } from "../hooks/useUrlState"
 import { oneOfParam, stringParam } from "../utils/viewState"
+import { Button } from "../components/ui/Button"
+import { PlusIcon, SearchIcon } from "../components/ui/icons"
 
 const STATUS_PARAM = oneOfParam(["all", "active", "paused"])
 const TYPE_PARAM = oneOfParam(["all", "conditional", "repeating"])
@@ -160,16 +162,13 @@ export function Automations() {
                             }
                         }}
                     />
-                    <button
-                        type="button"
+                    <Button
+                        variant="primary"
+                        icon={<PlusIcon />}
                         onClick={() => setIsCreateModalOpen(true)}
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
                     >
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                        </svg>
-                        <span>New Automation</span>
-                    </button>
+                        New Automation
+                    </Button>
                 </div>
             </div>
 
@@ -239,15 +238,7 @@ export function Automations() {
                         onChange={(e) => setSearchQuery(e.target.value)}
                         className="w-full pl-9 pr-8 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-2xs transition-colors"
                     />
-                    <svg
-                        className="w-4 h-4 text-slate-400 absolute left-3 top-2.5"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        strokeWidth="2"
-                        stroke="currentColor"
-                    >
-                        <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-                    </svg>
+                    <SearchIcon className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                     {searchQuery && (
                         <button
                             type="button"
@@ -301,16 +292,15 @@ export function Automations() {
 
                     {/* Reset button if any filter is active */}
                     {(searchQuery || filterStatus !== "all" || filterType !== "all" || filterTrackerId !== "all") && (
-                        <button
-                            type="button"
+                        <Button
+                            size="sm"
                             onClick={() => {
                                 setSearchQuery("", { clear: ["status", "type", "tracker"] })
                             }}
-                            className="px-3 py-2 text-xs font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xs hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer whitespace-nowrap"
                             title="Reset all filters"
                         >
                             Reset
-                        </button>
+                        </Button>
                     )}
                 </div>
             </div>
@@ -356,16 +346,13 @@ export function Automations() {
                         </p>
                     </div>
                     {!(searchQuery || filterStatus !== "all" || filterType !== "all" || filterTrackerId !== "all") && (
-                        <button
-                            type="button"
+                        <Button
+                            variant="primary"
+                            icon={<PlusIcon />}
                             onClick={() => setIsCreateModalOpen(true)}
-                            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-xs transition cursor-pointer"
                         >
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                            </svg>
-                            <span>Create First Automation</span>
-                        </button>
+                            Create First Automation
+                        </Button>
                     )}
                 </div>
             ) : (

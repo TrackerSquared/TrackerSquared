@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { Button } from "../ui/Button";
 
 interface Props {
     children: ReactNode;
@@ -52,13 +53,13 @@ export class WidgetErrorBoundary extends Component<Props, State> {
                             {this.state.error?.message || "An error occurred while displaying this section."}
                         </p>
                     </div>
-                    <button
-                        type="button"
+                    <Button
+                        variant="primary"
+                        size="sm"
                         onClick={this.handleRetry}
-                        className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
                     >
                         Retry
-                    </button>
+                    </Button>
                 </div>
             );
         }

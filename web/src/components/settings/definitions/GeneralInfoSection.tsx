@@ -4,7 +4,7 @@ import type { StandardMetricKey, MetricKey } from "../../../types/tracker";
 import { METRIC_REGISTRY } from "../../../utils/metricRegistry";
 import type { StepFormState } from "./definitionTypes";
 import { Button } from "../../ui/Button";
-import { TrashIcon } from "../../ui/icons";
+import { CheckIcon, SpinnerIcon, TrashIcon } from "../../ui/icons";
 
 const AVAILABLE_METRICS: StandardMetricKey[] = [
     "upload",
@@ -188,10 +188,7 @@ export function GeneralInfoSection({
                                 className="hidden"
                             />
                             {uploadingIcon ? (
-                                <svg className="w-3.5 h-3.5 animate-spin text-blue-600" fill="none" viewBox="0 0 24 24">
-                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                </svg>
+                                <SpinnerIcon className="w-3.5 h-3.5 text-blue-600" />
                             ) : (
                                 <svg className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
@@ -351,9 +348,7 @@ export function GeneralInfoSection({
                                         }`}
                                     >
                                         {(isSelected || isRequired) && (
-                                            <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" strokeWidth="3.5" stroke="currentColor">
-                                                <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
-                                            </svg>
+                                            <CheckIcon className="w-2.5 h-2.5" strokeWidth={3.5} />
                                         )}
                                     </div>
                                 </div>

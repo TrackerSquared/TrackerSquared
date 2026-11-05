@@ -5,6 +5,7 @@ import { getUnlockInfo } from "../../utils/benefitRegistry";
 import type { ForecastType } from "../../utils/targetEvaluation";
 import { MetricIcon, UnlockIcon, AccountAgeIcon } from "../tracker/ProgressionIcons";
 import { trackerPath } from "../../utils/trackers";
+import { ClockIcon } from "../ui/icons";
 
 export interface TargetRowDrawerProps {
   target: TargetProgression;
@@ -202,9 +203,7 @@ export function TargetRowDrawer({
           <div className="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200/60 dark:border-amber-900/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <span className="w-7 h-7 rounded-lg bg-amber-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                </svg>
+                <ClockIcon className="w-4 h-4" />
               </span>
               <div>
                 <div className="text-xs font-bold text-amber-900 dark:text-amber-200">

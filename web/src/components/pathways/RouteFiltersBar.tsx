@@ -7,6 +7,7 @@ import type { ExcludableKey, PathwayTracker, RouteFilters } from "../../types/pa
 import { EXCLUDE_LABELS, countActiveFilters } from "../../utils/pathwayFilters";
 import { FilterToggle } from "./FilterControls";
 import { PathwayAvatar } from "./PathwayAvatar";
+import { XIcon } from "../ui/icons";
 
 // The requirement types offered as things to avoid. The backend accepts a few
 // more, but these are the ones people choose a route around.
@@ -113,9 +114,7 @@ export function RouteFiltersBar({ filters, onChange, onClear, trackers, links }:
                         aria-label={`Allow routes through ${name} again`}
                         className="p-0.5 rounded-md hover:bg-rose-100 dark:hover:bg-rose-900/60 cursor-pointer"
                     >
-                        <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor" aria-hidden="true">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-                        </svg>
+                        <XIcon className="w-3 h-3" strokeWidth={2.5} />
                     </button>
                 </span>
             ))}

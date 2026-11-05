@@ -9,6 +9,7 @@ import { UpdatedLabel } from "./PathwayChips";
 import { RouteStatusIcon, ThreadNote } from "./PathwayStatus";
 import { PathwayAvatar } from "./PathwayAvatar";
 import { RouteRequirements } from "./RouteRequirements";
+import { ChevronDownIcon } from "../ui/icons";
 
 interface InviteListProps {
     routes: Route[];
@@ -82,16 +83,7 @@ export function InviteList({ routes, show, emptyText, limit }: InviteListProps) 
                                     </span>
                                 )}
                             </span>
-                            <svg
-                                className={`w-4 h-4 shrink-0 text-slate-400 transition-transform ${isOpen ? "rotate-180" : ""}`}
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                strokeWidth="2"
-                                stroke="currentColor"
-                                aria-hidden="true"
-                            >
-                                <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
-                            </svg>
+                            <ChevronDownIcon className={`w-4 h-4 shrink-0 text-slate-400 transition-transform ${isOpen ? "rotate-180" : ""}`} />
                         </button>
                         <AnimatedHeight>
                             {isOpen && (

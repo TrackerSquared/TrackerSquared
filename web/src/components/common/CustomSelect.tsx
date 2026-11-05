@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
+import { ChevronDownIcon } from "../ui/icons";
 
 export interface CustomSelectOption<T extends string = string> {
     value: T;
@@ -244,18 +245,9 @@ export function CustomSelect<T extends string = string>({
     const activeId = isOpen && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined;
 
     const chevron = (
-        <svg
-            className={`w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0 transition-transform duration-150 ${
+        <ChevronDownIcon className={`w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0 transition-transform duration-150 ${
                 isOpen ? "rotate-180 text-blue-600 dark:text-blue-400" : ""
-            }`}
-            fill="none"
-            viewBox="0 0 24 24"
-            strokeWidth="2.5"
-            stroke="currentColor"
-            aria-hidden
-        >
-            <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
-        </svg>
+            }`} strokeWidth={2.5} />
     );
 
     const triggerShape = `w-full flex items-center justify-between gap-2 ${TRIGGER_SIZES[size]} rounded-xl border transition-all text-left`;

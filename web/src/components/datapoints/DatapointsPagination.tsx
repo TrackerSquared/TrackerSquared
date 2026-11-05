@@ -1,3 +1,4 @@
+import { ChevronRightIcon } from "../ui/icons"
 interface DatapointsPaginationProps {
   page: number;
   pageSize: number;
@@ -112,19 +113,7 @@ export function DatapointsPagination({
           className="h-8 px-3 flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
         >
           <span>Next</span>
-          <svg
-            className="w-3.5 h-3.5"
-            fill="none"
-            viewBox="0 0 24 24"
-            strokeWidth="2.5"
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="m8.25 4.5 7.5 7.5-7.5 7.5"
-            />
-          </svg>
+          <ChevronRightIcon className="w-3.5 h-3.5" strokeWidth={2.5} />
         </button>
 
         {/* Double Arrow Right: Last / End Page */}

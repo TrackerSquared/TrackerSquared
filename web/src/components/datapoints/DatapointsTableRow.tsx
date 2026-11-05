@@ -15,7 +15,7 @@ import { TrackerAvatar } from "../ui/TrackerAvatar";
 import { SelectCheckbox } from "../common/SelectCheckbox";
 import { trackerPath } from "../../utils/trackers";
 import { IconButton } from "../ui/Button";
-import { PencilIcon, TrashIcon } from "../ui/icons";
+import { ChevronRightIcon, PencilIcon, TrashIcon } from "../ui/icons";
 
 interface DatapointsTableRowProps {
   datapoint: TrackerDataPoint;
@@ -192,21 +192,9 @@ export const DatapointsTableRow = memo(function DatapointsTableRow({
             title={isExpanded ? "Collapse details" : "Expand details"}
             className="p-1 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800 rounded-md transition-colors cursor-pointer"
           >
-            <svg
-              className={`w-3.5 h-3.5 transition-transform duration-150 ${
+            <ChevronRightIcon className={`w-3.5 h-3.5 transition-transform duration-150 ${
                 isExpanded ? "rotate-90 text-blue-600 dark:text-blue-400" : ""
-              }`}
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth="2.5"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M8.25 4.5l7.5 7.5-7.5 7.5"
-              />
-            </svg>
+              }`} strokeWidth={2.5} />
           </button>
         </div>
       </td>

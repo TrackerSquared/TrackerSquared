@@ -4,6 +4,7 @@ import type { TimelineCategoryFilter } from "../../../types/analytics";
 import type { Tracker } from "../../../types/tracker";
 import { getTrackerColor } from "../../../utils/theme";
 import { Button } from "../../ui/Button";
+import { ChevronDownIcon, ChevronUpIcon } from "../../ui/icons";
 
 interface TimelineFilterBarProps {
   trackers: Tracker[];
@@ -62,9 +63,7 @@ export const TimelineFilterBar: FC<TimelineFilterBarProps> = ({
       label: "Promotions",
       count: counts.promotions,
       icon: (
-        <svg className="w-3.5 h-3.5 text-emerald-500" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
-        </svg>
+        <ChevronUpIcon className="w-3.5 h-3.5 text-emerald-500" strokeWidth={2.5} />
       ),
     },
     {
@@ -72,9 +71,7 @@ export const TimelineFilterBar: FC<TimelineFilterBarProps> = ({
       label: "Demotions",
       count: counts.demotions,
       icon: (
-        <svg className="w-3.5 h-3.5 text-rose-500" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-        </svg>
+        <ChevronDownIcon className="w-3.5 h-3.5 text-rose-500" strokeWidth={2.5} />
       ),
     },
     {

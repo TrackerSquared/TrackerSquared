@@ -3,6 +3,7 @@ import { Drawer } from "../components/common/Drawer";
 import { DRAWER_BODY_CLASS, DRAWER_FOOTER_CLASS } from "../components/common/drawerStyles";
 import { getUserscriptDownloadUrl, type UserscriptUrlParams } from "../api/userscripts";
 import { USERSCRIPT_SKIP_MODAL_KEY } from "../utils/userscriptParams";
+import { Button } from "../components/ui/Button";
 
 
 interface UserscriptDrawerProps {
@@ -87,20 +88,17 @@ function UserscriptContent({ onClose, slug, params }: UserscriptDrawerProps) {
 
                 {/* Footer */}
                 <div className={`${DRAWER_FOOTER_CLASS} justify-end`}>
-                    <button
-                        type="button"
+                    <Button
                         onClick={onClose}
-                        className="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 transition-colors cursor-pointer"
                     >
                         Cancel
-                    </button>
-                    <button
-                        type="button"
+                    </Button>
+                    <Button
+                        variant="primary"
                         onClick={handleOpen}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 rounded-xl transition-all shadow-xs cursor-pointer"
                     >
-                        <span>Install</span>
-                    </button>
+                        Install
+                    </Button>
                 </div>
         </>
     );

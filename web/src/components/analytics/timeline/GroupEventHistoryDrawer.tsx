@@ -7,16 +7,14 @@ import { TrackerSelect } from "../../common/TrackerSelect";
 import { CustomSelect } from "../../common/CustomSelect";
 
 const CLOCK_ICON = (
-  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-  </svg>
+  <ClockIcon className="w-5 h-5" />
 );
 import { getEventBadgeInfo } from "./timelineVariants";
 import { GroupEventEditForm } from "./GroupEventEditForm";
 import { trackerLabel } from "../../../utils/trackers";
 import { Button, IconButton } from "../../ui/Button";
 import { ConfirmIconButton } from "../../common/ConfirmIconButton";
-import { PencilIcon, TrashIcon } from "../../ui/icons";
+import { ClockIcon, PencilIcon, TrashIcon } from "../../ui/icons";
 
 interface GroupEventHistoryDrawerProps {
   isOpen: boolean;

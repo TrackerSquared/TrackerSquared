@@ -18,7 +18,6 @@ import {
 import { flattenRequirements, inviteContext, manualChecks, routeStatus } from "../../utils/pathwayRequirements";
 import { CustomSelect } from "../common/CustomSelect";
 import { CountBadge, SectionCard, SectionEmpty, SectionSkeleton } from "../ui/SectionCard";
-import { SECONDARY_BUTTON_CLASS } from "../ui/buttonStyles";
 import { ErrorBanner } from "../ui/ErrorBanner";
 import { UserGroupBadgeIcon } from "../tracker/ProgressionIcons";
 import { FilterToggle } from "./FilterControls";
@@ -26,6 +25,7 @@ import { UpdatedLabel } from "./PathwayChips";
 import { RouteStatusIcon, ThreadNote } from "./PathwayStatus";
 import { PathwayAvatar } from "./PathwayAvatar";
 import { PathwayTrackerTable } from "./PathwayTrackerTable";
+import { buttonClass } from "../ui/buttonStyles";
 
 const SORT_LABELS: Record<JoinableSort, string> = {
     recruits: "Recruits most",
@@ -196,7 +196,7 @@ export function JoinableList() {
                             : "Nothing is fully met yet. Search for a tracker to see how close you are."
                     }
                     action={
-                        <Link to="/pathways/routes" className={SECONDARY_BUTTON_CLASS}>
+                        <Link to="/pathways/routes" className={buttonClass("secondary")}>
                             Find a route
                         </Link>
                     }

@@ -57,9 +57,3 @@ export function buttonClass(variant: ButtonVariant = "secondary", size: ButtonSi
 export function iconButtonClass(variant: IconButtonVariant = "secondary", size: ButtonSize = "md"): string {
     return `${BASE} ${ICON_VARIANTS[variant]} ${ICON_SIZES[size]}`;
 }
-
-// Old names, kept while pages move over to <Button> and buttonClass(). New code
-// should use those instead.
-export const PRIMARY_BUTTON_CLASS = buttonClass("primary");
-export const SECONDARY_BUTTON_CLASS = buttonClass("secondary");
-export const ICON_BUTTON_CLASS = iconButtonClass("secondary");

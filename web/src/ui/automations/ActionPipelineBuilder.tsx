@@ -6,6 +6,8 @@ import { getAllIndexers, getSyncProfiles } from "../../api/prowlarr"
 import { useTrackerActions } from "../../hooks/useTrackerActions"
 import { CustomSelect } from "../../components/common/CustomSelect"
 import { TrackerSelect } from "../../components/common/TrackerSelect"
+import { Button } from "../../components/ui/Button"
+import { PlusIcon, SpinnerIcon } from "../../components/ui/icons"
 
 interface ActionPipelineBuilderProps {
     actions: AutomationAction[]
@@ -72,13 +74,13 @@ export function ActionPipelineBuilder({
             {actions.length === 0 ? (
                 <div className="p-4 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 border-dashed rounded-xl text-center">
                     <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">No actions configured for this automation.</p>
-                    <button
-                        type="button"
+                    <Button
+                        size="sm"
+                        icon={<PlusIcon />}
                         onClick={handleAddAction}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-blue-50 dark:hover:bg-blue-950/40 hover:border-blue-200 dark:hover:border-blue-800/60 rounded-lg shadow-2xs transition cursor-pointer"
                     >
-                        <span>+ Add Action</span>
-                    </button>
+                        Add Action
+                    </Button>
                 </div>
             ) : (
                 <div className="space-y-2.5">
@@ -102,14 +104,13 @@ export function ActionPipelineBuilder({
             {/* Single Scalable + Add Action Button */}
             {actions.length > 0 && (
                 <div className="pt-1">
-                    <button
-                        type="button"
+                    <Button
+                        size="sm"
+                        icon={<PlusIcon />}
                         onClick={handleAddAction}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50/80 dark:bg-blue-950/50 hover:bg-blue-100 dark:hover:bg-blue-900/50 border border-blue-200/80 dark:border-blue-800/80 rounded-xl shadow-2xs transition cursor-pointer"
                     >
-                        <span className="text-sm leading-none font-black">+</span>
-                        <span>Add Action</span>
-                    </button>
+                        Add Action
+                    </Button>
                 </div>
             )}
         </div>
@@ -699,10 +700,7 @@ function NativeTrackerActionConfig({
 
                 {isLoadingActions ? (
                     <div className="flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500 py-1">
-                        <svg className="w-3.5 h-3.5 animate-spin text-blue-600 dark:text-blue-400" fill="none" viewBox="0 0 24 24">
-                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                        </svg>
+                        <SpinnerIcon className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                         <span>Loading tracker actions...</span>
                     </div>
                 ) : trackerError || trackerActions.length === 0 ? (

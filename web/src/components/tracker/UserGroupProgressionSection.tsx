@@ -8,6 +8,7 @@ import { getGroupTypeInfo } from "../../utils/groupUtils";
 import { ProgressionRoadmapDrawer } from "./ProgressionRoadmapDrawer";
 import { MetricIcon, UnlockIcon } from "./ProgressionIcons";
 import { UnlockPill } from "./UnlockPill";
+import { ChevronDownIcon } from "../ui/icons";
 
 export interface UserGroupProgressionSectionProps {
   tracker: Tracker;
@@ -593,15 +594,7 @@ export function UserGroupProgressionSection({
           </div>
 
           <div className="p-0.5 text-slate-400 group-hover/toggle:text-blue-600 dark:group-hover/toggle:text-blue-400 transition-colors">
-            <svg
-              className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`}
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth="2.5"
-              stroke="currentColor"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
-            </svg>
+            <ChevronDownIcon className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`} strokeWidth={2.5} />
           </div>
         </div>
       </div>

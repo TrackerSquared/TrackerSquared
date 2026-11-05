@@ -9,6 +9,7 @@ import { NotificationsSettingsPanel } from "../components/settings/Notifications
 import { JobsSettingsPanel } from "../components/settings/JobsSettingsPanel";
 import { LogsSettingsPanel } from "../components/settings/LogsSettingsPanel";
 import { AboutSettingsPanel } from "../components/settings/AboutSettingsPanel";
+import { ClockIcon, LinkIcon } from "../components/ui/icons";
 
 type SettingsTab = "general" | "definitions" | "userscripts" | "integrations" | "notifications" | "jobs" | "logs" | "about";
 
@@ -58,9 +59,7 @@ const TABS: TabItem[] = [
         label: "Integrations",
         description: "Prowlarr & indexer sync",
         icon: () => (
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244" />
-            </svg>
+            <LinkIcon className="w-4 h-4" />
         ),
     },
     {
@@ -78,9 +77,7 @@ const TABS: TabItem[] = [
         label: "Jobs & Scheduler",
         description: "Background sync schedule",
         icon: () => (
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-            </svg>
+            <ClockIcon className="w-4 h-4" />
         ),
     },
     {

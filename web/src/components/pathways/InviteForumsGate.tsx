@@ -11,9 +11,11 @@ import { trackerPath } from "../../utils/trackers";
 import { AnimatedHeight } from "../common/AnimatedHeight";
 import { InviteForumsIcon, MilestoneSignpostIcon, UserGroupBadgeIcon } from "../tracker/ProgressionIcons";
 import { ErrorBanner } from "../ui/ErrorBanner";
-import { SECONDARY_BUTTON_CLASS } from "../ui/buttonStyles";
 import { LockIcon } from "./PathwaysIcons";
 import { RequirementChecklist } from "./RequirementChecklist";
+import { buttonClass } from "../ui/buttonStyles";
+import { Button } from "../ui/Button";
+import { CheckIcon, ChevronDownIcon } from "../ui/icons";
 
 const INVITE_FORUMS = "inviteForums";
 
@@ -88,16 +90,14 @@ function UnlockActions({ detail, links, hasOptions }: { detail: PathwayTrackerDe
                 {hasOptions &&
                     trackerId != null &&
                     (isTargeted ? (
-                        <Link to="/targets" className={SECONDARY_BUTTON_CLASS}>
-                            <svg className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" strokeWidth="3" stroke="currentColor" aria-hidden="true">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
-                            </svg>
+                        <Link to="/targets" className={buttonClass("secondary")}>
+                            <CheckIcon className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" strokeWidth={3} />
                             Targeted
                         </Link>
                     ) : (
-                        <button type="button" onClick={handleSetTarget} disabled={isSaving} className={SECONDARY_BUTTON_CLASS}>
+                        <Button onClick={handleSetTarget} disabled={isSaving}>
                             {isSaving ? "Setting target..." : "Set as target"}
-                        </button>
+                        </Button>
                     ))}
                 {slug && (
                     <Link to={`${trackerPath({ slug })}?tab=progression`} className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">
@@ -170,16 +170,7 @@ export function InviteForumsGate({ detail, links }: { detail: PathwayTrackerDeta
                 <span className="shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400">
                     {open ? "Hide requirements" : "Show requirements"}
                 </span>
-                <svg
-                    className={`w-4 h-4 shrink-0 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`}
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    strokeWidth="2"
-                    stroke="currentColor"
-                    aria-hidden="true"
-                >
-                    <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
-                </svg>
+                <ChevronDownIcon className={`w-4 h-4 shrink-0 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`} />
             </button>
             <AnimatedHeight>
                 {open && (
@@ -191,7 +182,7 @@ export function InviteForumsGate({ detail, links }: { detail: PathwayTrackerDeta
                                 ))}
                             </div>
                         ) : (
-                            <Link to="/settings?tab=definitions" className={SECONDARY_BUTTON_CLASS}>
+                            <Link to="/settings?tab=definitions" className={buttonClass("secondary")}>
                                 Edit definitions
                             </Link>
                         )}

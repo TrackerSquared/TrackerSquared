@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "motion/react";
 import { useAnchoredPopover } from "../../hooks/useAnchoredPopover";
+import { ChevronDownIcon } from "../ui/icons";
 
 interface FilterPopoverProps {
     // What the filter is set to, shown on the button, e.g. "Any" or "2 selected".
@@ -44,18 +45,9 @@ export function FilterPopover({ summary, prefix, active, heading, onReset, child
                     {prefix && <span className="font-normal text-slate-400 dark:text-slate-500 mr-1">{prefix}</span>}
                     {summary}
                 </span>
-                <svg
-                    className={`w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0 transition-transform duration-150 ${
+                <ChevronDownIcon className={`w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0 transition-transform duration-150 ${
                         isOpen ? "rotate-180 text-blue-600 dark:text-blue-400" : ""
-                    }`}
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    strokeWidth="2.5"
-                    stroke="currentColor"
-                    aria-hidden
-                >
-                    <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
-                </svg>
+                    }`} strokeWidth={2.5} />
             </button>
 
             {position &&

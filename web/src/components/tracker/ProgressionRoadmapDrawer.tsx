@@ -7,6 +7,7 @@ import { getGroupTypeInfo } from "../../utils/groupUtils";
 import { MilestoneRibbon } from "./MilestoneRibbon";
 import { MetricIcon, UnlockIcon } from "./ProgressionIcons";
 import { UnlockPill } from "./UnlockPill";
+import { ChevronDownIcon, ChevronUpIcon, XIcon } from "../ui/icons";
 
 interface ProgressionRoadmapDrawerProps {
   progression: GroupProgression[];
@@ -734,9 +735,7 @@ export function ProgressionRoadmapDrawer({
                 className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60 transition-colors cursor-pointer"
                 title="Close details and show all tracks"
               >
-                <svg className="w-4 h-4 fill-none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-                </svg>
+                <XIcon className="w-4 h-4 fill-none" strokeWidth={2.2} />
               </button>
             )}
           </div>
@@ -994,9 +993,7 @@ export function ProgressionRoadmapDrawer({
                 aria-label="Previous rank"
                 title={centerIndex > 0 ? `Move up to ${fullPathTiers[centerIndex - 1]?.name}` : "At earliest rank"}
               >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 15.75 7.5-7.5 7.5 7.5" />
-                </svg>
+                <ChevronUpIcon className="w-4 h-4" strokeWidth={2.5} />
               </button>
               <div className="w-0.5 flex-1 min-h-[8px] bg-slate-300 dark:bg-slate-700" />
             </div>
@@ -1056,9 +1053,7 @@ export function ProgressionRoadmapDrawer({
                     : "At highest rank"
                 }
               >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
-                </svg>
+                <ChevronDownIcon className="w-4 h-4" strokeWidth={2.5} />
               </button>
 
               {/* Conveyor Belt Reel Position Indicator */}
@@ -1135,9 +1130,7 @@ export function ProgressionRoadmapDrawer({
                       ✓
                     </span>
                     <span>{completedTrunk.length} Completed Ranks</span>
-                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
-                    </svg>
+                    <ChevronDownIcon className="w-3.5 h-3.5" strokeWidth={2.5} />
                   </button>
                 ) : (
                   <div className="flex flex-col items-center space-y-0 w-full">
@@ -1146,9 +1139,7 @@ export function ProgressionRoadmapDrawer({
                       onClick={() => setIsTrunkUnfolded(false)}
                     >
                       <span>Fold Completed Ranks</span>
-                      <svg className="w-3 h-3 rotate-180" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
-                      </svg>
+                      <ChevronDownIcon className="w-3 h-3 rotate-180" strokeWidth={2.5} />
                     </div>
                     {completedTrunk.map((tier, idx) => (
                       <Fragment key={tier.name}>

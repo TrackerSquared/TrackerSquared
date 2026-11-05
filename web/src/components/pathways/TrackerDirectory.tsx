@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { CustomSelect } from "../common/CustomSelect";
 import { CountBadge, SectionCard, SectionEmpty, SectionSkeleton } from "../ui/SectionCard";
-import { SECONDARY_BUTTON_CLASS } from "../ui/buttonStyles";
 import { usePathwayLinks, usePathwayTrackers } from "../../hooks/usePathways";
 import {
     DEFAULT_DIRECTORY_FILTERS,
@@ -17,6 +16,7 @@ import {
 } from "../../utils/pathwayDirectory";
 import { PathwayTrackerTable } from "./PathwayTrackerTable";
 import { FilterToggle, SearchBox } from "./FilterControls";
+import { Button } from "../ui/Button";
 
 // Every tracker in the dataset, with filters kept in the URL.
 export function TrackerDirectory() {
@@ -119,9 +119,9 @@ export function TrackerDirectory() {
                 <SectionEmpty
                     message="Couldn't load the tracker directory."
                     action={
-                        <button type="button" onClick={() => refetch(true)} className={SECONDARY_BUTTON_CLASS}>
+                        <Button onClick={() => refetch(true)}>
                             Try again
-                        </button>
+                        </Button>
                     }
                 />
             ) : isLoading ? (

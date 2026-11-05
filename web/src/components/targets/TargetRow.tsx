@@ -16,6 +16,8 @@ import { TargetRowDrawer } from "./TargetRowDrawer";
 import { CriteriaChips } from "./CriteriaChips";
 import { UnlockPill } from "../tracker/UnlockPill";
 import { trackerPath } from "../../utils/trackers";
+import { IconButton } from "../ui/Button";
+import { ChevronDownIcon, TrashIcon } from "../ui/icons";
 
 export interface TargetRowProps {
   target: TargetProgression;
@@ -238,28 +240,19 @@ export function TargetRow({
           )}
 
           {/* Action: Delete / Unpin */}
-          <button
-            type="button"
+          <IconButton
+            variant="danger-ghost"
+            size="sm"
+            busy={isDeleting}
+            icon={<TrashIcon />}
             onClick={(e) => {
               e.stopPropagation();
               onDelete(target.id, target.tracker_id);
             }}
             disabled={isDeleting}
-            className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
             title="Remove target"
             aria-label="Remove target"
-          >
-            {isDeleting ? (
-              <svg className="w-4 h-4 animate-spin text-slate-500" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-              </svg>
-            ) : (
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="1.8" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
-              </svg>
-            )}
-          </button>
+          />
 
           {/* Drawer Toggle Chevron */}
           <div
@@ -268,9 +261,7 @@ export function TargetRow({
             }`}
             aria-hidden="true"
           >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
-            </svg>
+            <ChevronDownIcon className="w-4 h-4" strokeWidth={2.2} />
           </div>
         </div>
       </div>

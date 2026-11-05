@@ -1,5 +1,7 @@
 import React from "react"
 import { SectionCard } from "./SectionCard"
+import { Button } from "./Button";
+import { RefreshIcon } from "./icons";
 
 const CHART_ICON = (
     <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden>
@@ -58,16 +60,13 @@ export function GraphContainer({
                             Failed to load chart data: {error.message || "Unknown error"}
                         </p>
                         {onRetry && (
-                            <button
-                                type="button"
+                            <Button
+                                size="sm"
+                                icon={<RefreshIcon />}
                                 onClick={onRetry}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-white dark:bg-slate-800 border border-rose-200 dark:border-rose-800/60 rounded-lg hover:bg-rose-50 dark:hover:bg-slate-700 transition-all cursor-pointer shadow-2xs"
                             >
-                                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
-                                </svg>
                                 Retry
-                            </button>
+                            </Button>
                         )}
                     </div>
                 )}

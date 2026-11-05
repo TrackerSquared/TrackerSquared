@@ -214,9 +214,7 @@ export function MilestonesSection({ milestones, setMilestones }: MilestonesSecti
                                                     className="p-1 rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer inline-flex items-center justify-center"
                                                     title="Add Unlock"
                                                 >
-                                                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                                                    </svg>
+                                                    <PlusIcon className="w-3.5 h-3.5" strokeWidth={2.5} />
                                                 </button>
                                             )}
                                         </td>

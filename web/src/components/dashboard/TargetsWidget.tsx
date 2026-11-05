@@ -8,7 +8,6 @@ import type { TargetProgression, TrackerWithStats } from "../../types/tracker";
 import { computeTargetProgress, formatTargetTitle, type ComputedTargetProgress } from "../../utils/targetEvaluation";
 import { trackerLabel } from "../../utils/trackers";
 import { TrackerAvatar } from "../ui/TrackerAvatar";
-import { SECONDARY_BUTTON_CLASS } from "../ui/buttonStyles";
 import { DashboardTile } from "./DashboardTile";
 import { TileMessage, TileSkeleton } from "./TileStates";
 import { FittedList } from "./FittedList";
@@ -16,6 +15,7 @@ import { atLeast, showsStatCards } from "./widgetSize";
 import { StatCards, type Stat } from "./StatCards";
 import { CriteriaChips } from "../targets/CriteriaChips";
 import type { WidgetProps } from "./types";
+import { buttonClass } from "../ui/buttonStyles";
 
 // Targets estimate how long is left from the last 30 days of upload, the same
 // window the Targets page uses, whatever range the dashboard shows.
@@ -153,7 +153,7 @@ export function TargetsWidget({ size }: WidgetProps) {
       ) : error ? (
         <TileMessage tone="error">Couldn't load targets.</TileMessage>
       ) : rows.length === 0 ? (
-        <TileMessage action={<Link to="/targets" className={SECONDARY_BUTTON_CLASS}>Set a target</Link>}>
+        <TileMessage action={<Link to="/targets" className={buttonClass("secondary")}>Set a target</Link>}>
           No targets in progress.
         </TileMessage>
       ) : showsStatCards(size) ? (

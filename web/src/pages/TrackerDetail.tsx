@@ -46,14 +46,13 @@ import { DATA_SOURCES, isDataSource } from "../utils/sources"
 import queryCache from "../utils/cache"
 import type { TimeFormatOption } from "../types/settings"
 import { RefreshButton } from "../components/common/RefreshButton"
-import { SyncIcon } from "../components/ui/SyncIcon"
+import { ClockIcon, PencilIcon, RefreshIcon, SyncIcon, WarningIcon, XIcon } from "../components/ui/icons"
 import { useUrlState } from "../hooks/useUrlState"
 import { useBack, usePageTitle } from "../hooks/useBack"
 import { BackLink } from "../components/common/BackLink"
 import { useStoredState } from "../hooks/useStoredState"
 import { oneOfParam, parseFlags, storageKey } from "../utils/viewState"
 import { Button } from "../components/ui/Button"
-import { PencilIcon, RefreshIcon } from "../components/ui/icons"
 import { buttonClass } from "../components/ui/buttonStyles"
 
 const GRAPH_RANGE_OPTIONS: { label: string; value: QueryRange; title: string }[] = [
@@ -936,9 +935,7 @@ function TrackerDetailView({ id }: { id: number }) {
                     <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
                             <div className="w-6 h-6 rounded-lg bg-violet-50 dark:bg-violet-950/50 text-violet-600 dark:text-violet-400 border border-violet-100/80 dark:border-violet-900/40 flex items-center justify-center shrink-0 shadow-2xs">
-                                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                                </svg>
+                                <ClockIcon className="w-3.5 h-3.5" strokeWidth={2.2} />
                             </div>
                             <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
                                 Avg Seedtime
@@ -1682,9 +1679,7 @@ function TrackerDetailView({ id }: { id: number }) {
                                     }`}
                                     title="Clear all selected metrics"
                                 >
-                                    <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                                    </svg>
+                                    <XIcon className="w-3 h-3" strokeWidth={2.2} />
                                     Clear
                                 </button>
                             )
@@ -1848,9 +1843,7 @@ function TrackerDetailView({ id }: { id: number }) {
                                         }`}
                                         title="Clear all selected metrics"
                                     >
-                                        <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                                        </svg>
+                                        <XIcon className="w-3 h-3" strokeWidth={2.2} />
                                         Clear
                                     </button>
                                 )
@@ -2011,9 +2004,7 @@ function TrackerLoadError({ message, onRetry }: { message?: string; onRetry: () 
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
             <div className="bg-white dark:bg-slate-900 rounded-2xl border border-rose-100 dark:border-rose-900/40 p-8 sm:p-10 text-center shadow-sm max-w-lg mx-auto">
                 <div className="w-14 h-14 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-100 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto mb-5 shadow-2xs">
-                    <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
-                    </svg>
+                    <WarningIcon className="w-7 h-7" />
                 </div>
                 <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 mb-2">Failed to Load Tracker</h2>
                 <p className="text-sm text-slate-500 dark:text-slate-400 mb-6 leading-relaxed">

@@ -1,4 +1,5 @@
 import { BackLink } from "../components/common/BackLink";
+import { buttonClass } from "../components/ui/buttonStyles";
 
 export function NotFound() {
   return (
@@ -18,7 +19,7 @@ export function NotFound() {
         <div>
           <BackLink
             fallback="/"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-xs"
+            className={buttonClass("primary")}
           >
             {(label) => (
               <>

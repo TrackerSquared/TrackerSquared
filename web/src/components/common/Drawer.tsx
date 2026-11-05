@@ -1,6 +1,8 @@
 import { useEffect, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { motion, AnimatePresence } from "motion/react"
+import { IconButton } from "../ui/Button";
+import { XIcon } from "../ui/icons";
 
 export interface DrawerProps {
     isOpen: boolean
@@ -95,17 +97,13 @@ export function Drawer({ isOpen, onClose, title, description, icon, iconTile = t
                                 </div>
                                 <div className="flex items-center gap-2 shrink-0">
                                     {headerActions}
-                                    <button
-                                        type="button"
+                                    <IconButton
+                                        variant="ghost"
+                                        icon={<XIcon />}
                                         onClick={onClose}
-                                        className="w-8 h-8 flex items-center justify-center rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
                                         title="Close (Esc)"
                                         aria-label="Close"
-                                    >
-                                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                                        </svg>
-                                    </button>
+                                      />
                                 </div>
                             </div>
 

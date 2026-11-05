@@ -10,12 +10,13 @@ import { reconcileLayout, setWidgetOptions, type WidgetId } from "../components/
 import { WIDGETS } from "../components/dashboard/registry";
 import { DashboardGrid } from "../components/dashboard/DashboardGrid";
 import { useMediaQuery } from "../hooks/useMediaQuery";
-import { PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "../components/ui/buttonStyles";
-import { PENCIL_ICON, PLUS_ICON } from "../components/ui/sectionIcons";
+import { PencilIcon, PlusIcon } from "../components/ui/icons";
 import { RefreshButton } from "../components/common/RefreshButton";
 import queryCache from "../utils/cache";
 import { presetRangeParam, rangeFromSetting, rangePresetsWithDefault } from "../utils/ranges";
 import { useUrlState } from "../hooks/useUrlState";
+import { buttonClass } from "../components/ui/buttonStyles";
+import { Button } from "../components/ui/Button";
 
 export function Dashboard() {
   const { settings, updateSetting } = useSettings();
@@ -75,37 +76,33 @@ export function Dashboard() {
 
           {editing ? (
             <>
-              <button
-                type="button"
+              <Button
                 onClick={() => updateSetting("dashboardLayout", reconcileLayout(undefined))}
-                className={SECONDARY_BUTTON_CLASS}
                 title="Put every widget back where it started"
               >
                 Reset layout
-              </button>
-              <button type="button" onClick={() => setEditing(false)} className={PRIMARY_BUTTON_CLASS}>
+              </Button>
+              <Button variant="primary" onClick={() => setEditing(false)}>
                 Done
-              </button>
+              </Button>
             </>
           ) : (
             <>
               {!stacked && (
-                <button
-                  type="button"
+                <Button
                   onClick={() => setEditing(true)}
                   disabled={isEmpty}
-                  className={SECONDARY_BUTTON_CLASS}
                   title="Choose which widgets show, where, and how big"
                 >
-                  <span className="text-slate-500 dark:text-slate-400">{PENCIL_ICON}</span>
+                  <span className="text-slate-500 dark:text-slate-400"><PencilIcon /></span>
                   Customise
-                </button>
+                </Button>
               )}
 
               <RefreshButton onClick={handleRefresh} busy={isUpdating} what="tracker stats and history" />
 
-              <Link to="/trackers/new" className={PRIMARY_BUTTON_CLASS}>
-                {PLUS_ICON}
+              <Link to="/trackers/new" className={buttonClass("primary")}>
+                <PlusIcon />
                 Add Tracker
               </Link>
             </>
@@ -117,8 +114,8 @@ export function Dashboard() {
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-12 text-center shadow-xs">
           <h3 className="text-base font-semibold text-slate-800 dark:text-slate-100">No trackers yet</h3>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Connect your first tracker to fill the dashboard.</p>
-          <Link to="/trackers/new" className={`${PRIMARY_BUTTON_CLASS} mt-4`}>
-            {PLUS_ICON}
+          <Link to="/trackers/new" className={`${buttonClass("primary")} mt-4`}>
+            <PlusIcon />
             Add Tracker
           </Link>
         </div>

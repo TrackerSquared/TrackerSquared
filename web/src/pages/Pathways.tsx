@@ -8,13 +8,13 @@ import { BrowseIcon, JoinableIcon, RecruitersIcon, RouteMapIcon } from "../compo
 import { InviteForumsIcon } from "../components/tracker/ProgressionIcons";
 import { CountBadge, SectionCard, SectionEmpty, SectionSkeleton } from "../components/ui/SectionCard";
 import { ErrorBanner } from "../components/ui/ErrorBanner";
-import { SECONDARY_BUTTON_CLASS } from "../components/ui/buttonStyles";
 import { useJoinableNow, usePathwayLinks, usePathwaysStatus, usePathwayTrackers } from "../hooks/usePathways";
 import { loadSavedFilters } from "../hooks/usePathwayFilters";
 import { getApiErrorMessage } from "../api/client";
 import { findRoutePath, legacyPathwaysPath, topJoinable, topRecruiters } from "../utils/pathwayDirectory";
 import { DEFAULT_ROUTE_FILTERS, describeRouteFilters } from "../utils/pathwayFilters";
 import { formatDate } from "../utils/format";
+import { buttonClass } from "../components/ui/buttonStyles";
 
 const TOP = 3;
 
@@ -141,7 +141,7 @@ function PathwaysDashboard() {
                     <SectionEmpty
                         message="Nothing is fully met yet. Search for a tracker to see how close you are."
                         action={
-                            <Link to="/pathways/routes" className={SECONDARY_BUTTON_CLASS}>
+                            <Link to="/pathways/routes" className={buttonClass("secondary")}>
                                 Find a route
                             </Link>
                         }

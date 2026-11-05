@@ -7,6 +7,7 @@ import type {
 } from "../../types/settings";
 import { bytesToString, formatTimestamp } from "../../utils/format";
 import { DataFreshnessSettings } from "./DataFreshnessSettings";
+import { CheckIcon } from "../ui/icons";
 
 export function GeneralSettingsPanel() {
     const { settings, updateSetting } = useSettings();
@@ -44,9 +45,7 @@ export function GeneralSettingsPanel() {
                 </div>
                 {savedNotice && (
                     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 animate-in fade-in duration-200">
-                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
-                        </svg>
+                        <CheckIcon className="w-3.5 h-3.5" />
                         Saved
                     </span>
                 )}

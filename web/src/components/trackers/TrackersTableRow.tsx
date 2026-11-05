@@ -22,7 +22,7 @@ import { TrackerWarningButton } from "../tracker/TrackerWarningButton";
 import { hasServerSyncedSource } from "../../api/sources";
 import { calculateEffectiveBuffer } from "../../utils/bonusConversion";
 import { trackerPath } from "../../utils/trackers";
-import { SyncIcon } from "../ui/SyncIcon";
+import { CheckIcon, ChevronRightIcon, SyncIcon, XIcon } from "../ui/icons";
 import { IconButton } from "../ui/Button";
 
 
@@ -200,17 +200,9 @@ export const TrackersTableRow = memo(function TrackersTableRow({
             title={isExpanded ? "Collapse row details" : "Expand row details"}
             className="p-1 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800 rounded-md transition-colors cursor-pointer"
           >
-            <svg
-              className={`w-3.5 h-3.5 transition-transform duration-150 ${
+            <ChevronRightIcon className={`w-3.5 h-3.5 transition-transform duration-150 ${
                 isExpanded ? "rotate-90 text-blue-600 dark:text-blue-400" : ""
-              }`}
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth="2.5"
-              stroke="currentColor"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-            </svg>
+              }`} strokeWidth={2.5} />
           </button>
         </div>
       </td>
@@ -583,25 +575,9 @@ export const TrackersTableRow = memo(function TrackersTableRow({
               }`}
             >
               {isSyncSuccess ? (
-                <svg
-                  className="w-4 h-4 text-emerald-600 dark:text-emerald-400 animate-in zoom-in-75 duration-150"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  strokeWidth="2.5"
-                  stroke="currentColor"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                </svg>
+                <CheckIcon className="w-4 h-4 text-emerald-600 dark:text-emerald-400 animate-in zoom-in-75 duration-150" />
               ) : isSyncFailure ? (
-                <svg
-                  className="w-4 h-4 text-rose-600 dark:text-rose-400"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  strokeWidth="2.5"
-                  stroke="currentColor"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                </svg>
+                <XIcon className="w-4 h-4 text-rose-600 dark:text-rose-400" strokeWidth={2.5} />
               ) : (
                 <SyncIcon className={`w-4 h-4 ${isSyncing ? "animate-pulse text-blue-600" : ""}`} />
               )}

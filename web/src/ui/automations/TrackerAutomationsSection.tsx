@@ -7,8 +7,8 @@ import { TrackerAutomationCard } from "./TrackerAutomationCard"
 import { AutomationDrawer } from "./AutomationDrawer"
 import { LinkTrackersDrawer } from "./LinkTrackersDrawer"
 import { CountBadge, SectionCard, SectionEmpty, SectionSkeleton } from "../../components/ui/SectionCard"
-import { PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "../../components/ui/buttonStyles"
-import { LINK_ICON, PLUS_ICON } from "../../components/ui/sectionIcons"
+import { Button } from "../../components/ui/Button"
+import { LinkIcon, PlusIcon } from "../../components/ui/icons"
 import { RefreshButton } from "../../components/common/RefreshButton"
 
 const AUTOMATION_ICON = (
@@ -78,16 +78,16 @@ export function TrackerAutomationsSection({ trackerId, trackerName }: TrackerAut
     }
 
     const newButton = (
-        <button type="button" onClick={() => setIsCreateModalOpen(true)} className={PRIMARY_BUTTON_CLASS}>
-            {PLUS_ICON}
+        <Button variant="primary" onClick={() => setIsCreateModalOpen(true)}>
+            <PlusIcon />
             <span>New Automation</span>
-        </button>
+        </Button>
     )
     const linkButton = (
-        <button type="button" onClick={() => setIsLinkModalOpen(true)} className={SECONDARY_BUTTON_CLASS}>
-            {LINK_ICON}
+        <Button onClick={() => setIsLinkModalOpen(true)}>
+            <LinkIcon />
             <span>Link Existing</span>
-        </button>
+        </Button>
     )
     const hasAutomations = automations.length > 0
 

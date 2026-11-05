@@ -18,10 +18,10 @@ import {
   type WidgetPlacement,
 } from "./layout";
 import { WIDGETS } from "./registry";
-import { SECONDARY_BUTTON_CLASS } from "../ui/buttonStyles";
 import { Drawer } from "../common/Drawer";
 import type { TrackerWithStats } from "../../types/tracker";
-import { PLUS_ICON } from "../ui/sectionIcons";
+import { PlusIcon } from "../ui/icons";
+import { Button } from "../ui/Button";
 
 // On a phone, tiles stack and render at this narrow width.
 const STACKED_SIZE_W = 4;
@@ -167,10 +167,10 @@ export function DashboardGrid({ layout, editing, stacked, onLayoutChange, maxRow
                     <div className="text-xs font-semibold text-slate-800 dark:text-slate-100">{WIDGETS[p.id].title}</div>
                     <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{WIDGETS[p.id].description}</div>
                   </div>
-                  <button type="button" onClick={() => onLayoutChange(showWidget(layout, p.id))} className={SECONDARY_BUTTON_CLASS}>
-                    {PLUS_ICON}
+                  <Button onClick={() => onLayoutChange(showWidget(layout, p.id))}>
+                    <PlusIcon />
                     Add
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>

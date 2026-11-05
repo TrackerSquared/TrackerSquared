@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { BonusConversionTarget } from "../../types/tracker";
 import { useSettings } from "../../context/SettingsContext";
 import { calculateTierBreakdowns } from "../../utils/bonusTierCalculator";
+import { CheckIcon, ChevronDownIcon } from "../ui/icons";
 
 interface BonusTierDrawerCardProps {
   currentBonus?: number | null;
@@ -203,17 +204,9 @@ export function BonusTierDrawerCard({
           </div>
 
           <div className="text-slate-400 dark:text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-200 transition-colors p-0.5">
-            <svg
-              className={`w-4 h-4 transition-transform duration-200 ${
+            <ChevronDownIcon className={`w-4 h-4 transition-transform duration-200 ${
                 isExpanded ? "rotate-180" : ""
-              }`}
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth="2.5"
-              stroke="currentColor"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
-            </svg>
+              }`} strokeWidth={2.5} />
           </div>
         </div>
       </div>
@@ -249,9 +242,7 @@ export function BonusTierDrawerCard({
                       }`}
                     >
                       {tier.isUnlocked ? (
-                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="3" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
-                        </svg>
+                        <CheckIcon className="w-3.5 h-3.5" strokeWidth={3} />
                       ) : (
                         tier.tierIndex
                       )}
@@ -315,9 +306,7 @@ export function BonusTierDrawerCard({
                       }`}
                     >
                       {tier.isUnlocked ? (
-                        <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" viewBox="0 0 24 24" strokeWidth="3" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
-                        </svg>
+                        <CheckIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={3} />
                       ) : (
                         tier.tierIndex
                       )}
