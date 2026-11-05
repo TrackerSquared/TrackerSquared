@@ -25,7 +25,7 @@ export interface WidgetSpec {
 
 export const WIDGET_SPECS: Record<WidgetId, WidgetSpec> = {
   trackerRail: { defaultSize: "full", rows: { m: 1, l: 1, full: 1 } },
-  summary: { defaultSize: "full", rows: { s: 4, m: 4, l: 2, full: 2 } },
+  summary: { defaultSize: "m", rows: { s: 4, m: 4, l: 2, full: 2 } },
   attention: { defaultSize: "s", rows: { s: 4, m: 4, l: 4, full: 3 } },
   targets: { defaultSize: "s", rows: { s: 4, m: 4, l: 4, full: 3 } },
   groupEvents: { defaultSize: "m", rows: { s: 4, m: 4, l: 4, full: 3 } },
@@ -34,15 +34,17 @@ export const WIDGET_SPECS: Record<WidgetId, WidgetSpec> = {
   fleetHistory: { defaultSize: "m", rows: { s: 4, m: 4, l: 4, full: 3 } },
 };
 
+// Packs into full rows on desktop: the rail, then summary beside the
+// sparkline, three lists, and the two activity feeds.
 export const DEFAULT_LAYOUT: DashboardLayout = [
   { id: "trackerRail", size: "full", hidden: false },
-  { id: "summary", size: "full", hidden: false },
+  { id: "summary", size: "m", hidden: false },
+  { id: "fleetHistory", size: "m", hidden: false },
   { id: "attention", size: "s", hidden: false },
+  { id: "movers", size: "s", hidden: false },
   { id: "targets", size: "s", hidden: false },
   { id: "groupEvents", size: "m", hidden: false },
   { id: "automations", size: "m", hidden: false },
-  { id: "movers", size: "s", hidden: false },
-  { id: "fleetHistory", size: "m", hidden: false },
 ];
 
 export function allowedSizes(id: WidgetId): WidgetSize[] {
@@ -78,4 +80,34 @@ export function reconcileLayout(stored: unknown): DashboardLayout {
     if (!seen.has(placement.id)) layout.push({ ...placement });
   }
   return layout;
+}
+
+// Edits made in edit mode. Each returns a new layout and leaves the old one
+// alone; an id or size that doesn't apply leaves the layout as it was.
+
+// Moves a widget to where another one is, shifting the rest along.
+export function moveWidget(layout: DashboardLayout, id: WidgetId, overId: WidgetId): DashboardLayout {
+  const from = layout.findIndex((p) => p.id === id);
+  const to = layout.findIndex((p) => p.id === overId);
+  if (from < 0 || to < 0 || from === to) return layout;
+  const next = [...layout];
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved);
+  return next;
+}
+
+export function resizeWidget(layout: DashboardLayout, id: WidgetId, size: WidgetSize): DashboardLayout {
+  if (!allowedSizes(id).includes(size)) return layout;
+  return layout.map((p) => (p.id === id ? { ...p, size } : p));
+}
+
+export function hideWidget(layout: DashboardLayout, id: WidgetId): DashboardLayout {
+  return layout.map((p) => (p.id === id ? { ...p, hidden: true } : p));
+}
+
+// Shows a hidden widget again, at the end so it's easy to find.
+export function showWidget(layout: DashboardLayout, id: WidgetId): DashboardLayout {
+  const placement = layout.find((p) => p.id === id);
+  if (!placement) return layout;
+  return [...layout.filter((p) => p.id !== id), { ...placement, hidden: false }];
 }

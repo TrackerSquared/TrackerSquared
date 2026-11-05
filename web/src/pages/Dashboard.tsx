@@ -7,16 +7,28 @@ import type { QueryRange, TrackerWithStats } from "../types/tracker";
 import { useSettings } from "../context/SettingsContext";
 import { WidgetErrorBoundary } from "../components/common/WidgetErrorBoundary";
 import { RangePills } from "../components/common/RangePills";
-import { widgetRows } from "../components/dashboard/layout";
-import { WIDGETS, SIZE_CLASSES, rowClass } from "../components/dashboard/registry";
+import { reconcileLayout } from "../components/dashboard/layout";
+import { WIDGETS } from "../components/dashboard/registry";
+import { DashboardGrid } from "../components/dashboard/DashboardGrid";
 import { PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "../components/ui/buttonStyles";
-import { PLUS_ICON, REFRESH_ICON } from "../components/ui/sectionIcons";
+import { PENCIL_ICON, PLUS_ICON, REFRESH_ICON } from "../components/ui/sectionIcons";
 import queryCache from "../utils/cache";
 import { trackerLabel } from "../utils/trackers";
 import { rangeFromSetting, rangePresetsWithDefault } from "../utils/ranges";
 
 export function Dashboard() {
-  const { settings } = useSettings();
+  const { settings, updateSetting } = useSettings();
+  const [editing, setEditing] = useState(false);
+
+  // Escape leaves edit mode, unless a drag is using it to cancel.
+  useEffect(() => {
+    if (!editing) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) setEditing(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [editing]);
   const [range, setRange] = useState<QueryRange>(() => rangeFromSetting(settings.defaultDashboardRange || "1w"));
 
   const {
@@ -66,7 +78,6 @@ export function Dashboard() {
 
   const isFirstLoad = isLoading && trackersWithStats.length === 0;
   const isEmpty = !isLoading && trackersWithStats.length === 0;
-  const placements = settings.dashboardLayout.filter((p) => !p.hidden);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
@@ -81,43 +92,72 @@ export function Dashboard() {
         <div className="flex flex-wrap items-center gap-2.5">
           <RangePills presets={rangePresetsWithDefault(settings.defaultDashboardRange)} value={range} onChange={setRange} />
 
-          <button
-            type="button"
-            onClick={handleRefresh}
-            disabled={isUpdating}
-            className={SECONDARY_BUTTON_CLASS}
-            title="Refresh tracker stats and history"
-          >
-            <span className={isUpdating ? "animate-spin text-blue-600" : "text-slate-500 dark:text-slate-400"}>{REFRESH_ICON}</span>
-            Refresh
-          </button>
+          {editing ? (
+            <>
+              <button
+                type="button"
+                onClick={() => updateSetting("dashboardLayout", reconcileLayout(undefined))}
+                className={SECONDARY_BUTTON_CLASS}
+                title="Put every widget back where it started"
+              >
+                Reset layout
+              </button>
+              <button type="button" onClick={() => setEditing(false)} className={PRIMARY_BUTTON_CLASS}>
+                Done
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                disabled={isEmpty}
+                className={SECONDARY_BUTTON_CLASS}
+                title="Choose which widgets show, their order and size"
+              >
+                <span className="text-slate-500 dark:text-slate-400">{PENCIL_ICON}</span>
+                Customise
+              </button>
 
-          <div className="relative">
-            <button
-              type="button"
-              onClick={handleSyncAll}
-              disabled={isSyncingAll || trackersWithStats.length === 0}
-              className={SECONDARY_BUTTON_CLASS}
-              title="Sync every enabled API and qui source on active trackers"
-            >
-              <span className={isSyncingAll ? "animate-spin text-blue-600" : "text-slate-500 dark:text-slate-400"}>{REFRESH_ICON}</span>
-              {isSyncingAll ? `Syncing...${syncAllResults.length ? ` (${syncAllResults.length})` : ""}` : "Sync All"}
-            </button>
+              <button
+                type="button"
+                onClick={handleRefresh}
+                disabled={isUpdating}
+                className={SECONDARY_BUTTON_CLASS}
+                title="Refresh tracker stats and history"
+              >
+                <span className={isUpdating ? "animate-spin text-blue-600" : "text-slate-500 dark:text-slate-400"}>{REFRESH_ICON}</span>
+                Refresh
+              </button>
 
-            {syncFeedback && (
-              <div className="absolute right-0 top-full mt-1.5 z-20 px-2.5 py-1 bg-slate-900 dark:bg-slate-800 text-white text-[11px] font-medium rounded-lg shadow-md border border-slate-800 dark:border-slate-700 max-w-xs">
-                <div className="whitespace-nowrap">{syncFeedback.message}</div>
-                {syncFeedback.details && (
-                  <div className="mt-1 whitespace-pre-line text-rose-300 font-normal">{syncFeedback.details}</div>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={handleSyncAll}
+                  disabled={isSyncingAll || trackersWithStats.length === 0}
+                  className={SECONDARY_BUTTON_CLASS}
+                  title="Sync every enabled API and qui source on active trackers"
+                >
+                  <span className={isSyncingAll ? "animate-spin text-blue-600" : "text-slate-500 dark:text-slate-400"}>{REFRESH_ICON}</span>
+                  {isSyncingAll ? `Syncing...${syncAllResults.length ? ` (${syncAllResults.length})` : ""}` : "Sync All"}
+                </button>
+
+                {syncFeedback && (
+                  <div className="absolute right-0 top-full mt-1.5 z-20 px-2.5 py-1 bg-slate-900 dark:bg-slate-800 text-white text-[11px] font-medium rounded-lg shadow-md border border-slate-800 dark:border-slate-700 max-w-xs">
+                    <div className="whitespace-nowrap">{syncFeedback.message}</div>
+                    {syncFeedback.details && (
+                      <div className="mt-1 whitespace-pre-line text-rose-300 font-normal">{syncFeedback.details}</div>
+                    )}
+                  </div>
                 )}
               </div>
-            )}
-          </div>
 
-          <Link to="/trackers/new" className={PRIMARY_BUTTON_CLASS}>
-            {PLUS_ICON}
-            Add Tracker
-          </Link>
+              <Link to="/trackers/new" className={PRIMARY_BUTTON_CLASS}>
+                {PLUS_ICON}
+                Add Tracker
+              </Link>
+            </>
+          )}
         </div>
       </div>
 
@@ -131,28 +171,22 @@ export function Dashboard() {
           </Link>
         </div>
       ) : (
-        // Fixed row heights from tablet up so mixed-size tiles pack into a
-        // tidy grid; "dense" lets small tiles fill gaps left by big ones.
-        <div
-          className={`grid grid-cols-12 gap-4 grid-flow-row-dense md:auto-rows-[4.5rem] transition-opacity duration-150 ${
-            isUpdating ? "opacity-70" : "opacity-100"
-          }`}
-        >
-          {placements.map((placement) => {
+        <DashboardGrid
+          layout={settings.dashboardLayout}
+          editing={editing}
+          onLayoutChange={(layout) => updateSetting("dashboardLayout", layout)}
+          className={`transition-opacity duration-150 ${isUpdating ? "opacity-70" : "opacity-100"}`}
+          renderWidget={(placement) => {
             const { title, Component } = WIDGETS[placement.id];
-            return (
-              <div key={placement.id} className={`min-w-0 ${SIZE_CLASSES[placement.size]} ${rowClass(widgetRows(placement))}`}>
-                {isFirstLoad ? (
-                  <div className="h-full min-h-24 rounded-2xl bg-slate-200/60 dark:bg-slate-800/60 animate-pulse" />
-                ) : (
-                  <WidgetErrorBoundary widgetName={title}>
-                    <Component trackersWithStats={trackersWithStats} range={range} />
-                  </WidgetErrorBoundary>
-                )}
-              </div>
+            return isFirstLoad ? (
+              <div className="h-full min-h-24 rounded-2xl bg-slate-200/60 dark:bg-slate-800/60 animate-pulse" />
+            ) : (
+              <WidgetErrorBoundary widgetName={title}>
+                <Component trackersWithStats={trackersWithStats} range={range} />
+              </WidgetErrorBoundary>
             );
-          })}
-        </div>
+          }}
+        />
       )}
     </div>
   );

@@ -1,6 +1,17 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_LAYOUT, WIDGET_IDS, WIDGET_SPECS, allowedSizes, reconcileLayout } from "./layout.ts";
+import {
+  DEFAULT_LAYOUT,
+  WIDGET_IDS,
+  WIDGET_SPECS,
+  allowedSizes,
+  hideWidget,
+  moveWidget,
+  reconcileLayout,
+  resizeWidget,
+  showWidget,
+  type DashboardLayout,
+} from "./layout.ts";
 
 describe("default layout", () => {
   it("places every widget exactly once", () => {
@@ -76,5 +87,52 @@ describe("reconcileLayout", () => {
       layout.slice(1).map((p) => p.id),
       DEFAULT_LAYOUT.map((p) => p.id).filter((id) => id !== "summary")
     );
+  });
+});
+
+describe("layout edits", () => {
+  const base: DashboardLayout = [
+    { id: "trackerRail", size: "full", hidden: false },
+    { id: "summary", size: "m", hidden: false },
+    { id: "attention", size: "s", hidden: true },
+    { id: "targets", size: "s", hidden: false },
+  ];
+  const ids = (l: DashboardLayout) => l.map((p) => p.id);
+
+  it("moves a widget forward or back to another's place", () => {
+    assert.deepEqual(ids(moveWidget(base, "trackerRail", "targets")), ["summary", "attention", "targets", "trackerRail"]);
+    assert.deepEqual(ids(moveWidget(base, "targets", "summary")), ["trackerRail", "targets", "summary", "attention"]);
+  });
+
+  it("leaves the layout alone for a move onto itself or an unknown widget", () => {
+    assert.equal(moveWidget(base, "summary", "summary"), base);
+    assert.equal(moveWidget(base, "summary", "movers"), base);
+  });
+
+  it("resizes only to a size the widget can take", () => {
+    assert.equal(resizeWidget(base, "summary", "l")[1].size, "l");
+    assert.equal(resizeWidget(base, "trackerRail", "s"), base);
+  });
+
+  it("hides a widget in place", () => {
+    const next = hideWidget(base, "summary");
+    assert.deepEqual(ids(next), ids(base));
+    assert.equal(next[1].hidden, true);
+  });
+
+  it("shows a hidden widget again at the end", () => {
+    const next = showWidget(base, "attention");
+    assert.deepEqual(ids(next), ["trackerRail", "summary", "targets", "attention"]);
+    assert.equal(next[3].hidden, false);
+    assert.equal(next[3].size, "s");
+  });
+
+  it("doesn't change the layout it was given", () => {
+    const copy = structuredClone(base);
+    moveWidget(base, "trackerRail", "targets");
+    resizeWidget(base, "summary", "l");
+    hideWidget(base, "summary");
+    showWidget(base, "attention");
+    assert.deepEqual(base, copy);
   });
 });
