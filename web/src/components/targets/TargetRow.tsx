@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import type { TargetProgression, Tracker, TrackerStats } from "../../types/tracker";
 import type { UnitSystemOption } from "../../types/settings";
@@ -8,12 +8,12 @@ import {
 } from "../../utils/targetEvaluation";
 import { TrackerAvatar } from "../ui/TrackerAvatar";
 import {
-  MetricIcon,
   PerkUnlockIcon,
   MilestoneSignpostIcon,
   UserGroupBadgeIcon,
 } from "../tracker/ProgressionIcons";
 import { TargetRowDrawer } from "./TargetRowDrawer";
+import { CriteriaChips } from "./CriteriaChips";
 import { UnlockPill } from "../tracker/UnlockPill";
 import { trackerPath } from "../../utils/trackers";
 
@@ -24,6 +24,8 @@ export interface TargetRowProps {
   unitSystem?: UnitSystemOption;
   onDelete: (targetId: number, trackerId: number) => void;
   isDeleting?: boolean;
+  // Linked to directly (?target=<id>): starts open and scrolls into view.
+  focused?: boolean;
 }
 
 export function TargetRow({
@@ -33,8 +35,13 @@ export function TargetRow({
   unitSystem = "binary",
   onDelete,
   isDeleting = false,
+  focused = false,
 }: TargetRowProps) {
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(focused);
+  const rowRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (focused) rowRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [focused]);
 
   // Computed progression & ETA
   const {
@@ -63,6 +70,7 @@ export function TargetRow({
 
   return (
     <div
+      ref={rowRef}
       className={`rounded-2xl border transition-all duration-200 overflow-hidden shadow-2xs ${
         target.is_completed
           ? "bg-white dark:bg-slate-900 border-emerald-200/80 dark:border-emerald-800/60 ring-1 ring-emerald-500/10"
@@ -159,21 +167,7 @@ export function TargetRow({
 
         {/* Center: Requirements Chips + Unlocks */}
         <div className="flex items-center gap-1.5 flex-wrap flex-1 min-w-0">
-          {criteriaItems.map((r) => (
-            <span
-              key={r.key}
-              title={`${r.label}: ${r.detailedRequiredText || r.requiredText} (Current: ${r.detailedCurrentText || r.currentText})${r.diffText && !r.isMet ? ` · ${r.diffText}` : ""}`}
-              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium border ${
-                r.isMet
-                  ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200/50 dark:border-emerald-800/40"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200/50 dark:border-slate-700/40"
-              }`}
-            >
-              <MetricIcon metricKey={r.key} className="w-3 h-3 shrink-0 opacity-75" />
-              <span>{r.valueText || r.requiredText.replace(/^(Ratio\s*)/i, "")}</span>
-              {r.isMet && <span className="text-emerald-600 dark:text-emerald-400 font-bold ml-0.5">✓</span>}
-            </span>
-          ))}
+          <CriteriaChips items={criteriaItems} />
 
           {/* Unlock Perks Pills */}
           {unlocks.length > 0 && (

@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import { WIDGET_SPECS, type WidgetId } from "./layout";
 import type { TrackerWithStats } from "../../types/tracker";
 import { railFitRows } from "./railLayout";
+import { showsStatCards } from "./widgetSize";
 import type { WidgetOptionsEditorProps, WidgetProps } from "./types";
 import { SummaryCards, SummaryOptionsEditor } from "./SummaryCards";
 import { RailOptionsEditor, TrackerRail } from "./TrackerRail";
@@ -18,7 +19,8 @@ import { FleetHistoryWidget } from "./FleetHistoryWidget";
 //      props.size (grid units), usually inside a DashboardTile;
 //   3. describe it here. Saved layouts pick it up at the bottom automatically.
 //      If how tall it's worth being depends on the data (e.g. how many
-//      trackers there are), give it fitRows; if it has settings, give it an
+//      trackers there are), give it fitRows; if its widest useful size
+//      depends on its height, give it fitCols; if it has settings, give it an
 //      OptionsEditor, and read them from props.options.
 export interface WidgetDef {
   title: string;
@@ -28,6 +30,9 @@ export interface WidgetDef {
   // The most rows worth having at a width, given the data: past this there'd
   // be empty space. Limits resizing below the spec's max.
   fitRows?: (w: number, data: { trackersWithStats: TrackerWithStats[] }) => number;
+  // The most columns worth having at a height, below the spec's max, when
+  // that depends on the height (e.g. wider only in the short form).
+  fitCols?: (h: number) => number;
   // The widget's settings panel, opened from its Customise button in edit mode.
   OptionsEditor?: ComponentType<WidgetOptionsEditorProps>;
 }
@@ -48,9 +53,11 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     OptionsEditor: SummaryOptionsEditor,
   },
   attention: {
-    title: "Needs attention",
-    description: "Stale or failing sources, and how fresh your data is",
+    title: "Sync status",
+    description: "How fresh each tracker's data is, by source, with problems first",
     Component: AttentionWidget,
+    // Six columns hold the bars; the short form's figures can use eight.
+    fitCols: (h) => (showsStatCards({ w: 0, h }) ? 8 : 6),
   },
   targets: {
     title: "Targets",

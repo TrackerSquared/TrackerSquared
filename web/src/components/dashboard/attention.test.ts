@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { summariseFleetHealth } from "./attention.ts";
+import { ageFraction, compactAge, summariseFleetHealth, syncRows, syncStats } from "./attention.ts";
 import type { Source, TrackerWithStats } from "../../types/tracker";
 
 const NOW = Date.parse("2026-11-05T12:00:00Z");
@@ -77,5 +77,83 @@ describe("summariseFleetHealth", () => {
     );
     assert.equal(h.oldest?.tracker.name, "Slow");
     assert.equal(h.oldest?.lastSync.getTime(), hoursAgo(5).getTime());
+  });
+});
+
+describe("syncRows", () => {
+  it("lists active trackers: failing, stale, waiting, no sources, then healthy stalest first", () => {
+    const rows = syncRows(
+      [
+        tws("Recent", [{ last_sync: hoursAgo(1) }]),
+        tws("Old", [{ last_sync: hoursAgo(9) }]),
+        tws("Never", [{ status: "new", last_sync: null }]),
+        tws("Empty", []),
+        tws("Stale", [{ status: "stale", last_sync: hoursAgo(50) }]),
+        tws("Failing", [{ status: "error", last_sync: hoursAgo(2) }]),
+        tws("Paused", [{ last_sync: hoursAgo(99) }], false),
+      ],
+      NOW
+    );
+    assert.deepEqual(rows.map((r) => r.tracker.name), ["Failing", "Stale", "Never", "Empty", "Old", "Recent"]);
+    assert.deepEqual(rows.map((r) => r.state), ["error", "stale", "waiting", "none", "ok", "ok"]);
+  });
+
+  it("gives each source's age in the usual source order, and the newest", () => {
+    const [row] = syncRows(
+      [tws("Multi", [{ source: "userscript", last_sync: hoursAgo(5) }, { source: "api", last_sync: hoursAgo(2) }, { source: "qui", last_sync: null, status: "new" }])],
+      NOW
+    );
+    assert.deepEqual(row.sources.map((s) => [s.source, s.ageMs]), [["api", 2 * 3600_000], ["qui", null], ["userscript", 5 * 3600_000]]);
+    assert.equal(row.newestAgeMs, 2 * 3600_000);
+  });
+
+  it("counts a tracker with both failing and stale sources as failing", () => {
+    const [row] = syncRows([tws("Mixed", [{ status: "stale" }, { source: "qui", status: "error" }])], NOW);
+    assert.equal(row.state, "error");
+    assert.equal(row.problems.length, 2);
+  });
+});
+
+describe("syncStats", () => {
+  it("counts out-of-date trackers, recent syncs and fresh userscripts", () => {
+    const stats = syncStats(
+      syncRows(
+        [
+          tws("A", [{ last_sync: hoursAgo(0.5) }, { source: "userscript", last_sync: hoursAgo(20) }]),
+          tws("B", [{ status: "stale", last_sync: hoursAgo(30) }, { source: "userscript", last_sync: hoursAgo(30) }]),
+          tws("C", [{ status: "error", last_sync: hoursAgo(3) }]),
+          tws("D", []),
+        ],
+        NOW
+      )
+    );
+    assert.deepEqual(
+      { active: stats.active, outOfDate: stats.outOfDate, syncedLastHour: stats.syncedLastHour, userscriptsLastDay: stats.userscriptsLastDay, userscripts: stats.userscripts },
+      { active: 4, outOfDate: 2, syncedLastHour: 1, userscriptsLastDay: 1, userscripts: 2 }
+    );
+    assert.equal(stats.stalest?.tracker.name, "B");
+  });
+});
+
+describe("ageFraction", () => {
+  it("measures every age against the oldest, so they compare", () => {
+    const oldest = 20 * 3600_000;
+    assert.equal(ageFraction(oldest, oldest), 1);
+    assert.equal(ageFraction(5 * 3600_000, oldest), 0.25);
+    assert.equal(ageFraction(0, oldest), 0);
+  });
+
+  it("stays within the bar", () => {
+    assert.equal(ageFraction(10, 0), 0);
+    assert.equal(ageFraction(2 * 3600_000, 3600_000), 1);
+  });
+});
+
+describe("compactAge", () => {
+  it("uses the largest whole unit", () => {
+    assert.deepEqual(
+      [45_000, 12 * 60_000, 20 * 3600_000, 3 * 86400_000, 35 * 86400_000].map(compactAge),
+      ["45s", "12m", "20h", "3d", "5w"]
+    );
   });
 });

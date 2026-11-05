@@ -24,7 +24,7 @@ export const WIDGET_SPECS = {
   trackerRail: { min: { w: 1, h: 2 }, max: { w: 12, h: 24 }, default: { w: 12, h: 2 } },
   summary: { min: { w: 3, h: 3 }, max: { w: 12, h: 9 }, default: { w: 6, h: 7 } },
   fleetHistory: { min: { w: 3, h: 3 }, max: { w: 12, h: 12 }, default: { w: 6, h: 7 } },
-  attention: { min: { w: 3, h: 3 }, max: { w: 12, h: 12 }, default: { w: 4, h: 7 } },
+  attention: { min: { w: 3, h: 3 }, max: { w: 8, h: 12 }, default: { w: 4, h: 7 } },
   movers: { min: { w: 3, h: 3 }, max: { w: 12, h: 12 }, default: { w: 4, h: 7 } },
   targets: { min: { w: 3, h: 3 }, max: { w: 12, h: 12 }, default: { w: 4, h: 7 } },
   groupEvents: { min: { w: 3, h: 3 }, max: { w: 12, h: 12 }, default: { w: 6, h: 7 } },

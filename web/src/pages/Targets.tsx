@@ -57,6 +57,8 @@ export function Targets() {
   const statusTab: StatusTab = tabParam === "completed" ? "completed" : "active";
 
   const searchQuery = searchParams.get("q") ?? "";
+  // ?target=<id> opens that target, e.g. from the dashboard.
+  const focusedTargetId = Number(searchParams.get("target")) || null;
 
   const trackerParam = searchParams.get("tracker");
   const selectedTrackerFilter = trackerParam || "all";
@@ -674,6 +676,7 @@ export function Targets() {
                 unitSystem={settings.unitSystem}
                 onDelete={handleDeleteTarget}
                 isDeleting={deletingId === target.id}
+                focused={target.id === focusedTargetId}
               />
             );
           })}

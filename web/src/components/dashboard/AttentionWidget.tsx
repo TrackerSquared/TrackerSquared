@@ -1,115 +1,171 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import type { Tracker } from "../../types/tracker";
-import { useSettings } from "../../context/SettingsContext";
-import { formatTimestamp, getTimestampTooltip } from "../../utils/format";
+import { DATA_SOURCES, SOURCE_FILL_CLASSES, SOURCE_LABELS } from "../../utils/sources";
 import { trackerLabel, trackerPath } from "../../utils/trackers";
-import { TrackerWarningsList } from "../tracker/TrackerWarningsList";
+import { TrackerAvatar } from "../ui/TrackerAvatar";
 import { PROBLEM_ACCENT } from "../ui/chipStyles";
 import { DashboardTile } from "./DashboardTile";
-import { summariseFleetHealth } from "./attention";
+import { FittedList } from "./FittedList";
+import { StatCards, type Stat } from "./StatCards";
+import { TileMessage } from "./TileStates";
+import { ageFraction, compactAge, syncRows, syncStats, type SourceSync, type SyncRow } from "./attention";
+import { showsStatCards } from "./widgetSize";
 import type { WidgetProps } from "./types";
 
-const WARNING_ICON = (
-  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-    <path
-      fillRule="evenodd"
-      d="M9.401 3.003c1.155-2 4.043-2 5.197 0l7.355 12.748c1.154 2-.29 4.5-2.599 4.5H4.645c-2.309 0-3.752-2.5-2.598-4.5L9.4 3.003ZM12 8.25a.75.75 0 0 1 .75.75v3.75a.75.75 0 0 1-1.5 0V9a.75.75 0 0 1 .75-.75Zm0 8.25a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Z"
-      clipRule="evenodd"
-    />
+const SYNC_ICON = (
+  <svg fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
+    <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
   </svg>
 );
 
-const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+// Markers for sources with a problem. Full class names so Tailwind can find them.
+const PROBLEM_MARK = {
+  error: "bg-red-500 dark:bg-red-400",
+  stale: "bg-yellow-400",
+} as const;
 
-// Names as links, e.g. "ANT, RED", for the notes under the list.
-function TrackerLinks({ trackers }: { trackers: Tracker[] }) {
+// One bar per source, in its colour, filled by how old its data is against
+// the oldest on the dashboard, so a longer bar is staler than a shorter one
+// on any row. Stale or failing sources end in a yellow or red marker.
+function SourceBars({ sources, maxAgeMs }: { sources: SourceSync[]; maxAgeMs: number }) {
   return (
-    <>
-      {trackers.map((t, i) => (
-        <span key={t.id}>
-          {i > 0 && ", "}
-          <Link to={trackerPath(t)} className="font-semibold text-slate-700 dark:text-slate-200 hover:underline">
-            {trackerLabel(t)}
-          </Link>
-        </span>
-      ))}
-    </>
+    <span className="flex-1 min-w-0 flex flex-col justify-center gap-1 mx-1.5" aria-hidden>
+      {sources.map((s) => {
+        const problem = s.status === "error" || s.status === "stale" ? s.status : null;
+        return (
+          <span key={s.source} className="flex items-center gap-1">
+            <span className="relative flex-1 h-1 rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+              {s.ageMs != null && (
+                <span
+                  className={`absolute inset-y-0 left-0 rounded-full ${SOURCE_FILL_CLASSES[s.source]}`}
+                  // A sliver even when brand new, so the source still shows.
+                  style={{ width: `${Math.max(ageFraction(s.ageMs, maxAgeMs) * 100, 3)}%` }}
+                />
+              )}
+            </span>
+            <span className={`w-1.5 h-1.5 shrink-0 rounded-full ${problem ? PROBLEM_MARK[problem] : ""}`} />
+          </span>
+        );
+      })}
+    </span>
   );
 }
 
-// Trackers with stale or failing sources, worst first. When all is well it
-// says so, and how old the stalest tracker's data is.
-export function AttentionWidget({ trackersWithStats }: WidgetProps) {
-  const { settings } = useSettings();
-  const health = useMemo(() => summariseFleetHealth(trackersWithStats), [trackersWithStats]);
-  const { problems, waiting, noSources, activeCount, pausedCount, oldest } = health;
-  const worst =
-    problems.length === 0
-      ? undefined
-      : problems.some((e) => e.problems.some((p) => p.status === "error"))
-      ? "error"
-      : "stale";
+function sourceTitle(s: SourceSync): string {
+  if (s.ageMs == null) return `${SOURCE_LABELS[s.source]}: no data yet`;
+  return `${SOURCE_LABELS[s.source]}: ${compactAge(s.ageMs)} ago${s.status === "error" ? ", last sync failed" : s.status === "stale" ? ", stale" : ""}`;
+}
+
+// A tracker's sources as bars, with its status on the right.
+function SyncRowLine({ row, maxAgeMs }: { row: SyncRow; maxAgeMs: number }) {
+  const { tracker, sources, problems, newestAgeMs, state } = row;
+  const status =
+    state === "none" ? "No sources" : state === "waiting" && newestAgeMs == null ? "Waiting" : problems[0]?.shortMessage ?? null;
+  const statusClass = state === "error" || state === "stale" ? PROBLEM_ACCENT[state].text : "text-slate-500 dark:text-slate-400";
+  return (
+    <Link
+      to={problems.length ? `${trackerPath(tracker)}?edit=sources` : trackerPath(tracker)}
+      className="flex items-center gap-2.5 min-w-0 w-full text-xs group"
+      title={sources.map(sourceTitle).join("\n")}
+    >
+      <TrackerAvatar slug={tracker.slug} name={tracker.name} label={tracker.definition?.abbr} size="2xs" />
+      <span className="w-11 shrink-0 font-semibold text-slate-700 dark:text-slate-200 truncate group-hover:underline">{trackerLabel(tracker)}</span>
+      <SourceBars sources={sources} maxAgeMs={maxAgeMs} />
+      <span className={`w-24 shrink-0 text-right text-[11px] truncate ${status ? statusClass : "text-slate-500 dark:text-slate-400"}`}>
+        {status ?? (newestAgeMs != null && `${compactAge(newestAgeMs)} ago`)}
+      </span>
+    </Link>
+  );
+}
+
+// API, qui, Userscript in their colours, for the header when there's room.
+function SourceLegend() {
+  return (
+    <span className="hidden @lg:inline-flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+      {DATA_SOURCES.map((s) => (
+        <span key={s} className="inline-flex items-center gap-1">
+          <span className={`w-2 h-2 rounded-full ${SOURCE_FILL_CLASSES[s]}`} aria-hidden />
+          {SOURCE_LABELS[s]}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+// Sync status for every active tracker: problems first (failing, stale,
+// waiting, no sources), then healthy trackers stalest first, each with its
+// sources as bars in their colours, filling up towards stale. One tracker per
+// row of height.
+//
+// Short tiles show the key figures instead: trackers out of date, synced in
+// the last hour, userscripts heard from in the last day, and the stalest.
+export function AttentionWidget({ trackersWithStats, size }: WidgetProps) {
+  const rows = useMemo(() => syncRows(trackersWithStats), [trackersWithStats]);
+  const stats = useMemo(() => syncStats(rows), [rows]);
+  // Every bar is measured against the oldest data on the dashboard.
+  const maxAgeMs = Math.max(0, ...rows.flatMap((r) => r.sources.map((s) => s.ageMs ?? 0)));
+  const failing = rows.some((r) => r.state === "error");
+  const worst: "error" | "stale" | undefined = stats.outOfDate === 0 ? undefined : failing ? "error" : "stale";
+  const short = showsStatCards(size);
+
+  const figures: Stat[] = [
+    {
+      key: "outOfDate",
+      label: "Out of date",
+      value: stats.outOfDate,
+      detail: `of ${stats.active} active`,
+      tone: stats.outOfDate === 0 ? "good" : failing ? "bad" : "warn",
+      to: "/trackers?sort=health-desc",
+      title: "Trackers with a stale or failing source",
+    },
+    { key: "lastHour", label: "Synced last hour", value: `${stats.syncedLastHour}/${stats.active}`, detail: "trackers with new data" },
+    ...(stats.userscripts > 0
+      ? [{ key: "userscripts", label: "Userscripts today", value: `${stats.userscriptsLastDay}/${stats.userscripts}`, detail: "sent data in 24h" }]
+      : []),
+    ...(stats.stalest
+      ? [
+          {
+            key: "stalest",
+            label: "Stalest",
+            value: compactAge(stats.stalest.ageMs),
+            detail: trackerLabel(stats.stalest.tracker),
+            to: trackerPath(stats.stalest.tracker),
+          },
+        ]
+      : []),
+  ];
+
+  const syncList =
+    rows.length === 0 ? (
+      <TileMessage>No active trackers.</TileMessage>
+) : (
+      <FittedList
+        items={rows}
+        h={size.h}
+        render={(row) => <SyncRowLine row={row} maxAgeMs={maxAgeMs} />}
+      />
+    );
 
   return (
     <DashboardTile
-      title="Needs attention"
-      icon={WARNING_ICON}
-      iconClassName={worst ? PROBLEM_ACCENT[worst].icon : "text-slate-400 dark:text-slate-500"}
+      title="Sync status"
+      icon={SYNC_ICON}
+      iconClassName={worst ? PROBLEM_ACCENT[worst].icon : "text-emerald-600 dark:text-emerald-400"}
       badge={
-        problems.length > 0 && (
-          <span className={`min-w-5 h-5 px-1.5 inline-flex items-center justify-center rounded-full text-[11px] font-bold text-white dark:text-slate-950 ${PROBLEM_ACCENT[worst!].fill}`}>
-            {problems.length}
+        worst &&
+        !short && (
+          <span
+            className={`min-w-5 h-5 px-1.5 inline-flex items-center justify-center rounded-full text-[11px] font-bold text-white dark:text-slate-950 ${PROBLEM_ACCENT[worst].fill}`}
+          >
+            {stats.outOfDate}
           </span>
         )
       }
-      link={{ to: "/trackers?sort=health-desc", label: "Trackers" }}
+      actions={!short && <SourceLegend />}
+      link={{ to: "/datapoints", label: "Datapoints" }}
       flush
     >
-      <div className="min-h-full flex flex-col">
-        {problems.length > 0 ? (
-          <TrackerWarningsList entries={problems} linkTrackers showNames detail="full" />
-        ) : (
-          <div className="flex-1 flex flex-col items-center justify-center gap-2 px-4 py-6 text-center">
-            <span className="w-10 h-10 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor" aria-hidden>
-                <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
-              </svg>
-            </span>
-            <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-              {activeCount === 0 ? "No active trackers" : `All ${plural(activeCount, "active tracker")} are syncing`}
-            </p>
-            {oldest && (
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Stalest:{" "}
-                <Link to={trackerPath(oldest.tracker)} className="font-semibold text-slate-700 dark:text-slate-200 hover:underline">
-                  {trackerLabel(oldest.tracker)}
-                </Link>
-                , last data{" "}
-                <span title={getTimestampTooltip(oldest.lastSync, settings.timeFormat)}>
-                  {formatTimestamp(oldest.lastSync, settings.timeFormat)}
-                </span>
-              </p>
-            )}
-          </div>
-        )}
-
-        {(waiting.length > 0 || noSources.length > 0 || pausedCount > 0) && (
-          <div className="mt-auto px-3.5 py-2.5 space-y-0.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/30 text-[11px] text-slate-500 dark:text-slate-400">
-            {waiting.length > 0 && (
-              <p>
-                Waiting for first sync: <TrackerLinks trackers={waiting} />
-              </p>
-            )}
-            {noSources.length > 0 && (
-              <p>
-                No sources enabled: <TrackerLinks trackers={noSources} />
-              </p>
-            )}
-            {pausedCount > 0 && <p>{plural(pausedCount, "tracker")} paused</p>}
-          </div>
-        )}
-      </div>
+      {short ? <StatCards stats={figures} w={size.w} /> : syncList}
     </DashboardTile>
   );
 }

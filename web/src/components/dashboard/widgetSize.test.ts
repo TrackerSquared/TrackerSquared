@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { atLeast, blocksThatFit, listCapacity } from "./widgetSize.ts";
+import { atLeast, blocksThatFit, fitList, listCapacity, listRowPx, showsStatCards, statCardCount } from "./widgetSize.ts";
 
 describe("atLeast", () => {
   it("checks only the dimensions given", () => {
@@ -32,5 +32,46 @@ describe("blocksThatFit", () => {
 
   it("is at least one", () => {
     assert.equal(blocksThatFit(2, 400), 1);
+  });
+});
+
+describe("fitList", () => {
+  it("shows everything when it fits, one row each", () => {
+    assert.deepEqual(fitList(7, 4), { shown: 4, slots: 4 });
+    assert.deepEqual(fitList(7, 6), { shown: 6, slots: 6 });
+  });
+
+  it("shows as many as fit when there are more", () => {
+    assert.deepEqual(fitList(7, 10), { shown: 6, slots: 6 });
+  });
+
+  it("adds one row per row of height", () => {
+    assert.deepEqual([3, 4, 5, 6].map((h) => fitList(h, 100).slots), [2, 3, 4, 5]);
+  });
+
+  it("still lays out one row with nothing to show", () => {
+    assert.deepEqual(fitList(5, 0), { shown: 0, slots: 1 });
+  });
+});
+
+describe("listRowPx", () => {
+  it("shares the space below the header between the rows", () => {
+    // 7 rows is 320px; less a 45px header leaves 275px.
+    assert.equal(listRowPx(7, 5), 55);
+  });
+
+  it("gives every list row at least 40px when the list is full", () => {
+    for (let h = 3; h <= 12; h++) assert.ok(listRowPx(h, fitList(h, 1000).slots) >= 40, `h=${h}`);
+  });
+});
+
+describe("short tiles", () => {
+  it("show figures instead of a list below five rows", () => {
+    assert.equal(showsStatCards({ w: 6, h: 4 }), true);
+    assert.equal(showsStatCards({ w: 6, h: 5 }), false);
+  });
+
+  it("show one figure per two columns, up to what's available", () => {
+    assert.deepEqual([1, 3, 4, 8, 12].map((w) => statCardCount(w, 4)), [1, 1, 2, 4, 4]);
   });
 });

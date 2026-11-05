@@ -54,15 +54,17 @@ export function DashboardGrid({ layout, editing, stacked, onLayoutChange, maxRow
   // rather than only when you let go.
   const [resizing, setResizing] = useState<{ id: string; size: GridSize } | null>(null);
   const sizeOf = (p: WidgetPlacement): GridSize => (resizing?.id === p.id ? resizing.size : { w: p.w, h: p.h });
-  // Heights capped by maxRows, so a widget never sits taller than its content
-  // needs; the grid then saves the capped height.
+  // Heights capped by maxRows and widths by fitCols, so a widget never sits
+  // bigger than its content needs; the grid then saves the capped size.
   const visible = useMemo(
     () =>
       layout
         .filter((p) => !p.hidden)
         .map((p) => {
           const cap = maxRows?.(p.id, p.w);
-          return cap !== undefined && p.h > cap ? { ...p, h: cap } : p;
+          const h = cap !== undefined && p.h > cap ? cap : p.h;
+          const w = Math.min(p.w, WIDGETS[p.id].fitCols?.(h) ?? p.w);
+          return h === p.h && w === p.w ? p : { ...p, w, h };
         }),
     [layout, maxRows]
   );
@@ -73,7 +75,8 @@ export function DashboardGrid({ layout, editing, stacked, onLayoutChange, maxRow
       visible.map((p) => {
         const { min, max } = WIDGET_SPECS[p.id];
         const maxH = Math.max(min.h, Math.min(max.h, maxRows?.(p.id, p.w) ?? max.h));
-        return { i: p.id, x: p.x, y: p.y, w: p.w, h: p.h, minW: min.w, minH: min.h, maxW: max.w, maxH };
+        const maxW = Math.max(min.w, Math.min(max.w, WIDGETS[p.id].fitCols?.(p.h) ?? max.w));
+        return { i: p.id, x: p.x, y: p.y, w: p.w, h: p.h, minW: min.w, minH: min.h, maxW, maxH };
       }),
     [visible, maxRows]
   );
