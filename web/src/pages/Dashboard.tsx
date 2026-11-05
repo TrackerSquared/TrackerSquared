@@ -4,7 +4,6 @@ import { getTrackersWithStats, trackersWithStatsKey } from "../api/tracker";
 import { describeBulkSync, useBulkSync } from "../hooks/useBulkSync";
 import { useQuery } from "../hooks/useQuery";
 import type { QueryRange, TrackerWithStats } from "../types/tracker";
-import { TrackerWarningsPill } from "../components/dashboard/TrackerWarningsPill";
 import { useSettings } from "../context/SettingsContext";
 import { WidgetErrorBoundary } from "../components/common/WidgetErrorBoundary";
 import { RangePills } from "../components/common/RangePills";
@@ -73,10 +72,7 @@ export function Dashboard() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">Dashboard</h1>
-            <TrackerWarningsPill trackersWithStats={trackersWithStats} />
-          </div>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">Dashboard</h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             What needs attention, and what's changed across your trackers
           </p>

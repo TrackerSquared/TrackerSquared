@@ -29,10 +29,8 @@ describe("reconcileLayout", () => {
   });
 
   it("keeps a valid stored layout as it is", () => {
-    const stored = [
-      { id: "summary", size: "m", hidden: false },
-      { id: "trackerRail", size: "l", hidden: true },
-    ];
+    // Every widget, in reverse order, at its smallest size, all hidden.
+    const stored = [...WIDGET_IDS].reverse().map((id) => ({ id, size: allowedSizes(id)[0], hidden: true }));
     assert.deepEqual(reconcileLayout(stored), stored);
   });
 
@@ -45,10 +43,11 @@ describe("reconcileLayout", () => {
       { id: "summary", size: "full", hidden: true },
       { id: "trackerRail", size: "full", hidden: false },
     ];
-    assert.deepEqual(reconcileLayout(stored), [
+    assert.deepEqual(reconcileLayout(stored).slice(0, 2), [
       { id: "summary", size: "m", hidden: false },
       { id: "trackerRail", size: "full", hidden: false },
     ]);
+    assert.equal(reconcileLayout(stored).length, WIDGET_IDS.length);
   });
 
   it("swaps a size the widget can't take for its default", () => {
@@ -56,7 +55,7 @@ describe("reconcileLayout", () => {
       { id: "trackerRail", size: "s", hidden: false },
       { id: "summary", size: "huge", hidden: false },
     ];
-    assert.deepEqual(reconcileLayout(stored), [
+    assert.deepEqual(reconcileLayout(stored).slice(0, 2), [
       { id: "trackerRail", size: WIDGET_SPECS.trackerRail.defaultSize, hidden: false },
       { id: "summary", size: WIDGET_SPECS.summary.defaultSize, hidden: false },
     ]);

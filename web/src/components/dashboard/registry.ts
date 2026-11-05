@@ -3,6 +3,7 @@ import type { WidgetId, WidgetSize } from "./layout";
 import type { WidgetProps } from "./types";
 import { SummaryCards } from "./SummaryCards";
 import { TrackerRail } from "./TrackerRail";
+import { AttentionWidget } from "./AttentionWidget";
 
 export interface WidgetDef {
   title: string;
@@ -21,6 +22,11 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     title: "Summary",
     description: "Fleet upload, download, buffer and bonus totals",
     Component: SummaryCards,
+  },
+  attention: {
+    title: "Needs attention",
+    description: "Stale or failing sources, and how fresh your data is",
+    Component: AttentionWidget,
   },
 };
 
