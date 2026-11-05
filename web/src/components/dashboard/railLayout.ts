@@ -20,6 +20,30 @@ export function railShape(size: GridSize): RailShape {
   return "grid";
 }
 
+// Short strips and one-wide columns have no tile around them: each tracker
+// is a card of its own, like the summary cards, with nothing else.
+export function railIsDistinct(size: GridSize): boolean {
+  return railShape(size) === "strip" || size.w <= 1;
+}
+
+// A strip of square icon cards, STRIP_CARD_PX across and DISTINCT_GAP_PX
+// apart, like a distinct column's turned on its side. When they don't all fit
+// it becomes an endless carousel with an arrow either side (each
+// STRIP_ARROW_PX including its gap), showing as many whole cards as fit
+// between them.
+export const STRIP_CARD_PX = 44;
+export const STRIP_ARROW_PX = 28 + 8;
+
+export function stripLayout(widthPx: number, cardPx: number, count: number): { slides: boolean; visible: number } {
+  const fits = (space: number) => Math.max(1, Math.floor((space + DISTINCT_GAP_PX) / (cardPx + DISTINCT_GAP_PX)));
+  if (fits(widthPx) >= count) return { slides: false, visible: count };
+  return { slides: true, visible: Math.min(count - 1, fits(widthPx - 2 * STRIP_ARROW_PX)) };
+}
+
+// A distinct column has no padding, and 4px between its cards, which keeps
+// them between 40px and 44px tall.
+export const DISTINCT_GAP_PX = 4;
+
 // Column: one chip per grid row. They stretch to share the space, inside 8px
 // of padding with 6px between, which keeps them between 33px and 41px tall.
 export const COLUMN_PADDING_PX = 8;

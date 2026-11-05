@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import {
   COLUMN_GAP_PX,
   COLUMN_PADDING_PX,
+  DISTINCT_GAP_PX,
+  railIsDistinct,
+  stripLayout,
   GRID_CHROME_PX,
   GRID_GAP_PX,
   cardDetail,
@@ -30,6 +33,41 @@ describe("railShape", () => {
   it("is a grid when tall and wider than three columns", () => {
     assert.equal(railShape({ w: 4, h: 3 }), "grid");
     assert.equal(railShape({ w: 12, h: 8 }), "grid");
+  });
+});
+
+describe("railIsDistinct", () => {
+  it("is true for strips and one-wide columns only", () => {
+    assert.deepEqual(
+      [{ w: 12, h: 2 }, { w: 1, h: 2 }, { w: 1, h: 8 }, { w: 2, h: 8 }, { w: 6, h: 4 }].map(railIsDistinct),
+      [true, true, true, false, false]
+    );
+  });
+
+  it("keeps a distinct column's cards between 40px and 44px tall", () => {
+    for (let h = 3; h <= 24; h++) {
+      const n = columnCapacity(h);
+      const chip = (tileHeightPx(h) - DISTINCT_GAP_PX * (n - 1)) / n;
+      assert.ok(chip >= 40 && chip <= 44, `h=${h}: ${chip}px`);
+    }
+  });
+});
+
+describe("stripLayout", () => {
+  it("shows every card when they fit", () => {
+    // Ten 44px cards with 4px gaps need 476px.
+    assert.deepEqual(stripLayout(476, 44, 10), { slides: false, visible: 10 });
+  });
+
+  it("slides when they don't, fitting whole cards between the arrows", () => {
+    // 475px less two 36px arrows is 403px: eight cards.
+    assert.deepEqual(stripLayout(475, 44, 10), { slides: true, visible: 8 });
+    assert.deepEqual(stripLayout(250, 44, 10), { slides: true, visible: 3 });
+  });
+
+  it("always shows at least one card, and slides with fewer shown than there are", () => {
+    assert.deepEqual(stripLayout(20, 44, 3), { slides: true, visible: 1 });
+    assert.ok(stripLayout(2000, 80, 30).visible < 30);
   });
 });
 

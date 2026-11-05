@@ -82,6 +82,8 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     title: "Biggest movers",
     description: "Trackers whose upload, buffer, bonus or ratio changed most",
     Component: MoversWidget,
+    // Six columns hold the list; the short form's figures can go wider.
+    fitCols: (h) => (showsStatCards({ w: 0, h }) ? 12 : 6),
   },
   fleetHistory: {
     title: "Fleet history",

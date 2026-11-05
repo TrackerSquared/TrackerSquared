@@ -33,6 +33,18 @@ function valueOf(known: Known, metric: FleetMetric, target: BonusConversionTarge
   }
 }
 
+function sum(state: Map<number, Known>, metric: FleetMetric, targets: Map<number, BonusConversionTarget>): number | null {
+  let total = 0;
+  let any = false;
+  for (const [id, known] of state) {
+    const v = valueOf(known, metric, targets.get(id));
+    if (v == null) continue;
+    total += v;
+    any = true;
+  }
+  return any ? total : null;
+}
+
 // One fleet-wide total per time bucket, for a sparkline.
 //
 // Each tracker's latest value in a bucket counts, and a tracker that sent
@@ -54,44 +66,14 @@ export function fleetSeries(
   baseline: Map<number, Partial<Stats>>,
   targets: Map<number, BonusConversionTarget> = new Map()
 ): FleetPoint[] {
-  return fleetSeriesByTracker(points, metric, bucketMs, from, baseline, targets).map(({ timestamp, values }) => ({
-    timestamp,
-    value: [...values.values()].reduce((a, b) => a + b, 0),
-  }));
-}
-
-export interface TrackerFleetPoint {
-  timestamp: number;
-  // Each tracker's value at this point, for trackers that have one.
-  values: Map<number, number>;
-}
-
-// The same points as fleetSeries, before summing: each tracker's value per
-// bucket, for a chart of what makes up the total.
-export function fleetSeriesByTracker(
-  points: TrackerDataPoint[],
-  metric: FleetMetric,
-  bucketMs: number,
-  from: number,
-  baseline: Map<number, Partial<Stats>>,
-  targets: Map<number, BonusConversionTarget> = new Map()
-): TrackerFleetPoint[] {
   const state = new Map<number, Known>();
   for (const [id, b] of baseline) {
     state.set(id, { upload: b.upload ?? null, download: b.download ?? null, bonus: b.bonus_points ?? null });
   }
-  const snapshot = () => {
-    const values = new Map<number, number>();
-    for (const [id, known] of state) {
-      const v = valueOf(known, metric, targets.get(id));
-      if (v != null) values.set(id, v);
-    }
-    return values;
-  };
 
-  const series: TrackerFleetPoint[] = [];
-  const start = snapshot();
-  if (start.size > 0) series.push({ timestamp: from, values: start });
+  const series: FleetPoint[] = [];
+  const start = sum(state, metric, targets);
+  if (start != null) series.push({ timestamp: from, value: start });
 
   const sorted = [...points].sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
   let i = 0;
@@ -109,39 +91,8 @@ export function fleetSeriesByTracker(
       });
       newest = p.timestamp.getTime();
     }
-    const values = snapshot();
-    if (values.size > 0) series.push({ timestamp: Math.max(newest, from), values });
+    const total = sum(state, metric, targets);
+    if (total != null) series.push({ timestamp: Math.max(newest, from), value: total });
   }
   return series;
-}
-
-export type StackKey = number | "others";
-
-export interface FleetStack {
-  // The trackers drawn on their own, biggest last value first, then "others"
-  // if any were folded together.
-  keys: StackKey[];
-  // One row per point: the timestamp, then each key's value under String(key).
-  rows: ({ timestamp: number } & Record<string, number>)[];
-}
-
-// A per-tracker series for a stacked chart: the `top` trackers by size of
-// their last value each get a layer, and the rest are summed into "others".
-export function stackFleet(series: TrackerFleetPoint[], top: number): FleetStack {
-  const last = new Map<number, number>();
-  for (const point of series) for (const [id, v] of point.values) last.set(id, v);
-  const ranked = [...last.keys()].sort((a, b) => Math.abs(last.get(b)!) - Math.abs(last.get(a)!));
-  const shown = ranked.slice(0, top);
-  const keys: StackKey[] = ranked.length > top ? [...shown, "others"] : shown;
-  const rows = series.map(({ timestamp, values }) => {
-    const row: { timestamp: number } & Record<string, number> = { timestamp };
-    for (const id of shown) row[String(id)] = values.get(id) ?? 0;
-    if (ranked.length > top) {
-      let others = 0;
-      for (const [id, v] of values) if (!shown.includes(id)) others += v;
-      row.others = others;
-    }
-    return row;
-  });
-  return { keys, rows };
 }

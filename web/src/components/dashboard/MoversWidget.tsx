@@ -92,9 +92,8 @@ function MoverLine({ mover, metric, biggest, detailed }: { mover: Mover; metric:
 }
 
 // The trackers whose chosen metric changed most over the range, either way,
-// one per row of height, with bars scaled to the biggest change. From six
-// columns wide each row adds the value now and the change in percent; from
-// eight, risers and fallers sit side by side (when there are both).
+// one per row of height, with bars scaled to the biggest change. Six columns
+// wide, each row adds the value now and the change in percent.
 //
 // Short tiles show the key figures instead: the top riser and faller, and
 // how many trackers went each way.
@@ -105,7 +104,6 @@ export function MoversWidget({ trackersWithStats, range, size }: WidgetProps) {
   const movers = useMemo(() => rankMovers(trackersWithStats, metric), [trackersWithStats, metric]);
   const { rising, falling } = useMemo(() => splitMovers(movers), [movers]);
   const biggest = Math.abs(movers[0]?.change ?? 0);
-  const split = atLeast(size, { w: 8 }) && rising.length > 0 && falling.length > 0;
   const detailed = atLeast(size, { w: 6 });
 
   const card = (key: string, label: string, m: Mover | undefined): Stat[] =>
@@ -128,9 +126,6 @@ export function MoversWidget({ trackersWithStats, range, size }: WidgetProps) {
     { key: "falling", label: "Falling", value: falling.length, detail: "trackers down", tone: falling.length > 0 ? "bad" : "default" },
   ];
 
-  const list = (items: Mover[]) => (
-    <FittedList items={items} h={size.h} rowsFor={split ? Math.max(rising.length, falling.length) : items.length} render={(m) => <MoverLine mover={m} metric={metric} biggest={biggest} detailed={detailed && !split} />} />
-  );
 
   return (
     <DashboardTile
@@ -145,13 +140,8 @@ export function MoversWidget({ trackersWithStats, range, size }: WidgetProps) {
         <TileMessage>Nothing changed in this range.</TileMessage>
       ) : showsStatCards(size) ? (
         <StatCards stats={figures} w={size.w} />
-      ) : split ? (
-        <div className="grid grid-cols-2 h-full divide-x divide-slate-100 dark:divide-slate-800">
-          <div className="min-w-0 h-full">{list(rising)}</div>
-          <div className="min-w-0 h-full">{list(falling)}</div>
-        </div>
       ) : (
-        list(movers)
+        <FittedList items={movers} h={size.h} render={(m) => <MoverLine mover={m} metric={metric} biggest={biggest} detailed={detailed} />} />
       )}
     </DashboardTile>
   );
