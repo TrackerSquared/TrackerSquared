@@ -1,17 +1,26 @@
+import { useEffect, useState } from "react"
 import type { Automation, CreateAutomationInput } from "../../types/automation"
 import { AutomationEditor } from "./AutomationEditor"
 import { Drawer } from "../../components/common/Drawer"
-import { DRAWER_BODY_CLASS } from "../../components/common/drawerStyles"
+import { ConfirmIconButton } from "../../components/common/ConfirmIconButton"
+import { StatusButton } from "../../components/common/StatusButton"
 import {
     createAutomation,
     updateAutomation,
     replaceAutomationTrackers,
+    deleteAutomation,
+    testAutomation,
 } from "../../api/automation"
+import { getApiErrorMessage } from "../../api/client"
+import { useToast } from "../../context/ToastContext"
+import { TrashIcon } from "../../components/ui/icons"
 
 interface AutomationDrawerProps {
     isOpen: boolean
     onClose: () => void
     onSuccess?: (automation?: Automation) => void
+    // Called after the automation is deleted and the drawer closed.
+    onDeleted?: () => void
     automation?: Automation | null
     defaultTrackerId?: number
     lockTrackerSelection?: boolean
@@ -23,19 +32,34 @@ const BOLT_ICON = (
     </svg>
 )
 
-// Create or edit an automation in a slide-over. The editor only mounts while
-// open, so each opening starts from the saved automation (or a blank one).
+const TRASH_ICON = <TrashIcon className="w-4 h-4" strokeWidth={1.8} />
+
+// Create or edit an automation in a slide-over, laid out like the tracker
+// editor: delete at the bottom left, test and save at the bottom right. The
+// editor only mounts while open, so each opening starts from the saved
+// automation (or a blank one).
 export function AutomationDrawer({
     isOpen,
     onClose,
     onSuccess,
+    onDeleted,
     automation,
     defaultTrackerId,
     lockTrackerSelection = false,
 }: AutomationDrawerProps) {
+    const toast = useToast()
+    const [isTesting, setIsTesting] = useState(false)
+    // The last test run, shown on its button as a tick or cross.
+    const [testResult, setTestResult] = useState<{ ok: boolean; message?: string } | null>(null)
+
+    useEffect(() => {
+        if (!testResult) return
+        const timer = setTimeout(() => setTestResult(null), 4000)
+        return () => clearTimeout(timer)
+    }, [testResult])
+
     const handleSave = async (data: CreateAutomationInput) => {
         if (automation) {
-            // Updating existing automation
             await updateAutomation(automation.id, {
                 name: data.name,
                 is_enabled: data.is_enabled,
@@ -43,18 +67,44 @@ export function AutomationDrawer({
                 trigger: data.trigger,
                 actions: data.actions,
             })
-            // If trackers were provided and not locked, update links
             if (data.tracker_ids) {
                 await replaceAutomationTrackers(automation.id, data.tracker_ids)
             }
             onSuccess?.()
             onClose()
         } else {
-            // Creating new automation
             const created = await createAutomation(data)
             onSuccess?.(created)
             onClose()
         }
+    }
+
+    // Runs the saved actions straight away, on this drawer's tracker when it
+    // has one. Unsaved edits aren't included.
+    const handleTest = async () => {
+        if (!automation || isTesting) return
+        setIsTesting(true)
+        setTestResult(null)
+        try {
+            await testAutomation(automation.id, defaultTrackerId)
+            setTestResult({ ok: true, message: `Dispatched "${automation.name}"` })
+        } catch (err) {
+            setTestResult({ ok: false, message: `Test run failed: ${getApiErrorMessage(err)}` })
+        } finally {
+            setIsTesting(false)
+        }
+    }
+
+    const handleDelete = async () => {
+        if (!automation) return
+        try {
+            await deleteAutomation(automation.id)
+        } catch (err) {
+            toast.error(`Couldn't delete "${automation.name}": ${getApiErrorMessage(err)}`)
+            return
+        }
+        onClose()
+        onDeleted?.()
     }
 
     return (
@@ -66,16 +116,34 @@ export function AutomationDrawer({
             icon={BOLT_ICON}
         >
             {isOpen && (
-                <div className={DRAWER_BODY_CLASS}>
-                    <AutomationEditor
-                        key={automation?.id ?? "new"}
-                        automation={automation}
-                        defaultTrackerId={defaultTrackerId}
-                        lockTrackerSelection={lockTrackerSelection}
-                        onSave={handleSave}
-                        onCancel={onClose}
-                    />
-                </div>
+                <AutomationEditor
+                    key={automation?.id ?? "new"}
+                    automation={automation}
+                    defaultTrackerId={defaultTrackerId}
+                    lockTrackerSelection={lockTrackerSelection}
+                    onSave={handleSave}
+                    footerStart={
+                        automation && (
+                            <ConfirmIconButton
+                                icon={TRASH_ICON}
+                                label="Delete automation"
+                                confirmLabel="Click to confirm deleting this automation"
+                                onConfirm={handleDelete}
+                            />
+                        )
+                    }
+                    footerActions={
+                        automation && (
+                            <StatusButton
+                                label="Test Run"
+                                onClick={handleTest}
+                                busy={isTesting}
+                                result={testResult}
+                                title="Run the saved actions now, without checking the conditions. Unsaved changes aren't included."
+                            />
+                        )
+                    }
+                />
             )}
         </Drawer>
     )

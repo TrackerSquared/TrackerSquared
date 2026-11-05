@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react"
+import React, { useState, useEffect, useMemo, type ReactNode } from "react"
 import type {
     Automation,
     Trigger,
@@ -20,12 +20,15 @@ import { useQuery } from "../../hooks/useQuery"
 import { getTrackers } from "../../api/tracker"
 import { useSettings } from "../../context/SettingsContext"
 import { formatTimestamp } from "../../utils/format"
-import { trackerLabel } from "../../utils/trackers"
 import { storageKey } from "../../utils/viewState"
 import { Button } from "../../components/ui/Button"
 import { RefreshIcon } from "../../components/ui/icons"
 import { Alert } from "../../components/ui/Alert"
 import { inputClass } from "../../components/ui/formStyles"
+import { TrackerAvatar } from "../../components/ui/TrackerAvatar"
+import { TrackerMultiSelect } from "../../components/common/TrackerMultiSelect"
+import { DRAWER_BODY_CLASS, DRAWER_FOOTER_CLASS } from "../../components/common/drawerStyles"
+import { actionProblem } from "./automationSummary"
 
 const DRAFT_KEY = storageKey("automations", "draft")
 
@@ -34,9 +37,9 @@ interface AutomationEditorProps {
     defaultTrackerId?: number
     lockTrackerSelection?: boolean
     onSave: (data: CreateAutomationInput) => Promise<void>
-    onCancel?: () => void
-    title?: string
-    subtitle?: string
+    // Footer controls: at the left (e.g. delete), and beside Save (e.g. test).
+    footerStart?: ReactNode
+    footerActions?: ReactNode
 }
 
 type FrequencyUnit = "minutes" | "hours" | "days" | "seconds"
@@ -96,9 +99,8 @@ export function AutomationEditor({
     defaultTrackerId,
     lockTrackerSelection = false,
     onSave,
-    onCancel,
-    title,
-    subtitle,
+    footerStart,
+    footerActions,
 }: AutomationEditorProps) {
     const { settings } = useSettings()
     const [unrestoredDraft, setUnrestoredDraft] = useState<{
@@ -209,7 +211,6 @@ export function AutomationEditor({
         return new Set()
     })
 
-    const [trackerSearch, setTrackerSearch] = useState("")
     const [isSaving, setIsSaving] = useState(false)
     const [error, setError] = useState<string | null>(null)
 
@@ -278,19 +279,6 @@ export function AutomationEditor({
         }
     }
 
-    const toggleTracker = (id: number) => {
-        if (lockTrackerSelection) return
-        setSelectedTrackerIds((prev) => {
-            const next = new Set(prev)
-            if (next.has(id)) {
-                next.delete(id)
-            } else {
-                next.add(id)
-            }
-            return next
-        })
-    }
-
     const selectAllTrackers = () => {
         if (lockTrackerSelection) return
         setSelectedTrackerIds(new Set(availableTrackers.map((t) => t.id)))
@@ -350,6 +338,12 @@ export function AutomationEditor({
 
         if (actions.length === 0) {
             setError("Please configure at least one action.")
+            return
+        }
+
+        const problem = actionProblem(actions)
+        if (problem) {
+            setError(problem)
             return
         }
 
@@ -435,171 +429,207 @@ export function AutomationEditor({
         }
     }
 
-    const filteredTrackers = availableTrackers.filter((t) => {
-        if (!trackerSearch.trim()) return true
-        const q = trackerSearch.toLowerCase()
-        return t.name.toLowerCase().includes(q) || trackerLabel(t).toLowerCase().includes(q)
-    })
-
     const lockedTracker = availableTrackers.find((t) => t.id === defaultTrackerId)
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Unsaved Draft Alert Banner */}
-            {unrestoredDraft && (
-                <Alert
-                    tone="info"
-                    action={
-                        <>
-                            <Button size="sm" variant="primary" onClick={handleRestoreDraft}>
-                                Restore
-                            </Button>
-                            <Button size="sm" variant="ghost" onClick={handleDiscardDraft}>
-                                Discard
-                            </Button>
-                        </>
-                    }
-                >
-                    Unsaved draft found from <strong>{formatTimestamp(new Date(unrestoredDraft.savedAt), settings.timeFormat)}</strong>.
-                </Alert>
-            )}
+        <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col">
+            <div className={`${DRAWER_BODY_CLASS} space-y-6`}>
+                {/* Unsaved Draft Alert Banner */}
+                {unrestoredDraft && (
+                    <Alert
+                        tone="info"
+                        action={
+                            <>
+                                <Button size="sm" variant="primary" onClick={handleRestoreDraft}>
+                                    Restore
+                                </Button>
+                                <Button size="sm" variant="ghost" onClick={handleDiscardDraft}>
+                                    Discard
+                                </Button>
+                            </>
+                        }
+                    >
+                        Unsaved draft found from <strong>{formatTimestamp(new Date(unrestoredDraft.savedAt), settings.timeFormat)}</strong>.
+                    </Alert>
+                )}
 
-            {/* Optional Header info */}
-            {(title || subtitle) && (
-                <div className="pb-3 border-b border-slate-100 dark:border-slate-800">
-                    {title && <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">{title}</h2>}
-                    {subtitle && <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</p>}
-                </div>
-            )}
+                {error && (
+                    <Alert tone="error">{error}</Alert>
+                )}
 
-            {error && (
-                <Alert tone="error">{error}</Alert>
-            )}
+                {/* Section 1: Name & Status */}
+                <div className="space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div className="sm:col-span-2 space-y-1">
+                            <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
+                                Automation Name *
+                            </label>
+                            <input
+                                type="text"
+                                required
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
+                                placeholder="Say what it does, e.g. Ratio below 1.0 → disable in Prowlarr"
+                                className={`${inputClass("md")} w-full`}
+                            />
+                        </div>
 
-            {/* Section 1: Name & Status */}
-            <div className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div className="sm:col-span-2 space-y-1">
-                        <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
-                            Automation Name *
-                        </label>
-                        <input
-                            type="text"
-                            required
-                            value={name}
-                            onChange={(e) => setName(e.target.value)}
-                            placeholder="e.g. Daily Ratio Sync or Auto-Freeleech"
-                            className={`${inputClass("md")} w-full`}
-                        />
+                        <div className="space-y-1">
+                            <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
+                                Status
+                            </label>
+                            <button
+                                type="button"
+                                onClick={() => setIsEnabled((prev) => !prev)}
+                                className={`w-full h-10 inline-flex items-center justify-center gap-2 px-3 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                                    isEnabled
+                                        ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60 shadow-2xs"
+                                        : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700"
+                                }`}
+                            >
+                                <span className={`w-2 h-2 rounded-full ${isEnabled ? "bg-emerald-500 animate-pulse" : "bg-slate-400"}`} />
+                                {isEnabled ? "Active" : "Paused"}
+                            </button>
+                        </div>
                     </div>
 
-                    <div className="space-y-1">
-                        <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
-                            Status
-                        </label>
-                        <button
-                            type="button"
-                            onClick={() => setIsEnabled((prev) => !prev)}
-                            className={`w-full h-10 inline-flex items-center justify-center gap-2 px-3 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
-                                isEnabled
-                                    ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60 shadow-2xs"
-                                    : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700"
-                            }`}
-                        >
-                            <span className={`w-2 h-2 rounded-full ${isEnabled ? "bg-emerald-500 animate-pulse" : "bg-slate-400"}`} />
-                            {isEnabled ? "Active" : "Paused"}
-                        </button>
-                    </div>
-                </div>
-
-                {/* Automation Type Switcher */}
-                <div className="space-y-1.5 pt-1">
-                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
-                        Schedule Type
-                    </label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <button
-                            type="button"
-                            onClick={handleSwitchToConditional}
-                            className={`flex items-start gap-3 p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                                !isRepeating
-                                    ? "bg-blue-50/80 dark:bg-blue-950/30 border-blue-500 dark:border-blue-500 ring-2 ring-blue-500/20 shadow-2xs"
-                                    : "bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/80 text-slate-600 dark:text-slate-300"
-                            }`}
-                        >
-                            <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                                !isRepeating ? "bg-blue-600 text-white shadow-xs" : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
-                            }`}>
-                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                                </svg>
-                            </div>
-                            <div>
-                                <div className="flex items-center gap-1.5">
-                                    <span className={`text-xs font-bold ${!isRepeating ? "text-blue-950 dark:text-blue-200" : "text-slate-800 dark:text-slate-200"}`}>
-                                        Conditional Rule
-                                    </span>
-                                    {!isRepeating && (
-                                        <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
-                                    )}
-                                </div>
-                                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
-                                    Evaluates metric rules (ratio, buffer), delta changes, or target date/time timers.
-                                </p>
-                            </div>
-                        </button>
-
-                        <button
-                            type="button"
-                            onClick={() => setIsRepeating(true)}
-                            className={`flex items-start gap-3 p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                                isRepeating
-                                    ? "bg-amber-50/80 dark:bg-amber-950/30 border-amber-500 dark:border-amber-500 ring-2 ring-amber-500/20 shadow-2xs"
-                                    : "bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/80 text-slate-600 dark:text-slate-300"
-                            }`}
-                        >
-                            <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                                isRepeating ? "bg-amber-600 text-white shadow-xs" : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
-                            }`}>
-                                <RefreshIcon className="w-4 h-4" strokeWidth={2.2} />
-                            </div>
-                            <div>
-                                <div className="flex items-center gap-1.5">
-                                    <span className={`text-xs font-bold ${isRepeating ? "text-amber-950 dark:text-amber-200" : "text-slate-800 dark:text-slate-200"}`}>
-                                        Repeating Automation
-                                    </span>
-                                    {isRepeating && (
-                                        <span className="w-1.5 h-1.5 rounded-full bg-amber-600" />
-                                    )}
-                                </div>
-                                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
-                                    Runs automatically on a countdown timer without condition checks.
-                                </p>
-                            </div>
-                        </button>
-                    </div>
-                </div>
-
-                {/* Conditional Mode: Cooldown Settings (Not applicable for Timer triggers) */}
-                {!isRepeating && !isTimer && (
+                    {/* Automation Type Switcher */}
                     <div className="space-y-1.5 pt-1">
                         <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
-                            Cooldown Period
+                            Schedule Type
                         </label>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                            Minimum duration required between triggers so this automation does not re-fire on every sync.
-                        </p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <button
+                                type="button"
+                                onClick={handleSwitchToConditional}
+                                className={`flex items-start gap-3 p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                                    !isRepeating
+                                        ? "bg-blue-50/80 dark:bg-blue-950/30 border-blue-500 dark:border-blue-500 ring-2 ring-blue-500/20 shadow-2xs"
+                                        : "bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/80 text-slate-600 dark:text-slate-300"
+                                }`}
+                            >
+                                <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                                    !isRepeating ? "bg-blue-600 text-white shadow-xs" : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
+                                }`}>
+                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <div className="flex items-center gap-1.5">
+                                        <span className={`text-xs font-bold ${!isRepeating ? "text-blue-950 dark:text-blue-200" : "text-slate-800 dark:text-slate-200"}`}>
+                                            Conditional Rule
+                                        </span>
+                                        {!isRepeating && (
+                                            <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
+                                        )}
+                                    </div>
+                                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                                        Evaluates metric rules (ratio, buffer), delta changes, or target date/time timers.
+                                    </p>
+                                </div>
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() => setIsRepeating(true)}
+                                className={`flex items-start gap-3 p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                                    isRepeating
+                                        ? "bg-amber-50/80 dark:bg-amber-950/30 border-amber-500 dark:border-amber-500 ring-2 ring-amber-500/20 shadow-2xs"
+                                        : "bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/80 text-slate-600 dark:text-slate-300"
+                                }`}
+                            >
+                                <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                                    isRepeating ? "bg-amber-600 text-white shadow-xs" : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
+                                }`}>
+                                    <RefreshIcon className="w-4 h-4" strokeWidth={2.2} />
+                                </div>
+                                <div>
+                                    <div className="flex items-center gap-1.5">
+                                        <span className={`text-xs font-bold ${isRepeating ? "text-amber-950 dark:text-amber-200" : "text-slate-800 dark:text-slate-200"}`}>
+                                            Repeating Automation
+                                        </span>
+                                        {isRepeating && (
+                                            <span className="w-1.5 h-1.5 rounded-full bg-amber-600" />
+                                        )}
+                                    </div>
+                                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                                        Runs automatically on a countdown timer without condition checks.
+                                    </p>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Conditional Mode: Cooldown Settings (Not applicable for Timer triggers) */}
+                    {!isRepeating && !isTimer && (
+                        <div className="space-y-1.5 pt-1">
+                            <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
+                                Cooldown Period
+                            </label>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                Minimum duration required between triggers so this automation does not re-fire on every sync.
+                            </p>
+                            <div className="flex flex-wrap items-center gap-2">
+                                {COOLDOWN_PRESETS.map((p) => {
+                                    const isSelected = cooldownSeconds === p.seconds && !customCooldown
+                                    return (
+                                        <button
+                                            key={p.seconds}
+                                            type="button"
+                                            onClick={() => handleCooldownPreset(p.seconds)}
+                                            className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-all cursor-pointer ${
+                                                isSelected
+                                                    ? "bg-blue-600 dark:bg-blue-500 text-white border-blue-600 dark:border-blue-500 shadow-xs"
+                                                    : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700"
+                                            }`}
+                                        >
+                                            {p.label}
+                                        </button>
+                                    )
+                                })}
+
+                                <div className="flex items-center gap-1 ml-1">
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        placeholder=""
+                                        value={customCooldown}
+                                        onChange={(e) => handleCustomCooldown(e.target.value)}
+                                        className={`${inputClass("sm")} w-28`}
+                                    />
+                                    <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">seconds</span>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                {/* Section 2: Repeating Mode Frequency OR Conditional Mode Tree */}
+                {isRepeating ? (
+                    /* Repeating Automation: Frequency Configuration (No Trigger Conditions) */
+                    <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <div>
+                            <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+                                Trigger Frequency
+                            </h3>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                Set the repeating frequency for this countdown automation.
+                            </p>
+                        </div>
+
+                        {/* Frequency Presets */}
                         <div className="flex flex-wrap items-center gap-2">
-                            {COOLDOWN_PRESETS.map((p) => {
-                                const isSelected = cooldownSeconds === p.seconds && !customCooldown
+                            {FREQUENCY_PRESETS.map((p) => {
+                                const isSelected = cooldownSeconds === p.seconds && !customFrequencyValue
                                 return (
                                     <button
                                         key={p.seconds}
                                         type="button"
-                                        onClick={() => handleCooldownPreset(p.seconds)}
+                                        onClick={() => handleFrequencyPreset(p.seconds)}
                                         className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-all cursor-pointer ${
                                             isSelected
-                                                ? "bg-blue-600 dark:bg-blue-500 text-white border-blue-600 dark:border-blue-500 shadow-xs"
+                                                ? "bg-amber-600 dark:bg-amber-500 text-white border-amber-600 dark:border-amber-500 shadow-xs"
                                                 : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700"
                                         }`}
                                     >
@@ -607,256 +637,165 @@ export function AutomationEditor({
                                     </button>
                                 )
                             })}
+                        </div>
 
-                            <div className="flex items-center gap-1 ml-1">
+                        {/* Custom Interval Input with Unit Selector */}
+                        <div className="flex flex-wrap items-center gap-2.5 p-3 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60">
+                            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Custom frequency:</span>
+                            <div className="flex items-center gap-1.5">
                                 <input
                                     type="number"
-                                    min="0"
-                                    placeholder=""
-                                    value={customCooldown}
-                                    onChange={(e) => handleCustomCooldown(e.target.value)}
-                                    className={`${inputClass("sm")} w-28`}
+                                    min="1"
+                                    placeholder="Amount"
+                                    value={customFrequencyValue}
+                                    onChange={(e) => handleCustomFrequencyChange(e.target.value, customFrequencyUnit)}
+                                    className={`${inputClass("sm")} w-24 font-bold`}
                                 />
-                                <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">seconds</span>
+                                <CustomSelect<FrequencyUnit>
+                                    value={customFrequencyUnit}
+                                    onChange={(unit) => handleCustomFrequencyChange(customFrequencyValue, unit)}
+                                    options={[
+                                        { value: "minutes", label: "Minutes" },
+                                        { value: "hours", label: "Hours" },
+                                        { value: "days", label: "Days" },
+                                        { value: "seconds", label: "Seconds" },
+                                    ]}
+                                    aria-label="Frequency unit"
+                                />
                             </div>
                         </div>
                     </div>
-                )}
-            </div>
+                ) : (
+                    /* Conditional Mode: Full Trigger Tree */
+                    <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+                                    Trigger Conditions
+                                </h3>
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                    Evaluate metrics (ratio, buffer, tokens) or specific date &amp; time triggers.
+                                </p>
+                            </div>
+                        </div>
 
-            {/* Section 2: Repeating Mode Frequency OR Conditional Mode Tree */}
-            {isRepeating ? (
-                /* Repeating Automation: Frequency Configuration (No Trigger Conditions) */
-                <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <TriggerTreeBuilder trigger={trigger} onChange={setTrigger} />
+                    </div>
+                )}
+
+                {/* Section 3: Actions */}
+                <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                     <div>
                         <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
-                            Trigger Frequency
+                            Actions
                         </h3>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                            Set the repeating frequency for this countdown automation.
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                            Actions executed when condition evaluates to true on any assigned tracker.
                         </p>
                     </div>
 
-                    {/* Frequency Presets */}
-                    <div className="flex flex-wrap items-center gap-2">
-                        {FREQUENCY_PRESETS.map((p) => {
-                            const isSelected = cooldownSeconds === p.seconds && !customFrequencyValue
-                            return (
-                                <button
-                                    key={p.seconds}
-                                    type="button"
-                                    onClick={() => handleFrequencyPreset(p.seconds)}
-                                    className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-all cursor-pointer ${
-                                        isSelected
-                                            ? "bg-amber-600 dark:bg-amber-500 text-white border-amber-600 dark:border-amber-500 shadow-xs"
-                                            : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700"
-                                    }`}
-                                >
-                                    {p.label}
-                                </button>
-                            )
-                        })}
-                    </div>
-
-                    {/* Custom Interval Input with Unit Selector */}
-                    <div className="flex flex-wrap items-center gap-2.5 p-3 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60">
-                        <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Custom frequency:</span>
-                        <div className="flex items-center gap-1.5">
-                            <input
-                                type="number"
-                                min="1"
-                                placeholder="Amount"
-                                value={customFrequencyValue}
-                                onChange={(e) => handleCustomFrequencyChange(e.target.value, customFrequencyUnit)}
-                                className={`${inputClass("sm")} w-24 font-bold`}
-                            />
-                            <CustomSelect<FrequencyUnit>
-                                value={customFrequencyUnit}
-                                onChange={(unit) => handleCustomFrequencyChange(customFrequencyValue, unit)}
-                                options={[
-                                    { value: "minutes", label: "Minutes" },
-                                    { value: "hours", label: "Hours" },
-                                    { value: "days", label: "Days" },
-                                    { value: "seconds", label: "Seconds" },
-                                ]}
-                                aria-label="Frequency unit"
-                            />
-                        </div>
-                    </div>
+                    <ActionPipelineBuilder
+                        actions={actions}
+                        onChange={setActions}
+                        availableTrackers={availableTrackers}
+                        defaultTrackerId={defaultTrackerId}
+                        onTrackerActionSelectedTrackerChange={(tId) => {
+                            if (tId) {
+                                setSelectedTrackerIds(new Set([tId]))
+                            }
+                        }}
+                    />
                 </div>
-            ) : (
-                /* Conditional Mode: Full Trigger Tree */
+
+                {/* Section 4: Target Trackers */}
                 <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                     <div className="flex items-center justify-between">
                         <div>
-                            <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
-                                Trigger Conditions
-                            </h3>
+                            <div className="flex items-center gap-2">
+                                <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+                                    Target Trackers
+                                </h3>
+                                <span className="text-[11px] font-bold text-rose-500 dark:text-rose-400">
+                                    * Required
+                                </span>
+                            </div>
                             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                                Evaluate metrics (ratio, buffer, tokens) or specific date &amp; time triggers.
+                                {lockTrackerSelection
+                                    ? "This rule is configured for the current tracker."
+                                    : "Select at least one tracker this automation monitors."}
                             </p>
                         </div>
+
+                        {!lockTrackerSelection && !isTrackerActionActive && (
+                            <div className="flex items-center gap-2 text-xs">
+                                <button
+                                    type="button"
+                                    onClick={selectAllTrackers}
+                                    className="font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer"
+                                >
+                                    Add all
+                                </button>
+                                <span className="text-slate-300 dark:text-slate-600">|</span>
+                                <button
+                                    type="button"
+                                    onClick={clearAllTrackers}
+                                    className="font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                                >
+                                    Clear
+                                </button>
+                            </div>
+                        )}
                     </div>
 
-                    <TriggerTreeBuilder trigger={trigger} onChange={setTrigger} />
-                </div>
-            )}
-
-            {/* Section 3: Dispatched Actions */}
-            <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                <div>
-                    <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
-                        Dispatched Actions
-                    </h3>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                        Actions executed when condition evaluates to true on any assigned tracker.
-                    </p>
-                </div>
-
-                <ActionPipelineBuilder
-                    actions={actions}
-                    onChange={setActions}
-                    availableTrackers={availableTrackers}
-                    defaultTrackerId={defaultTrackerId}
-                    onTrackerActionSelectedTrackerChange={(tId) => {
-                        if (tId) {
-                            setSelectedTrackerIds(new Set([tId]))
-                        }
-                    }}
-                />
-            </div>
-
-            {/* Section 4: Target Trackers */}
-            <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                <div className="flex items-center justify-between">
-                    <div>
-                        <div className="flex items-center gap-2">
-                            <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
-                                Target Trackers
-                            </h3>
-                            <span className="text-[11px] font-bold text-rose-500 dark:text-rose-400">
-                                * Required
-                            </span>
+                    {isTrackerActionActive || lockTrackerSelection ? (
+                        <div className="space-y-1.5">
+                            <FixedTrackerRow tracker={isTrackerActionActive ? trackerActionTracker : lockedTracker} fallbackId={isTrackerActionActive ? trackerActionTrackerId : defaultTrackerId} />
+                            {isTrackerActionActive && (
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                    Set by the tracker action: it runs on the tracker it belongs to.
+                                </p>
+                            )}
                         </div>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                            {lockTrackerSelection
-                                ? "This rule is configured for the current tracker."
-                                : "Select at least one tracker this automation monitors."}
-                        </p>
-                    </div>
-
-                    {!lockTrackerSelection && !isTrackerActionActive && (
-                        <div className="flex items-center gap-2 text-xs">
-                            <button
-                                type="button"
-                                onClick={selectAllTrackers}
-                                className="font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer"
-                            >
-                                Select All
-                            </button>
-                            <span className="text-slate-300 dark:text-slate-600">|</span>
-                            <button
-                                type="button"
-                                onClick={clearAllTrackers}
-                                className="font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
-                            >
-                                Clear
-                            </button>
-                        </div>
+                    ) : (
+                        <TrackerMultiSelect
+                            value={Array.from(selectedTrackerIds)}
+                            onChange={(ids) => setSelectedTrackerIds(new Set(ids))}
+                            trackers={availableTrackers}
+                            emptyMessage="Add at least one tracker for this automation to watch."
+                            aria-label="Add a tracker"
+                        />
                     )}
                 </div>
-
-                {isTrackerActionActive ? (
-                    <Alert
-                        tone="warning"
-                        icon={
-                            <svg fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
-                            </svg>
-                        }
-                        title={<>Target Trackers Locked to {trackerActionTracker?.name || `Tracker #${trackerActionTrackerId}`}</>}
-                    >
-                        Target trackers are disabled and automatically locked because this automation includes a Native Tracker Action.
-                    </Alert>
-                ) : lockTrackerSelection ? (
-                    <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 flex items-center justify-center font-bold text-xs">
-                            {lockedTracker?.name?.charAt(0).toUpperCase() || "T"}
-                        </div>
-                        <div>
-                            <span className="text-xs font-bold text-slate-900 dark:text-slate-100 block">
-                                {lockedTracker?.name || `Tracker #${defaultTrackerId}`}
-                            </span>
-                            <span className="text-[11px] text-slate-400 dark:text-slate-500 block">
-                                {lockedTracker?.url || "Attached to this tracker"}
-                            </span>
-                        </div>
-                    </div>
-                ) : (
-                    <div className="space-y-2">
-                        {availableTrackers.length > 6 && (
-                            <input
-                                type="text"
-                                placeholder="Search trackers..."
-                                value={trackerSearch}
-                                onChange={(e) => setTrackerSearch(e.target.value)}
-                                className={`${inputClass("sm")} w-full`}
-                            />
-                        )}
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto p-1 border border-slate-100 dark:border-slate-800 rounded-xl bg-slate-50/40 dark:bg-slate-900/80">
-                            {filteredTrackers.map((t) => {
-                                const isSelected = selectedTrackerIds.has(t.id)
-                                return (
-                                    <label
-                                        key={t.id}
-                                        className={`flex items-center gap-2.5 p-2 rounded-lg border transition-all cursor-pointer ${
-                                            isSelected
-                                                ? "bg-blue-50/80 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800 text-blue-900 dark:text-blue-200 shadow-2xs"
-                                                : "bg-white dark:bg-slate-800 border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700"
-                                        }`}
-                                    >
-                                        <input
-                                            type="checkbox"
-                                            checked={isSelected}
-                                            onChange={() => toggleTracker(t.id)}
-                                            className="rounded border-slate-300 dark:border-slate-600 dark:bg-slate-700 text-blue-600 focus:ring-blue-500 h-3.5 w-3.5"
-                                        />
-                                        <span className="w-6 h-6 rounded-md bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center text-[10px] font-bold shrink-0">
-                                            {t.definition?.abbr || t.name.charAt(0)}
-                                        </span>
-                                        <span className="text-xs font-bold truncate">{t.name}</span>
-                                    </label>
-                                )
-                            })}
-                        </div>
-
-                        {!lockTrackerSelection && !isTrackerActionActive && selectedTrackerIds.size === 0 && (
-                            <Alert tone="error">Please select at least one tracker. An automation must have a tracker linked to it.</Alert>
-                        )}
-                    </div>
-                )}
             </div>
 
-            {/* Bottom Actions */}
-            <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100 dark:border-slate-800">
-                {onCancel && (
+            {/* Footer: every action for the drawer */}
+            <div className={DRAWER_FOOTER_CLASS}>
+                <div>{footerStart}</div>
+                <div className="flex items-center gap-2.5">
+                    {footerActions}
                     <Button
-                        onClick={onCancel}
-                        disabled={isSaving}
+                        variant="primary"
+                        type="submit"
+                        busy={isSaving}
+                        disabled={!lockTrackerSelection && !isTrackerActionActive && selectedTrackerIds.size === 0}
                     >
-                        Cancel
+                        Save
                     </Button>
-                )}
-                <Button
-                    variant="primary"
-                    type="submit"
-                    busy={isSaving}
-                    disabled={(!lockTrackerSelection && !isTrackerActionActive && selectedTrackerIds.size === 0)}
-                >
-                    Save Automation
-                </Button>
+                </div>
             </div>
         </form>
+    )
+}
+
+// A tracker the automation is tied to and can't be changed here, drawn like a
+// row of the tracker picker.
+function FixedTrackerRow({ tracker, fallbackId }: { tracker?: Tracker; fallbackId?: number }) {
+    return (
+        <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
+            <TrackerAvatar slug={tracker?.slug} label={tracker?.definition?.abbr} name={tracker?.name} size="2xs" variant="blue" />
+            <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
+                {tracker?.name || `Tracker #${fallbackId}`}
+            </span>
+        </div>
     )
 }

@@ -24,3 +24,44 @@ export function lastRun(automation: Automation): Date | null {
   }
   return latest;
 }
+
+// A comma-separated id list from an action payload, e.g. "3,7".
+export function splitIds(raw: string | undefined): string[] {
+  return (raw ?? "").split(",").filter(Boolean);
+}
+
+export type ProwlarrScope = "triggering_tracker" | "specific_trackers" | "specific_indexers";
+
+// Which trackers or indexers a Prowlarr action works on. A tracker_ids key,
+// even an empty one, means specific trackers were chosen, so removing the
+// last one doesn't quietly switch the action to the triggering tracker.
+export function prowlarrScope(action: AutomationAction): ProwlarrScope {
+  if (action.action_target === "set_indexer_active" || action.action_target === "set_sync_profile") {
+    return "specific_indexers";
+  }
+  const payload = action.action_payload ?? {};
+  if ("tracker_ids" in payload || payload.tracker_id) return "specific_trackers";
+  return "triggering_tracker";
+}
+
+// The first action that can't be saved as it stands, as a message for the
+// editor, or null when they're all complete. Numbers count from 1.
+export function actionProblem(actions: AutomationAction[]): string | null {
+  for (const [i, action] of actions.entries()) {
+    const n = i + 1;
+    const payload = action.action_payload ?? {};
+    if (action.action_type === "prowlarr") {
+      const scope = prowlarrScope(action);
+      if (scope === "specific_trackers" && splitIds(payload.tracker_ids ?? payload.tracker_id).length === 0) {
+        return `Action ${n}: add at least one tracker.`;
+      }
+      if (scope === "specific_indexers" && splitIds(payload.indexer_ids ?? payload.tracker_prowlarr_id).length === 0) {
+        return `Action ${n}: add at least one indexer.`;
+      }
+    }
+    if (action.action_type === "tracker" && !action.action_target) {
+      return `Action ${n}: choose a tracker action.`;
+    }
+  }
+  return null;
+}

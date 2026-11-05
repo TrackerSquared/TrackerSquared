@@ -169,6 +169,7 @@ export function TrackerAutomationsSection({ trackerId, trackerName }: TrackerAut
                     refetch()
                     toast.success("Automation changes saved successfully.")
                 }}
+                onDeleted={() => refetch()}
             />
 
             {/* Link Existing Automations */}

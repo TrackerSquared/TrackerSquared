@@ -327,6 +327,7 @@ export function Automations() {
                     refetch()
                     addToast({ type: "success", title: "Automation Updated", message: "Changes saved." })
                 }}
+                onDeleted={() => refetch()}
             />
 
             {/* Create New Automation */}

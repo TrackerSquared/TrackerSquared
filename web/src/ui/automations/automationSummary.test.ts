@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { groupActions, lastRun } from "./automationSummary.ts";
+import { actionProblem, groupActions, lastRun, prowlarrScope } from "./automationSummary.ts";
 import type { Automation, AutomationAction } from "../../types/automation";
 
 const action = (action_type: AutomationAction["action_type"]): AutomationAction => ({
@@ -48,5 +48,58 @@ describe("lastRun", () => {
 
   it("is null with no trackers", () => {
     assert.equal(lastRun(automation([])), null);
+  });
+});
+
+const prowlarr = (action_target: string, action_payload: Record<string, string>): AutomationAction => ({
+  action_type: "prowlarr",
+  action_target,
+  action_payload,
+});
+
+describe("prowlarrScope", () => {
+  it("is the triggering tracker with no trackers named", () => {
+    assert.equal(prowlarrScope(prowlarr("set_tracker_active", { set_active: "false" })), "triggering_tracker");
+  });
+
+  it("stays on specific trackers when the last one is removed", () => {
+    assert.equal(prowlarrScope(prowlarr("set_tracker_active", { tracker_ids: "", tracker_id: "" })), "specific_trackers");
+  });
+
+  it("reads a saved single tracker as specific trackers", () => {
+    assert.equal(prowlarrScope(prowlarr("set_tracker_active", { tracker_id: "4" })), "specific_trackers");
+  });
+
+  it("is specific indexers for indexer targets", () => {
+    assert.equal(prowlarrScope(prowlarr("set_sync_profile", {})), "specific_indexers");
+  });
+});
+
+describe("actionProblem", () => {
+  it("passes complete actions", () => {
+    assert.equal(
+      actionProblem([
+        prowlarr("set_tracker_active", { set_active: "false" }),
+        prowlarr("set_tracker_active", { tracker_ids: "1,2", tracker_id: "1" }),
+        prowlarr("set_indexer_active", { indexer_ids: "5", tracker_prowlarr_id: "5" }),
+        { action_type: "tracker", action_target: "claim", action_payload: { tracker_id: "1" } },
+      ]),
+      null
+    );
+  });
+
+  it("rejects specific trackers with none added", () => {
+    assert.equal(actionProblem([prowlarr("set_tracker_active", { tracker_ids: "", tracker_id: "" })]), "Action 1: add at least one tracker.");
+  });
+
+  it("rejects specific indexers with none added", () => {
+    assert.equal(actionProblem([action("notification"), prowlarr("set_indexer_active", { indexer_ids: "" })]), "Action 2: add at least one indexer.");
+  });
+
+  it("rejects a tracker action with no action chosen", () => {
+    assert.equal(
+      actionProblem([{ action_type: "tracker", action_target: "", action_payload: { tracker_id: "1" } }]),
+      "Action 1: choose a tracker action."
+    );
   });
 });

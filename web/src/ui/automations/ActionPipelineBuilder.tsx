@@ -6,13 +6,24 @@ import { useQuery } from "../../hooks/useQuery"
 import { useTrackerActions } from "../../hooks/useTrackerActions"
 import { CustomSelect } from "../../components/common/CustomSelect"
 import { TrackerSelect } from "../../components/common/TrackerSelect"
-import { Button } from "../../components/ui/Button"
-import { PlusIcon, SpinnerIcon } from "../../components/ui/icons"
-import { Alert } from "../../components/ui/Alert"
+import { TrackerMultiSelect } from "../../components/common/TrackerMultiSelect"
+import { MultiSelectList } from "../../components/common/MultiSelectList"
+import { Button, IconButton } from "../../components/ui/Button"
+import { PlusIcon, SpinnerIcon, XIcon } from "../../components/ui/icons"
+import { TrackerAvatar } from "../../components/ui/TrackerAvatar"
 import { inputClass } from "../../components/ui/formStyles"
+import { prowlarrScope, splitIds, type ProwlarrScope } from "./automationSummary"
 
 const NO_INDEXERS: ProwlarrIndexer[] = []
 const NO_PROFILES: ProwlarrSyncProfile[] = []
+
+// The label above each field, the same for every kind of action.
+const FIELD_LABEL = "text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1"
+
+const ACTIVE_OPTIONS = [
+    { value: "false", label: "Disabled" },
+    { value: "true", label: "Enabled" },
+]
 
 interface ActionPipelineBuilderProps {
     actions: AutomationAction[]
@@ -187,14 +198,14 @@ function ActionRow({
                     />
                 </div>
 
-                <button
-                    type="button"
+                <IconButton
+                    variant="danger-ghost"
+                    size="sm"
+                    icon={<XIcon />}
                     onClick={onDelete}
-                    className="text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 p-1 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
                     title="Remove action"
-                >
-                    ✕
-                </button>
+                    aria-label="Remove action"
+                />
             </div>
 
             {/* Action Body based on type */}
@@ -202,7 +213,7 @@ function ActionRow({
                 <div className="space-y-2">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <div>
-                            <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">
+                            <label className={FIELD_LABEL}>
                                 Notification Title
                             </label>
                             <input
@@ -219,7 +230,7 @@ function ActionRow({
                             />
                         </div>
                         <div>
-                            <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">
+                            <label className={FIELD_LABEL}>
                                 Severity / Type
                             </label>
                             <CustomSelect
@@ -240,7 +251,7 @@ function ActionRow({
                         </div>
                     </div>
                     <div>
-                        <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">
+                        <label className={FIELD_LABEL}>
                             Notification Message
                         </label>
                         <input
@@ -294,8 +305,6 @@ interface ProwlarrActionConfigProps {
     onChange: (updated: AutomationAction) => void
 }
 
-type ProwlarrScope = "triggering_tracker" | "specific_trackers" | "specific_indexers"
-
 function ProwlarrActionConfig({
     action,
     allIndexers,
@@ -303,313 +312,154 @@ function ProwlarrActionConfig({
     availableTrackers,
     onChange,
 }: ProwlarrActionConfigProps) {
-    // Determine current scope based on action_target and payload
-    const currentScope: ProwlarrScope = (() => {
-        if (action.action_target === "set_indexer_active" || action.action_target === "set_sync_profile") {
-            return "specific_indexers"
-        }
-        if (action.action_payload?.tracker_id || action.action_payload?.tracker_ids) {
-            return "specific_trackers"
-        }
-        return "triggering_tracker"
-    })()
+    const currentScope = prowlarrScope(action)
+    const payload = action.action_payload ?? {}
 
     const handleScopeChange = (newScope: ProwlarrScope) => {
         if (newScope === "triggering_tracker") {
             onChange({
                 action_type: "prowlarr",
                 action_target: "set_tracker_active",
-                action_payload: { set_active: "false" },
+                action_payload: { set_active: payload.set_active || "false" },
             })
         } else if (newScope === "specific_trackers") {
-            const firstTrackerId = availableTrackers[0]?.id ? String(availableTrackers[0].id) : ""
             onChange({
                 action_type: "prowlarr",
                 action_target: "set_tracker_active",
-                action_payload: {
-                    tracker_id: firstTrackerId,
-                    tracker_ids: firstTrackerId,
-                    set_active: "false",
-                },
+                action_payload: { tracker_id: "", tracker_ids: "", set_active: payload.set_active || "false" },
             })
-        } else if (newScope === "specific_indexers") {
-            const firstIndexerId = allIndexers[0]?.id ? String(allIndexers[0].id) : ""
+        } else {
             onChange({
                 action_type: "prowlarr",
                 action_target: "set_indexer_active",
-                action_payload: {
-                    tracker_prowlarr_id: firstIndexerId,
-                    indexer_ids: firstIndexerId,
-                    set_active: "false",
-                },
+                action_payload: { tracker_prowlarr_id: "", indexer_ids: "", set_active: payload.set_active || "false" },
             })
         }
     }
 
+    const setPayload = (changes: Record<string, string>) =>
+        onChange({ ...action, action_payload: { ...payload, ...changes } })
+
+    const selectedTrackers = "tracker_ids" in payload ? splitIds(payload.tracker_ids) : splitIds(payload.tracker_id)
+    const selectedIndexers = "indexer_ids" in payload ? splitIds(payload.indexer_ids) : splitIds(payload.tracker_prowlarr_id)
+
+    const activeSelect = (
+        <div>
+            <label className={FIELD_LABEL}>Set indexers to</label>
+            <CustomSelect
+                value={payload.set_active || "false"}
+                onChange={(v) => setPayload({ set_active: v })}
+                options={ACTIVE_OPTIONS}
+                className="w-full"
+                aria-label="Set indexers to"
+            />
+        </div>
+    )
+
     return (
-        <div className="space-y-3 p-3 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl shadow-2xs">
-            {/* 1. Scope Selector */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
-                <span className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                    Target Scope:
-                </span>
-                <CustomSelect<ProwlarrScope>
-                    value={currentScope}
-                    onChange={handleScopeChange}
-                    options={[
-                        { value: "triggering_tracker", label: "Tracker that triggered the automation" },
-                        { value: "specific_trackers", label: "Specific Trackers" },
-                        { value: "specific_indexers", label: "Specific Indexers" },
-                    ]}
-                    size="xs"
-                    aria-label="Target scope"
-                />
-            </div>
-
-            {/* Scope 1: Triggering Tracker */}
-            {currentScope === "triggering_tracker" && (
-                <div className="space-y-2">
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                        Automatically pauses or enables all indexers connected to the tracker that met the automation trigger.
-                    </p>
-                    <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Set active state to:</span>
-                        <CustomSelect
-                            value={action.action_payload?.set_active || "false"}
-                            onChange={(v) =>
-                                onChange({
-                                    ...action,
-                                    action_payload: { set_active: v },
-                                })
-                            }
-                            options={[
-                                { value: "false", label: "✕ Disabled" },
-                                { value: "true", label: "✓ Enabled" },
-                            ]}
-                            size="xs"
-                            aria-label="Active state"
-                        />
-                    </div>
+        <div className="space-y-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                    <label className={FIELD_LABEL}>Applies to</label>
+                    <CustomSelect<ProwlarrScope>
+                        value={currentScope}
+                        onChange={handleScopeChange}
+                        options={[
+                            { value: "triggering_tracker", label: "The tracker that triggered it" },
+                            { value: "specific_trackers", label: "Specific trackers" },
+                            { value: "specific_indexers", label: "Specific indexers" },
+                        ]}
+                        className="w-full"
+                        aria-label="Applies to"
+                    />
                 </div>
-            )}
 
-            {/* Scope 2: Specific Tracker(s) */}
-            {currentScope === "specific_trackers" && (
-                <div className="space-y-2.5">
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                        Select one or more trackers whose Prowlarr indexers will be updated.
-                    </p>
-
-                    {/* Tracker Multi-Select */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-36 overflow-y-auto p-1 border border-slate-200 dark:border-slate-800 rounded-lg bg-slate-50/50 dark:bg-slate-950/50">
-                        {availableTrackers.map((t) => {
-                            const selectedIdsStr = action.action_payload?.tracker_ids || action.action_payload?.tracker_id || ""
-                            const selectedSet = new Set(selectedIdsStr.split(",").filter(Boolean))
-                            const isChecked = selectedSet.has(String(t.id))
-
-                            const handleCheck = () => {
-                                if (isChecked) {
-                                    selectedSet.delete(String(t.id))
-                                } else {
-                                    selectedSet.add(String(t.id))
-                                }
-                                const joined = Array.from(selectedSet).join(",")
-                                onChange({
-                                    ...action,
-                                    action_payload: {
-                                        ...action.action_payload,
-                                        tracker_ids: joined,
-                                        tracker_id: Array.from(selectedSet)[0] || "",
-                                    },
-                                })
-                            }
-
-                            return (
-                                <label
-                                    key={t.id}
-                                    className={`flex items-center gap-2 p-1.5 rounded-md border text-xs cursor-pointer select-none transition ${
-                                        isChecked
-                                            ? "bg-blue-50 dark:bg-blue-950/60 border-blue-200 dark:border-blue-800 text-blue-900 dark:text-blue-300 font-bold"
-                                            : "bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-300"
-                                    }`}
-                                >
-                                    <input
-                                        type="checkbox"
-                                        checked={isChecked}
-                                        onChange={handleCheck}
-                                        className="rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 h-3.5 w-3.5"
-                                    />
-                                    <span className="truncate">{t.name}</span>
-                                </label>
-                            )
-                        })}
-                    </div>
-
-                    <div className="flex items-center gap-2 pt-1">
-                        <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Set active state to:</span>
-                        <CustomSelect
-                            value={action.action_payload?.set_active || "false"}
-                            onChange={(v) =>
-                                onChange({
-                                    ...action,
-                                    action_payload: {
-                                        ...action.action_payload,
-                                        set_active: v,
-                                    },
-                                })
-                            }
-                            options={[
-                                { value: "false", label: "✕ Disabled" },
-                                { value: "true", label: "✓ Enabled" },
-                            ]}
-                            size="xs"
-                            aria-label="Active state"
-                        />
-                    </div>
-                </div>
-            )}
-
-            {/* Scope 3: Specific Indexers */}
-            {currentScope === "specific_indexers" && (
-                <div className="space-y-2.5">
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                        Select one or more Prowlarr indexers and choose whether to toggle active state or update sync profile.
-                    </p>
-
-                    {/* Operation Type */}
-                    <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Operation:</span>
+                {currentScope === "specific_indexers" ? (
+                    <div>
+                        <label className={FIELD_LABEL}>Operation</label>
                         <CustomSelect
                             value={action.action_target}
-                            onChange={(v) => {
-                                const target = v
-                                const payload: Record<string, string> = {
-                                    ...action.action_payload,
-                                    tracker_prowlarr_id: action.action_payload?.tracker_prowlarr_id || String(allIndexers[0]?.id || ""),
-                                }
+                            onChange={(target) => {
+                                const next: Record<string, string> = { ...payload }
                                 if (target === "set_sync_profile") {
-                                    payload.sync_profile_id = String(syncProfiles[0]?.id || "1")
-                                    delete payload.set_active
+                                    next.sync_profile_id = String(syncProfiles[0]?.id || "1")
+                                    delete next.set_active
                                 } else {
-                                    payload.set_active = "false"
-                                    delete payload.sync_profile_id
+                                    next.set_active = "false"
+                                    delete next.sync_profile_id
                                 }
-                                onChange({
-                                    ...action,
-                                    action_target: target,
-                                    action_payload: payload,
-                                })
+                                onChange({ ...action, action_target: target, action_payload: next })
                             }}
                             options={[
-                                { value: "set_indexer_active", label: "Set Active / Inactive State" },
-                                { value: "set_sync_profile", label: "Set Sync Profile" },
+                                { value: "set_indexer_active", label: "Enable or disable" },
+                                { value: "set_sync_profile", label: "Set sync profile" },
                             ]}
-                            size="xs"
+                            className="w-full"
                             aria-label="Operation"
                         />
                     </div>
+                ) : (
+                    activeSelect
+                )}
+            </div>
 
-                    {/* Indexers Multi-Select */}
-                    <div className="space-y-1">
-                        <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">
-                            Select Indexers
-                        </span>
-                        {allIndexers.length === 0 ? (
-                            <p className="text-xs text-slate-400 dark:text-slate-500 italic">No Prowlarr indexers found.</p>
-                        ) : (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-36 overflow-y-auto p-1 border border-slate-200 dark:border-slate-800 rounded-lg bg-slate-50/50 dark:bg-slate-950/50">
-                                {allIndexers.map((idx) => {
-                                    const selectedIdsStr = action.action_payload?.indexer_ids || action.action_payload?.tracker_prowlarr_id || ""
-                                    const selectedSet = new Set(selectedIdsStr.split(",").filter(Boolean))
-                                    const isChecked = selectedSet.has(String(idx.id))
+            {currentScope === "triggering_tracker" && (
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Enables or disables every Prowlarr indexer for the tracker that met the conditions.
+                </p>
+            )}
 
-                                    const handleCheck = () => {
-                                        if (isChecked) {
-                                            selectedSet.delete(String(idx.id))
-                                        } else {
-                                            selectedSet.add(String(idx.id))
-                                        }
-                                        const joined = Array.from(selectedSet).join(",")
-                                        onChange({
-                                            ...action,
-                                            action_payload: {
-                                                ...action.action_payload,
-                                                indexer_ids: joined,
-                                                tracker_prowlarr_id: Array.from(selectedSet)[0] || "",
-                                            },
-                                        })
-                                    }
+            {currentScope === "specific_trackers" && (
+                <div>
+                    <label className={FIELD_LABEL}>Trackers</label>
+                    <TrackerMultiSelect
+                        value={selectedTrackers.map((id) => parseInt(id, 10))}
+                        onChange={(ids) => setPayload({ tracker_ids: ids.join(","), tracker_id: ids[0] != null ? String(ids[0]) : "" })}
+                        trackers={availableTrackers}
+                        emptyMessage="Add the trackers whose Prowlarr indexers this changes."
+                        aria-label="Add a tracker"
+                    />
+                </div>
+            )}
 
-                                    return (
-                                        <label
-                                            key={idx.id}
-                                            className={`flex items-center gap-2 p-1.5 rounded-md border text-xs cursor-pointer select-none transition ${
-                                                isChecked
-                                                    ? "bg-blue-50 dark:bg-blue-950/60 border-blue-200 dark:border-blue-800 text-blue-900 dark:text-blue-300 font-bold"
-                                                    : "bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-300"
-                                            }`}
-                                        >
-                                            <input
-                                                type="checkbox"
-                                                checked={isChecked}
-                                                onChange={handleCheck}
-                                                className="rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 h-3.5 w-3.5"
-                                            />
-                                            <span className="truncate">{idx.name || `Indexer #${idx.id}`}</span>
-                                        </label>
-                                    )
-                                })}
+            {currentScope === "specific_indexers" && (
+                <>
+                    {action.action_target === "set_indexer_active" ? (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">{activeSelect}</div>
+                    ) : (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <div>
+                                <label className={FIELD_LABEL}>Sync profile</label>
+                                <CustomSelect
+                                    value={payload.sync_profile_id || ""}
+                                    onChange={(v) => setPayload({ sync_profile_id: v })}
+                                    options={syncProfiles.map((p) => ({ value: String(p.id), label: p.name }))}
+                                    placeholder="Choose a profile"
+                                    className="w-full"
+                                    aria-label="Sync profile"
+                                />
                             </div>
+                        </div>
+                    )}
+                    <div>
+                        <label className={FIELD_LABEL}>Indexers</label>
+                        {allIndexers.length === 0 ? (
+                            <p className="text-xs text-slate-500 dark:text-slate-400">No Prowlarr indexers found.</p>
+                        ) : (
+                            <MultiSelectList
+                                value={selectedIndexers}
+                                onChange={(ids) => setPayload({ indexer_ids: ids.join(","), tracker_prowlarr_id: ids[0] ?? "" })}
+                                options={allIndexers.map((idx) => ({ value: String(idx.id), label: idx.name || `Indexer #${idx.id}` }))}
+                                placeholder="Add an indexer"
+                                allAddedLabel="All indexers added"
+                                emptyMessage="Add the indexers this changes."
+                                searchable={allIndexers.length > 6}
+                                searchPlaceholder="Search indexers..."
+                                aria-label="Add an indexer"
+                            />
                         )}
                     </div>
-
-                    {/* Setting Value */}
-                    {action.action_target === "set_indexer_active" && (
-                        <div className="flex items-center gap-2 pt-1">
-                            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Set active state to:</span>
-                            <CustomSelect
-                                value={action.action_payload?.set_active || "false"}
-                                onChange={(v) =>
-                                    onChange({
-                                        ...action,
-                                        action_payload: {
-                                            ...action.action_payload,
-                                            set_active: v,
-                                        },
-                                    })
-                                }
-                                options={[
-                                    { value: "false", label: "✕ Disabled" },
-                                    { value: "true", label: "✓ Enabled" },
-                                ]}
-                                size="xs"
-                                aria-label="Active state"
-                            />
-                        </div>
-                    )}
-
-                    {action.action_target === "set_sync_profile" && (
-                        <div className="flex items-center gap-2 pt-1">
-                            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Sync Profile:</span>
-                            <CustomSelect
-                                value={action.action_payload?.sync_profile_id || ""}
-                                onChange={(v) =>
-                                    onChange({
-                                        ...action,
-                                        action_payload: {
-                                            ...action.action_payload,
-                                            sync_profile_id: v,
-                                        },
-                                    })
-                                }
-                                options={syncProfiles.map((p) => ({ value: String(p.id), label: p.name }))}
-                                placeholder="Choose a profile"
-                                size="xs"
-                                aria-label="Sync profile"
-                            />
-                        </div>
-                    )}
-                </div>
+                </>
             )}
         </div>
     )
@@ -664,41 +514,40 @@ function NativeTrackerActionConfig({
         })
     }
 
+    const fixedTracker = defaultTrackerId ? availableTrackers.find((t) => t.id === defaultTrackerId) : undefined
+
     return (
-        <div className="space-y-3 p-3 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl shadow-2xs">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
-                <span className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                    Tracker:
-                </span>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+                <label className={FIELD_LABEL}>Tracker</label>
                 {defaultTrackerId ? (
-                    <span className="px-2.5 py-1 text-xs font-bold text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 rounded-lg">
-                        {availableTrackers.find((t) => t.id === defaultTrackerId)?.name || `Tracker #${defaultTrackerId}`}
-                    </span>
+                    <div className={`${inputClass("sm")} w-full flex items-center gap-2`}>
+                        <TrackerAvatar slug={fixedTracker?.slug} label={fixedTracker?.definition?.abbr} name={fixedTracker?.name} size="2xs" variant="blue" />
+                        <span className="truncate">{fixedTracker?.name || `Tracker #${defaultTrackerId}`}</span>
+                    </div>
                 ) : (
                     <TrackerSelect
                         value={selectedTrackerIdNum}
                         onChange={(v) => handleTrackerChange(parseInt(v, 10))}
                         items={availableTrackers.map((t) => ({ value: t.id, name: t.name, slug: t.slug, label: t.definition?.abbr }))}
-                        size="xs"
+                        searchable={availableTrackers.length > 6}
+                        className="w-full"
                         aria-label="Tracker"
                     />
                 )}
             </div>
 
-            <div className="space-y-1 pt-1 border-t border-slate-100 dark:border-slate-800">
-                <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">
-                    Available Action
-                </label>
-
+            <div>
+                <label className={FIELD_LABEL}>Action</label>
                 {isLoadingActions ? (
-                    <div className="flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500 py-1">
+                    <div className="flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500 py-1.5">
                         <SpinnerIcon className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                         <span>Loading tracker actions...</span>
                     </div>
-                ) : trackerError || trackerActions.length === 0 ? (
-                    <Alert tone="warning">
-                        {trackerError ? trackerError.message : "This tracker definition does not have any custom actions defined."}
-                    </Alert>
+                ) : trackerError ? (
+                    <p className="text-xs text-rose-600 dark:text-rose-400 py-1.5">{trackerError.message}</p>
+                ) : trackerActions.length === 0 ? (
+                    <p className="text-xs text-slate-500 dark:text-slate-400 py-1.5">This tracker has no tracker actions.</p>
                 ) : (
                     <CustomSelect
                         value={action.action_target}
@@ -706,6 +555,7 @@ function NativeTrackerActionConfig({
                         placeholder="Select an action"
                         options={trackerActions.map((act) => ({ value: act.id, label: act.name }))}
                         className="w-full"
+                        aria-label="Action"
                     />
                 )}
             </div>
