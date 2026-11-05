@@ -50,14 +50,14 @@ export const HISTORY_METRICS: Record<HistoryMetricKey, HistoryMetric> = {
   average_seedtime: { key: "average_seedtime", label: "Avg Seedtime", color: "#d946ef", unit: "duration", axis: "average_seedtime", line: true },
 };
 
-export function isHistoryMetricKey(value: unknown): value is HistoryMetricKey {
+function isHistoryMetricKey(value: unknown): value is HistoryMetricKey {
   return typeof value === "string" && Object.hasOwn(HISTORY_METRICS, value);
 }
 
 // What the chart shows, remembered in this browser for every tracker. The
 // metrics are kept in the order they were picked, which decides which axes
 // get drawn.
-export interface HistoryChartPrefs {
+interface HistoryChartPrefs {
   metrics: HistoryMetricKey[];
   zoomed: boolean;
 }

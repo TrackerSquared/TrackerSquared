@@ -8,7 +8,7 @@ export interface ChartSelection {
 
 // Full class names so Tailwind can find them. The ring is the card's "on the
 // chart" state, in the colour of its line.
-export const SELECTED_RING = {
+const SELECTED_RING = {
   emerald: "ring-2 ring-emerald-500/70",
   indigo: "ring-2 ring-indigo-500/70",
   sky: "ring-2 ring-sky-500/70",
@@ -21,7 +21,7 @@ export const SELECTED_RING = {
   fuchsia: "ring-2 ring-fuchsia-500/70",
 } as const;
 
-export type SelectableTone = keyof typeof SELECTED_RING;
+type SelectableTone = keyof typeof SELECTED_RING;
 
 // Props that make a card behave as a toggle button. The cards hold their own
 // layout (and sometimes a note), so they stay divs with a button role rather

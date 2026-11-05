@@ -26,10 +26,10 @@ const CHIP_TONES = {
   neutral: "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400",
 } as const;
 
-export type MetricTone = keyof typeof ICON_TONES;
-export type ChipTone = keyof typeof CHIP_TONES;
+type MetricTone = keyof typeof ICON_TONES;
+type ChipTone = keyof typeof CHIP_TONES;
 
-export interface MetricDelta {
+interface MetricDelta {
   text: string;
   isPositive: boolean;
   isNegative: boolean;

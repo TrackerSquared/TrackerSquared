@@ -420,8 +420,8 @@ function TrackerDetailView({ id }: { id: number }) {
     const downloadDelta = formatDeltaBytes(stats.delta.download, settings.unitSystem)
 
     // Current & previous values come only from the server's stats for the overview
-    // range. Missing values show "—" rather than being filled from the charts,
-    // which have their own range selectors.
+    // range. Missing values show "—" rather than being filled from the chart's
+    // data points.
     const currentBonus = stats.current.bonus_points
     const prevBonus = stats.previous.bonus_points
     const rawBonusDelta = stats.delta.bonus_points ?? (currentBonus != null && prevBonus != null ? currentBonus - prevBonus : null)
@@ -978,8 +978,9 @@ function TrackerDetailSkeleton() {
             </Card>
 
             {/* Stats Grid Skeleton */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-                {[1, 2, 3, 4, 5].map((i) => (
+            <div className="h-3 w-40 bg-slate-200 dark:bg-slate-800 rounded mx-1" />
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                {[1, 2, 3, 4].map((i) => (
                     <Card key={i} className="p-5 space-y-3">
                         <div className="flex justify-between items-center">
                             <div className="h-3 w-16 bg-slate-200 dark:bg-slate-800 rounded"></div>
@@ -992,6 +993,11 @@ function TrackerDetailSkeleton() {
                 ))}
             </div>
 
+            {/* History Skeleton */}
+            <div className="h-3 w-24 bg-slate-200 dark:bg-slate-800 rounded mx-1" />
+            <Card className="p-4 sm:p-5">
+                <div className="h-[300px] rounded-xl bg-slate-50 dark:bg-slate-800/40" />
+            </Card>
         </PageShell>
     )
 }
