@@ -23,6 +23,7 @@ import { trackerLabel } from "../../utils/trackers"
 import { storageKey } from "../../utils/viewState"
 import { Button } from "../../components/ui/Button"
 import { RefreshIcon } from "../../components/ui/icons"
+import { Alert } from "../../components/ui/Alert"
 
 const DRAFT_KEY = storageKey("automations", "draft")
 
@@ -458,29 +459,21 @@ export function AutomationEditor({
         <form onSubmit={handleSubmit} className="space-y-6">
             {/* Unsaved Draft Alert Banner */}
             {unrestoredDraft && (
-                <div className="p-3 bg-blue-50/90 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 rounded-xl flex items-center justify-between text-xs text-blue-700 dark:text-blue-300">
-                    <div className="flex items-center gap-1.5">
-                        <span>
-                            Unsaved draft found from <strong>{formatTimestamp(new Date(unrestoredDraft.savedAt), settings.timeFormat)}</strong>. Restore or Discard?
-                        </span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                        <button
-                            type="button"
-                            onClick={handleRestoreDraft}
-                            className="text-blue-600 dark:text-blue-400 font-semibold hover:underline cursor-pointer"
-                        >
-                            Restore
-                        </button>
-                        <button
-                            type="button"
-                            onClick={handleDiscardDraft}
-                            className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
-                        >
-                            Discard
-                        </button>
-                    </div>
-                </div>
+                <Alert
+                    tone="info"
+                    action={
+                        <>
+                            <Button size="sm" variant="primary" onClick={handleRestoreDraft}>
+                                Restore
+                            </Button>
+                            <Button size="sm" variant="ghost" onClick={handleDiscardDraft}>
+                                Discard
+                            </Button>
+                        </>
+                    }
+                >
+                    Unsaved draft found from <strong>{formatTimestamp(new Date(unrestoredDraft.savedAt), settings.timeFormat)}</strong>.
+                </Alert>
             )}
 
             {/* Optional Header info */}
@@ -492,9 +485,7 @@ export function AutomationEditor({
             )}
 
             {error && (
-                <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 rounded-xl text-xs text-rose-700 dark:text-rose-300 font-medium">
-                    {error}
-                </div>
+                <Alert tone="error">{error}</Alert>
             )}
 
             {/* Section 1: Name & Status */}
@@ -788,19 +779,17 @@ export function AutomationEditor({
                 </div>
 
                 {isTrackerActionActive ? (
-                    <div className="p-3.5 bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 rounded-xl flex items-center gap-3 shadow-2xs">
-                        <svg className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
-                        </svg>
-                        <div>
-                            <span className="text-xs font-bold text-amber-900 dark:text-amber-300 block">
-                                Target Trackers Locked to {trackerActionTracker?.name || `Tracker #${trackerActionTrackerId}`}
-                            </span>
-                            <span className="text-[11px] text-amber-700 dark:text-amber-400 block">
-                                Target trackers are disabled and automatically locked because this automation includes a Native Tracker Action.
-                            </span>
-                        </div>
-                    </div>
+                    <Alert
+                        tone="warning"
+                        icon={
+                            <svg fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
+                            </svg>
+                        }
+                        title={<>Target Trackers Locked to {trackerActionTracker?.name || `Tracker #${trackerActionTrackerId}`}</>}
+                    >
+                        Target trackers are disabled and automatically locked because this automation includes a Native Tracker Action.
+                    </Alert>
                 ) : lockTrackerSelection ? (
                     <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl flex items-center gap-3">
                         <div className="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 flex items-center justify-center font-bold text-xs">
@@ -855,9 +844,7 @@ export function AutomationEditor({
                         </div>
 
                         {!lockTrackerSelection && !isTrackerActionActive && selectedTrackerIds.size === 0 && (
-                            <p className="text-xs font-medium text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 rounded-lg px-3 py-1.5">
-                                Please select at least one tracker. An automation must have a tracker linked to it.
-                            </p>
+                            <Alert tone="error">Please select at least one tracker. An automation must have a tracker linked to it.</Alert>
                         )}
                     </div>
                 )}

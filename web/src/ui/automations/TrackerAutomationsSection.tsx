@@ -10,6 +10,7 @@ import { CountBadge, SectionCard, SectionEmpty, SectionSkeleton } from "../../co
 import { Button } from "../../components/ui/Button"
 import { LinkIcon, PlusIcon } from "../../components/ui/icons"
 import { RefreshButton } from "../../components/common/RefreshButton"
+import { ErrorBanner } from "../../components/ui/ErrorBanner"
 
 const AUTOMATION_ICON = (
     <svg fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
@@ -122,16 +123,7 @@ export function TrackerAutomationsSection({ trackerId, trackerName }: TrackerAut
                 ) : (
                     <>
                         {error && (
-                            <div className="rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50/70 dark:bg-rose-950/40 p-3 text-xs text-rose-800 dark:text-rose-300 flex items-center justify-between gap-2">
-                                <span>Failed to refresh automations: {error.message}</span>
-                                <button
-                                    type="button"
-                                    onClick={refetch}
-                                    className="font-semibold text-rose-700 dark:text-rose-400 hover:underline cursor-pointer"
-                                >
-                                    Retry
-                                </button>
-                            </div>
+                            <ErrorBanner message={`Failed to refresh automations: ${error.message}`} onAction={refetch} />
                         )}
 
                         <div className="space-y-3">

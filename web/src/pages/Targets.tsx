@@ -20,7 +20,8 @@ import { RefreshButton } from "../components/common/RefreshButton";
 import { useUrlState } from "../hooks/useUrlState";
 import { intParam, oneOfParam, storageKey, stringParam } from "../utils/viewState";
 import { Button } from "../components/ui/Button";
-import { PlusIcon, RefreshIcon, SearchIcon, TrashIcon } from "../components/ui/icons";
+import { PlusIcon, SearchIcon, TrashIcon } from "../components/ui/icons";
+import { ErrorBanner } from "../components/ui/ErrorBanner";
 
 type StatusTab = "active" | "completed";
 type SortOption = "progress_desc" | "progress_asc" | "tracker_asc" | "date_desc";
@@ -546,16 +547,7 @@ export function Targets() {
           ))}
         </div>
       ) : error ? (
-        <div className="p-8 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 text-center space-y-3">
-          <p className="text-sm font-bold text-rose-700 dark:text-rose-300">{error}</p>
-          <Button
-            variant="primary"
-            icon={<RefreshIcon />}
-            onClick={() => loadData(true)}
-          >
-            Retry
-          </Button>
-        </div>
+        <ErrorBanner message={error} onAction={() => loadData(true)} />
       ) : displayedTargets.length === 0 ? (
         /* Empty State */
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-12 text-center space-y-4">

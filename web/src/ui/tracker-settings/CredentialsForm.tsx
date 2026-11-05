@@ -2,9 +2,10 @@ import React, { useEffect, useImperativeHandle, useState, type Ref } from "react
 import { getCredentials, testCredentials, updateCredentials } from "../../api/tracker";
 import { isAxiosError } from "../../api/client";
 import type { Credentials, CredentialTestResult, Tracker, UpdateCredentialsInput } from "../../types/tracker";
-import { INPUT_CLASS, LABEL_CLASS, alertClass } from "./formStyles";
+import { INPUT_CLASS, LABEL_CLASS } from "./formStyles";
 import { Button } from "../../components/ui/Button";
 import { SecretInput } from "./SecretInput";
+import { Alert } from "../../components/ui/Alert";
 
 // Lets a parent (the edit drawer's footer) test and save the form.
 export interface CredentialsFormHandle {
@@ -158,7 +159,7 @@ export function CredentialsForm({ tracker, onSaved, onSavedSecretChange, hideAct
 
     return (
         <form onSubmit={handleSubmit} className="space-y-4">
-            {feedback && <div className={alertClass(feedback.kind)}>{feedback.message}</div>}
+            {feedback && <Alert tone={feedback.kind}>{feedback.message}</Alert>}
 
             <div className="space-y-1.5">
                 <label htmlFor="cred-username" className={LABEL_CLASS}>Username</label>

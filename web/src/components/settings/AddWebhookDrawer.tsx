@@ -3,6 +3,7 @@ import { addWebhook } from "../../api/settings";
 import { detectWebhookService } from "../../types/webhook";
 import { Button } from "../ui/Button";
 import { XIcon } from "../ui/icons";
+import { Alert } from "../ui/Alert";
 
 interface AddWebhookDrawerProps {
     onSaveSuccess: () => Promise<void> | void;
@@ -71,16 +72,9 @@ export function AddWebhookDrawer({ onSaveSuccess, onCollapse }: AddWebhookDrawer
             </div>
 
             {errorMsg && (
-                <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 rounded-xl text-xs text-rose-700 dark:text-rose-300 font-medium flex items-center justify-between">
-                    <span>{errorMsg}</span>
-                    <button
-                        type="button"
-                        onClick={() => setErrorMsg(null)}
-                        className="text-rose-500 dark:text-rose-400 hover:text-rose-800 dark:hover:text-rose-200 cursor-pointer"
-                    >
-                        ✕
-                    </button>
-                </div>
+                <Alert tone="error" onDismiss={() => setErrorMsg(null)}>
+                    {errorMsg}
+                </Alert>
             )}
 
             <form onSubmit={handleSubmit} className="space-y-4">

@@ -8,6 +8,7 @@ import { CustomSelect } from "../../components/common/CustomSelect"
 import { TrackerSelect } from "../../components/common/TrackerSelect"
 import { Button } from "../../components/ui/Button"
 import { PlusIcon, SpinnerIcon } from "../../components/ui/icons"
+import { Alert } from "../../components/ui/Alert"
 
 interface ActionPipelineBuilderProps {
     actions: AutomationAction[]
@@ -704,9 +705,9 @@ function NativeTrackerActionConfig({
                         <span>Loading tracker actions...</span>
                     </div>
                 ) : trackerError || trackerActions.length === 0 ? (
-                    <p className="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 p-2 rounded-lg border border-amber-200 dark:border-amber-800/60">
+                    <Alert tone="warning">
                         {trackerError ? trackerError.message : "This tracker definition does not have any custom actions defined."}
-                    </p>
+                    </Alert>
                 ) : (
                     <CustomSelect
                         value={action.action_target}

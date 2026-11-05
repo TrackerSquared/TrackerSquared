@@ -19,6 +19,7 @@ import { useUrlState } from "../hooks/useUrlState"
 import { oneOfParam, stringParam } from "../utils/viewState"
 import { Button } from "../components/ui/Button"
 import { PlusIcon, SearchIcon } from "../components/ui/icons"
+import { ErrorBanner } from "../components/ui/ErrorBanner"
 
 const STATUS_PARAM = oneOfParam(["all", "active", "paused"])
 const TYPE_PARAM = oneOfParam(["all", "conditional", "repeating"])
@@ -306,16 +307,7 @@ export function Automations() {
             </div>
 
             {error && (
-                <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/40 p-4 text-xs text-rose-800 dark:text-rose-300 flex items-center justify-between gap-3 shadow-2xs">
-                    <span>Failed to load automations: {error.message}</span>
-                    <button
-                        type="button"
-                        onClick={() => refetch(true)}
-                        className="font-bold text-rose-700 dark:text-rose-400 hover:underline cursor-pointer"
-                    >
-                        Retry
-                    </button>
-                </div>
+                <ErrorBanner message={`Failed to load automations: ${error.message}`} onAction={() => refetch(true)} />
             )}
 
             {/* Main Content Area: Hybrid A + C Layout */}

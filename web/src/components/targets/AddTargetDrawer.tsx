@@ -12,6 +12,7 @@ import {
   PerkUnlockIcon,
 } from "../tracker/ProgressionIcons";
 import { Button } from "../ui/Button";
+import { Alert } from "../ui/Alert";
 
 export interface AddTargetDrawerProps {
   isOpen: boolean;
@@ -158,9 +159,7 @@ function AddTargetForm({
       <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col">
         <div className={`${DRAWER_BODY_CLASS} space-y-5`}>
         {error && (
-          <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 text-xs text-rose-700 dark:text-rose-300 font-medium">
-            {error}
-          </div>
+          <Alert tone="error">{error}</Alert>
         )}
 
         {/* Step 1: Select Tracker */}

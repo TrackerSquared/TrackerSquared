@@ -51,6 +51,7 @@ import { MilestonesSection } from "./definitions/MilestonesSection";
 import { BonusConversionSection } from "./definitions/BonusConversionSection";
 import { Button, IconButton } from "../ui/Button";
 import { CheckIcon, PencilIcon, PlusIcon, SearchIcon, SpinnerIcon } from "../ui/icons";
+import { Alert } from "../ui/Alert";
 
 const REQUIRED_METRICS: StandardMetricKey[] = ["upload", "download"];
 
@@ -863,23 +864,14 @@ export function DefinitionsSettingsPanel() {
 
                     {/* Alerts */}
                     {saveError && (
-                        <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-xs text-rose-700 dark:text-rose-300 flex items-center justify-between">
-                            <span>{saveError}</span>
-                            <button type="button" onClick={() => setSaveError(null)} className="text-rose-500 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-200 font-bold ml-2">
-                                ✕
-                            </button>
-                        </div>
+                        <Alert tone="error" onDismiss={() => setSaveError(null)}>
+                            {saveError}
+                        </Alert>
                     )}
                     {saveSuccess && (
-                        <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-xs text-emerald-800 dark:text-emerald-300 flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                                <CheckIcon className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                                <span>{saveSuccess}</span>
-                            </div>
-                            <button type="button" onClick={() => setSaveSuccess(null)} className="text-emerald-600 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-200 font-bold ml-2">
-                                ✕
-                            </button>
-                        </div>
+                        <Alert tone="success" icon={<CheckIcon />} onDismiss={() => setSaveSuccess(null)}>
+                            {saveSuccess}
+                        </Alert>
                     )}
 
                     {/* PLAIN YAML EDITOR */}
@@ -1075,9 +1067,7 @@ export function DefinitionsSettingsPanel() {
                     </div>
 
                     {listError && (
-                        <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-xs text-rose-700 dark:text-rose-300">
-                            Failed to load definitions: {listError}
-                        </div>
+                        <Alert tone="error">Failed to load definitions: {listError}</Alert>
                     )}
 
                     {loadingList ? (

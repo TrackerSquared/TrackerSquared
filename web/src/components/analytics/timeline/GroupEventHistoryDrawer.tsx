@@ -5,16 +5,13 @@ import { getTrackerColor } from "../../../utils/theme";
 import { Drawer } from "../../common/Drawer";
 import { TrackerSelect } from "../../common/TrackerSelect";
 import { CustomSelect } from "../../common/CustomSelect";
-
-const CLOCK_ICON = (
-  <ClockIcon className="w-5 h-5" />
-);
 import { getEventBadgeInfo } from "./timelineVariants";
 import { GroupEventEditForm } from "./GroupEventEditForm";
 import { trackerLabel } from "../../../utils/trackers";
 import { Button, IconButton } from "../../ui/Button";
 import { ConfirmIconButton } from "../../common/ConfirmIconButton";
 import { ClockIcon, PencilIcon, TrashIcon } from "../../ui/icons";
+import { Alert } from "../../ui/Alert";
 
 interface GroupEventHistoryDrawerProps {
   isOpen: boolean;
@@ -120,20 +117,13 @@ export const GroupEventHistoryDrawer: FC<GroupEventHistoryDrawerProps> = ({
         </span>
       }
       description="Manage career milestones, promotions, and rank placements"
-      icon={CLOCK_ICON}
+      icon={<ClockIcon className="w-5 h-5" />}
     >
       {/* Error banner */}
       {errorMsg && (
-        <div className="mx-5 mt-3 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-xs text-rose-700 dark:text-rose-300 flex items-center justify-between">
-          <span>{errorMsg}</span>
-          <button
-            type="button"
-            onClick={() => setErrorMsg(null)}
-            className="text-rose-500 hover:text-rose-700 font-bold ml-2"
-          >
-            ✕
-          </button>
-        </div>
+        <Alert tone="error" className="mx-5 mt-3" onDismiss={() => setErrorMsg(null)}>
+          {errorMsg}
+        </Alert>
       )}
 
       {/* Filter Controls Bar with Custom Dropdowns */}

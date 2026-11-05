@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Button } from "../ui/Button";
+import { Alert } from "../ui/Alert"
 
 export interface IntegrationCredentialsFormProps {
     serviceName: string;
@@ -74,25 +75,9 @@ export function IntegrationCredentialsForm({
         <div className="px-6 pb-6 pt-5 border-t border-slate-200/80 dark:border-slate-800 space-y-5">
             {/* Feedback Banner */}
             {feedback && (
-                <div
-                    className={`p-3.5 rounded-xl text-xs flex items-start justify-between border ${
-                        feedback.type === "success"
-                            ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300"
-                            : "bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800/60 text-rose-800 dark:text-rose-300"
-                    }`}
-                >
-                    <div className="flex items-start gap-2">
-                        <span className="font-bold">{feedback.type === "success" ? "✓" : "⚠️"}</span>
-                        <span>{feedback.message}</span>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={onClearFeedback}
-                        className="ml-3 font-bold opacity-60 hover:opacity-100 cursor-pointer"
-                    >
-                        ✕
-                    </button>
-                </div>
+                <Alert tone={feedback.type === "success" ? "success" : "error"} onDismiss={onClearFeedback}>
+                    {feedback.message}
+                </Alert>
             )}
 
             {/* Credential Inputs */}

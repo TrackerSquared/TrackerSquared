@@ -8,6 +8,8 @@ import { QuiConfigDrawer } from "./QuiConfigDrawer";
 import { IntegrationLogo } from "../ui/IntegrationLogo";
 import { RefreshButton } from "../common/RefreshButton";
 import { ChevronDownIcon } from "../ui/icons";
+import { Alert } from "../ui/Alert";
+import { Button } from "../ui/Button";
 
 export function IntegrationsSettingsPanel() {
     // Prowlarr State
@@ -207,20 +209,18 @@ export function IntegrationsSettingsPanel() {
 
                     {/* Error Notice */}
                     {isProwlarrConfigured && prowlarrErrorMessage && !isProwlarrDrawerOpen && (
-                        <div
-                            onClick={(e) => e.stopPropagation()}
-                            className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-xs text-rose-700 dark:text-rose-300 flex items-start justify-between mt-4"
-                        >
-                            <div>
-                                <span className="font-semibold">Connection Notice:</span> {prowlarrErrorMessage}. Check that Prowlarr is running and the API key is valid.
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setIsProwlarrDrawerOpen(true)}
-                                className="text-xs font-bold text-rose-800 dark:text-rose-400 hover:underline ml-3 whitespace-nowrap cursor-pointer"
+                        <div onClick={(e) => e.stopPropagation()} className="mt-4">
+                            <Alert
+                                tone="error"
+                                title="Connection notice"
+                                action={
+                                    <Button size="sm" onClick={() => setIsProwlarrDrawerOpen(true)}>
+                                        Edit Credentials
+                                    </Button>
+                                }
                             >
-                                Edit Credentials
-                            </button>
+                                {prowlarrErrorMessage}. Check that Prowlarr is running and the API key is valid.
+                            </Alert>
                         </div>
                     )}
                 </div>
@@ -333,20 +333,18 @@ export function IntegrationsSettingsPanel() {
 
                     {/* Error Notice */}
                     {isQuiConfigured && quiErrorMessage && !isQuiDrawerOpen && (
-                        <div
-                            onClick={(e) => e.stopPropagation()}
-                            className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-xs text-rose-700 dark:text-rose-300 flex items-start justify-between mt-4"
-                        >
-                            <div>
-                                <span className="font-semibold">Connection Notice:</span> {quiErrorMessage}. Check that qui is running and the API key is valid.
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setIsQuiDrawerOpen(true)}
-                                className="text-xs font-bold text-rose-800 dark:text-rose-400 hover:underline ml-3 whitespace-nowrap cursor-pointer"
+                        <div onClick={(e) => e.stopPropagation()} className="mt-4">
+                            <Alert
+                                tone="error"
+                                title="Connection notice"
+                                action={
+                                    <Button size="sm" onClick={() => setIsQuiDrawerOpen(true)}>
+                                        Edit Credentials
+                                    </Button>
+                                }
                             >
-                                Edit Credentials
-                            </button>
+                                {quiErrorMessage}. Check that qui is running and the API key is valid.
+                            </Alert>
                         </div>
                     )}
                 </div>

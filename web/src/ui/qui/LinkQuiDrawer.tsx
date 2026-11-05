@@ -20,6 +20,7 @@ import { CustomSelect } from "../../components/common/CustomSelect";
 import { IntegrationLogo } from "../../components/ui/IntegrationLogo";
 import { Button, IconButton } from "../../components/ui/Button";
 import { PlusIcon, XIcon } from "../../components/ui/icons";
+import { Alert } from "../../components/ui/Alert";
 
 const ALL_SYNC_METRICS: { key: QuiSyncMetric; label: string }[] = [
     { key: "seedsize", label: "Seed Size" },
@@ -247,16 +248,9 @@ function LinkQuiContent({
                 <div className="flex-1 overflow-y-auto overscroll-contain p-6 space-y-5">
                     {/* Error Banner */}
                     {error && (
-                        <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 text-xs text-rose-700 dark:text-rose-300 flex items-start justify-between">
-                            <span>{error}</span>
-                            <button
-                                type="button"
-                                onClick={() => setError(null)}
-                                className="font-bold ml-2 cursor-pointer hover:text-rose-900 dark:hover:text-rose-100"
-                            >
-                                ✕
-                            </button>
-                        </div>
+                        <Alert tone="error" onDismiss={() => setError(null)}>
+                            {error}
+                        </Alert>
                     )}
 
                     {/* Section 1: Presets from qui */}
@@ -385,11 +379,9 @@ function LinkQuiContent({
 
                         {/* Warning Message: Only visible when multiple URLs are selected */}
                         {selectedUrls.size > 1 && (
-                            <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/50 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2 animate-in fade-in duration-150">
-                                <p className="leading-relaxed">
-                                    You probably only want to select 1 URL. Announce stats will be summed across all selected URLs.
-                                </p>
-                            </div>
+                            <Alert tone="warning">
+                                You probably only want to select 1 URL. Announce stats will be summed across all selected URLs.
+                            </Alert>
                         )}
                     </div>
 

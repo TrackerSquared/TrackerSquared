@@ -4,6 +4,7 @@ import { DRAWER_BODY_CLASS, DRAWER_FOOTER_CLASS } from "../components/common/dra
 import { getUserscriptDownloadUrl, type UserscriptUrlParams } from "../api/userscripts";
 import { USERSCRIPT_SKIP_MODAL_KEY } from "../utils/userscriptParams";
 import { Button } from "../components/ui/Button";
+import { Alert } from "../components/ui/Alert"
 
 
 interface UserscriptDrawerProps {
@@ -59,10 +60,9 @@ function UserscriptContent({ onClose, slug, params }: UserscriptDrawerProps) {
 
                 {/* Body */}
                 <div className={`${DRAWER_BODY_CLASS} space-y-4 text-xs text-slate-600 dark:text-slate-300`}>
-                    <div className="p-3.5 bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 rounded-xl text-amber-900 dark:text-amber-200 leading-relaxed">
-                        <span className="font-semibold block mb-0.5 text-amber-950 dark:text-amber-300">Prerequisite</span>
-                        A userscript manager extension such as <a href="https://www.tampermonkey.net/" target="_blank" rel="noreferrer" className="underline font-medium hover:text-amber-800 dark:hover:text-amber-300">Tampermonkey</a> or <a href="https://violentmonkey.github.io/" target="_blank" rel="noreferrer" className="underline font-medium hover:text-amber-800 dark:hover:text-amber-300">Violentmonkey</a> must be installed in your browser.
-                    </div>
+                    <Alert tone="warning" title="Prerequisite">
+                        A userscript manager extension such as <a href="https://www.tampermonkey.net/" target="_blank" rel="noreferrer" className="underline font-medium">Tampermonkey</a> or <a href="https://violentmonkey.github.io/" target="_blank" rel="noreferrer" className="underline font-medium">Violentmonkey</a> must be installed in your browser.
+                    </Alert>
 
                     <div className="space-y-2 leading-relaxed">
                         <p className="font-semibold text-slate-800 dark:text-slate-200">Setup:</p>

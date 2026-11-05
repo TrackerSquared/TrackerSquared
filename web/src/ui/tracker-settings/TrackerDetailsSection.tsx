@@ -5,7 +5,7 @@ import { useDefinitions } from "../../hooks/useDefinitions";
 import type { Tracker } from "../../types/tracker";
 import { TrackerDetailsFields } from "./TrackerDetailsFields";
 import { detailsFromTracker, toUpdateInput, validateDetails, type TrackerDetailsValue } from "./trackerDetails";
-import { alertClass } from "./formStyles";
+import { Alert } from "../../components/ui/Alert";
 
 // Lets the edit drawer's footer save the details.
 export interface TrackerDetailsSectionHandle {
@@ -45,7 +45,7 @@ export function TrackerDetailsSection({ tracker, disabled = false, ref }: Tracke
 
     return (
         <div className="space-y-4">
-            {error && <div className={alertClass("error")}>{error}</div>}
+            {error && <Alert tone="error">{error}</Alert>}
             <TrackerDetailsFields
                 value={value}
                 onChange={setValue}

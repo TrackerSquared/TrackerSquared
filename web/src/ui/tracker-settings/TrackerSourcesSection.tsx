@@ -6,7 +6,7 @@ import { DATA_SOURCES } from "../../utils/sources";
 import { supportsApiSync } from "../../utils/definitions";
 import { useUserscripts } from "../../hooks/useUserscripts";
 import { SourceToggle } from "./SourceToggle";
-import { alertClass } from "./formStyles";
+import { Alert } from "../../components/ui/Alert";
 
 interface TrackerSourcesSectionProps {
     tracker: Tracker;
@@ -39,7 +39,7 @@ export function TrackerSourcesSection({ tracker, onSaved }: TrackerSourcesSectio
         return true;
     };
 
-    if (loadError) return <div className={alertClass("error")}>{loadError}</div>;
+    if (loadError) return <Alert tone="error">{loadError}</Alert>;
     // Wait for the userscript list too, so its card doesn't pop in afterwards.
     if (!sources || scriptsLoading) {
         return (
@@ -54,9 +54,9 @@ export function TrackerSourcesSection({ tracker, onSaved }: TrackerSourcesSectio
     return (
         <div className="space-y-3">
             {!tracker.is_active && (
-                <div className={alertClass("warning")}>
+                <Alert tone="warning">
                     This tracker is paused, so its sources won't sync until it's made active.
-                </div>
+                </Alert>
             )}
             {DATA_SOURCES.map((name) => {
                 const source = sources.find((s) => s.source === name) ?? null;

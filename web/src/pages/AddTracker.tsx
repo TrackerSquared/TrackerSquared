@@ -29,7 +29,6 @@ import {
 import {
     HELP_CLASS,
     SECTION_CLASS,
-    alertClass,
 } from "../ui/tracker-settings/formStyles"
 import { Button } from "../components/ui/Button"
 import { TrackerQuiSection } from "../ui/qui/TrackerQuiSection"
@@ -39,6 +38,7 @@ import { StepIndicator, type WizardStep } from "../ui/add-tracker/StepIndicator"
 import { SummaryStep } from "../ui/add-tracker/SummaryStep"
 import type { AddTrackerStep } from "../ui/add-tracker/steps"
 import { trackerPath } from "../utils/trackers"
+import { Alert } from "../components/ui/Alert"
 
 const STEP_TEXT: Record<AddTrackerStep, { label: string; title: string; description: string }> = {
     details: {
@@ -298,13 +298,13 @@ export function AddTracker() {
                                 )}
                             </div>
 
-                            {error && <div className={alertClass("error")}>{error}</div>}
+                            {error && <Alert tone="error">{error}</Alert>}
 
                             {step === "details" && allDefinitionsUsed && (
-                                <div className={alertClass("info")}>
+                                <Alert tone="info">
                                     Every supported tracker has already been added. To track another site, add a
                                     definition for it in Settings → Definitions.
-                                </div>
+                                </Alert>
                             )}
 
                             {step === "details" && !allDefinitionsUsed && (
@@ -354,13 +354,13 @@ export function AddTracker() {
                             {step === "integrations" && tracker && (
                                 <div className="space-y-5">
                                     {integrations && !integrations.qui && !integrations.prowlarr && (
-                                        <div className={alertClass("info")}>
+                                        <Alert tone="info">
                                             Neither qui nor Prowlarr is connected yet. Connect them in{" "}
                                             <Link to="/settings?tab=integrations" className="font-semibold underline">
                                                 Settings → Integrations
                                             </Link>{" "}
                                             and link this tracker later, or skip this step.
-                                        </div>
+                                        </Alert>
                                     )}
                                     {integrations?.qui !== false && (
                                         <TrackerQuiSection

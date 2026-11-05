@@ -18,6 +18,7 @@ import queryCache from "../../../utils/cache";
 import { trackerLabel } from "../../../utils/trackers";
 import { Button } from "../../ui/Button";
 import { ClockIcon } from "../../ui/icons";
+import { ErrorBanner } from "../../ui/ErrorBanner";
 
 interface ProgressionTimelineTabProps {
   trackersWithStats: TrackerWithStats[];
@@ -478,16 +479,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
           </p>
         </div>
       ) : error ? (
-        <div className="rounded-2xl bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900 p-6 text-center space-y-2">
-          <p className="text-xs text-rose-600 dark:text-rose-400 font-bold">{error}</p>
-          <button
-            type="button"
-            onClick={() => loadTimelineData(true)}
-            className="text-xs text-rose-700 underline font-semibold cursor-pointer"
-          >
-            Retry Loading
-          </button>
-        </div>
+        <ErrorBanner message={error} onAction={() => loadTimelineData(true)} />
       ) : filteredEvents.length === 0 ? (
         /* Empty State */
         <motion.div

@@ -8,6 +8,7 @@ import { CountBadge, SectionCard, SectionEmpty, SectionSkeleton } from "../../co
 import { Button } from "../../components/ui/Button"
 import { PencilIcon, PlusIcon } from "../../components/ui/icons"
 import { RefreshButton } from "../../components/common/RefreshButton"
+import { ErrorBanner } from "../../components/ui/ErrorBanner"
 
 interface TrackerProwlarrSectionProps {
     trackerId: number
@@ -139,16 +140,7 @@ export function TrackerProwlarrSection({ trackerId, trackerName, trackerUrl }: T
                 ) : (
                     <>
                         {error && (
-                            <div className="rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50/70 dark:bg-rose-950/40 p-3 text-xs text-rose-800 dark:text-rose-300 flex items-center justify-between gap-2">
-                                <span>Failed to refresh Prowlarr data: {error.message}</span>
-                                <button
-                                    type="button"
-                                    onClick={refetch}
-                                    className="font-semibold text-rose-700 dark:text-rose-400 hover:underline cursor-pointer"
-                                >
-                                    Retry
-                                </button>
-                            </div>
+                            <ErrorBanner message={`Failed to refresh Prowlarr data: ${error.message}`} onAction={refetch} />
                         )}
 
                         <div className="space-y-3">

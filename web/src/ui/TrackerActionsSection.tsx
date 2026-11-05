@@ -4,6 +4,7 @@ import { useToast } from "../context/ToastContext"
 import { CountBadge, SectionCard } from "../components/ui/SectionCard"
 import { Button } from "../components/ui/Button"
 import { CheckIcon, WarningIcon, XIcon } from "../components/ui/icons"
+import { Alert } from "../components/ui/Alert"
 
 const ACTION_ICON = (
     <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden>
@@ -101,10 +102,9 @@ export function TrackerActionsSection({
         >
                 {/* Inactive Tracker Notice (if inactive) */}
                 {!isActive && (
-                    <div className="rounded-xl border border-amber-200 dark:border-amber-900/50 bg-amber-50/70 dark:bg-amber-950/40 p-3 text-xs text-amber-800 dark:text-amber-300 flex items-center gap-2">
-                        <WarningIcon className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-                        <span>Tracker is currently inactive. Actions may fail if credentials or upstream access are inactive.</span>
-                    </div>
+                    <Alert tone="warning" icon={<WarningIcon />}>
+                        Tracker is currently inactive. Actions may fail if credentials or upstream access are inactive.
+                    </Alert>
                 )}
 
                 {/* Actions Grid */}

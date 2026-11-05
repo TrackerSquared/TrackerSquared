@@ -10,6 +10,7 @@ import { useSettings } from "../../context/SettingsContext";
 import { trackerPath } from "../../utils/trackers";
 import { RefreshButton } from "../common/RefreshButton";
 import { SpinnerIcon } from "../ui/icons";
+import { Alert } from "../ui/Alert";
 
 function formatSeconds(secs: number): string {
     if (!secs) return "—";
@@ -126,9 +127,7 @@ export function JobsSettingsPanel() {
             </div>
 
             {error && (
-                <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-xs text-rose-700 dark:text-rose-300">
-                    <span className="font-semibold">Error:</span> {error}
-                </div>
+                <Alert tone="error">{error}</Alert>
             )}
 
             <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">

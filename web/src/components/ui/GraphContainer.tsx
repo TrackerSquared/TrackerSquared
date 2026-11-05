@@ -1,7 +1,6 @@
 import React from "react"
 import { SectionCard } from "./SectionCard"
-import { Button } from "./Button";
-import { RefreshIcon } from "./icons";
+import { ErrorBanner } from "./ErrorBanner"
 
 const CHART_ICON = (
     <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden>
@@ -55,20 +54,7 @@ export function GraphContainer({
             <div className="relative min-h-[300px] flex flex-col justify-center">
                 {/* Error State */}
                 {error && (
-                    <div className="p-6 text-center space-y-3 bg-rose-50/50 dark:bg-rose-950/30 rounded-xl border border-rose-100 dark:border-rose-900/50">
-                        <p className="text-sm font-medium text-rose-700 dark:text-rose-400">
-                            Failed to load chart data: {error.message || "Unknown error"}
-                        </p>
-                        {onRetry && (
-                            <Button
-                                size="sm"
-                                icon={<RefreshIcon />}
-                                onClick={onRetry}
-                            >
-                                Retry
-                            </Button>
-                        )}
-                    </div>
+                    <ErrorBanner message={`Failed to load chart data: ${error.message || "Unknown error"}`} onAction={onRetry} />
                 )}
 
                 {/* Loading Skeleton */}

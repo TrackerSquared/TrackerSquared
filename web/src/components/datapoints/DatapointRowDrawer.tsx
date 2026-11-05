@@ -12,6 +12,7 @@ import { SOURCE_BADGE_CLASSES, SOURCE_LABELS } from "../../utils/sources";
 import { trackerPath } from "../../utils/trackers";
 import { Button } from "../ui/Button";
 import { TrashIcon, XIcon } from "../ui/icons";
+import { Alert } from "../ui/Alert";
 
 interface DatapointRowDrawerProps {
   datapoint: TrackerDataPoint;
@@ -176,16 +177,9 @@ export function DatapointRowDrawer({
       </div>
 
       {errorMsg && (
-        <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 rounded-xl text-xs text-rose-700 dark:text-rose-300 font-medium flex items-center justify-between">
-          <span>{errorMsg}</span>
-          <button
-            type="button"
-            onClick={() => setErrorMsg(null)}
-            className="text-rose-500 hover:text-rose-800 dark:hover:text-rose-200 cursor-pointer"
-          >
-            ✕
-          </button>
-        </div>
+        <Alert tone="error" onDismiss={() => setErrorMsg(null)}>
+          {errorMsg}
+        </Alert>
       )}
 
       {/* Editing Form */}

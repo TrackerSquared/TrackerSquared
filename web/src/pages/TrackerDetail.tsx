@@ -54,6 +54,7 @@ import { useStoredState } from "../hooks/useStoredState"
 import { oneOfParam, parseFlags, storageKey } from "../utils/viewState"
 import { Button } from "../components/ui/Button"
 import { buttonClass } from "../components/ui/buttonStyles"
+import { Alert } from "../components/ui/Alert"
 
 const GRAPH_RANGE_OPTIONS: { label: string; value: QueryRange; title: string }[] = [
     { label: "1h", value: "1h", title: "Last 1 Hour" },
@@ -1171,45 +1172,45 @@ function TrackerDetailView({ id }: { id: number }) {
 
             {/* No Data Yet: explains why the page is empty and offers the next step */}
             {!hasData && (
-                <div className="bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/80 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
-                    <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-xl bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 flex items-center justify-center shrink-0">
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
-                            </svg>
-                        </div>
-                        <p className="text-xs text-blue-900 dark:text-blue-200 leading-relaxed">
-                            {sources.length === 0
-                                ? "No data yet. This tracker has no data sources enabled, so nothing is being collected."
-                                : canSync
-                                ? "No data yet. Sync now to fetch the first data point, or wait for the next scheduled sync."
-                                : "No data yet. Data will appear once the userscript sends it while you browse the tracker."}
-                            {sourceSyncFeedback && sourceSyncFeedback !== "Synced" && (
-                                <span className="block mt-1 text-rose-700 dark:text-rose-300 font-semibold">{sourceSyncFeedback}</span>
+                <Alert
+                    tone="info"
+                    icon={
+                        <svg fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
+                        </svg>
+                    }
+                    action={
+                        <>
+                            {sources.length === 0 && (
+                                <Button variant="primary" onClick={() => setEditTab("sources")}>
+                                    Set Up Sources
+                                </Button>
                             )}
-                        </p>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
-                        {sources.length === 0 && (
-                            <Button variant="primary" onClick={() => setEditTab("sources")}>
-                                Set Up Sources
-                            </Button>
-                        )}
-                        {canSync && (
-                            <Button
-                                variant="primary"
-                                onClick={syncSources}
-                                disabled={isSyncingSources}
-                                icon={<SyncIcon className={isSyncingSources ? "animate-pulse" : ""} />}
-                            >
-                                {isSyncingSources ? "Syncing..." : "Sync Now"}
-                            </Button>
-                        )}
-                        {sources.some((s) => s.source === "userscript") && hasUserscript(tracker.slug) && (
-                            <Button onClick={handleOpenUserscript}>Open Userscript ↗</Button>
-                        )}
-                    </div>
-                </div>
+                            {canSync && (
+                                <Button
+                                    variant="primary"
+                                    onClick={syncSources}
+                                    disabled={isSyncingSources}
+                                    icon={<SyncIcon className={isSyncingSources ? "animate-pulse" : ""} />}
+                                >
+                                    {isSyncingSources ? "Syncing..." : "Sync Now"}
+                                </Button>
+                            )}
+                            {sources.some((s) => s.source === "userscript") && hasUserscript(tracker.slug) && (
+                                <Button onClick={handleOpenUserscript}>Open Userscript ↗</Button>
+                            )}
+                        </>
+                    }
+                >
+                    {sources.length === 0
+                        ? "No data yet. This tracker has no data sources enabled, so nothing is being collected."
+                        : canSync
+                        ? "No data yet. Sync now to fetch the first data point, or wait for the next scheduled sync."
+                        : "No data yet. Data will appear once the userscript sends it while you browse the tracker."}
+                    {sourceSyncFeedback && sourceSyncFeedback !== "Synced" && (
+                        <span className="block mt-1 text-rose-700 dark:text-rose-300 font-semibold">{sourceSyncFeedback}</span>
+                    )}
+                </Alert>
             )}
 
             {/* Performance Stats Section */}

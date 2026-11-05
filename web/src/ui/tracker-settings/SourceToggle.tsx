@@ -12,9 +12,9 @@ import { DurationInput } from "../../components/common/DurationInput";
 import { SourceStatusBadge } from "../../components/tracker/SourceStatusBadge";
 import type { DataSource, Source } from "../../types/tracker";
 import { SOURCE_LABELS } from "../../utils/sources";
-import { alertClass } from "./formStyles";
 import { Button } from "../../components/ui/Button";
 import { IntegrationLogo } from "../../components/ui/IntegrationLogo";
+import { Alert } from "../../components/ui/Alert";
 
 // New sources start syncing hourly; the frequency can be changed straight after.
 const DEFAULT_FREQUENCY_SECONDS = 3600;
@@ -178,11 +178,11 @@ export function SourceToggle({
                         )}
                     </div>
 
-                    {message && <div className={alertClass(message.kind)}>{message.text}</div>}
+                    {message && <Alert tone={message.kind}>{message.text}</Alert>}
                 </div>
             )}
 
-            {!enabled && message && <div className={`mx-4 mb-4 ${alertClass(message.kind)}`}>{message.text}</div>}
+            {!enabled && message && <Alert tone={message.kind} className="mx-4 mb-4">{message.text}</Alert>}
         </div>
     );
 }

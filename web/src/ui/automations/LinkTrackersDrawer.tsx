@@ -11,6 +11,7 @@ import {
 } from "../../api/automation"
 import { Button } from "../../components/ui/Button"
 import { LinkIcon, SpinnerIcon } from "../../components/ui/icons"
+import { Alert } from "../../components/ui/Alert"
 
 interface LinkTrackersDrawerProps {
     isOpen: boolean
@@ -181,9 +182,7 @@ function LinkTrackersContent({
                 {/* List Body */}
                 <div className="p-4 flex-1 overflow-y-auto space-y-2 min-h-0">
                     {error && (
-                        <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 rounded-xl text-xs text-rose-700 dark:text-rose-300 font-medium mb-2">
-                            {error}
-                        </div>
+                        <Alert tone="error">{error}</Alert>
                     )}
 
                     {isLoading ? (

@@ -6,6 +6,7 @@ import { AddWebhookDrawer } from "./AddWebhookDrawer";
 import { Button } from "../ui/Button";
 import { ConfirmIconButton } from "../common/ConfirmIconButton";
 import { PlusIcon, TrashIcon, XIcon } from "../ui/icons";
+import { Alert } from "../ui/Alert"
 
 export function NotificationsSettingsPanel() {
     const [webhooks, setWebhooks] = useState<WebhookDTO[]>([]);
@@ -316,16 +317,7 @@ export function NotificationsSettingsPanel() {
 
                                     {/* Test Result Feedback */}
                                     {testResult && (
-                                        <div
-                                            className={`p-2.5 rounded-xl text-xs font-medium flex items-center gap-2 border animate-in fade-in duration-200 ${
-                                                testResult.success
-                                                    ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60"
-                                                    : "bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800/60"
-                                            }`}
-                                        >
-                                            <span>{testResult.success ? "✓" : "⚠️"}</span>
-                                            <span>{testResult.message}</span>
-                                        </div>
+                                        <Alert tone={testResult.success ? "success" : "error"}>{testResult.message}</Alert>
                                     )}
                                 </div>
                             );

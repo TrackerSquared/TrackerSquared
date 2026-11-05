@@ -11,6 +11,8 @@ import { SourceSwitch } from "../tracker-settings/SourceSwitch";
 import { getSources } from "../../api/sources";
 import type { Source } from "../../types/tracker";
 import { RefreshButton } from "../../components/common/RefreshButton";
+import { ErrorBanner } from "../../components/ui/ErrorBanner";
+import { Alert } from "../../components/ui/Alert";
 
 interface TrackerQuiSectionProps {
     trackerId: number;
@@ -122,25 +124,14 @@ export function TrackerQuiSection({ trackerId, trackerName, trackerUrl, onSource
                     <>
                         {/* Error Banner */}
                         {error && (
-                            <div className="rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50/70 dark:bg-rose-950/40 p-3 text-xs text-rose-800 dark:text-rose-300 flex items-center justify-between gap-2">
-                                <span>Failed to refresh qui data: {error.message}</span>
-                                <button
-                                    type="button"
-                                    onClick={refetch}
-                                    className="font-semibold text-rose-700 dark:text-rose-400 hover:underline cursor-pointer"
-                                >
-                                    Retry
-                                </button>
-                            </div>
+                            <ErrorBanner message={`Failed to refresh qui data: ${error.message}`} onAction={refetch} />
                         )}
 
                         {/* Multi-Domain Warning Banner */}
                         {quiTracker!.tracker_urls.length > 1 && (
-                            <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/50 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2">
-                                <p className="leading-relaxed">
-                                    You probably only want to select 1 URL. Announce stats will be summed across all selected URLs.
-                                </p>
-                            </div>
+                            <Alert tone="warning">
+                                You probably only want to select 1 URL. Announce stats will be summed across all selected URLs.
+                            </Alert>
                         )}
 
                         {/* Body Grid: Tracked Domains and Active Metrics */}

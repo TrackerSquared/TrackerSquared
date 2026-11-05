@@ -16,6 +16,7 @@ import { normalizeHost, hostsMatch } from "../../utils/trackerMatching"
 import { IntegrationLogo } from "../../components/ui/IntegrationLogo"
 import { Button } from "../../components/ui/Button";
 import { LinkIcon, SearchIcon, SpinnerIcon } from "../../components/ui/icons";
+import { Alert } from "../../components/ui/Alert";
 
 function matchesTrackerUrl(indexer: ProwlarrIndexer, trackerUrl?: string): boolean {
     if (!trackerUrl) return false
@@ -284,9 +285,7 @@ function LinkIndexersContent({
                 {/* Body Content (Dedicated Scrollable Container with overscroll containment) */}
                 <div className="p-4 flex-1 overflow-y-auto overscroll-contain space-y-2 min-h-0">
                     {error && (
-                        <div className="flex items-start gap-2.5 p-3.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 rounded-xl text-xs text-rose-700 dark:text-rose-300 mb-2">
-                            <div className="flex-1 font-medium">{error}</div>
-                        </div>
+                        <Alert tone="error">{error}</Alert>
                     )}
 
                     {isLoading ? (
