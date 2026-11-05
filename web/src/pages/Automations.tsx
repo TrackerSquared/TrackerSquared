@@ -11,7 +11,8 @@ import { RefreshButton } from "../components/common/RefreshButton"
 import { useUrlState } from "../hooks/useUrlState"
 import { intParam, oneOfParam, stringParam } from "../utils/viewState"
 import { Button } from "../components/ui/Button"
-import { PlusIcon, SearchIcon } from "../components/ui/icons"
+import { PlusIcon, SearchIcon, TrashIcon } from "../components/ui/icons"
+import { ConfirmIconButton } from "../components/common/ConfirmIconButton"
 import { ErrorBanner } from "../components/ui/ErrorBanner"
 import { Card } from "../components/ui/Card"
 import { inputClass } from "../components/ui/formStyles"
@@ -312,7 +313,16 @@ export function Automations() {
                             automation={auto}
                             trackersMap={trackersMap}
                             onOpen={(a) => setEditingId(a.id)}
-                            onDelete={handleDelete}
+                            trailing={
+                                <ConfirmIconButton
+                                    icon={<TrashIcon />}
+                                    label={`Delete ${auto.name}`}
+                                    confirmLabel={`Click to confirm deleting ${auto.name}`}
+                                    onConfirm={() => handleDelete(auto)}
+                                    quiet
+                                    size="sm"
+                                />
+                            }
                         />
                     ))}
                 </div>

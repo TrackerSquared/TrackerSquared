@@ -1,9 +1,8 @@
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import type { Automation } from "../../types/automation"
 import { useTrackerAutomations } from "../../hooks/useTrackerAutomations"
-import { useTrackerActions } from "../../hooks/useTrackerActions"
 import { useToast } from "../../context/ToastContext"
-import { TrackerAutomationCard } from "./TrackerAutomationCard"
+import { AutomationRow } from "./AutomationRow"
 import { AutomationDrawer } from "./AutomationDrawer"
 import { LinkTrackersDrawer } from "./LinkTrackersDrawer"
 import { CountBadge, SectionCard, SectionEmpty, SectionSkeleton } from "../../components/ui/SectionCard"
@@ -11,10 +10,18 @@ import { Button } from "../../components/ui/Button"
 import { LinkIcon, PlusIcon } from "../../components/ui/icons"
 import { RefreshButton } from "../../components/common/RefreshButton"
 import { ErrorBanner } from "../../components/ui/ErrorBanner"
+import { ConfirmIconButton } from "../../components/common/ConfirmIconButton"
 
 const AUTOMATION_ICON = (
     <svg fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
         <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75" />
+    </svg>
+)
+
+// A broken link: takes the automation off this tracker without deleting it.
+const UNLINK_ICON = (
+    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M13.181 8.68a4.503 4.503 0 0 1 1.903 6.405m-9.768-2.782L3.56 14.06a4.5 4.5 0 0 0 6.364 6.365l3.129-3.129m5.614-5.615 1.757-1.757a4.5 4.5 0 0 0-6.364-6.365l-4.5 4.5c-.258.26-.479.541-.661.84m1.903 6.405a4.495 4.495 0 0 1-1.242-.88 4.483 4.483 0 0 1-1.062-1.683m6.587 2.345 5.907 5.907m-5.907-5.907L8.898 8.898M2.991 2.99 8.898 8.9" />
     </svg>
 )
 
@@ -28,31 +35,15 @@ export function TrackerAutomationsSection({ trackerId, trackerName }: TrackerAut
         automations,
         isLoading,
         error,
-        runningActionId,
         refetch,
-        toggleEnabled,
         unlink,
-        runTest,
     } = useTrackerAutomations(trackerId)
-
-    const { actions: trackerActions } = useTrackerActions(trackerId)
+    const sorted = useMemo(() => [...automations].sort((a, b) => a.name.localeCompare(b.name)), [automations])
     const toast = useToast()
 
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
     const [isLinkModalOpen, setIsLinkModalOpen] = useState(false)
     const [editingAutomation, setEditingAutomation] = useState<Automation | null>(null)
-
-    const handleToggleActive = async (id: number, currentEnable: boolean) => {
-        const auto = automations.find((a) => a.id === id)
-        const name = auto?.name || `Automation #${id}`
-        const result = await toggleEnabled(id, currentEnable)
-        if (result.success) {
-            toast.success(`Successfully updated status for "${name}".`)
-        } else {
-            toast.error(result.message || "An unexpected error occurred.")
-        }
-        return result
-    }
 
     const handleUnlink = async (id: number) => {
         const auto = automations.find((a) => a.id === id)
@@ -63,19 +54,6 @@ export function TrackerAutomationsSection({ trackerId, trackerName }: TrackerAut
         } else {
             toast.error(result.message || "Could not unlink automation.")
         }
-        return result
-    }
-
-    const handleTestRun = async (id: number) => {
-        const auto = automations.find((a) => a.id === id)
-        const name = auto?.name || `Automation #${id}`
-        const result = await runTest(id)
-        if (result.success) {
-            toast.success(`Triggered test execution for "${name}" on ${trackerName || "this tracker"}.`)
-        } else {
-            toast.error(result.message || "Could not execute automation test.")
-        }
-        return result
     }
 
     const newButton = (
@@ -126,19 +104,23 @@ export function TrackerAutomationsSection({ trackerId, trackerName }: TrackerAut
                             <ErrorBanner message={`Failed to refresh automations: ${error.message}`} onAction={refetch} />
                         )}
 
-                        <div className="space-y-3">
-                            {automations.map((auto) => (
-                                <TrackerAutomationCard
+                        <div className="space-y-2.5">
+                            {sorted.map((auto) => (
+                                <AutomationRow
                                     key={auto.id}
                                     automation={auto}
                                     trackerId={trackerId}
-                                    trackerName={trackerName}
-                                    trackerActions={trackerActions}
-                                    runningActionId={runningActionId}
-                                    onToggleActive={handleToggleActive}
-                                    onTestRun={handleTestRun}
-                                    onUnlink={handleUnlink}
-                                    onEdit={(a) => setEditingAutomation(a)}
+                                    onOpen={(a) => setEditingAutomation(a)}
+                                    trailing={
+                                        <ConfirmIconButton
+                                            icon={UNLINK_ICON}
+                                            label={`Unlink ${auto.name} from ${trackerName || "this tracker"}`}
+                                            confirmLabel={`Click to confirm unlinking ${auto.name}. The automation itself is kept.`}
+                                            onConfirm={() => handleUnlink(auto.id)}
+                                            quiet
+                                            size="sm"
+                                        />
+                                    }
                                 />
                             ))}
                         </div>

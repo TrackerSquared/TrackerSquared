@@ -1,14 +1,13 @@
-import { useMemo } from "react"
+import { useMemo, type ReactNode } from "react"
 import { type Automation, hasTimerTrigger, isRepeatingTrigger } from "../../types/automation"
 import type { Tracker } from "../../types/tracker"
 import { useSettings } from "../../context/SettingsContext"
 import { formatCooldown } from "../../utils/binaryUnits"
 import { formatTimestamp, getTimestampTooltip } from "../../utils/format"
 import { trackerLabel } from "../../utils/trackers"
-import { ConfirmIconButton } from "../../components/common/ConfirmIconButton"
 import { TrackerAvatar } from "../../components/ui/TrackerAvatar"
-import { RefreshIcon, TrashIcon } from "../../components/ui/icons"
-import { ActionCountChip } from "./ActionSummaryBadge"
+import { RefreshIcon } from "../../components/ui/icons"
+import { ActionCountChip } from "./ActionCountChip"
 import { groupActions, lastRun } from "./automationSummary"
 
 const BOLT_ICON = (
@@ -22,21 +21,26 @@ const MAX_AVATARS = 3
 
 interface AutomationRowProps {
     automation: Automation
-    trackersMap: Map<number, Tracker>
     onOpen: (automation: Automation) => void
-    onDelete: (automation: Automation) => Promise<void>
+    // The button at the far right, e.g. delete or unlink.
+    trailing: ReactNode
+    // Shows the trackers column. Left out on a tracker's own page, where
+    // the tracker goes without saying.
+    trackersMap?: Map<number, Tracker>
+    // Counts only runs on this tracker for "last run".
+    trackerId?: number
 }
 
 // One automation in the list: what it is, where it runs and what it does,
 // without the conditions. Clicking it opens the editor.
-export function AutomationRow({ automation, trackersMap, onOpen, onDelete }: AutomationRowProps) {
+export function AutomationRow({ automation, onOpen, trailing, trackersMap, trackerId }: AutomationRowProps) {
     const { settings } = useSettings()
     const isRepeating = isRepeatingTrigger(automation.trigger)
     const isTimer = hasTimerTrigger(automation.trigger)
     const groups = useMemo(() => groupActions(automation.actions), [automation.actions])
-    const ranAt = useMemo(() => lastRun(automation), [automation])
+    const ranAt = useMemo(() => lastRun(automation, trackerId), [automation, trackerId])
 
-    const linked = (automation.trackers ?? []).map((link) => ({ id: link.tracker_id, tracker: trackersMap.get(link.tracker_id) }))
+    const linked = (automation.trackers ?? []).map((link) => ({ id: link.tracker_id, tracker: trackersMap?.get(link.tracker_id) }))
     const names = linked.map(({ id, tracker }) => (tracker ? trackerLabel(tracker) : `Tracker #${id}`))
 
     const schedule = isRepeating
@@ -83,29 +87,31 @@ export function AutomationRow({ automation, trackersMap, onOpen, onDelete }: Aut
             </div>
 
             {/* Trackers */}
-            <div className="flex items-center gap-2 min-w-0 sm:w-44 shrink-0" title={names.join(", ") || undefined}>
-                {linked.length === 0 ? (
-                    <span className="text-xs text-slate-400 dark:text-slate-500 italic">No trackers</span>
-                ) : (
-                    <>
-                        <div className="flex items-center -space-x-1.5 shrink-0">
-                            {linked.slice(0, MAX_AVATARS).map(({ id, tracker }) => (
-                                <TrackerAvatar
-                                    key={id}
-                                    slug={tracker?.slug}
-                                    name={tracker?.name}
-                                    label={tracker?.definition?.abbr}
-                                    size="xs"
-                                    className="ring-2 ring-white dark:ring-slate-900"
-                                />
-                            ))}
-                        </div>
-                        <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 truncate">
-                            {linked.length === 1 ? names[0] : linked.length > MAX_AVATARS ? `+${linked.length - MAX_AVATARS} more` : `${linked.length} trackers`}
-                        </span>
-                    </>
-                )}
-            </div>
+            {trackersMap && (
+                <div className="flex items-center gap-2 min-w-0 sm:w-44 shrink-0" title={names.join(", ") || undefined}>
+                    {linked.length === 0 ? (
+                        <span className="text-xs text-slate-400 dark:text-slate-500 italic">No trackers</span>
+                    ) : (
+                        <>
+                            <div className="flex items-center -space-x-1.5 shrink-0">
+                                {linked.slice(0, MAX_AVATARS).map(({ id, tracker }) => (
+                                    <TrackerAvatar
+                                        key={id}
+                                        slug={tracker?.slug}
+                                        name={tracker?.name}
+                                        label={tracker?.definition?.abbr}
+                                        size="xs"
+                                        className="ring-2 ring-white dark:ring-slate-900"
+                                    />
+                                ))}
+                            </div>
+                            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 truncate">
+                                {linked.length === 1 ? names[0] : linked.length > MAX_AVATARS ? `+${linked.length - MAX_AVATARS} more` : `${linked.length} trackers`}
+                            </span>
+                        </>
+                    )}
+                </div>
+            )}
 
             {/* What it does */}
             <div className="flex items-center gap-1.5 flex-wrap flex-1 min-w-0">
@@ -126,14 +132,7 @@ export function AutomationRow({ automation, trackersMap, onOpen, onDelete }: Aut
                 </span>
                 {/* Keep clicks and key presses on the button from opening the editor. */}
                 <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-                    <ConfirmIconButton
-                        icon={<TrashIcon />}
-                        label={`Delete ${automation.name}`}
-                        confirmLabel={`Click to confirm deleting ${automation.name}`}
-                        onConfirm={() => onDelete(automation)}
-                        quiet
-                        size="sm"
-                    />
+                    {trailing}
                 </span>
             </div>
         </div>

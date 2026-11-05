@@ -12,11 +12,13 @@ export function groupActions(actions: AutomationAction[] | undefined): ActionGro
   return Array.from(counts, ([type, count]) => ({ type, count }));
 }
 
-// The newest run across the automation's trackers, or null if it has never
-// run. Links that have never run carry Go's zero time ("0001-01-01…").
-export function lastRun(automation: Automation): Date | null {
+// The newest run across the automation's trackers, or on just one tracker
+// when trackerId is given, or null if it has never run there. Links that have
+// never run carry Go's zero time ("0001-01-01…").
+export function lastRun(automation: Automation, trackerId?: number): Date | null {
   let latest: Date | null = null;
   for (const link of automation.trackers ?? []) {
+    if (trackerId != null && link.tracker_id !== trackerId) continue;
     if (!link.last_triggered || link.last_triggered.startsWith("0001-01-01")) continue;
     const at = new Date(link.last_triggered);
     if (isNaN(at.getTime())) continue;

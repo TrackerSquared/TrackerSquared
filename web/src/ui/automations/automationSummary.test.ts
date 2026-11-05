@@ -49,6 +49,14 @@ describe("lastRun", () => {
   it("is null with no trackers", () => {
     assert.equal(lastRun(automation([])), null);
   });
+
+  it("looks only at the given tracker", () => {
+    // Trackers 1, 2 and 3 in order.
+    const auto = automation(["2026-01-01T00:00:00Z", "2026-03-01T00:00:00Z", "0001-01-01T00:00:00Z"]);
+    assert.equal(lastRun(auto, 1)?.toISOString(), "2026-01-01T00:00:00.000Z");
+    assert.equal(lastRun(auto, 3), null);
+    assert.equal(lastRun(auto, 99), null);
+  });
 });
 
 const prowlarr = (action_target: string, action_payload: Record<string, string>): AutomationAction => ({
