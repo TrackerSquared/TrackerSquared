@@ -152,8 +152,8 @@ describe("ageFraction", () => {
 describe("compactAge", () => {
   it("uses the largest whole unit", () => {
     assert.deepEqual(
-      [45_000, 12 * 60_000, 20 * 3600_000, 3 * 86400_000, 35 * 86400_000].map(compactAge),
-      ["45s", "12m", "20h", "3d", "5w"]
+      [45_000, 12 * 60_000, 20 * 3600_000, 3 * 86400_000, 35 * 86400_000, 130 * 86400_000, 800 * 86400_000].map(compactAge),
+      ["45s", "12m", "20h", "3d", "5w", "4mo", "2y"]
     );
   });
 });

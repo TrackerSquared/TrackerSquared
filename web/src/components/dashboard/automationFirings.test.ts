@@ -1,14 +1,14 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { recentFirings } from "./automationFirings.ts";
+import { automationStats, cooldownLeft, recentFirings } from "./automationFirings.ts";
 import type { Automation } from "../../types/automation";
 
-function automation(id: number, links: [trackerId: number, lastTriggered: string][]): Automation {
+function automation(id: number, links: [trackerId: number, lastTriggered: string][], cooldownSeconds = 0, isEnabled = true): Automation {
   return {
     id,
     name: `Auto ${id}`,
-    is_enabled: true,
-    cooldown_seconds: 0,
+    is_enabled: isEnabled,
+    cooldown_seconds: cooldownSeconds,
     trigger: { operator: "TRUE" },
     actions: [],
     trackers: links.map(([tracker_id, last_triggered]) => ({ tracker_id, automation_id: id, last_triggered })),
@@ -70,5 +70,38 @@ describe("recentFirings", () => {
       2
     );
     assert.deepEqual(firings.map((f) => f.trackerId), [12, 11]);
+  });
+});
+
+const NOW = Date.parse("2026-11-05T12:00:00Z");
+const hoursAgoIso = (h: number) => new Date(NOW - h * 3600_000).toISOString();
+
+describe("cooldownLeft", () => {
+  it("counts down from the last run on that tracker", () => {
+    const [f] = recentFirings([automation(1, [[10, hoursAgoIso(1)]], 4 * 3600)]);
+    assert.equal(cooldownLeft(f, NOW), 3 * 3600_000);
+  });
+
+  it("is ready once the cooldown has passed", () => {
+    const [f] = recentFirings([automation(1, [[10, hoursAgoIso(5)]], 4 * 3600)]);
+    assert.equal(cooldownLeft(f, NOW), 0);
+  });
+
+  it("has nothing to count without a cooldown", () => {
+    const [f] = recentFirings([automation(1, [[10, hoursAgoIso(1)]])]);
+    assert.equal(cooldownLeft(f, NOW), null);
+  });
+});
+
+describe("automationStats", () => {
+  it("counts runs in the last day, pairs cooling down, and enabled automations", () => {
+    const automations = [
+      automation(1, [[10, hoursAgoIso(1)], [11, hoursAgoIso(30)]], 4 * 3600),
+      automation(2, [[10, hoursAgoIso(2)]], 4 * 3600, false),
+      automation(3, []),
+    ];
+    const stats = automationStats(automations, recentFirings(automations), NOW);
+    // The disabled automation isn't cooling down: it won't run either way.
+    assert.deepEqual(stats, { firedLastDay: 2, coolingDown: 1, enabled: 2, total: 3 });
   });
 });

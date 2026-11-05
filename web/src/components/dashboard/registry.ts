@@ -68,11 +68,15 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     title: "Group changes",
     description: "Recent promotions and demotions",
     Component: GroupEventsWidget,
+    // Seven columns hold the list; the short form's figures can go wider.
+    fitCols: (h) => (showsStatCards({ w: 0, h }) ? 12 : 7),
   },
   automations: {
     title: "Automations fired",
     description: "The automations that ran most recently",
     Component: AutomationsWidget,
+    // Five columns hold the list; the short form's figures can go wider.
+    fitCols: (h) => (showsStatCards({ w: 0, h }) ? 12 : 5),
   },
   movers: {
     title: "Biggest movers",
