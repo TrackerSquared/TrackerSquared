@@ -1,5 +1,5 @@
-import { ICON_BUTTON_CLASS } from "../ui/buttonStyles";
-import { REFRESH_ICON } from "../ui/sectionIcons";
+import { IconButton } from "../ui/Button";
+import { RefreshIcon } from "../ui/icons";
 
 interface RefreshButtonProps {
     onClick: () => void;
@@ -15,15 +15,12 @@ interface RefreshButtonProps {
 export function RefreshButton({ onClick, busy = false, disabled = false, what }: RefreshButtonProps) {
     const label = `Reload ${what}`;
     return (
-        <button
-            type="button"
+        <IconButton
             onClick={onClick}
             disabled={busy || disabled}
             title={`${label}. Doesn't fetch new data from trackers.`}
             aria-label={label}
-            className={ICON_BUTTON_CLASS}
-        >
-            <span className={`inline-flex ${busy ? "animate-spin text-blue-600 dark:text-blue-400" : ""}`}>{REFRESH_ICON}</span>
-        </button>
+            icon={<RefreshIcon className={busy ? "animate-spin text-blue-600 dark:text-blue-400" : undefined} />}
+        />
     );
 }
