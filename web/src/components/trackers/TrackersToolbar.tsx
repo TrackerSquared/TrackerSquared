@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { CustomSelect } from "../common/CustomSelect";
+import { IconButton } from "../ui/Button";
 import { COLUMNS, type ColumnKey } from "./columns";
 import type { DataSource } from "../../types/tracker";
 import { DATA_SOURCES, SOURCE_LABELS, TRACKER_HEALTH_VALUES, type TrackerHealth } from "../../utils/sources";
@@ -415,45 +416,48 @@ export function TrackersToolbar({
           />
 
           {/* Direction Toggle Button (Icon only) */}
-          <button
-            type="button"
+          <IconButton
+            size="sm"
             onClick={handleDirectionToggle}
             title={getTrackerSortDirectionTooltip(field, direction)}
             aria-label={`Sort direction: ${direction.toUpperCase()}. Click to switch to ${
               direction === "asc" ? "descending" : "ascending"
             }.`}
-            className="flex items-center justify-center p-1.5 text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 border border-slate-200 dark:border-slate-700 rounded-xl transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 select-none shrink-0 shadow-2xs"
-          >
-            {direction === "asc" ? (
-              <svg
-                className="w-4 h-4 text-blue-600 dark:text-blue-400"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth="2"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M3 4.5h14.25M3 9h9.75M3 13.5h5.25m5.25-.75L17.25 9m0 0L21 12.75M17.25 9v12"
-                />
-              </svg>
-            ) : (
-              <svg
-                className="w-4 h-4 text-blue-600 dark:text-blue-400"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth="2"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M3 4.5h14.25M3 9h9.75M3 13.5h9.75m4.5-4.5v12m0 0l-3.75-3.75M17.25 21L21 17.25"
-                />
-              </svg>
-            )}
-          </button>
+            className="shrink-0"
+            icon={
+              <>
+                {direction === "asc" ? (
+                  <svg
+                    className="w-4 h-4 text-blue-600 dark:text-blue-400"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    strokeWidth="2"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M3 4.5h14.25M3 9h9.75M3 13.5h5.25m5.25-.75L17.25 9m0 0L21 12.75M17.25 9v12"
+                    />
+                  </svg>
+                ) : (
+                  <svg
+                    className="w-4 h-4 text-blue-600 dark:text-blue-400"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    strokeWidth="2"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M3 4.5h14.25M3 9h9.75M3 13.5h9.75m4.5-4.5v12m0 0l-3.75-3.75M17.25 21L21 17.25"
+                    />
+                  </svg>
+                )}
+              </>
+            }
+          />
         </div>
 
         {/* Columns Dropdown Toggle */}

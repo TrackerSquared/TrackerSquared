@@ -28,11 +28,10 @@ import {
 } from "../ui/tracker-settings/trackerDetails"
 import {
     HELP_CLASS,
-    PRIMARY_BUTTON_CLASS,
-    SECONDARY_BUTTON_CLASS,
     SECTION_CLASS,
     alertClass,
 } from "../ui/tracker-settings/formStyles"
+import { Button } from "../components/ui/Button"
 import { TrackerQuiSection } from "../ui/qui/TrackerQuiSection"
 import { TrackerProwlarrSection } from "../ui/prowlarr/TrackerProwlarrSection"
 import { UserscriptDrawer } from "../ui/UserscriptDrawer"
@@ -340,13 +339,13 @@ export function AddTracker() {
                                             Needs a userscript manager such as Tampermonkey or Violentmonkey. Unsure? Use the{" "}
                                             <span className="font-semibold">?</span> above for step-by-step help.
                                         </p>
-                                        <button
-                                            type="button"
+                                        <Button
+                                            variant="primary"
+                                            className="shrink-0"
                                             onClick={() => window.location.assign(userscript.installUrl(tracker.slug))}
-                                            className={`${PRIMARY_BUTTON_CLASS} shrink-0`}
                                         >
                                             Install userscript
-                                        </button>
+                                        </Button>
                                     </div>
                                     <UserscriptDrawer {...userscript.drawerProps} />
                                 </div>
@@ -426,23 +425,23 @@ export function AddTracker() {
 
             {/* Footer: stays in view on long steps */}
             <div className="sticky bottom-0 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-3 bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-sm border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
-                <button type="button" onClick={handleCancel} disabled={busy} className={SECONDARY_BUTTON_CLASS}>
+                <Button onClick={handleCancel} disabled={busy}>
                     Cancel
-                </button>
+                </Button>
                 <div className="flex items-center gap-2">
                     {stepIndex > 0 && (
-                        <button type="button" onClick={() => goTo(steps[stepIndex - 1].id)} disabled={busy} className={SECONDARY_BUTTON_CLASS}>
+                        <Button onClick={() => goTo(steps[stepIndex - 1].id)} disabled={busy}>
                             Back
-                        </button>
+                        </Button>
                     )}
                     {step === "summary" ? (
-                        <button type="button" onClick={handleFinish} disabled={busy} className={PRIMARY_BUTTON_CLASS}>
+                        <Button variant="primary" onClick={handleFinish} disabled={busy}>
                             {busy ? "Finishing..." : "Finish"}
-                        </button>
+                        </Button>
                     ) : (
-                        <button type="button" onClick={handleNext} disabled={busy || (step === "details" && !definition)} className={PRIMARY_BUTTON_CLASS}>
+                        <Button variant="primary" onClick={handleNext} disabled={busy || (step === "details" && !definition)}>
                             {busy ? "Saving..." : step === "sources" ? "Next: Review" : "Next"}
-                        </button>
+                        </Button>
                     )}
                 </div>
             </div>

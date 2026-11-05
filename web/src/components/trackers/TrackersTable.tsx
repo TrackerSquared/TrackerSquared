@@ -4,6 +4,8 @@ import type { TableSortOption } from "./TrackersToolbar";
 import type { ColumnKey } from "./columns";
 import { TrackersTableRow } from "./TrackersTableRow";
 import { TrackersRowDrawer } from "./TrackersRowDrawer";
+import { Button } from "../ui/Button";
+import { PlusIcon } from "../ui/icons";
 
 interface TrackersTableProps {
   trackersWithStats: TrackerWithStats[];
@@ -113,13 +115,9 @@ export function TrackersTable({
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
           Add your private trackers to track ratios, sync stats, and link Prowlarr indexers.
         </p>
-        <button
-          type="button"
-          onClick={onAddTracker}
-          className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
-        >
-          <span>+ Add First Tracker</span>
-        </button>
+        <Button variant="primary" icon={<PlusIcon />} onClick={onAddTracker} className="mt-4">
+          Add First Tracker
+        </Button>
       </div>
     );
   }

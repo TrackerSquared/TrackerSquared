@@ -4,6 +4,8 @@ import { useSettings } from "../../context/SettingsContext";
 import { rangePresetsWithDefault } from "../../utils/ranges";
 import { RangePills } from "../common/RangePills";
 import { RefreshButton } from "../common/RefreshButton";
+import { Button } from "../ui/Button";
+import { PlusIcon } from "../ui/icons";
 
 interface TrackersHeaderProps {
   totalCount: number;
@@ -60,14 +62,9 @@ export function TrackersHeader({
           <RefreshButton onClick={onRefresh} busy={isRefreshing} what="trackers" />
 
           {/* Add Tracker Button */}
-          <button
-            type="button"
-            onClick={onAddTracker}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 cursor-pointer"
-          >
-            <span className="text-sm leading-none font-bold">+</span>
-            <span>Add Tracker</span>
-          </button>
+          <Button variant="primary" icon={<PlusIcon />} onClick={onAddTracker}>
+            Add Tracker
+          </Button>
         </div>
       </div>
 

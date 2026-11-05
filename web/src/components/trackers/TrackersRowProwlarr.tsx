@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useTrackerProwlarr } from "../../hooks/useTrackerProwlarr";
 import { CustomSelect } from "../common/CustomSelect";
+import { Button } from "../ui/Button";
+import { PlusIcon } from "../ui/icons";
 
 interface TrackersRowProwlarrProps {
   trackerId: number;
@@ -160,24 +162,14 @@ export function TrackersRowProwlarr({
 
         <div className="flex items-center gap-2">
           {indexers.length > 0 && (
-            <button
-              type="button"
-              onClick={handleToggleAll}
-              disabled={runningActionId !== null}
-              className="px-2.5 py-1 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg shadow-2xs transition-all cursor-pointer disabled:opacity-50"
-            >
+            <Button size="sm" onClick={handleToggleAll} disabled={runningActionId !== null}>
               {anyActive ? "Disable All" : "Enable All"}
-            </button>
+            </Button>
           )}
 
-          <button
-            type="button"
-            onClick={onOpenLinkModal}
-            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 border border-indigo-200 dark:border-indigo-800/60 rounded-lg shadow-2xs transition-all cursor-pointer"
-          >
-            <span className="text-sm leading-none font-bold">+</span>
-            <span>Link Indexer</span>
-          </button>
+          <Button size="sm" icon={<PlusIcon />} onClick={onOpenLinkModal}>
+            Link Indexer
+          </Button>
         </div>
       </div>
 
@@ -187,13 +179,9 @@ export function TrackersRowProwlarr({
           <p className="text-xs text-slate-500 dark:text-slate-400">
             No Prowlarr indexers are linked to <strong className="text-slate-700 dark:text-slate-200">{trackerName}</strong>.
           </p>
-          <button
-            type="button"
-            onClick={onOpenLinkModal}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-2xs transition-colors cursor-pointer"
-          >
-            <span>+ Link Prowlarr Indexer</span>
-          </button>
+          <Button variant="primary" size="sm" icon={<PlusIcon />} onClick={onOpenLinkModal}>
+            Link Prowlarr Indexer
+          </Button>
         </div>
       ) : (
         <div className="space-y-2.5">
@@ -236,32 +224,27 @@ export function TrackersRowProwlarr({
 
                   {/* Actions: Enable/Disable and Unlink */}
                   <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      disabled={isToggleRunning || runningActionId !== null}
+                    <Button
+                      size="sm"
+                      variant={indexer.enable ? "secondary" : "primary"}
+                      disabled={runningActionId !== null && !isToggleRunning}
+                      busy={isToggleRunning}
                       onClick={() => handleToggleActive(indexer.id, indexer.enable)}
-                      className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer disabled:opacity-50 ${
-                        indexer.enable
-                          ? "text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/50 border border-rose-200 dark:border-rose-800/60 shadow-2xs"
-                          : "text-white bg-blue-600 hover:bg-blue-700 border border-blue-600 shadow-2xs"
-                      }`}
                     >
-                      {isToggleRunning ? "Updating..." : indexer.enable ? "Disable" : "Enable"}
-                    </button>
+                      {indexer.enable ? "Disable" : "Enable"}
+                    </Button>
 
-                    <button
-                      type="button"
-                      disabled={isUnlinkRunning || runningActionId !== null}
+                    <Button
+                      size="sm"
+                      variant={isConfirmingUnlink ? "danger" : "ghost"}
+                      disabled={runningActionId !== null && !isUnlinkRunning}
+                      busy={isUnlinkRunning}
                       onClick={() => handleUnlink(indexer.id)}
-                      className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer disabled:opacity-50 ${
-                        isConfirmingUnlink
-                          ? "bg-red-600 text-white hover:bg-red-700 animate-pulse"
-                          : "text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/30"
-                      }`}
+                      className={isConfirmingUnlink ? "animate-pulse" : ""}
                       title={isConfirmingUnlink ? "Click to confirm unlink" : "Unlink indexer from tracker"}
                     >
-                      {isUnlinkRunning ? "Unlinking..." : isConfirmingUnlink ? "Confirm Unlink?" : "Unlink"}
-                    </button>
+                      {isConfirmingUnlink ? "Confirm Unlink?" : "Unlink"}
+                    </Button>
                   </div>
                 </div>
 

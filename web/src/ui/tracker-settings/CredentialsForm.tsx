@@ -2,7 +2,8 @@ import React, { useEffect, useImperativeHandle, useState, type Ref } from "react
 import { getCredentials, testCredentials, updateCredentials } from "../../api/tracker";
 import { isAxiosError } from "../../api/client";
 import type { Credentials, CredentialTestResult, Tracker, UpdateCredentialsInput } from "../../types/tracker";
-import { INPUT_CLASS, LABEL_CLASS, PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS, alertClass } from "./formStyles";
+import { INPUT_CLASS, LABEL_CLASS, alertClass } from "./formStyles";
+import { Button } from "../../components/ui/Button";
 import { SecretInput } from "./SecretInput";
 
 // Lets a parent (the edit drawer's footer) test and save the form.
@@ -218,18 +219,16 @@ export function CredentialsForm({ tracker, onSaved, onSavedSecretChange, hideAct
 
             {!hideActions && (
                 <div className="flex items-center justify-end gap-2 pt-1">
-                    <button
-                        type="button"
+                    <Button
                         onClick={handleTest}
                         disabled={isTesting || isSaving || (!hasSavedSecret && !Object.keys(buildPayload()).some((k) => k !== "username"))}
-                        className={SECONDARY_BUTTON_CLASS}
                         title="Check the credentials against the tracker without saving"
                     >
                         {isTesting ? "Testing..." : "Test Connection"}
-                    </button>
-                    <button type="submit" disabled={isTesting || isSaving} className={PRIMARY_BUTTON_CLASS}>
+                    </Button>
+                    <Button variant="primary" type="submit" disabled={isTesting || isSaving}>
                         {isSaving ? "Testing & saving..." : "Save Credentials"}
-                    </button>
+                    </Button>
                 </div>
             )}
         </form>

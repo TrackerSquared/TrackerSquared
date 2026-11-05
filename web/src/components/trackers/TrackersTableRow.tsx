@@ -23,6 +23,7 @@ import { hasServerSyncedSource } from "../../api/sources";
 import { calculateEffectiveBuffer } from "../../utils/bonusConversion";
 import { trackerPath } from "../../utils/trackers";
 import { SyncIcon } from "../ui/SyncIcon";
+import { IconButton } from "../ui/Button";
 
 
 interface TrackersTableRowProps {
@@ -609,19 +610,20 @@ export const TrackersTableRow = memo(function TrackersTableRow({
 
           {/* Kebab More Menu */}
           <div className="relative" ref={menuRef}>
-            <button
-              type="button"
+            <IconButton
+              variant="ghost"
+              size="sm"
               onClick={(e) => {
                 e.stopPropagation();
                 setIsMenuOpen(!isMenuOpen);
               }}
-              className="p-1.5 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
-              title="More actions"
-            >
-              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
-              </svg>
-            </button>
+              aria-label="More actions"
+              icon={
+                <svg fill="currentColor" viewBox="0 0 20 20" aria-hidden>
+                  <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
+                </svg>
+              }
+            />
 
             {isMenuOpen && (
               <div className="absolute right-0 top-full mt-1 w-48 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-lg py-1 z-30 text-left animate-in fade-in zoom-in-95 duration-100">

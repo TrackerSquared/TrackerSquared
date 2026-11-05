@@ -12,7 +12,8 @@ import { DurationInput } from "../../components/common/DurationInput";
 import { SourceStatusBadge } from "../../components/tracker/SourceStatusBadge";
 import type { DataSource, Source } from "../../types/tracker";
 import { SOURCE_LABELS } from "../../utils/sources";
-import { SECONDARY_BUTTON_CLASS, alertClass } from "./formStyles";
+import { alertClass } from "./formStyles";
+import { Button } from "../../components/ui/Button";
 import { IntegrationLogo } from "../../components/ui/IntegrationLogo";
 
 // New sources start syncing hourly; the frequency can be changed straight after.
@@ -154,9 +155,9 @@ export function SourceToggle({
                                     disabled={busy !== null}
                                 />
                                 {frequencyChanged && (
-                                    <button type="button" onClick={handleSaveFrequency} disabled={busy !== null} className={SECONDARY_BUTTON_CLASS}>
+                                    <Button onClick={handleSaveFrequency} disabled={busy !== null}>
                                         {busy === "frequency" ? "Saving..." : "Save"}
-                                    </button>
+                                    </Button>
                                 )}
                             </div>
                             {name === "userscript" && (
@@ -168,14 +169,12 @@ export function SourceToggle({
                         </div>
 
                         {canSyncNow && isPolled && (
-                            <button
-                                type="button"
+                            <Button
                                 onClick={() => run("sync", () => syncSource(trackerId, name), "Synced.")}
                                 disabled={busy !== null}
-                                className={SECONDARY_BUTTON_CLASS}
                             >
                                 {busy === "sync" ? "Syncing..." : "Sync now"}
-                            </button>
+                            </Button>
                         )}
                     </div>
 

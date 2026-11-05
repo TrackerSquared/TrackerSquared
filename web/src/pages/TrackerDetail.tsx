@@ -52,6 +52,9 @@ import { useBack, usePageTitle } from "../hooks/useBack"
 import { BackLink } from "../components/common/BackLink"
 import { useStoredState } from "../hooks/useStoredState"
 import { oneOfParam, parseFlags, storageKey } from "../utils/viewState"
+import { Button } from "../components/ui/Button"
+import { PencilIcon, RefreshIcon } from "../components/ui/icons"
+import { buttonClass } from "../components/ui/buttonStyles"
 
 const GRAPH_RANGE_OPTIONS: { label: string; value: QueryRange; title: string }[] = [
     { label: "1h", value: "1h", title: "Last 1 Hour" },
@@ -412,7 +415,7 @@ function TrackerDetailView({ id }: { id: number }) {
                     <p className="text-sm text-slate-500 dark:text-slate-400 mb-6 leading-relaxed">
                         The requested tracker could not be found or has been removed.
                     </p>
-                    <BackLink className="inline-flex items-center justify-center px-5 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-all shadow-xs">
+                    <BackLink className={buttonClass("primary")}>
                         {(label) => `Back to ${label}`}
                     </BackLink>
                 </div>
@@ -1131,42 +1134,31 @@ function TrackerDetailView({ id }: { id: number }) {
                 {/* Header Action Buttons */}
                 <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
                     {hasUserscript(tracker.slug) && (
-                        <button
-                            type="button"
+                        <Button
                             onClick={handleOpenUserscript}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 hover:text-emerald-800 dark:hover:text-emerald-300 transition-all shadow-2xs cursor-pointer"
                             title="Open browser userscript"
+                            icon={
+                                <svg fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M17.25 6.75 22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3-4.5 16.5" />
+                                </svg>
+                            }
                         >
-                            <svg className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M17.25 6.75 22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3-4.5 16.5" />
-                            </svg>
-                            <span>Userscript</span>
-                        </button>
+                            Userscript
+                        </Button>
                     )}
-                    <button
-                        type="button"
-                        onClick={() => setEditTab("details")}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-blue-600 dark:hover:text-blue-400 transition-all shadow-2xs cursor-pointer"
-                    >
-                        <svg className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125" />
-                        </svg>
-                        <span>Edit Tracker</span>
-                    </button>
+                    <Button onClick={() => setEditTab("details")} icon={<PencilIcon />}>
+                        Edit Tracker
+                    </Button>
                     {canSync && (
                         <div className="relative">
-                            <button
-                                type="button"
+                            <Button
                                 onClick={syncSources}
                                 disabled={isSyncingSources}
                                 title="Fetch new data from this tracker's API and qui sources"
-                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-blue-600 dark:hover:text-blue-400 transition-all shadow-2xs cursor-pointer disabled:opacity-50"
+                                icon={<SyncIcon className={isSyncingSources ? "animate-pulse text-blue-600 dark:text-blue-400" : ""} />}
                             >
-                                <span className={`inline-flex ${isSyncingSources ? "text-blue-600 dark:text-blue-400 animate-pulse" : "text-slate-500 dark:text-slate-400"}`}>
-                                    <SyncIcon />
-                                </span>
-                                <span>{isSyncingSources ? "Syncing..." : sourceSyncFeedback === "Synced" ? "Synced" : "Sync"}</span>
-                            </button>
+                                {isSyncingSources ? "Syncing..." : sourceSyncFeedback === "Synced" ? "Synced" : "Sync"}
+                            </Button>
                             {/* Failures show here once there's data; before that the banner below says it. */}
                             {hasData && sourceSyncFeedback && sourceSyncFeedback !== "Synced" && (
                                 <div className="absolute right-0 top-full mt-1.5 z-20 px-2.5 py-1 bg-slate-900 dark:bg-slate-800 text-rose-300 text-[11px] font-medium rounded-lg shadow-md border border-slate-800 dark:border-slate-700 w-max max-w-xs">
@@ -1202,36 +1194,22 @@ function TrackerDetailView({ id }: { id: number }) {
                     </div>
                     <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
                         {sources.length === 0 && (
-                            <button
-                                type="button"
-                                onClick={() => setEditTab("sources")}
-                                className="inline-flex items-center justify-center px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
-                            >
+                            <Button variant="primary" onClick={() => setEditTab("sources")}>
                                 Set Up Sources
-                            </button>
+                            </Button>
                         )}
                         {canSync && (
-                            <button
-                                type="button"
+                            <Button
+                                variant="primary"
                                 onClick={syncSources}
                                 disabled={isSyncingSources}
-                                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors shadow-2xs cursor-pointer disabled:opacity-60"
+                                icon={<SyncIcon className={isSyncingSources ? "animate-pulse" : ""} />}
                             >
-                                <span className={`inline-flex ${isSyncingSources ? "animate-pulse" : ""}`}>
-                                    <SyncIcon />
-                                </span>
                                 {isSyncingSources ? "Syncing..." : "Sync Now"}
-                            </button>
+                            </Button>
                         )}
                         {sources.some((s) => s.source === "userscript") && hasUserscript(tracker.slug) && (
-                            <button
-                                type="button"
-                                onClick={handleOpenUserscript}
-                                className="inline-flex items-center justify-center gap-1 px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
-                            >
-                                <span>Open Userscript</span>
-                                <span className="text-xs">↗</span>
-                            </button>
+                            <Button onClick={handleOpenUserscript}>Open Userscript ↗</Button>
                         )}
                     </div>
                 </div>
@@ -2042,17 +2020,10 @@ function TrackerLoadError({ message, onRetry }: { message?: string; onRetry: () 
                     {message || "An unexpected error occurred while communicating with the tracker service."}
                 </p>
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-                    <button
-                        type="button"
-                        onClick={onRetry}
-                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 rounded-xl transition-all shadow-xs cursor-pointer"
-                    >
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
-                        </svg>
+                    <Button variant="primary" onClick={onRetry} icon={<RefreshIcon />} className="w-full sm:w-auto">
                         Try Again
-                    </button>
-                    <BackLink className="w-full sm:w-auto inline-flex items-center justify-center px-5 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:bg-slate-300 rounded-xl transition-all">
+                    </Button>
+                    <BackLink className={`${buttonClass("secondary")} w-full sm:w-auto`}>
                         {(label) => `Back to ${label}`}
                     </BackLink>
                 </div>

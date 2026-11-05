@@ -3,6 +3,8 @@ import type { Source, Tracker } from "../../types/tracker";
 import { TrackersRowProwlarr } from "./TrackersRowProwlarr";
 import { TrackersRowActions } from "./TrackersRowActions";
 import { UserGroupBadge } from "../tracker/UserGroupBadge";
+import { Button } from "../ui/Button";
+import { XIcon } from "../ui/icons";
 
 interface TrackersRowDrawerProps {
   tracker: Tracker;
@@ -70,13 +72,9 @@ export function TrackersRowDrawer({
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={onCollapse}
-            className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 px-2 py-1 rounded-md hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-          >
-            ✕ Collapse
-          </button>
+          <Button variant="ghost" size="sm" icon={<XIcon />} onClick={onCollapse}>
+            Collapse
+          </Button>
         </div>
       </div>
 
