@@ -7,7 +7,6 @@ import {
     formatDeltaRatio,
     formatRatio,
     formatDate,
-    formatRelativeTime,
     formatDuration,
     formatDetailedDuration,
     formatDeltaDuration,
@@ -16,11 +15,10 @@ import { useTracker } from "../hooks/useTracker"
 import { useTrackerData } from "../hooks/useTrackerData"
 import { getTrackers } from "../api/tracker"
 import { GraphContainer } from "../components/ui/GraphContainer"
-import { CountBadge, SectionCard } from "../components/ui/SectionCard"
+import { CountBadge } from "../components/ui/SectionCard"
 import { StatSectionHeading } from "../components/tracker/StatSectionHeading"
 import { MetricCard, MetricChip } from "../components/tracker/MetricCard"
 import { balancedRowSizes } from "../components/tracker/metricRows"
-import { TrackerAvatar } from "../components/ui/TrackerAvatar"
 
 import { LineChart } from "../components/charts/LineChart"
 import { ActivityChart } from "../components/charts/ActivityChart"
@@ -38,25 +36,23 @@ import { useSettings } from "../context/SettingsContext"
 import { BonusPointsSection } from "../components/tracker/BonusPointsSection"
 import { UserGroupProgressionSection } from "../components/tracker/UserGroupProgressionSection"
 import { calculateEffectiveBuffer } from "../utils/bonusConversion"
-import type { DataPointSource, DataSource, QueryRange, Stats, Tracker, TrackerStats } from "../types/tracker"
+import type { DataPointSource, QueryRange, Stats, Tracker, TrackerStats } from "../types/tracker"
 import { useQuery } from "../hooks/useQuery"
 import { useMediaQuery } from "../hooks/useMediaQuery"
 import { findTrackerBySlug } from "../utils/trackers"
 import { NotTrackingPage } from "../components/tracker/NotTrackingPage"
 import { useSourceSync } from "../hooks/useSourceSync"
-import { TrackerTags } from "../components/tracker/TrackerTags"
-import { TrackerWarningButton } from "../components/tracker/TrackerWarningButton"
-import { DATA_SOURCES, isDataSource } from "../utils/sources"
+import { TrackerProfileHeader } from "../components/tracker/TrackerProfileHeader"
+import { isDataSource } from "../utils/sources"
 import queryCache from "../utils/cache"
-import type { TimeFormatOption } from "../types/settings"
 import { RefreshButton } from "../components/common/RefreshButton"
-import { ClockIcon, PencilIcon, RefreshIcon, SyncIcon, WarningIcon, XIcon } from "../components/ui/icons"
+import { CheckIcon, ClockIcon, PencilIcon, RefreshIcon, SyncIcon, WarningIcon, XIcon } from "../components/ui/icons"
 import { useUrlState } from "../hooks/useUrlState"
 import { useBack, usePageTitle } from "../hooks/useBack"
 import { BackLink } from "../components/common/BackLink"
 import { useStoredState } from "../hooks/useStoredState"
 import { oneOfParam, parseFlags, storageKey } from "../utils/viewState"
-import { Button } from "../components/ui/Button"
+import { Button, IconButton } from "../components/ui/Button"
 import { buttonClass } from "../components/ui/buttonStyles"
 import { Alert } from "../components/ui/Alert"
 import { Card } from "../components/ui/Card"
@@ -126,36 +122,6 @@ function flagSetter<T extends Record<string, boolean>>(
 ) {
     return (update: boolean | ((prev: boolean) => boolean)) =>
         setFlags((prev) => ({ ...prev, [key]: typeof update === "function" ? update(prev[key]) : update }))
-}
-
-const LAST_SYNC_LABELS: Record<DataSource, string> = {
-    api: "Last API Sync",
-    qui: "Last qui Sync",
-    userscript: "Last Scrape",
-}
-
-// A date shown both ways: the user's chosen format large, the other one small
-// underneath.
-function DualDate({ date, timeFormat, includeTime = true, empty }: {
-    date: Date | string | null
-    timeFormat: TimeFormatOption
-    includeTime?: boolean
-    empty: string
-}) {
-    if (!date) {
-        return <div className="font-bold text-slate-800 dark:text-slate-200 text-base">{empty}</div>
-    }
-
-    const absolute = formatDate(date, includeTime)
-    const relative = formatRelativeTime(date, true)
-    const [primary, secondary] = timeFormat === "absolute" ? [absolute, relative] : [relative, absolute]
-
-    return (
-        <>
-            <div className="font-bold text-slate-800 dark:text-slate-200 text-base">{primary}</div>
-            <div className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">{secondary}</div>
-        </>
-    )
 }
 
 const EMPTY_STATS: Stats = { upload: null, download: null, bonus_points: null, seeding: null }
@@ -276,8 +242,6 @@ function TrackerDetailView({ id }: { id: number }) {
     // stats object keeps every metric showing "—" without null checks everywhere.
     const hasData = loadedStats !== null
     const stats = loadedStats ?? emptyTrackerStats(id)
-    const { canSync, isSyncing: isSyncingSources, feedback: sourceSyncFeedback, sync: syncSources } =
-        useSourceSync(id, sources, () => refetch(true))
 
     useEffect(() => {
         if (activeTab === "progression" && !isLoading && tracker) {
@@ -414,6 +378,10 @@ function TrackerDetailView({ id }: { id: number }) {
             setIsRefreshingAll(false)
         }
     }
+
+    // Syncing reloads everything on the page, so there's no separate Refresh button beside it.
+    const { canSync, isSyncing: isSyncingSources, feedback: sourceSyncFeedback, sync: syncSources } =
+        useSourceSync(id, sources, () => void handleRefresh())
 
     const handleOverviewRangeChange = (newRange: QueryRange) => {
         if (newRange !== overviewRange) setOverviewRange(newRange)
@@ -704,86 +672,44 @@ function TrackerDetailView({ id }: { id: number }) {
                 <BackLink />
             </div>
 
-            {/* Header Hero Card */}
-            <Card className="p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
-                <div className="flex items-start gap-4 min-w-0">
-                    {/* Brand / Logo Avatar matching TrackerCard */}
-                    <TrackerAvatar slug={tracker.slug} label={tracker.definition?.abbr} name={tracker.name} size="lg" variant="blue" />
-
-                    {/* Name, URL, then tags on their own row so they never squeeze the name */}
-                    <div className="min-w-0 space-y-1">
-                        {/* Baseline alignment sits the icon on the same line as the letters, which holds
-                            for any font; centring depends on where the font places glyphs in the line box. */}
-                        <div className="flex items-baseline gap-2 min-w-0">
-                            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight truncate">
-                                {tracker.name}
-                            </h1>
-                            <TrackerWarningButton
-                                tracker={tracker}
-                                sources={sources}
-                                onManage={() => setEditTab("sources")}
-                                size="lg"
-                                // An icon-only button's baseline is its bottom edge; shifting by its
-                                // 2px padding puts the icon itself on the text baseline.
-                                className="translate-y-0.5"
-                            />
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                            <a
-                                href={tracker.url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-1 text-sm text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
-                            >
-                                <span className="truncate max-w-[240px] sm:max-w-md">{tracker.url}</span>
-                                <span className="text-xs">↗</span>
-                            </a>
-                        </div>
-
-                        <TrackerTags tracker={tracker} sources={sources} className="pt-1.5" />
-                    </div>
-                </div>
-
-                {/* Header Action Buttons */}
-                <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
-                    {hasUserscript(tracker.slug) && (
-                        <Button
-                            onClick={handleOpenUserscript}
-                            title="Open browser userscript"
-                            icon={
-                                <svg fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M17.25 6.75 22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3-4.5 16.5" />
-                                </svg>
-                            }
-                        >
-                            Userscript
-                        </Button>
-                    )}
-                    <Button onClick={() => setEditTab("details")} icon={<PencilIcon />}>
-                        Edit Tracker
-                    </Button>
-                    {canSync && (
-                        <div className="relative">
-                            <Button
-                                onClick={syncSources}
-                                disabled={isSyncingSources}
-                                title="Fetch new data from this tracker's API and qui sources"
-                                icon={<SyncIcon className={isSyncingSources ? "animate-pulse text-blue-600 dark:text-blue-400" : ""} />}
-                            >
-                                {isSyncingSources ? "Syncing..." : sourceSyncFeedback === "Synced" ? "Synced" : "Sync"}
-                            </Button>
-                            {/* Failures show here once there's data; before that the banner below says it. */}
-                            {hasData && sourceSyncFeedback && sourceSyncFeedback !== "Synced" && (
-                                <div className="absolute right-0 top-full mt-1.5 z-20 px-2.5 py-1 bg-slate-900 dark:bg-slate-800 text-rose-300 text-[11px] font-medium rounded-lg shadow-md border border-slate-800 dark:border-slate-700 w-max max-w-xs">
-                                    {sourceSyncFeedback}
-                                </div>
-                            )}
-                        </div>
-                    )}
-                    <RefreshButton onClick={handleRefresh} busy={isRefreshingAll} what="this tracker's data" />
-                </div>
-            </Card>
+            <TrackerProfileHeader
+                tracker={tracker}
+                sources={sources}
+                onManageSources={() => setEditTab("sources")}
+                onOpenUserscript={hasUserscript(tracker.slug) ? handleOpenUserscript : undefined}
+                actions={
+                    <>
+                        <IconButton variant="ghost" onClick={() => setEditTab("details")} icon={<PencilIcon />} aria-label="Edit tracker" />
+                        {canSync ? (
+                            <div className="relative">
+                                <IconButton
+                                    variant="ghost"
+                                    onClick={syncSources}
+                                    disabled={isSyncingSources || isRefreshingAll}
+                                    aria-label={isSyncingSources ? "Syncing…" : sourceSyncFeedback === "Synced" ? "Synced" : "Sync now"}
+                                    title="Sync now: fetch new data from this tracker's API and qui sources, then reload the page"
+                                    icon={
+                                        sourceSyncFeedback === "Synced" && !isSyncingSources ? (
+                                            <CheckIcon className="text-emerald-600 dark:text-emerald-400" />
+                                        ) : (
+                                            <SyncIcon className={isSyncingSources || isRefreshingAll ? "animate-pulse text-blue-600 dark:text-blue-400" : ""} />
+                                        )
+                                    }
+                                />
+                                {/* Failures show here once there's data; before that the banner below says it. */}
+                                {hasData && sourceSyncFeedback && sourceSyncFeedback !== "Synced" && (
+                                    <div className="absolute right-0 top-full mt-1.5 z-20 px-2.5 py-1 bg-slate-900 dark:bg-slate-800 text-rose-300 text-[11px] font-medium rounded-lg shadow-md border border-slate-800 dark:border-slate-700 w-max max-w-xs">
+                                        {sourceSyncFeedback}
+                                    </div>
+                                )}
+                            </div>
+                        ) : (
+                            // Nothing here can be fetched on demand, so reloading is all there is.
+                            <RefreshButton variant="ghost" onClick={handleRefresh} busy={isRefreshingAll} what="this tracker's data" />
+                        )}
+                    </>
+                }
+            />
 
 
             {/* No Data Yet: explains why the page is empty and offers the next step */}
@@ -1496,45 +1422,6 @@ function TrackerDetailView({ id }: { id: number }) {
                 onSourceChange={() => refetch(true)}
             />
 
-            {/* Tracker Details / Metadata Card */}
-            <SectionCard
-                title="Tracker Information"
-                icon={
-                    <svg fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
-                    </svg>
-                }
-            >
-                <div className="flex flex-col sm:flex-row gap-4">
-
-                    {/* Joined */}
-                    <div className="flex-1 min-w-0 bg-slate-50/80 dark:bg-slate-950/50 rounded-xl p-4 border border-slate-100/80 dark:border-slate-800/80">
-                        <span className="text-xs font-medium text-slate-400 dark:text-slate-400 block mb-1">Joined Date</span>
-                        <DualDate date={tracker.join_date} timeFormat={settings.timeFormat} includeTime={false} empty="—" />
-                    </div>
-
-                    {/* Last sync per enabled source, or one overall box when none are enabled */}
-                    {sources.length === 0 ? (
-                        <div className="flex-1 min-w-0 bg-slate-50/80 dark:bg-slate-950/50 rounded-xl p-4 border border-slate-100/80 dark:border-slate-800/80">
-                            <span className="text-xs font-medium text-slate-400 dark:text-slate-400 block mb-1">Last Synced</span>
-                            <DualDate date={hasData ? tracker.last_sync : null} timeFormat={settings.timeFormat} empty="No data yet" />
-                        </div>
-                    ) : (
-                        DATA_SOURCES.flatMap((name) => sources.filter((s) => s.source === name)).map((s) => (
-                            <div
-                                key={s.source}
-                                className="flex-1 min-w-0 bg-slate-50/80 dark:bg-slate-950/50 rounded-xl p-4 border border-slate-100/80 dark:border-slate-800/80"
-                            >
-                                <span className="text-xs font-medium text-slate-400 dark:text-slate-400 block mb-1">
-                                    {LAST_SYNC_LABELS[s.source]}
-                                </span>
-                                <DualDate date={s.last_sync} timeFormat={settings.timeFormat} empty="No data yet" />
-                            </div>
-                        ))
-                    )}
-                </div>
-            </SectionCard>
-
             {/* Edit Drawer */}
             <TrackerEditDrawer
                 tracker={editTab ? tracker : null}
@@ -1558,21 +1445,26 @@ function TrackerDetailSkeleton() {
         <PageShell className="animate-pulse">
             <div className="h-4 w-32 bg-slate-200 dark:bg-slate-800 rounded"></div>
 
-            {/* Header Skeleton */}
-            <Card className="p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-xl bg-slate-200 dark:bg-slate-800 shrink-0"></div>
-                    <div className="space-y-2">
-                        <div className="flex items-center gap-3">
-                            <div className="h-7 w-40 bg-slate-200 dark:bg-slate-800 rounded-md"></div>
-                            <div className="h-6 w-18 bg-slate-100 dark:bg-slate-800/60 rounded-full"></div>
-                        </div>
-                        <div className="h-4 w-48 bg-slate-100 dark:bg-slate-800/60 rounded"></div>
+            {/* Header Skeleton: banner, overlapping avatar, name, sources */}
+            <Card className="overflow-hidden">
+                <div className="h-24 sm:h-28 bg-slate-100 dark:bg-slate-800/60" />
+                <div className="px-5 sm:px-7 pb-5 sm:pb-6 flex flex-col sm:flex-row gap-x-5 gap-y-3">
+                    <div className="-mt-10 w-fit rounded-[28px] bg-white dark:bg-slate-900 p-1">
+                        <div className="w-20 h-20 rounded-3xl bg-slate-200 dark:bg-slate-800" />
                     </div>
-                </div>
-                <div className="flex items-center gap-2">
-                    <div className="h-8 w-24 bg-slate-100 dark:bg-slate-800/60 rounded-lg"></div>
-                    <div className="h-8 w-28 bg-slate-100 dark:bg-slate-800/60 rounded-lg"></div>
+                    <div className="flex-1 sm:pt-3 space-y-2.5">
+                        <div className="flex justify-between gap-3">
+                            <div className="space-y-2">
+                                <div className="h-8 w-48 bg-slate-200 dark:bg-slate-800 rounded-md" />
+                                <div className="h-4 w-64 bg-slate-100 dark:bg-slate-800/60 rounded" />
+                            </div>
+                            <div className="flex gap-2">
+                                <div className="h-8 w-18 bg-slate-100 dark:bg-slate-800/60 rounded-lg" />
+                                <div className="h-8 w-20 bg-slate-100 dark:bg-slate-800/60 rounded-lg" />
+                            </div>
+                        </div>
+                        <div className="h-4 w-72 bg-slate-100 dark:bg-slate-800/60 rounded mt-3" />
+                    </div>
                 </div>
             </Card>
 
@@ -1591,15 +1483,6 @@ function TrackerDetailSkeleton() {
                 ))}
             </div>
 
-            {/* Info Card Skeleton */}
-            <Card className="p-6 space-y-4">
-                <div className="h-4 w-36 bg-slate-200 dark:bg-slate-800 rounded"></div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {[1, 2].map((i) => (
-                        <div key={i} className="h-16 bg-slate-50 dark:bg-slate-800 rounded-lg border border-slate-100 dark:border-slate-800"></div>
-                    ))}
-                </div>
-            </Card>
         </PageShell>
     )
 }
