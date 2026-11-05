@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
+import { useBack } from "../hooks/useBack"
 import { AnimatePresence, motion } from "motion/react"
 import { addTracker, deleteTracker, getTracker, getTrackers, updateTracker } from "../api/tracker"
 import { useQuery } from "../hooks/useQuery"
@@ -87,6 +88,7 @@ const STEP_VARIANTS = {
 // it; Finish activates it.
 export function AddTracker() {
     const navigate = useNavigate()
+    const back = useBack()
     const { definitions } = useDefinitions()
     const { hasUserscript } = useUserscripts()
 
@@ -209,9 +211,8 @@ export function AddTracker() {
             setBusy(true)
             await deleteTracker(id).catch((err) => console.error("Failed to discard tracker", err))
         }
-        // Back to wherever "Add Tracker" was clicked, or the dashboard if opened directly.
-        if (window.history.state?.idx > 0) navigate(-1)
-        else navigate("/")
+        // Back to wherever "Add Tracker" was clicked, or Trackers if opened directly.
+        back?.go()
     }
 
     const handleFinish = async () => {
@@ -224,7 +225,9 @@ export function AddTracker() {
             await updateTracker(tracker.id, { is_active: true })
             // The server only syncs active trackers, so this has to come after.
             if (syncOnFinish) await syncTrackerSources(tracker.id, sources)
-            navigate(trackerPath(tracker))
+            // Replaces the wizard, so Back on the new tracker returns to
+            // wherever "Add Tracker" was clicked.
+            navigate(trackerPath(tracker), { replace: true })
         } catch (err) {
             finishedRef.current = false
             setError(getApiErrorMessage(err, "Couldn't finish setting up the tracker."))

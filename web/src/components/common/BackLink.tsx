@@ -1,4 +1,4 @@
-import type { MouseEvent } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useBack } from "../../hooks/useBack";
 
@@ -10,12 +10,17 @@ interface BackLinkProps {
      */
     fallback?: string;
     className?: string;
+    /**
+     * Custom content, e.g. a button-styled "Back to Trackers" in an error
+     * card. className then replaces the default link styling.
+     */
+    children?: (label: string) => ReactNode;
 }
 
 // "‹ Trackers": back to the page this one was opened from. A real link, so
 // middle-click and copy-link work; a plain click pops history instead so the
 // page comes back as it was left.
-export function BackLink({ fallback, className = "" }: BackLinkProps) {
+export function BackLink({ fallback, className = "", children }: BackLinkProps) {
     const back = useBack(fallback);
     if (!back) return null;
 
@@ -24,6 +29,14 @@ export function BackLink({ fallback, className = "" }: BackLinkProps) {
         e.preventDefault();
         back.go();
     };
+
+    if (children) {
+        return (
+            <Link to={back.to} onClick={onClick} className={className}>
+                {children(back.label)}
+            </Link>
+        );
+    }
 
     return (
         <Link

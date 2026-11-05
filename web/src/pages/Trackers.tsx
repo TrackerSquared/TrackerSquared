@@ -775,6 +775,7 @@ export function Trackers() {
         initialTab={editTarget?.tab}
         onClose={() => setEditTarget(null)}
         onSaved={() => refetch(true)}
+        onDeleted={() => refetch(true)}
       />
 
       <LinkIndexersDrawer

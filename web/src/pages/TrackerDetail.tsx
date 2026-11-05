@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from "react"
-import { useParams, useSearchParams, Link, useNavigate } from "react-router-dom"
+import { useParams, useSearchParams, useNavigate } from "react-router-dom"
 import {
     bytesToString,
     formatDeltaBytes,
@@ -48,6 +48,8 @@ import type { TimeFormatOption } from "../types/settings"
 import { RefreshButton } from "../components/common/RefreshButton"
 import { SyncIcon } from "../components/ui/SyncIcon"
 import { useUrlState } from "../hooks/useUrlState"
+import { useBack, usePageTitle } from "../hooks/useBack"
+import { BackLink } from "../components/common/BackLink"
 import { useStoredState } from "../hooks/useStoredState"
 import { oneOfParam, parseFlags, storageKey } from "../utils/viewState"
 
@@ -202,12 +204,14 @@ function formatMetricTitle(key: string): string {
 export function TrackerDetail() {
     const { slug = "" } = useParams<{ slug: string }>()
     const { data: trackers, error, refetch } = useQuery<Tracker[]>("trackers:all", () => getTrackers())
+    const tracker = findTrackerBySlug(trackers, slug)
+    // Names the page after the tracker, for Back links on pages opened from here.
+    usePageTitle(tracker?.name)
 
     if (!trackers) {
         if (error) return <TrackerLoadError message={error.message} onRetry={() => refetch(true)} />
         return <TrackerDetailSkeleton />
     }
-    const tracker = findTrackerBySlug(trackers, slug)
     if (!tracker) return <NotTrackingPage slug={slug} />
     return <TrackerDetailView id={tracker.id} />
 }
@@ -215,6 +219,7 @@ export function TrackerDetail() {
 function TrackerDetailView({ id }: { id: number }) {
     const { settings } = useSettings()
     const navigate = useNavigate()
+    const back = useBack()
     const [searchParams, setSearchParams] = useSearchParams()
     const defaultRange = settings.defaultDashboardRange || "1w"
     const [overviewRange, setOverviewRange] = useUrlState("range", OVERVIEW_RANGE_PARAM, defaultRange)
@@ -407,12 +412,9 @@ function TrackerDetailView({ id }: { id: number }) {
                     <p className="text-sm text-slate-500 dark:text-slate-400 mb-6 leading-relaxed">
                         The requested tracker could not be found or has been removed.
                     </p>
-                    <Link
-                        to="/"
-                        className="inline-flex items-center justify-center px-5 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-all shadow-xs"
-                    >
-                        Back to Dashboard
-                    </Link>
+                    <BackLink className="inline-flex items-center justify-center px-5 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-all shadow-xs">
+                        {(label) => `Back to ${label}`}
+                    </BackLink>
                 </div>
             </div>
         )
@@ -1081,15 +1083,8 @@ function TrackerDetailView({ id }: { id: number }) {
 
     return (
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-            {/* Back Navigation Link */}
             <div>
-                <Link
-                    to="/"
-                    className="inline-flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors group"
-                >
-                    <span className="transition-transform group-hover:-translate-x-1">←</span>
-                    Back to Dashboard
-                </Link>
+                <BackLink />
             </div>
 
             {/* Header Hero Card */}
@@ -1970,6 +1965,8 @@ function TrackerDetailView({ id }: { id: number }) {
                 initialTab={editTab ?? undefined}
                 onClose={closeEdit}
                 onSaved={() => refetch(true)}
+                // The page is gone: back to wherever it was opened from.
+                onDeleted={() => back?.go()}
             />
 
             {/* Userscript Modal */}
@@ -1983,7 +1980,6 @@ function TrackerDetailView({ id }: { id: number }) {
 function TrackerDetailSkeleton() {
     return (
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 animate-pulse">
-            {/* Back Button Skeleton */}
             <div className="h-4 w-32 bg-slate-200 dark:bg-slate-800 rounded"></div>
 
             {/* Header Skeleton */}
@@ -2056,12 +2052,9 @@ function TrackerLoadError({ message, onRetry }: { message?: string; onRetry: () 
                         </svg>
                         Try Again
                     </button>
-                    <Link
-                        to="/"
-                        className="w-full sm:w-auto inline-flex items-center justify-center px-5 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:bg-slate-300 rounded-xl transition-all"
-                    >
-                        Back to Dashboard
-                    </Link>
+                    <BackLink className="w-full sm:w-auto inline-flex items-center justify-center px-5 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:bg-slate-300 rounded-xl transition-all">
+                        {(label) => `Back to ${label}`}
+                    </BackLink>
                 </div>
             </div>
         </div>

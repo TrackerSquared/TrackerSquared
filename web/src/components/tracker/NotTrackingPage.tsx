@@ -4,6 +4,7 @@ import { usePathwayTrackers } from "../../hooks/usePathways"
 import { pathwayTrackerPath } from "../../utils/pathwayDirectory"
 import { TrackerAvatar } from "../ui/TrackerAvatar"
 import { NotFound } from "../../pages/NotFound"
+import { BackLink } from "../common/BackLink"
 
 // /trackers/<slug> for a tracker the user hasn't added. If the slug is a known
 // definition, say so and point at its pathways page and the add wizard;
@@ -23,7 +24,10 @@ export function NotTrackingPage({ slug }: { slug: string }) {
     const pathwaysEntry = findByName(definition.name)
 
     return (
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+            <div>
+                <BackLink />
+            </div>
             <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 sm:p-10 text-center shadow-sm max-w-lg mx-auto">
                 <div className="flex justify-center mb-5">
                     <TrackerAvatar slug={definition.slug} label={definition.abbr} name={definition.name} size="lg" variant="blue" />

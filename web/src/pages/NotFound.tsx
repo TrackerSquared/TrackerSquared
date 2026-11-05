@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { BackLink } from "../components/common/BackLink";
 
 export function NotFound() {
   return (
@@ -16,25 +16,19 @@ export function NotFound() {
         </div>
 
         <div>
-          <Link
-            to="/"
+          <BackLink
+            fallback="/"
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-xs"
           >
-            <svg
-              className="w-4 h-4"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M10 19l-7-7m0 0l7-7m-7 7h18"
-              />
-            </svg>
-            Back to Dashboard
-          </Link>
+            {(label) => (
+              <>
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                </svg>
+                Back to {label}
+              </>
+            )}
+          </BackLink>
         </div>
       </div>
     </main>

@@ -8,7 +8,8 @@ import { InviteList } from "../components/pathways/InviteList";
 import { BestRoutesIn } from "../components/pathways/BestRoutesIn";
 import { InviteForumsGate } from "../components/pathways/InviteForumsGate";
 import { gateState } from "../utils/inviteForums";
-import { BackLink } from "../components/pathways/PathwaysPageHeader";
+import { BackLink } from "../components/common/BackLink";
+import { usePageTitle } from "../hooks/useBack";
 import { LockIcon, RecruitersIcon } from "../components/pathways/PathwaysIcons";
 import { ErrorBanner } from "../components/ui/ErrorBanner";
 import { NoticeCard } from "../components/ui/NoticeCard";
@@ -130,11 +131,12 @@ export function PathwayTracker() {
     const { name = "" } = useParams<{ name: string }>();
     const { detail, notFound, isLoading, error, refetch } = usePathwayTracker(name);
     const links = usePathwayLinks();
+    usePageTitle(detail?.name);
 
     if (notFound) {
         return (
             <div className={PAGE_CLASS}>
-                <BackLink to="/pathways/browse" label="Browse trackers" />
+                <BackLink />
                 <NoticeCard as="h1" title={`${name} isn't in the pathways data`}>
                     <p className="text-sm text-slate-500 dark:text-slate-400">Tracker names must match the dataset exactly.</p>
                     <Link to="/pathways/browse" className={SECONDARY_BUTTON_CLASS}>
@@ -148,7 +150,7 @@ export function PathwayTracker() {
     if (error && !detail) {
         return (
             <div className={PAGE_CLASS}>
-                <BackLink to="/pathways/browse" label="Browse trackers" />
+                <BackLink />
                 <ErrorBanner message={`Couldn't load ${name}: ${error.message}`} onAction={() => refetch(true)} />
             </div>
         );
@@ -157,7 +159,7 @@ export function PathwayTracker() {
     if (isLoading || !detail) {
         return (
             <div className={PAGE_CLASS}>
-                <BackLink to="/pathways/browse" label="Browse trackers" />
+                <BackLink />
                 <SectionSkeleton />
                 <SectionSkeleton />
             </div>
@@ -166,7 +168,7 @@ export function PathwayTracker() {
 
     return (
         <div className={PAGE_CLASS}>
-            <BackLink to="/pathways/browse" label="Browse trackers" />
+            <BackLink />
             <Header detail={detail} links={links} />
 
             {!detail.is_member ? (

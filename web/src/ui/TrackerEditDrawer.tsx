@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Drawer } from "../components/common/Drawer"
-import { useNavigate } from "react-router-dom"
 import { deleteTracker } from "../api/tracker"
 import type { CredentialTestResult, Tracker } from "../types/tracker"
 import { ConfirmIconButton } from "../components/common/ConfirmIconButton"
@@ -18,6 +17,9 @@ interface TrackerEditDrawerProps {
     onClose: () => void
     // Called after anything saves, so the page behind can refresh.
     onSaved?: () => void
+    // Called after the tracker is deleted and the drawer closed, e.g. to
+    // leave the tracker's own page.
+    onDeleted?: () => void
 }
 
 function DrawerSection({ id, title, description, children }: { id: string; title: string; description?: string; children: ReactNode }) {
@@ -46,8 +48,7 @@ const TRASH_ICON = (
 
 // Slide-over for editing a tracker, in the same style as the automation editor:
 // one scrolling page of sections, with every action in the footer.
-export function TrackerEditDrawer({ tracker, initialTab, onClose, onSaved }: TrackerEditDrawerProps) {
-    const navigate = useNavigate()
+export function TrackerEditDrawer({ tracker, initialTab, onClose, onSaved, onDeleted }: TrackerEditDrawerProps) {
     const isOpen = tracker !== null
     const bodyRef = useRef<HTMLDivElement>(null)
     const detailsRef = useRef<TrackerDetailsSectionHandle>(null)
@@ -122,7 +123,7 @@ export function TrackerEditDrawer({ tracker, initialTab, onClose, onSaved }: Tra
         if (!current) return
         await deleteTracker(current.id)
         onClose()
-        navigate("/")
+        onDeleted?.()
     }
 
     return (
