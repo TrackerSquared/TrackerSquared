@@ -3,6 +3,7 @@ import type { QueryRange } from "../../types/tracker";
 import { toLocalDatetimeInput } from "../../utils/format";
 import { RANGE_PRESETS, ALL_TIME_PRESET } from "../../utils/ranges";
 import { RefreshButton } from "../common/RefreshButton";
+import { Button } from "../ui/Button";
 
 interface AnalyticsHeaderProps {
     range: QueryRange;
@@ -132,20 +133,13 @@ export function AnalyticsHeader({
                         />
                     </div>
 
-                    <button
-                        type="submit"
-                        className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
-                    >
+                    <Button variant="primary" size="sm" type="submit">
                         Apply Filter
-                    </button>
+                    </Button>
 
-                    <button
-                        type="button"
-                        onClick={() => setShowCustomPicker(false)}
-                        className="px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
-                    >
+                    <Button variant="ghost" size="sm" onClick={() => setShowCustomPicker(false)}>
                         Cancel
-                    </button>
+                    </Button>
 
                     {lastUpdated && (
                         <span className="text-[11px] text-slate-400 dark:text-slate-500 ml-auto hidden md:inline">

@@ -7,6 +7,7 @@ import { METRIC_REGISTRY } from "../../utils/metricRegistry";
 import { STANDARD_METRIC_KEYS } from "../../utils/metricKeys";
 import { DATA_SOURCES, SOURCE_BADGE_CLASSES, SOURCE_LABELS } from "../../utils/sources";
 import { countByTracker, isEditable, rowsEmptiedByClear, sourceClashes } from "../../utils/bulkDatapoints";
+import { Button } from "../ui/Button";
 
 interface DatapointsBatchBarProps {
   selected: ReadonlyMap<string, TrackerDataPoint>;
@@ -163,17 +164,17 @@ export function DatapointsBatchBar({
                 );
               })}
               <div className="mt-1 px-3 pt-1.5 pb-1 border-t border-slate-100 dark:border-slate-800 flex justify-end">
-                <button
-                  type="button"
+                <Button
+                  variant="primary"
+                  size="sm"
                   disabled={fieldsToClear.length === 0}
                   onClick={() => {
                     close();
                     openConfirm({ action: "clear_fields", fields: fieldsToClear });
                   }}
-                  className="px-2.5 py-1 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   {fieldsToClear.length > 0 ? `Clear ${plural(fieldsToClear.length, "field")}` : "Choose fields"}
-                </button>
+                </Button>
               </div>
             </>
           )}

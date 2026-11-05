@@ -34,15 +34,17 @@ const ICON_SIZES: Record<ButtonSize, string> = {
 };
 
 // Icon-only buttons have their own looks: they carry no label, so they stay
-// quiet until hovered. danger is for a delete icon; danger-solid is the
-// "are you sure" state of one (see ConfirmIconButton).
-export type IconButtonVariant = "secondary" | "ghost" | "danger" | "danger-solid";
+// quiet until hovered. danger is for a delete icon (danger-ghost without the
+// border, for table rows); danger-solid is the "are you sure" state of one
+// (see ConfirmIconButton).
+export type IconButtonVariant = "secondary" | "ghost" | "danger" | "danger-ghost" | "danger-solid";
 
 const ICON_VARIANTS: Record<IconButtonVariant, string> = {
     secondary:
         "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700",
     ghost: "text-slate-400 dark:text-slate-500 border-transparent hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800",
     danger: "text-slate-400 dark:text-slate-500 bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:border-rose-200 dark:hover:border-rose-900",
+    "danger-ghost": "text-slate-400 dark:text-slate-500 border-transparent hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40",
     "danger-solid": "text-white bg-rose-600 border-transparent hover:bg-rose-700 active:bg-rose-800 shadow-xs",
 };
 

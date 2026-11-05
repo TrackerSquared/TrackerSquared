@@ -2,6 +2,7 @@ import { useState, useMemo, type FC, type FormEvent } from "react";
 import type { GroupEvent, GroupEventType, Tracker } from "../../../types/tracker";
 import type { UpdateGroupEventInput } from "../../../api/progression";
 import { CustomSelect } from "../../common/CustomSelect";
+import { Button } from "../../ui/Button";
 
 interface GroupEventEditFormProps {
   event: GroupEvent;
@@ -243,28 +244,12 @@ export const GroupEventEditForm: FC<GroupEventEditFormProps> = ({
 
       {/* Buttons */}
       <div className="flex items-center justify-end gap-2 pt-1 border-t border-slate-200 dark:border-slate-700/80">
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={isSaving}
-          className="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-700/60 cursor-pointer transition-colors"
-        >
+        <Button variant="ghost" size="sm" onClick={onCancel} disabled={isSaving}>
           Cancel
-        </button>
-        <button
-          type="submit"
-          disabled={isSaving || !toGroup.trim()}
-          className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-xs hover:shadow-sm cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
-        >
-          {isSaving ? (
-            <>
-              <span className="w-3 h-3 rounded-full border-2 border-white/30 border-t-white animate-spin" />
-              <span>Saving...</span>
-            </>
-          ) : (
-            <span>Save Changes</span>
-          )}
-        </button>
+        </Button>
+        <Button variant="primary" size="sm" type="submit" busy={isSaving} disabled={!toGroup.trim()}>
+          Save Changes
+        </Button>
       </div>
     </form>
   );

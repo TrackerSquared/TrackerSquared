@@ -27,6 +27,8 @@ import { getTrackerColor } from "../../api/analytics";
 import { queryCache } from "../../utils/cache";
 import { calculateReserveBuffer } from "../../utils/bonusConversion";
 import { trackerLabel } from "../../utils/trackers";
+import { Button } from "../ui/Button";
+import { RefreshIcon } from "../ui/icons";
 
 interface HistoricalTrendsTabProps {
     trackersWithStats: TrackerWithStats[];
@@ -766,13 +768,9 @@ export function HistoricalTrendsTab({
                     <div className="h-96 flex flex-col items-center justify-center gap-3 text-center p-6">
                         <div className="text-rose-600 dark:text-rose-400 font-bold text-sm">Failed to load history</div>
                         <div className="text-xs text-slate-400 dark:text-slate-500 max-w-sm">{error}</div>
-                        <button
-                            type="button"
-                            onClick={() => loadHistory(true)}
-                            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl cursor-pointer shadow-xs"
-                        >
+                        <Button variant="primary" icon={<RefreshIcon />} onClick={() => loadHistory(true)}>
                             Retry Query
-                        </button>
+                        </Button>
                     </div>
                 ) : chartData.length === 0 ? (
                     <div className="h-96 flex flex-col items-center justify-center gap-3 text-center p-6">

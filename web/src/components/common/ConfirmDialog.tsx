@@ -1,6 +1,7 @@
 import { useEffect, useId, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useDelayedFlag } from "../../hooks/useDelayedFlag";
+import { Button } from "../ui/Button";
 
 interface ConfirmDialogProps {
     isOpen: boolean;
@@ -112,34 +113,18 @@ export function ConfirmDialog({
                             {children}
 
                             <div className="flex items-center justify-end gap-2.5 pt-2">
-                                <button
-                                    type="button"
-                                    onClick={onCancel}
-                                    disabled={busy}
-                                    className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
-                                >
+                                <Button onClick={onCancel} disabled={busy}>
                                     Cancel
-                                </button>
-                                <button
-                                    type="button"
+                                </Button>
+                                <Button
+                                    variant={isDanger ? "danger" : "primary"}
                                     onClick={onConfirm}
-                                    disabled={busy || confirmDisabled}
+                                    disabled={confirmDisabled}
+                                    busy={busy}
                                     autoFocus
-                                    className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white rounded-xl shadow-xs transition-colors cursor-pointer disabled:opacity-50 ${
-                                        isDanger ? "bg-red-600 hover:bg-red-700" : "bg-blue-600 hover:bg-blue-700"
-                                    }`}
                                 >
-                                    {showBusy && (
-                                        <svg className="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
-                                            <path
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                                d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"
-                                            />
-                                        </svg>
-                                    )}
-                                    <span>{showBusy && busyLabel ? busyLabel : confirmLabel}</span>
-                                </button>
+                                    {showBusy && busyLabel ? busyLabel : confirmLabel}
+                                </Button>
                             </div>
                         </div>
                     </motion.div>

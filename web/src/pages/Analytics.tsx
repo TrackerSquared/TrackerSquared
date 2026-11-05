@@ -20,6 +20,7 @@ import { useQuery } from "../hooks/useQuery";
 import { useUrlState } from "../hooks/useUrlState";
 import { dateTimeParam, oneOfParam, optionalParam } from "../utils/viewState";
 import { ANALYTICS_TAB_PARAMS } from "../components/analytics/tabParams";
+import { ErrorBanner } from "../components/ui/ErrorBanner"
 
 const TAB_PARAM = oneOfParam<AnalyticsTab>(["portfolio", "comparative", "efficiency", "defense", "trends", "timeline"]);
 // A custom range has no end until one is chosen; null leaves it out.
@@ -112,19 +113,16 @@ export function Analytics() {
 
             {/* Error Banner */}
             {error && (
-                <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 text-rose-800 dark:text-rose-200 text-sm flex items-center justify-between">
-                    <div>
-                        <strong className="font-bold">Error loading analytics: </strong>
-                        <span>{error.message || "Failed to load analytics fleet statistics"}</span>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={handleRefresh}
-                        className="px-3 py-1 bg-rose-600 text-white rounded-xl text-xs font-bold hover:bg-rose-700 cursor-pointer"
-                    >
-                        Retry
-                    </button>
-                </div>
+                <ErrorBanner
+                    message={
+                        <>
+                            <strong className="font-bold">Error loading analytics: </strong>
+                            {error.message || "Failed to load analytics fleet statistics"}
+                        </>
+                    }
+                    actionLabel="Retry"
+                    onAction={handleRefresh}
+                />
             )}
 
             {isLoading ? (

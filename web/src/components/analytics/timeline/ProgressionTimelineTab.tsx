@@ -16,6 +16,7 @@ import { GroupEventHistoryDrawer } from "./GroupEventHistoryDrawer";
 import { springTransition } from "./timelineVariants";
 import queryCache from "../../../utils/cache";
 import { trackerLabel } from "../../../utils/trackers";
+import { Button } from "../../ui/Button";
 
 interface ProgressionTimelineTabProps {
   trackersWithStats: TrackerWithStats[];
@@ -514,16 +515,15 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
 
           {(selectedTrackerId !== "all" || selectedCategory !== "all") && (
             <div className="flex items-center justify-center gap-2 pt-2">
-              <button
-                type="button"
+              <Button
+                size="sm"
                 onClick={() => {
                   setSelectedTrackerId("all");
                   setSelectedCategory("all");
                 }}
-                className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 cursor-pointer"
               >
                 Clear Filters
-              </button>
+              </Button>
             </div>
           )}
         </motion.div>

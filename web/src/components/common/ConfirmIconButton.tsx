@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { IconButton } from "../ui/Button";
 import { CheckIcon } from "../ui/icons";
+import type { ButtonSize } from "../ui/buttonStyles";
 
 interface ConfirmIconButtonProps {
     icon: ReactNode;
@@ -10,11 +11,14 @@ interface ConfirmIconButtonProps {
     // How long the armed state lasts before reverting, in ms.
     timeoutMs?: number;
     disabled?: boolean;
+    // Leaves out the border, for buttons in a list or table row.
+    quiet?: boolean;
+    size?: ButtonSize;
 }
 
 // An icon button for destructive actions. The first click swaps the icon for a
 // tick; clicking the tick confirms. It reverts if left untouched.
-export function ConfirmIconButton({ icon, label, confirmLabel, onConfirm, timeoutMs = 4000, disabled }: ConfirmIconButtonProps) {
+export function ConfirmIconButton({ icon, label, confirmLabel, onConfirm, timeoutMs = 4000, disabled, quiet = false, size = "md" }: ConfirmIconButtonProps) {
     const [armed, setArmed] = useState(false);
     const [busy, setBusy] = useState(false);
 
@@ -40,7 +44,8 @@ export function ConfirmIconButton({ icon, label, confirmLabel, onConfirm, timeou
 
     return (
         <IconButton
-            variant={armed ? "danger-solid" : "danger"}
+            variant={armed ? "danger-solid" : quiet ? "danger-ghost" : "danger"}
+            size={size}
             onClick={handleClick}
             onBlur={() => !busy && setArmed(false)}
             disabled={disabled}

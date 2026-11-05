@@ -10,6 +10,8 @@ import {
 import { useSettings } from "../../context/SettingsContext";
 import { SOURCE_BADGE_CLASSES, SOURCE_LABELS } from "../../utils/sources";
 import { trackerPath } from "../../utils/trackers";
+import { Button } from "../ui/Button";
+import { TrashIcon, XIcon } from "../ui/icons";
 
 interface DatapointRowDrawerProps {
   datapoint: TrackerDataPoint;
@@ -167,13 +169,9 @@ export function DatapointRowDrawer({
               <span>↗</span>
             </Link>
           )}
-          <button
-            type="button"
-            onClick={onCollapse}
-            className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 px-2.5 py-1 rounded-lg hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-          >
-            ✕ Collapse
-          </button>
+          <Button variant="ghost" size="sm" icon={<XIcon />} onClick={onCollapse}>
+            Collapse
+          </Button>
         </div>
       </div>
 
@@ -524,53 +522,18 @@ export function DatapointRowDrawer({
 
         {/* Footer Action Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
-          <button
-            type="button"
-            onClick={onDelete}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-red-600 dark:text-red-400 hover:text-white bg-red-50 dark:bg-red-950/40 hover:bg-red-600 dark:hover:bg-red-600 border border-red-200 dark:border-red-900/50 hover:border-red-600 rounded-xl transition-all shadow-2xs cursor-pointer"
-          >
-            <span>🗑️</span>
-            <span>Delete Datapoint</span>
-          </button>
+          <Button variant="danger" icon={<TrashIcon />} onClick={onDelete}>
+            Delete Datapoint
+          </Button>
 
           <div className="flex items-center gap-2 self-end sm:self-auto">
-            <button
-              type="button"
-              onClick={handleReset}
-              disabled={!isDirty || isSaving}
-              className="px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 transition-all shadow-2xs disabled:opacity-40 cursor-pointer"
-            >
+            <Button onClick={handleReset} disabled={!isDirty || isSaving}>
               Reset
-            </button>
+            </Button>
 
-            <button
-              type="submit"
-              disabled={!isDirty || isSaving}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 rounded-xl transition-all shadow-xs disabled:opacity-40 cursor-pointer"
-            >
-              {isSaving && (
-                <svg
-                  className="w-3.5 h-3.5 animate-spin"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                >
-                  <circle
-                    className="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                  />
-                  <path
-                    className="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8v8H4z"
-                  />
-                </svg>
-              )}
-              <span>{isSaving ? "Saving..." : "Save Changes"}</span>
-            </button>
+            <Button variant="primary" type="submit" disabled={!isDirty} busy={isSaving}>
+              Save Changes
+            </Button>
           </div>
         </div>
       </form>

@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef, type FC } from "react";
+import { useState, useMemo, type FC } from "react";
 import type { GroupEvent, GroupEventType, Tracker } from "../../../types/tracker";
 import { updateGroupEvent, deleteGroupEvent, type UpdateGroupEventInput } from "../../../api/progression";
 import { getTrackerColor } from "../../../utils/theme";
@@ -14,6 +14,9 @@ const CLOCK_ICON = (
 import { getEventBadgeInfo } from "./timelineVariants";
 import { GroupEventEditForm } from "./GroupEventEditForm";
 import { trackerLabel } from "../../../utils/trackers";
+import { Button, IconButton } from "../../ui/Button";
+import { ConfirmIconButton } from "../../common/ConfirmIconButton";
+import { PencilIcon, TrashIcon } from "../../ui/icons";
 
 interface GroupEventHistoryDrawerProps {
   isOpen: boolean;
@@ -34,18 +37,7 @@ export const GroupEventHistoryDrawer: FC<GroupEventHistoryDrawerProps> = ({
   const [selectedType, setSelectedType] = useState<GroupEventType | "all">("all");
   const [editingEventId, setEditingEventId] = useState<number | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [deletingId, setDeletingId] = useState<number | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  const deleteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // Cancels a pending delete confirmation on unmount.
-  useEffect(() => {
-    return () => {
-      if (deleteTimerRef.current) clearTimeout(deleteTimerRef.current);
-    };
-  }, []);
 
   // Lookup tracker map by id
   const trackerMap = useMemo(() => {
@@ -91,19 +83,7 @@ export const GroupEventHistoryDrawer: FC<GroupEventHistoryDrawerProps> = ({
   };
 
   // In-button delete handler (first click asks Confirm?, second click deletes)
-  const handleDeleteClick = async (id: number) => {
-    if (confirmDeleteId !== id) {
-      setConfirmDeleteId(id);
-      if (deleteTimerRef.current) clearTimeout(deleteTimerRef.current);
-      deleteTimerRef.current = setTimeout(() => {
-        setConfirmDeleteId(null);
-      }, 3500);
-      return;
-    }
-
-    if (deleteTimerRef.current) clearTimeout(deleteTimerRef.current);
-    setConfirmDeleteId(null);
-    setDeletingId(id);
+  const handleDelete = async (id: number) => {
     setErrorMsg(null);
 
     try {
@@ -113,8 +93,6 @@ export const GroupEventHistoryDrawer: FC<GroupEventHistoryDrawerProps> = ({
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to delete group event";
       setErrorMsg(msg);
-    } finally {
-      setDeletingId(null);
     }
   };
 
@@ -196,16 +174,16 @@ export const GroupEventHistoryDrawer: FC<GroupEventHistoryDrawerProps> = ({
 
         {/* Reset Filters */}
         {isFiltered && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => {
               setSelectedTrackerId("all");
               setSelectedType("all");
             }}
-            className="text-[11px] font-semibold text-slate-400 hover:text-rose-500 px-2 py-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer transition-colors"
           >
             Clear Filters
-          </button>
+          </Button>
         )}
       </div>
 
@@ -260,49 +238,24 @@ export const GroupEventHistoryDrawer: FC<GroupEventHistoryDrawerProps> = ({
 
                   <div className="flex items-center gap-1 shrink-0">
                     {/* Edit Button */}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setEditingEventId(isEditing ? null : ev.id)
-                      }
-                      className={`w-7 h-7 flex items-center justify-center rounded-lg text-xs font-semibold cursor-pointer transition-colors shrink-0 ${
-                        isEditing
-                          ? "bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400"
-                          : "text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
-                      }`}
-                      title="Edit Event"
-                    >
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125" />
-                      </svg>
-                    </button>
+                    <IconButton
+                      variant={isEditing ? "secondary" : "ghost"}
+                      size="sm"
+                      onClick={() => setEditingEventId(isEditing ? null : ev.id)}
+                      aria-pressed={isEditing}
+                      aria-label="Edit event"
+                      icon={<PencilIcon />}
+                    />
 
                     {/* In-Button Confirm Delete */}
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteClick(ev.id)}
-                      disabled={deletingId === ev.id}
-                      className={`w-7 h-7 flex items-center justify-center rounded-lg cursor-pointer transition-colors shrink-0 ${
-                        confirmDeleteId === ev.id
-                          ? "bg-rose-600 hover:bg-rose-700 text-white shadow-xs"
-                          : "text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30"
-                      }`}
-                      title={
-                        confirmDeleteId === ev.id
-                          ? "Click tick to confirm deletion"
-                          : "Delete Event"
-                      }
-                    >
-                      {confirmDeleteId === ev.id ? (
-                        <svg className="w-4 h-4 stroke-[2.5]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
-                        </svg>
-                      ) : (
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
-                        </svg>
-                      )}
-                    </button>
+                    <ConfirmIconButton
+                      quiet
+                      size="sm"
+                      label="Delete event"
+                      confirmLabel="Click the tick to confirm deletion"
+                      icon={<TrashIcon />}
+                      onConfirm={() => handleDelete(ev.id)}
+                    />
                   </div>
                 </div>
 

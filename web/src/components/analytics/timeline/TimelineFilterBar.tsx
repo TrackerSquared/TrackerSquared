@@ -3,6 +3,7 @@ import { CustomSelect } from "../../common/CustomSelect";
 import type { TimelineCategoryFilter } from "../../../types/analytics";
 import type { Tracker } from "../../../types/tracker";
 import { getTrackerColor } from "../../../utils/theme";
+import { Button } from "../../ui/Button";
 
 interface TimelineFilterBarProps {
   trackers: Tracker[];
@@ -131,16 +132,16 @@ export const TimelineFilterBar: FC<TimelineFilterBarProps> = ({
 
         {/* Clear Filters Button */}
         {isFiltered && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => {
               onSelectTracker("all");
               onSelectCategory("all");
             }}
-            className="text-[11px] font-semibold text-slate-400 hover:text-rose-500 px-2 py-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer transition-colors"
           >
             Clear Filters
-          </button>
+          </Button>
         )}
       </div>
     </div>
