@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useQuery } from "../../hooks/useQuery";
 import { useStoredState } from "../../hooks/useStoredState";
 import { storageKey } from "../../utils/viewState";
 import { useSearchParams } from "react-router-dom";
@@ -98,9 +99,10 @@ const parseEditorMode = (v: unknown): EditorMode | undefined => (v === "ui" || v
 
 export function DefinitionsSettingsPanel() {
     const [searchParams, setSearchParams] = useSearchParams();
-    const [definitions, setDefinitions] = useState<DefinitionDTO[]>([]);
-    const [loadingList, setLoadingList] = useState(true);
-    const [listError, setListError] = useState<string | null>(null);
+    const definitionsQuery = useQuery<DefinitionDTO[]>("definitions:all", () => getDefinitions());
+    const definitions = useMemo(() => definitionsQuery.data ?? [], [definitionsQuery.data]);
+    const loadingList = definitionsQuery.isLoading;
+    const listError = definitionsQuery.error ? getApiErrorMessage(definitionsQuery.error, "Failed to load definitions") : null;
     const [searchTerm, setSearchTerm] = useState("");
 
     // Editor state
@@ -208,45 +210,23 @@ export function DefinitionsSettingsPanel() {
         }
     }, []);
 
-    // Initial load of definitions & deep link handler
+    // Deep link: ?def=<slug> opens that definition once the list is in. Each
+    // link opens once, so a background reload doesn't reset an open form.
+    const defParam = searchParams.get("def")?.toLowerCase() ?? null;
+    const openedDefParamRef = useRef<string | null>(null);
     useEffect(() => {
-        let isMounted = true;
-        const defParam = searchParams.get("def");
-
-        getDefinitions()
-            .then((defs) => {
-                if (isMounted) {
-                    setDefinitions(defs);
-                    setLoadingList(false);
-                    if (defParam) {
-                        const found = defs.find((d) => d.slug === defParam.toLowerCase());
-                        if (found) {
-                            openEditDefinition(found);
-                        }
-                    }
-                }
-            })
-            .catch((err: unknown) => {
-                if (isMounted) {
-                    const msg = getApiErrorMessage(err, "Failed to load definitions");
-                    setListError(msg);
-                    setLoadingList(false);
-                }
-            });
-
-        return () => {
-            isMounted = false;
-        };
-    }, [searchParams, openEditDefinition]);
-
-    const refreshDefinitions = async () => {
-        try {
-            const defs = await getDefinitions();
-            setDefinitions(defs);
-        } catch (err: unknown) {
-            console.error("Failed to refresh definitions", err);
+        if (!defParam) {
+            openedDefParamRef.current = null;
+            return;
         }
-    };
+        if (!definitionsQuery.data || openedDefParamRef.current === defParam) return;
+        openedDefParamRef.current = defParam;
+        const found = definitionsQuery.data.find((d) => d.slug === defParam);
+        // Filling the form from loaded data is the point here, and it happens
+        // once per link, so the extra render is expected.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        if (found) openEditDefinition(found);
+    }, [defParam, definitionsQuery.data, openEditDefinition]);
 
     const openCreateNew = () => {
         setIsCreatingNew(true);
@@ -651,8 +631,6 @@ export function DefinitionsSettingsPanel() {
                 }
             }
 
-            // Refresh list
-            await refreshDefinitions();
         } catch (err: unknown) {
             setSaveError(getApiErrorMessage(err, "Failed to save definition"));
         } finally {

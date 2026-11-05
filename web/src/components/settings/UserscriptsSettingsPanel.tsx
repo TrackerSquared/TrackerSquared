@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useUserscripts } from "../../hooks/useUserscripts";
 import { getUserscriptDownloadUrl, type UserscriptUrlParams } from "../../api/userscripts";
 import { getTrackers } from "../../api/tracker";
+import { useQuery } from "../../hooks/useQuery";
 import type { Tracker } from "../../types/tracker";
 import { TrackerAvatar } from "../ui/TrackerAvatar";
 import { UserscriptDrawer } from "../../ui/UserscriptDrawer";
@@ -49,8 +50,7 @@ export function UserscriptsSettingsPanel() {
     const { scripts, isLoading: isScriptsLoading } = useUserscripts();
     const { settings, updateSetting } = useSettings();
 
-    const [trackers, setTrackers] = useState<Tracker[]>([]);
-    const [isTrackersLoading, setIsTrackersLoading] = useState(true);
+    const { data: trackersData, isLoading: isTrackersLoading } = useQuery<Tracker[]>("trackers:all", () => getTrackers());
 
     const [installedScripts, setInstalledScripts] = useState<Record<string, InstalledScriptState>>({});
     const [expandedTracker, setExpandedTracker] = useState<string | null>(null);
@@ -135,34 +135,13 @@ export function UserscriptsSettingsPanel() {
         });
     };
 
-    useEffect(() => {
-        let isMounted = true;
-        getTrackers()
-            .then((list) => {
-                if (isMounted) {
-                    setTrackers(list);
-                    setIsTrackersLoading(false);
-                }
-            })
-            .catch((err) => {
-                console.error("Failed to load trackers for userscripts view", err);
-                if (isMounted) {
-                    setIsTrackersLoading(false);
-                }
-            });
-
-        return () => {
-            isMounted = false;
-        };
-    }, []);
-
     // Configured trackers by slug (a tracker's slug is its definition's, which
     // is also the userscript's).
     const trackerMap = useMemo(() => {
         const map = new Map<string, Tracker>();
-        for (const t of trackers) map.set(t.slug, t);
+        for (const t of trackersData ?? []) map.set(t.slug, t);
         return map;
-    }, [trackers]);
+    }, [trackersData]);
 
     // CustomEvent handshake listener
     useEffect(() => {

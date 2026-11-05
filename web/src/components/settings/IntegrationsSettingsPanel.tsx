@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
+import { useQuery } from "../../hooks/useQuery";
 import { getSyncProfiles, getAllIndexers, getProwlarrCredentials } from "../../api/prowlarr";
 import { getQuiCredentials, getQuiConfigurations } from "../../api/qui";
 import type { ProwlarrSyncProfile, ProwlarrIndexer, ProwlarrCredentials } from "../../types/prowlarr";
@@ -12,108 +13,75 @@ import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 
-export function IntegrationsSettingsPanel() {
-    // Prowlarr State
-    const [prowlarrLoading, setProwlarrLoading] = useState(true);
-    const [prowlarrCredentials, setProwlarrCredentials] = useState<ProwlarrCredentials | null>(null);
-    const [prowlarrConnected, setProwlarrConnected] = useState<boolean | null>(null);
-    const [profiles, setProfiles] = useState<ProwlarrSyncProfile[]>([]);
-    const [indexers, setIndexers] = useState<ProwlarrIndexer[]>([]);
-    const [prowlarrErrorMessage, setProwlarrErrorMessage] = useState<string | null>(null);
-    const [isProwlarrDrawerOpen, setIsProwlarrDrawerOpen] = useState(false);
+// Each integration's saved credentials and whether the instance answers.
+// An unreachable instance is a status to show, not a failed load.
+interface ProwlarrStatus {
+    credentials: ProwlarrCredentials | null;
+    connected: boolean;
+    profiles: ProwlarrSyncProfile[];
+    indexers: ProwlarrIndexer[];
+    errorMessage: string | null;
+}
 
-    // qui State
-    const [quiLoading, setQuiLoading] = useState(true);
-    const [quiCredentials, setQuiCredentials] = useState<QuiCredentials | null>(null);
-    const [quiConnected, setQuiConnected] = useState<boolean | null>(null);
-    const [quiConfigurations, setQuiConfigurations] = useState<QuiConfigurations>({});
-    const [quiErrorMessage, setQuiErrorMessage] = useState<string | null>(null);
+interface QuiStatus {
+    credentials: QuiCredentials | null;
+    connected: boolean;
+    configurations: QuiConfigurations;
+    errorMessage: string | null;
+}
+
+async function loadProwlarrStatus(): Promise<ProwlarrStatus> {
+    const credentials = await getProwlarrCredentials();
+    if (!credentials?.url) {
+        return { credentials, connected: false, profiles: [], indexers: [], errorMessage: null };
+    }
+    try {
+        const [profiles, indexers] = await Promise.all([getSyncProfiles(true), getAllIndexers()]);
+        return { credentials, connected: true, profiles, indexers, errorMessage: null };
+    } catch (err: unknown) {
+        const errorMessage = err instanceof Error ? err.message : "Unable to reach Prowlarr instance";
+        return { credentials, connected: false, profiles: [], indexers: [], errorMessage };
+    }
+}
+
+async function loadQuiStatus(): Promise<QuiStatus> {
+    const credentials = await getQuiCredentials();
+    if (!credentials?.url) {
+        return { credentials, connected: false, configurations: {}, errorMessage: null };
+    }
+    try {
+        const configurations = await getQuiConfigurations(true);
+        return { credentials, connected: true, configurations, errorMessage: null };
+    } catch (err: unknown) {
+        const errorMessage = err instanceof Error ? err.message : "Unable to reach qui instance";
+        return { credentials, connected: false, configurations: {}, errorMessage };
+    }
+}
+
+export function IntegrationsSettingsPanel() {
+    const prowlarrQuery = useQuery<ProwlarrStatus>("prowlarr:status", loadProwlarrStatus, { staleTimeMs: 30_000 });
+    const quiQuery = useQuery<QuiStatus>("qui:status", loadQuiStatus, { staleTimeMs: 30_000 });
+    const [isProwlarrDrawerOpen, setIsProwlarrDrawerOpen] = useState(false);
     const [isQuiDrawerOpen, setIsQuiDrawerOpen] = useState(false);
 
-    const fetchProwlarrState = useCallback(async () => {
-        try {
-            const creds = await getProwlarrCredentials();
-            setProwlarrCredentials(creds);
+    const prowlarrLoading = prowlarrQuery.isLoading || prowlarrQuery.isUpdating;
+    const prowlarrCredentials = prowlarrQuery.data?.credentials ?? null;
+    // null while unknown, so the badge doesn't claim either way.
+    const prowlarrConnected = prowlarrQuery.data?.connected ?? (prowlarrQuery.error ? false : null);
+    const profiles = prowlarrQuery.data?.profiles ?? [];
+    const indexers = prowlarrQuery.data?.indexers ?? [];
+    const prowlarrErrorMessage = prowlarrQuery.error?.message ?? prowlarrQuery.data?.errorMessage ?? null;
 
-            if (creds && creds.url) {
-                try {
-                    const [profs, idxs] = await Promise.all([
-                        getSyncProfiles(true),
-                        getAllIndexers(),
-                    ]);
-                    setProfiles(profs);
-                    setIndexers(idxs);
-                    setProwlarrConnected(true);
-                    setProwlarrErrorMessage(null);
-                } catch (err: unknown) {
-                    setProwlarrConnected(false);
-                    const msg = err instanceof Error ? err.message : "Unable to reach Prowlarr instance";
-                    setProwlarrErrorMessage(msg);
-                }
-            } else {
-                setProwlarrConnected(false);
-                setProfiles([]);
-                setIndexers([]);
-                setProwlarrErrorMessage(null);
-            }
-        } catch (err: unknown) {
-            setProwlarrConnected(false);
-            const msg = err instanceof Error ? err.message : "Failed to load credentials";
-            setProwlarrErrorMessage(msg);
-        } finally {
-            setProwlarrLoading(false);
-        }
-    }, []);
+    const quiLoading = quiQuery.isLoading || quiQuery.isUpdating;
+    const quiCredentials = quiQuery.data?.credentials ?? null;
+    const quiConnected = quiQuery.data?.connected ?? (quiQuery.error ? false : null);
+    const quiConfigurations = quiQuery.data?.configurations ?? {};
+    const quiErrorMessage = quiQuery.error?.message ?? quiQuery.data?.errorMessage ?? null;
 
-    const fetchQuiState = useCallback(async () => {
-        try {
-            const creds = await getQuiCredentials();
-            setQuiCredentials(creds);
-
-            if (creds && creds.url) {
-                try {
-                    const configs = await getQuiConfigurations(true);
-                    setQuiConfigurations(configs);
-                    setQuiConnected(true);
-                    setQuiErrorMessage(null);
-                } catch (err: unknown) {
-                    setQuiConnected(false);
-                    const msg = err instanceof Error ? err.message : "Unable to reach qui instance";
-                    setQuiErrorMessage(msg);
-                }
-            } else {
-                setQuiConnected(false);
-                setQuiConfigurations({});
-                setQuiErrorMessage(null);
-            }
-        } catch (err: unknown) {
-            setQuiConnected(false);
-            const msg = err instanceof Error ? err.message : "Failed to load credentials";
-            setQuiErrorMessage(msg);
-        } finally {
-            setQuiLoading(false);
-        }
-    }, []);
-
-    const handleRefresh = useCallback(() => {
-        setProwlarrLoading(true);
-        setProwlarrErrorMessage(null);
-        setQuiLoading(true);
-        setQuiErrorMessage(null);
-        fetchProwlarrState();
-        fetchQuiState();
-    }, [fetchProwlarrState, fetchQuiState]);
-
-    useEffect(() => {
-        let isMounted = true;
-        (async () => {
-            if (!isMounted) return;
-            await Promise.all([fetchProwlarrState(), fetchQuiState()]);
-        })();
-        return () => {
-            isMounted = false;
-        };
-    }, [fetchProwlarrState, fetchQuiState]);
+    const handleRefresh = () => {
+        prowlarrQuery.refetch(true);
+        quiQuery.refetch(true);
+    };
 
     const isProwlarrConfigured = Boolean(prowlarrCredentials && prowlarrCredentials.url);
     const isQuiConfigured = Boolean(quiCredentials && quiCredentials.url);
@@ -240,11 +208,11 @@ export function IntegrationsSettingsPanel() {
                             profiles={profiles}
                             indexerCount={indexers.length}
                             onSaveSuccess={async () => {
-                                await fetchProwlarrState();
+                                await prowlarrQuery.refetch(true);
                                 setIsProwlarrDrawerOpen(false);
                             }}
                             onDeleteSuccess={async () => {
-                                await fetchProwlarrState();
+                                await prowlarrQuery.refetch(true);
                                 setIsProwlarrDrawerOpen(false);
                             }}
                             onCollapse={() => setIsProwlarrDrawerOpen(false)}
@@ -364,10 +332,10 @@ export function IntegrationsSettingsPanel() {
                             configurationsCount={Object.keys(quiConfigurations).length}
                             configurations={quiConfigurations}
                             onSaveSuccess={async () => {
-                                await fetchQuiState();
+                                await quiQuery.refetch(true);
                             }}
                             onDeleteSuccess={async () => {
-                                await fetchQuiState();
+                                await quiQuery.refetch(true);
                                 setIsQuiDrawerOpen(false);
                             }}
                             onCollapse={() => setIsQuiDrawerOpen(false)}

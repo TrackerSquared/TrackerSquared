@@ -52,7 +52,7 @@ export async function updateQuiCredentials(creds: QuiCredentials): Promise<void>
     try {
         await api.put("/qui/credentials", creds)
         clearQuiConfigurationsCache()
-        queryCache.invalidate("qui_credentials")
+        queryCache.invalidate("qui")
     } catch (err) {
         console.error("Failed to update qui credentials", err)
         throw err
@@ -63,7 +63,7 @@ export async function deleteQuiCredentials(): Promise<void> {
     try {
         await api.delete("/qui/credentials")
         clearQuiConfigurationsCache()
-        queryCache.invalidate("qui_credentials")
+        queryCache.invalidate("qui")
     } catch (err) {
         console.error("Failed to delete qui credentials", err)
         throw err

@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from "react";
+import { useMemo } from "react";
+import { useQuery } from "../../hooks/useQuery";
 import { Link } from "react-router-dom";
 import { getJobs } from "../../api/jobs";
 import { getTrackers } from "../../api/tracker";
@@ -57,65 +58,23 @@ function formatAbsoluteTime(dateStr: string): string {
 
 export function JobsSettingsPanel() {
     const { settings } = useSettings();
-    const [jobs, setJobs] = useState<Job[]>([]);
-    const [trackersMap, setTrackersMap] = useState<Record<string, Tracker>>({});
-    const [automationsMap, setAutomationsMap] = useState<Record<string, Automation>>({});
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+    const jobsQuery = useQuery<Job[]>("jobs:all", () => getJobs(), { staleTimeMs: 30_000 });
+    // Trackers and automations only name the jobs, so a failure there falls
+    // back to the raw IDs rather than hiding the list.
+    const { data: trackers } = useQuery<Tracker[]>("trackers:all", () => getTrackers());
+    const { data: automations } = useQuery<Automation[]>("automations:all", () => getAutomations());
 
-    const loadJobs = useCallback(async () => {
-        setLoading(true);
-        setError(null);
-        try {
-            const [data, trackersList, automationsList] = await Promise.all([
-                getJobs(),
-                getTrackers().catch(() => [] as Tracker[]),
-                getAutomations().catch(() => [] as Automation[]),
-            ]);
-            setJobs(data);
-            const tMap: Record<string, Tracker> = {};
-            for (const t of trackersList) tMap[String(t.id)] = t;
-            setTrackersMap(tMap);
-            const aMap: Record<string, Automation> = {};
-            for (const a of automationsList) aMap[String(a.id)] = a;
-            setAutomationsMap(aMap);
-        } catch (err: unknown) {
-            const msg = err instanceof Error ? err.message : "Failed to load jobs";
-            setError(msg);
-        } finally {
-            setLoading(false);
-        }
-    }, []);
-
-    useEffect(() => {
-        let isMounted = true;
-        Promise.all([
-            getJobs(),
-            getTrackers().catch(() => [] as Tracker[]),
-            getAutomations().catch(() => [] as Automation[]),
-        ])
-            .then(([data, trackersList, automationsList]) => {
-                if (!isMounted) return;
-                setJobs(data);
-                const tMap: Record<string, Tracker> = {};
-                for (const t of trackersList) tMap[String(t.id)] = t;
-                setTrackersMap(tMap);
-                const aMap: Record<string, Automation> = {};
-                for (const a of automationsList) aMap[String(a.id)] = a;
-                setAutomationsMap(aMap);
-                setLoading(false);
-            })
-            .catch((err: unknown) => {
-                if (!isMounted) return;
-                const msg = err instanceof Error ? err.message : "Failed to load jobs";
-                setError(msg);
-                setLoading(false);
-            });
-
-        return () => {
-            isMounted = false;
-        };
-    }, []);
+    const jobs = jobsQuery.data ?? [];
+    const loading = jobsQuery.isLoading;
+    const error = jobsQuery.error?.message ?? null;
+    const trackersMap = useMemo(
+        () => Object.fromEntries((trackers ?? []).map((t) => [String(t.id), t])) as Record<string, Tracker>,
+        [trackers]
+    );
+    const automationsMap = useMemo(
+        () => Object.fromEntries((automations ?? []).map((a) => [String(a.id), a])) as Record<string, Automation>,
+        [automations]
+    );
 
     return (
         <div className="space-y-6">
@@ -124,7 +83,7 @@ export function JobsSettingsPanel() {
                     <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">Jobs & Scheduler</h2>
                     <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Inspect active background synchronization and automation schedules.</p>
                 </div>
-                <RefreshButton onClick={loadJobs} busy={loading} what="jobs" />
+                <RefreshButton onClick={() => jobsQuery.refetch(true)} busy={loading || jobsQuery.isUpdating} what="jobs" />
             </div>
 
             {error && (

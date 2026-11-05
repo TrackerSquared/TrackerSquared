@@ -1,51 +1,29 @@
-import { useState, useEffect, useCallback } from "react";
+import { useCallback } from "react";
 import { getUserscripts, type UserscriptMetadata } from "../api/userscripts";
+import { useQuery } from "./useQuery";
+
+// The server's userscripts only change with a new build, and every tracker row
+// asks about them, so they're shared and kept for a while.
+const USERSCRIPTS_STALE = 600_000;
 
 export function useUserscripts() {
-    const [scripts, setScripts] = useState<UserscriptMetadata[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
-
-    const refresh = useCallback(async () => {
-        setIsLoading(true);
-        try {
-            const list = await getUserscripts();
-            setScripts(list);
-        } catch (err) {
-            console.error("Failed to load userscripts", err);
-        } finally {
-            setIsLoading(false);
-        }
-    }, []);
-
-    useEffect(() => {
-        let ignore = false;
-        getUserscripts()
-            .then((list) => {
-                if (!ignore) {
-                    setScripts(list);
-                    setIsLoading(false);
-                }
-            })
-            .catch((err) => {
-                console.error("Failed to load userscripts", err);
-                if (!ignore) {
-                    setIsLoading(false);
-                }
-            });
-
-        return () => {
-            ignore = true;
-        };
-    }, []);
+    const { data, isLoading, refetch } = useQuery<UserscriptMetadata[]>("userscripts:all", () => getUserscripts(), {
+        staleTimeMs: USERSCRIPTS_STALE,
+    });
+    const scripts = data ?? [];
 
     const hasUserscript = useCallback(
         (slug?: string | null): boolean => {
             if (!slug) return false;
             const target = slug.toLowerCase().trim();
-            return scripts.some((s) => s.slug === target);
+            return (data ?? []).some((s) => s.slug === target);
         },
-        [scripts]
+        [data]
     );
+
+    const refresh = useCallback(async () => {
+        await refetch(true);
+    }, [refetch]);
 
     return {
         scripts,

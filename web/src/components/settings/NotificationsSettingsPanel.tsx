@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { useQuery } from "../../hooks/useQuery";
 import { getWebhooks, deleteWebhook, testWebhook } from "../../api/settings";
 import type { WebhookDTO } from "../../types/webhook";
 import { detectWebhookService } from "../../types/webhook";
@@ -10,8 +11,9 @@ import { Alert } from "../ui/Alert"
 import { Card } from "../ui/Card";
 
 export function NotificationsSettingsPanel() {
-    const [webhooks, setWebhooks] = useState<WebhookDTO[]>([]);
-    const [loading, setLoading] = useState(true);
+    const webhooksQuery = useQuery<WebhookDTO[]>("webhooks:all", () => getWebhooks());
+    const webhooks = webhooksQuery.data ?? [];
+    const loading = webhooksQuery.isLoading;
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const [testingWebhooks, setTestingWebhooks] = useState<Record<string, boolean>>({});
     const [testResults, setTestResults] = useState<Record<string, { success: boolean; message: string }>>({});
@@ -28,37 +30,9 @@ export function NotificationsSettingsPanel() {
         return id;
     }, []);
 
-    const fetchWebhooks = useCallback(async () => {
-        try {
-            const list = await getWebhooks();
-            setWebhooks(list);
-        } catch (err) {
-            console.error("Failed to load webhooks", err);
-        } finally {
-            setLoading(false);
-        }
-    }, []);
-
     useEffect(() => {
-        let isMounted = true;
         const activeTimers = activeTimersRef.current;
-
-        getWebhooks()
-            .then((list) => {
-                if (isMounted) {
-                    setWebhooks(list);
-                    setLoading(false);
-                }
-            })
-            .catch((err) => {
-                if (isMounted) {
-                    console.error("Failed to load webhooks", err);
-                    setLoading(false);
-                }
-            });
-
         return () => {
-            isMounted = false;
             activeTimers.forEach((id) => clearTimeout(id));
             activeTimers.clear();
         };
@@ -93,7 +67,6 @@ export function NotificationsSettingsPanel() {
     const handleDelete = async (name: string) => {
         try {
             await deleteWebhook(name);
-            await fetchWebhooks();
         } catch (err) {
             console.error("Failed to delete webhook", err);
         }
@@ -176,10 +149,7 @@ export function NotificationsSettingsPanel() {
             {/* Inline Add Webhook Drawer */}
             {isDrawerOpen && (
                 <AddWebhookDrawer
-                    onSaveSuccess={async () => {
-                        await fetchWebhooks();
-                        setIsDrawerOpen(false);
-                    }}
+                    onSaveSuccess={() => setIsDrawerOpen(false)}
                     onCollapse={() => setIsDrawerOpen(false)}
                 />
             )}
@@ -225,6 +195,10 @@ export function NotificationsSettingsPanel() {
                     </div>
                 )}
 
+                {webhooksQuery.error && (
+                    <Alert tone="error">Couldn't load webhooks: {webhooksQuery.error.message}</Alert>
+                )}
+
                 {/* Loading state */}
                 {loading && (
                     <Card className="p-8 text-center text-xs text-slate-500 dark:text-slate-400 animate-pulse">
@@ -233,7 +207,7 @@ export function NotificationsSettingsPanel() {
                 )}
 
                 {/* Empty State */}
-                {!loading && webhooks.length === 0 && (
+                {!loading && !webhooksQuery.error && webhooks.length === 0 && (
                     <Card className="p-8 text-center space-y-3">
                         <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center text-xl mx-auto">
                             🔔

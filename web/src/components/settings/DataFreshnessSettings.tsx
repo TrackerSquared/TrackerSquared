@@ -1,4 +1,5 @@
 import { useEffect, useState, type FocusEvent, type ReactNode } from "react";
+import { useQuery } from "../../hooks/useQuery";
 import { getGeneralSettingDefaults, getGeneralSettings, patchGeneralSetting, resetGeneralSetting } from "../../api/settings";
 import { getApiErrorMessage } from "../../api/client";
 import { DurationInput } from "../common/DurationInput";
@@ -12,29 +13,18 @@ type FieldState = { kind: "saving" | "saved" | "error"; message?: string };
 // Settings that decide when a source counts as stale. They're stored on the
 // server, so each field saves on its own when focus leaves it.
 export function DataFreshnessSettings() {
-    const [values, setValues] = useState<GeneralSettings | null>(null);
+    const settingsQuery = useQuery<GeneralSettings>("general_settings", () => getGeneralSettings());
+    const values = settingsQuery.data;
+    const setValues = settingsQuery.setData;
+    const loadError = settingsQuery.error ? getApiErrorMessage(settingsQuery.error, "Couldn't load these settings.") : null;
     // Only used to label defaults and hide Reset, so the panel still works without them.
-    const [defaults, setDefaults] = useState<GeneralSettings | null>(null);
-    const [loadError, setLoadError] = useState<string | null>(null);
+    const { data: defaults } = useQuery<GeneralSettings>("general_setting_defaults", () => getGeneralSettingDefaults());
     const [fieldState, setFieldState] = useState<Partial<Record<GeneralSettingKey, FieldState>>>({});
     // Unsaved edits; undefined means "unchanged". null is an invalid duration.
     const [warningDraft, setWarningDraft] = useState<number | null | undefined>(undefined);
     const [failureDraft, setFailureDraft] = useState<string | undefined>(undefined);
     // Bumped after a reset so the duration input remounts with the server value.
     const [resetCount, setResetCount] = useState(0);
-
-    useEffect(() => {
-        let isMounted = true;
-        getGeneralSettings()
-            .then((data) => isMounted && setValues(data))
-            .catch((err) => isMounted && setLoadError(getApiErrorMessage(err, "Couldn't load these settings.")));
-        getGeneralSettingDefaults()
-            .then((data) => isMounted && setDefaults(data))
-            .catch(() => {});
-        return () => {
-            isMounted = false;
-        };
-    }, []);
 
     // Clear "Saved" after a moment; errors stay until the next change.
     useEffect(() => {

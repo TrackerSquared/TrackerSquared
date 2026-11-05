@@ -56,6 +56,32 @@ interface ProwlarrInfo {
   indexerIds: number[];
 }
 
+// Under "prowlarr_indexers", so linking or toggling any tracker's indexers
+// reloads it.
+function prowlarrInfoKey(trackerIds: number[]): string {
+  return `prowlarr_indexers:summary:${[...trackerIds].sort((a, b) => a - b).join(",")}`;
+}
+
+// One request per tracker, so it's skipped when Prowlarr isn't set up. A
+// tracker whose lookup fails is left out of the map.
+async function loadProwlarrInfo(trackerIds: number[]): Promise<Map<number, ProwlarrInfo>> {
+  const map = new Map<number, ProwlarrInfo>();
+  const creds = await getProwlarrCredentials();
+  if (!creds?.url) return map;
+
+  const results = await Promise.allSettled(trackerIds.map((id) => getTrackerIndexers(id)));
+  results.forEach((r, i) => {
+    if (r.status === "fulfilled") {
+      map.set(trackerIds[i], {
+        count: r.value.length,
+        anyActive: r.value.some((idx) => idx.enable),
+        indexerIds: r.value.map((idx) => idx.id),
+      });
+    }
+  });
+  return map;
+}
+
 const STATUS_PARAM = oneOfParam<StatusFilter>(["all", "active", "paused"]);
 const PROWLARR_PARAM = oneOfParam<ProwlarrFilter>(["all", "linked", "unlinked"]);
 const SOURCE_PARAM = oneOfParam<SourceFilter>(["all", "none", ...DATA_SOURCES]);
@@ -96,9 +122,13 @@ export function Trackers() {
     }
   );
 
-  const [prowlarrInfoMap, setProwlarrInfoMap] = useState<Map<number, ProwlarrInfo>>(
-    new Map()
+  const trackerIds = useMemo(() => trackersWithStats.map((t) => t.tracker.id), [trackersWithStats]);
+  const { data: prowlarrInfoData } = useQuery<Map<number, ProwlarrInfo>>(
+    prowlarrInfoKey(trackerIds),
+    () => loadProwlarrInfo(trackerIds),
+    { enabled: trackerIds.length > 0 }
   );
+  const prowlarrInfoMap = useMemo(() => prowlarrInfoData ?? new Map<number, ProwlarrInfo>(), [prowlarrInfoData]);
   const [isUpdatingState, setIsUpdating] = useState(false);
   const isUpdating = isQueryUpdating || isUpdatingState;
 
@@ -209,68 +239,6 @@ export function Trackers() {
     [toast]
   );
 
-  // Fetch Prowlarr indexer info for all trackers with credential guard
-  const loadProwlarrInfo = useCallback(async (trackers: Tracker[]) => {
-    if (trackers.length === 0) return;
-    try {
-      const creds = await getProwlarrCredentials();
-      if (!creds || !creds.url) {
-        // Prowlarr not configured, avoid firing N redundant requests
-        return;
-      }
-    } catch {
-      return;
-    }
-
-    const results = await Promise.allSettled(
-      trackers.map(async (t) => {
-        try {
-          const indexers = await getTrackerIndexers(t.id);
-          return {
-            trackerId: t.id,
-            count: indexers.length,
-            anyActive: indexers.some((i) => i.enable),
-            indexerIds: indexers.map((i) => i.id),
-          };
-        } catch {
-          return {
-            trackerId: t.id,
-            count: 0,
-            anyActive: false,
-            indexerIds: [],
-          };
-        }
-      })
-    );
-
-    const map = new Map<number, ProwlarrInfo>();
-    results.forEach((r) => {
-      if (r.status === "fulfilled") {
-        map.set(r.value.trackerId, {
-          count: r.value.count,
-          anyActive: r.value.anyActive,
-          indexerIds: r.value.indexerIds,
-        });
-      }
-    });
-    setProwlarrInfoMap(map);
-  }, [setProwlarrInfoMap]);
-
-  useEffect(() => {
-    let ignore = false;
-    if (trackersWithStats.length > 0) {
-      Promise.resolve().then(() => {
-        if (!ignore) {
-          loadProwlarrInfo(trackersWithStats.map((d) => d.tracker));
-        }
-      });
-    }
-    return () => {
-      ignore = true;
-    };
-  }, [trackersWithStats, loadProwlarrInfo]);
-
-
   const handleRangeChange = (newRange: QueryRange) => {
     if (newRange === range) return;
     setRange(newRange);
@@ -280,6 +248,7 @@ export function Trackers() {
   const handleRefresh = async () => {
     queryCache.invalidate("trackers");
     queryCache.invalidate("trackers_with_stats");
+    queryCache.invalidate("prowlarr_indexers");
     await refetch(true);
   };
 
@@ -414,7 +383,6 @@ export function Trackers() {
     setIsUpdating(true);
     try {
       await Promise.all(ids.map((id) => setTrackerIndexersActive(id, true)));
-      await loadProwlarrInfo(trackersWithStats.map((t) => t.tracker));
       addToast({
         type: "success",
         title: "Prowlarr Batch Enabled",
@@ -796,7 +764,6 @@ export function Trackers() {
             title: "Indexers Linked",
             message: `Updated linked indexers for ${linkingProwlarrTracker.name}.`,
           });
-          await loadProwlarrInfo(trackersWithStats.map((t) => t.tracker));
         }}
       />
 

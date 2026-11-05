@@ -59,7 +59,8 @@ export async function saveTrackerIndexers(trackerId: number, prowlarrIds: number
         await api.put(`/trackers/${trackerId}/prowlarr`, {
             prowlarr_ids: prowlarrIds,
         })
-        queryCache.invalidate(`prowlarr_indexers:${trackerId}`);
+        // The Trackers page holds every tracker's links under one key.
+        queryCache.invalidate("prowlarr_indexers");
     } catch (err) {
         console.error(`Failed to save indexers for tracker ${trackerId}`, err)
         throw err
@@ -69,7 +70,8 @@ export async function saveTrackerIndexers(trackerId: number, prowlarrIds: number
 export async function unlinkTrackerIndexers(trackerId: number): Promise<void> {
     try {
         await api.delete(`/trackers/${trackerId}/prowlarr`)
-        queryCache.invalidate(`prowlarr_indexers:${trackerId}`);
+        // The Trackers page holds every tracker's links under one key.
+        queryCache.invalidate("prowlarr_indexers");
     } catch (err) {
         console.error(`Failed to unlink indexers for tracker ${trackerId}`, err)
         throw err
