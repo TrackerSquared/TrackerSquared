@@ -5,6 +5,7 @@ import { getAllTargets, deleteTargetById, clearCompletedTargets } from "../api/p
 import { getTrackersWithStats } from "../api/tracker";
 import { useQuery } from "../hooks/useQuery";
 import { useSettings } from "../context/SettingsContext";
+import { useToast } from "../context/ToastContext";
 import { TargetRow } from "../components/targets/TargetRow";
 import { AddTargetDrawer } from "../components/targets/AddTargetDrawer";
 import { TrackerSelect } from "../components/common/TrackerSelect";
@@ -153,6 +154,8 @@ export function Targets() {
     [updateSearchParam]
   );
 
+  const toast = useToast();
+
   // Deletion tracking
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [isClearingCompleted, setIsClearingCompleted] = useState(false);
@@ -205,6 +208,7 @@ export function Targets() {
       setTargets((prev) => (prev ?? []).filter((t) => t.id !== targetId));
     } catch (err) {
       console.error("Failed to delete target", err);
+      toast.error(`Couldn't delete target: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setDeletingId(null);
     }
@@ -219,10 +223,13 @@ export function Targets() {
     try {
       await clearCompletedTargets(completedIds);
       setTargets((prev) => (prev ?? []).filter((t) => !t.is_completed));
-      setShowClearConfirm(false);
     } catch (err) {
       console.error("Failed to clear completed targets", err);
+      toast.error(`Couldn't clear completed targets: ${err instanceof Error ? err.message : String(err)}`);
+      // Some deletes may have gone through, so reload to show what's left.
+      loadData(true);
     } finally {
+      setShowClearConfirm(false);
       setIsClearingCompleted(false);
     }
   };

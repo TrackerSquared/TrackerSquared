@@ -137,10 +137,18 @@ export async function deleteTargetById(targetId: number, trackerId?: number): Pr
   }
 }
 
+// Deletes run independently, so some can succeed while others fail. The cache
+// is cleared either way, and any failure is reported with how many were lost.
 export async function clearCompletedTargets(targetIds: number[]): Promise<void> {
-  await Promise.all(targetIds.map((id) => api.delete(`/targets/${id}`)));
+  const results = await Promise.allSettled(targetIds.map((id) => api.delete(`/targets/${id}`)));
   queryCache.invalidate("all_targets");
   queryCache.invalidate(/^tracker_targets:/);
+
+  const failures = results.filter((r): r is PromiseRejectedResult => r.status === "rejected");
+  if (failures.length > 0) {
+    const reason = failures[0].reason instanceof Error ? failures[0].reason.message : String(failures[0].reason);
+    throw new Error(`${failures.length} of ${targetIds.length} could not be deleted: ${reason}`);
+  }
 }
 
 export async function getAllGroupEvents(
