@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { QueryRange } from "../../types/tracker";
 import { toLocalDatetimeInput } from "../../utils/format";
+import { RANGE_PRESETS, ALL_TIME_PRESET } from "../../utils/ranges";
 
 interface AnalyticsHeaderProps {
     range: QueryRange;
@@ -31,14 +32,9 @@ export function AnalyticsHeader({
         customTo ? toLocalDatetimeInput(customTo) : ""
     );
 
-    const rangePresets: Array<{ value: QueryRange; label: string; title: string }> = [
-        { value: "1d", label: "24h", title: "Last 24 Hours" },
-        { value: "1w", label: "7d", title: "Last 7 Days" },
-        { value: "1M", label: "30d", title: "Last 30 Days (1 Month)" },
-        { value: "all", label: "All-Time", title: "All-Time Lifetime Totals" },
-    ];
+    const rangePresets = [...RANGE_PRESETS, ALL_TIME_PRESET];
 
-    const isCustomActive = showCustomPicker || (!["1d", "1w", "1M", "all"].includes(range) && (!!customFrom || !!customTo));
+    const isCustomActive = showCustomPicker || (!rangePresets.some((p) => p.value === range) && (!!customFrom || !!customTo));
 
     const handleApplyCustom = (e: React.FormEvent) => {
         e.preventDefault();

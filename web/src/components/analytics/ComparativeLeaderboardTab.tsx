@@ -14,6 +14,7 @@ import { calculateHeadToHead } from "../../api/analytics";
 import { calculateReserveBuffer, calculateEffectiveBuffer } from "../../utils/bonusConversion";
 import { TrackerSelect } from "../common/TrackerSelect";
 import { trackerLabel } from "../../utils/trackers";
+import { rangeLabel as formatRangeLabel } from "../../utils/ranges";
 
 type TableViewPreset = "overview" | "bandwidth" | "storage" | "health";
 type SortField =
@@ -42,14 +43,7 @@ export function ComparativeLeaderboardTab({
 }: ComparativeLeaderboardTabProps) {
     const { settings } = useSettings();
     const isTimeScoped = range !== "all";
-    const rangeLabel =
-        range === "1d" || range === "24h"
-            ? "24h"
-            : range === "1M" || range === "30d" || range === "1m"
-            ? "30d"
-            : range === "all"
-            ? "All-Time"
-            : "7d";
+    const rangeLabel = formatRangeLabel(range);
 
     // Table state
     const [searchQuery, setSearchQuery] = useState("");

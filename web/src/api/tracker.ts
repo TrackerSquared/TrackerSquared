@@ -2,6 +2,7 @@ import type { GetDataRequest, CreateTrackerInput, QueryRange, Tracker, TrackerDa
 import apiClient, { isAxiosError } from "./client"
 import { parseSource } from "./sources"
 import queryCache from "../utils/cache"
+import { normalizeQueryRange } from "../utils/ranges"
 
 const api = apiClient;
 
@@ -62,13 +63,6 @@ export async function getTrackers(forceRefresh = false): Promise<Tracker[]> {
     }
 }
 
-export function normalizeQueryRange(range?: QueryRange): QueryRange {
-    if (!range) return "";
-    if (range === "1m" || range === "30d") return "1M";
-    if (range === "7d") return "1w";
-    if (range === "24h") return "1d";
-    return range;
-}
 
 // The single source of truth for this query's cache key. Pages that read or
 // subscribe to the cache use it too, so they always agree with the fetch.

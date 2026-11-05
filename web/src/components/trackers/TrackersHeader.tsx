@@ -1,6 +1,7 @@
 import type { QueryRange } from "../../types/tracker";
 import { bytesToString } from "../../utils/format";
 import { useSettings } from "../../context/SettingsContext";
+import { rangePresetsWithDefault } from "../../utils/ranges";
 
 interface TrackersHeaderProps {
   totalCount: number;
@@ -39,11 +40,7 @@ export function TrackersHeader({
 }: TrackersHeaderProps) {
   const { settings } = useSettings();
 
-  const rangeOptions: { value: QueryRange; label: string; title: string }[] = [
-    { value: "1d", label: "24h", title: "Last 24 Hours" },
-    { value: "1w", label: "7d", title: "Last 7 Days (Default)" },
-    { value: "1m", label: "30d", title: "Last 30 Days" },
-  ];
+  const rangeOptions = rangePresetsWithDefault(settings.defaultDashboardRange);
 
   const formattedBuffer =
     totalBuffer >= 0

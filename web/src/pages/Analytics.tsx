@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import { getTrackersWithStats, trackersWithStatsKey } from "../api/tracker";
 import queryCache from "../utils/cache";
@@ -16,18 +16,14 @@ import { ProgressionTimelineTab } from "../components/analytics/timeline/Progres
 import { fetchSourceDataPointCounts } from "../api/analytics";
 import { useSettings } from "../context/SettingsContext";
 import { WidgetErrorBoundary } from "../components/common/WidgetErrorBoundary";
+import { rangeFromSetting } from "../utils/ranges";
 
 export function Analytics() {
     const { settings } = useSettings();
     const [searchParams, setSearchParams] = useSearchParams();
 
     // Default range (normalize "1m" from legacy settings to "1M")
-    const defaultRange: QueryRange = useMemo(() => {
-        const pref = settings.defaultDashboardRange;
-        if (pref === "1m") return "1M";
-        if (pref === "1d" || pref === "1w") return pref;
-        return "1w";
-    }, [settings.defaultDashboardRange]);
+    const defaultRange = rangeFromSetting(settings.defaultDashboardRange);
 
     const [range, setRange] = useState<QueryRange>(defaultRange);
     const [customFrom, setCustomFrom] = useState<Date | undefined>(undefined);

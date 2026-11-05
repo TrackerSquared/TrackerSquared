@@ -1,0 +1,47 @@
+import type { QueryRange } from "../types/tracker";
+import type { DashboardRangeOption } from "../types/settings";
+
+export interface RangePreset {
+  value: QueryRange;
+  label: string;
+  title: string;
+}
+
+// The quick ranges offered above stats: one list, so every page shows the
+// same labels and sends the same values.
+export const RANGE_PRESETS: readonly RangePreset[] = [
+  { value: "1d", label: "24h", title: "Last 24 hours" },
+  { value: "1w", label: "7d", title: "Last 7 days" },
+  { value: "1M", label: "30d", title: "Last 30 days" },
+];
+
+export const ALL_TIME_PRESET: RangePreset = { value: "all", label: "All-Time", title: "All-time totals" };
+
+// Collapses the aliases ("30d", "1m", "7d", "24h") onto the values the API
+// expects, so cache keys and comparisons agree.
+export function normalizeQueryRange(range?: QueryRange): QueryRange {
+  if (!range) return "";
+  if (range === "1m" || range === "30d") return "1M";
+  if (range === "7d") return "1w";
+  if (range === "24h") return "1d";
+  return range;
+}
+
+// The range the default-range setting stands for. The setting stores "1m"
+// for a month, which the API reads as "1M".
+export function rangeFromSetting(pref: DashboardRangeOption): QueryRange {
+  return normalizeQueryRange(pref);
+}
+
+// Short label for a range, e.g. "7d", for use beside deltas.
+export function rangeLabel(range: QueryRange): string {
+  const normalized = normalizeQueryRange(range);
+  if (normalized === "all") return ALL_TIME_PRESET.label;
+  return RANGE_PRESETS.find((p) => p.value === normalized)?.label ?? normalized;
+}
+
+// Presets with " (default)" on the one the settings default to.
+export function rangePresetsWithDefault(pref: DashboardRangeOption): RangePreset[] {
+  const def = rangeFromSetting(pref);
+  return RANGE_PRESETS.map((p) => (p.value === def ? { ...p, title: `${p.title} (default)` } : p));
+}

@@ -11,6 +11,7 @@ import {
   calculateReserveBuffer,
   calculateEffectiveBuffer,
 } from "../../utils/bonusConversion";
+import { rangeLabel as formatRangeLabel } from "../../utils/ranges";
 
 interface SummaryCardsProps {
   trackersWithStats: TrackerWithStats[];
@@ -81,16 +82,7 @@ export function SummaryCards({
     const totalBuffer = totalUpload - totalDownload;
     const totalBufferDelta = totalUploadDelta - totalDownloadDelta;
 
-    const rangeLabel =
-      range === "1d"
-        ? "24h"
-        : range === "1m"
-        ? "30d"
-        : range === "6h"
-        ? "6h"
-        : range === "1h"
-        ? "1h"
-        : "7d";
+    const rangeLabel = formatRangeLabel(range);
 
     return {
       totalUpload,

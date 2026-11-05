@@ -1,5 +1,6 @@
 import { useCallback } from "react"
-import { getTrackerWithStats, normalizeQueryRange } from "../api/tracker"
+import { getTrackerWithStats } from "../api/tracker"
+import { normalizeQueryRange } from "../utils/ranges"
 import type { QueryRange, Source, Tracker, TrackerStats, TrackerWithStats } from "../types/tracker"
 import { useQuery } from "./useQuery"
 

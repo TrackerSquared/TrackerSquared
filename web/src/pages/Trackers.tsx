@@ -43,6 +43,7 @@ import { LinkIndexersDrawer } from "../ui/prowlarr/LinkIndexersDrawer";
 import { useSettings } from "../context/SettingsContext";
 import { calculateEffectiveBuffer } from "../utils/bonusConversion";
 import { trackerLabel as labelOf } from "../utils/trackers";
+import { rangeFromSetting } from "../utils/ranges";
 
 interface ProwlarrInfo {
   count: number;
@@ -52,7 +53,7 @@ interface ProwlarrInfo {
 
 export function Trackers() {
   const { settings } = useSettings();
-  const defaultRange = settings.defaultDashboardRange || "1w";
+  const defaultRange = rangeFromSetting(settings.defaultDashboardRange || "1w");
   const [range, setRange] = useState<QueryRange>(defaultRange);
   const cacheKey = trackersWithStatsKey({ range });
 

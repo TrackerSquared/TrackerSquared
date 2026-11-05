@@ -13,6 +13,7 @@ import type { SourceBreakdown } from "../../types/analytics";
 import { SOURCE_FILL_CLASSES, SOURCE_LABELS } from "../../utils/sources";
 import { calculateReserveBuffer } from "../../utils/bonusConversion";
 import { trackerLabel } from "../../utils/trackers";
+import { rangeLabel as formatRangeLabel } from "../../utils/ranges";
 
 interface FleetSummaryDeckProps {
     trackersWithStats: TrackerWithStats[];
@@ -177,14 +178,7 @@ export function FleetSummaryDeck({
                 ? { ratio: 0, text: "—" }
                 : formatRatio(totalUploadDelta, totalDownloadDelta);
 
-        const rangeLabel =
-            range === "1d" || range === "24h"
-                ? "24h"
-                : range === "1M" || range === "30d" || range === "1m"
-                ? "30d"
-                : range === "all"
-                ? "All-Time"
-                : "7d";
+        const rangeLabel = formatRangeLabel(range);
 
         return {
             totalUpload,

@@ -21,13 +21,11 @@ import { WidgetErrorBoundary } from "../components/common/WidgetErrorBoundary";
 import { calculateEffectiveBuffer } from "../utils/bonusConversion";
 import queryCache from "../utils/cache";
 import { trackerLabel } from "../utils/trackers";
+import { rangeFromSetting, rangePresetsWithDefault } from "../utils/ranges";
 
 export function Dashboard() {
   const { settings, updateSetting } = useSettings();
-  const defaultRange: QueryRange =
-    settings.defaultDashboardRange === "1m"
-      ? "1M"
-      : settings.defaultDashboardRange || "1w";
+  const defaultRange = rangeFromSetting(settings.defaultDashboardRange || "1w");
 
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -244,23 +242,7 @@ export function Dashboard() {
   const rangeVelocityText =
     range === "1d" ? "24-hour" : range === "1M" || range === "1m" || range === "30d" ? "30-day" : "7-day";
 
-  const rangeOptions = useMemo<Array<{ value: QueryRange; label: string; title: string }>>(() => [
-    {
-      value: "1d",
-      label: "24h",
-      title: "Last 24 Hours" + (settings.defaultDashboardRange === "1d" ? " (Default)" : ""),
-    },
-    {
-      value: "1w",
-      label: "7d",
-      title: "Last 7 Days" + (settings.defaultDashboardRange === "1w" ? " (Default)" : ""),
-    },
-    {
-      value: "1M",
-      label: "30d",
-      title: "Last 30 Days" + (settings.defaultDashboardRange === "1m" ? " (Default)" : ""),
-    },
-  ], [settings.defaultDashboardRange]);
+  const rangeOptions = rangePresetsWithDefault(settings.defaultDashboardRange);
 
   // Initial Full-Page Skeleton (Only shown before first load)
   if (isLoading && trackersWithStats.length === 0) {
