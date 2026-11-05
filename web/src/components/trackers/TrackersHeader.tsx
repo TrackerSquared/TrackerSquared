@@ -2,6 +2,7 @@ import type { QueryRange } from "../../types/tracker";
 import { bytesToString } from "../../utils/format";
 import { useSettings } from "../../context/SettingsContext";
 import { rangePresetsWithDefault } from "../../utils/ranges";
+import { RangePills } from "../common/RangePills";
 
 interface TrackersHeaderProps {
   totalCount: number;
@@ -61,27 +62,7 @@ export function TrackersHeader({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          {/* Time Horizon Range Pill Selector */}
-          <div className="inline-flex items-center p-1 bg-slate-100/90 dark:bg-slate-800/90 rounded-xl border border-slate-200/60 dark:border-slate-700/60 shadow-2xs">
-            {rangeOptions.map((opt) => {
-              const isActive = range === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => onRangeChange(opt.value)}
-                  title={opt.title}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-                    isActive
-                      ? "bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs ring-1 ring-slate-950/5 dark:ring-white/10"
-                      : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-700/50"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
+          <RangePills presets={rangeOptions} value={range} onChange={onRangeChange} />
 
           {/* Sync All Button with Feedback */}
           <div className="relative">

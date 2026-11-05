@@ -1,15 +1,16 @@
+import { DEFAULT_LAYOUT, reconcileLayout, type DashboardLayout } from "../components/dashboard/layout.ts";
+
 export type DashboardRangeOption = "1d" | "1w" | "1m";
 export type UnitSystemOption = "binary" | "decimal"; // binary = KiB/MiB/GiB, decimal = KB/MB/GB
 export type TimeFormatOption = "relative" | "absolute";
 export type ThemeOption = "system" | "light" | "dark";
-export type DashboardViewMode = "grid" | "list";
 
 export interface UserSettings {
     defaultDashboardRange: DashboardRangeOption;
     unitSystem: UnitSystemOption;
     timeFormat: TimeFormatOption;
     theme: ThemeOption;
-    dashboardViewMode: DashboardViewMode;
+    dashboardLayout: DashboardLayout;
     combineBonusAndBuffer: boolean;
     defaultUserscriptCooldownMinutes: number;
     defaultUserscriptNotificationCooldownMinutes: number;
@@ -22,7 +23,7 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
     unitSystem: "binary",
     timeFormat: "relative",
     theme: "system",
-    dashboardViewMode: "grid",
+    dashboardLayout: DEFAULT_LAYOUT,
     combineBonusAndBuffer: true,
     defaultUserscriptCooldownMinutes: 30,
     defaultUserscriptNotificationCooldownMinutes: 5,
@@ -46,6 +47,7 @@ export function loadUserSettings(): UserSettings {
         const loaded: UserSettings = {
             ...DEFAULT_USER_SETTINGS,
             ...parsed,
+            dashboardLayout: reconcileLayout(parsed?.dashboardLayout),
         };
         memorySettingsCache = loaded;
         return loaded;

@@ -34,9 +34,6 @@ export function Navbar() {
 
   const navLinks = (
     <>
-      <NavButton to="/" end>
-        Dashboard
-      </NavButton>
       <NavButton to="/trackers">
         Trackers
       </NavButton>
