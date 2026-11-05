@@ -49,6 +49,8 @@ import { ScrapingPipelineSection } from "./definitions/ScrapingPipelineSection";
 import { UserGroupsSection } from "./definitions/UserGroupsSection";
 import { MilestonesSection } from "./definitions/MilestonesSection";
 import { BonusConversionSection } from "./definitions/BonusConversionSection";
+import { Button, IconButton } from "../ui/Button";
+import { PencilIcon, PlusIcon } from "../ui/icons";
 
 const REQUIRED_METRICS: StandardMetricKey[] = ["upload", "download"];
 
@@ -783,16 +785,14 @@ export function DefinitionsSettingsPanel() {
                     <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">Tracker Definitions</h2>
                 </div>
                 {!isEditorOpen && (
-                    <button
-                        type="button"
+                    <Button
+                        variant="primary"
+                        icon={<PlusIcon />}
+                        className="shrink-0"
                         onClick={openCreateNew}
-                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer shrink-0"
                     >
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                        </svg>
                         Create Definition
-                    </button>
+                    </Button>
                 )}
             </div>
 
@@ -802,16 +802,16 @@ export function DefinitionsSettingsPanel() {
                     {/* Editor Navigation Bar */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
                         <div className="flex items-center gap-3">
-                            <button
-                                type="button"
+                            <IconButton
+                                size="sm"
                                 onClick={handleBackToList}
-                                className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 transition-colors cursor-pointer"
-                                title="Back to list"
-                            >
-                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
-                                </svg>
-                            </button>
+                                aria-label="Back to list"
+                                icon={
+                                    <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor" aria-hidden>
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
+                                    </svg>
+                                }
+                            />
                             <div className="flex items-center gap-2">
                                 <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                                     {isCreatingNew ? "New Tracker Definition" : `Edit Definition: ${formName || selectedDefSlug}`}
@@ -903,20 +903,20 @@ export function DefinitionsSettingsPanel() {
                                         )
                                     </span>
                                 </div>
-                                <button
-                                    type="button"
+                                <Button
+                                    size="sm"
+                                    className="self-start sm:self-auto"
                                     onClick={() => {
                                         navigator.clipboard.writeText(yamlCode);
                                         setSaveSuccess("YAML copied to clipboard!");
                                         setTimeout(() => setSaveSuccess(null), 2000);
                                     }}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-xs shadow-xs transition-colors cursor-pointer self-start sm:self-auto"
                                 >
                                     <svg className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
                                     </svg>
                                     Copy YAML
-                                </button>
+                                </Button>
                             </div>
 
                             {loadingYaml ? (
@@ -1049,27 +1049,19 @@ export function DefinitionsSettingsPanel() {
 
                     {/* Bottom Save / Actions Bar */}
                     <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                        <button
-                            type="button"
+                        <Button
                             onClick={handleBackToList}
-                            className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                         >
                             Cancel
-                        </button>
-                        <button
-                            type="button"
+                        </Button>
+                        <Button
+                            variant="primary"
+                            busy={saving}
                             onClick={handleSave}
                             disabled={saving}
-                            className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer disabled:opacity-50"
                         >
-                            {saving && (
-                                <svg className="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
-                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                </svg>
-                            )}
                             {isCreatingNew ? "Create Definition" : "Save Changes"}
-                        </button>
+                        </Button>
                     </div>
                 </div>
             ) : (
@@ -1210,16 +1202,13 @@ export function DefinitionsSettingsPanel() {
                                                     : def.request?.path || "Manual (no scrape steps)"}
                                             </span>
                                             <div className="flex items-center gap-1.5 shrink-0">
-                                                <button
-                                                    type="button"
+                                                <Button
+                                                    size="sm"
+                                                    icon={<PencilIcon />}
                                                     onClick={() => openEditDefinition(def)}
-                                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 transition-colors cursor-pointer shadow-xs"
                                                 >
-                                                    <svg className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
-                                                    </svg>
                                                     View / Edit
-                                                </button>
+                                                </Button>
                                             </div>
                                         </div>
                                     </div>

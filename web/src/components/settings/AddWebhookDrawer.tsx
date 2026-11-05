@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { addWebhook } from "../../api/settings";
 import { detectWebhookService } from "../../types/webhook";
+import { Button } from "../ui/Button";
+import { XIcon } from "../ui/icons";
 
 interface AddWebhookDrawerProps {
     onSaveSuccess: () => Promise<void> | void;
@@ -62,13 +64,9 @@ export function AddWebhookDrawer({ onSaveSuccess, onCollapse }: AddWebhookDrawer
                 </div>
 
                 <div className="flex items-center gap-2">
-                    <button
-                        type="button"
-                        onClick={onCollapse}
-                        className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 px-2.5 py-1 rounded-lg hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                    >
-                        ✕ Collapse
-                    </button>
+                    <Button variant="ghost" size="sm" icon={<XIcon />} onClick={onCollapse}>
+                        Collapse
+                    </Button>
                 </div>
             </div>
 
@@ -150,27 +148,11 @@ export function AddWebhookDrawer({ onSaveSuccess, onCollapse }: AddWebhookDrawer
 
                 {/* Footer Action Bar */}
                 <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200 dark:border-slate-800">
-                    <button
-                        type="button"
-                        onClick={onCollapse}
-                        className="px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 transition-all shadow-2xs cursor-pointer"
-                    >
-                        Cancel
-                    </button>
+                    <Button onClick={onCollapse}>Cancel</Button>
 
-                    <button
-                        type="submit"
-                        disabled={isSaving}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 rounded-xl transition-all shadow-xs disabled:opacity-50 cursor-pointer"
-                    >
-                        {isSaving && (
-                            <svg className="w-3.5 h-3.5 animate-spin text-white" fill="none" viewBox="0 0 24 24">
-                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                            </svg>
-                        )}
-                        <span>{isSaving ? "Adding..." : "Add Webhook"}</span>
-                    </button>
+                    <Button variant="primary" type="submit" busy={isSaving}>
+                        Add Webhook
+                    </Button>
                 </div>
             </form>
         </div>

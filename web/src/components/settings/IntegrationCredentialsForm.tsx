@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
+import { Button } from "../ui/Button";
 
 export interface IntegrationCredentialsFormProps {
     serviceName: string;
@@ -153,43 +154,26 @@ export function IntegrationCredentialsForm({
                     {/* Bottom Left: Disconnect Button */}
                     <div>
                         {hasExistingCredentials && (
-                            <button
-                                type="button"
+                            <Button
+                                variant={confirmDelete ? "danger" : "secondary"}
                                 onClick={handleDeleteClick}
-                                disabled={isDeleting}
-                                className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-                                    confirmDelete
-                                        ? "bg-rose-600 text-white hover:bg-rose-700 animate-pulse shadow-2xs"
-                                        : "text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border border-rose-200/70 dark:border-rose-800/50 shadow-2xs"
-                                }`}
+                                busy={isDeleting}
+                                className={confirmDelete ? "animate-pulse" : ""}
                             >
-                                {isDeleting
-                                    ? "Disconnecting..."
-                                    : confirmDelete
-                                    ? "Confirm Disconnect"
-                                    : "Disconnect"}
-                            </button>
+                                {confirmDelete ? "Confirm Disconnect" : "Disconnect"}
+                            </Button>
                         )}
                     </div>
 
                     {/* Bottom Right: Test & Save Buttons */}
                     <div className="flex items-center gap-2.5">
-                        <button
-                            type="button"
-                            onClick={onTest}
-                            disabled={isTesting || (!url.trim() && !hasExistingCredentials)}
-                            className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50 transition-colors shadow-2xs cursor-pointer"
-                        >
-                            {isTesting ? "Testing Connection..." : "Test Connection"}
-                        </button>
+                        <Button onClick={onTest} disabled={!url.trim() && !hasExistingCredentials} busy={isTesting}>
+                            Test Connection
+                        </Button>
 
-                        <button
-                            type="submit"
-                            disabled={isSaving || (!url.trim() && !hasExistingCredentials)}
-                            className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-semibold text-white disabled:opacity-50 transition-colors shadow-2xs cursor-pointer"
-                        >
-                            {isSaving ? "Saving..." : "Save Configuration"}
-                        </button>
+                        <Button variant="primary" type="submit" disabled={!url.trim() && !hasExistingCredentials} busy={isSaving}>
+                            Save Configuration
+                        </Button>
                     </div>
                 </div>
             </form>

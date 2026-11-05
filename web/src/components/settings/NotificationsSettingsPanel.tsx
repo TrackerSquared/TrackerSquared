@@ -3,6 +3,9 @@ import { getWebhooks, deleteWebhook, testWebhook } from "../../api/settings";
 import type { WebhookDTO } from "../../types/webhook";
 import { detectWebhookService } from "../../types/webhook";
 import { AddWebhookDrawer } from "./AddWebhookDrawer";
+import { Button } from "../ui/Button";
+import { ConfirmIconButton } from "../common/ConfirmIconButton";
+import { PlusIcon, TrashIcon, XIcon } from "../ui/icons";
 
 export function NotificationsSettingsPanel() {
     const [webhooks, setWebhooks] = useState<WebhookDTO[]>([]);
@@ -10,9 +13,6 @@ export function NotificationsSettingsPanel() {
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const [testingWebhooks, setTestingWebhooks] = useState<Record<string, boolean>>({});
     const [testResults, setTestResults] = useState<Record<string, { success: boolean; message: string }>>({});
-    const [confirmDeleteName, setConfirmDeleteName] = useState<string | null>(null);
-    const [isDeleting, setIsDeleting] = useState(false);
-    const deleteTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const activeTimersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
     const [copiedName, setCopiedName] = useState<string | null>(null);
     const [showGuide, setShowGuide] = useState(false);
@@ -57,9 +57,6 @@ export function NotificationsSettingsPanel() {
 
         return () => {
             isMounted = false;
-            if (deleteTimeoutRef.current) {
-                clearTimeout(deleteTimeoutRef.current);
-            }
             activeTimers.forEach((id) => clearTimeout(id));
             activeTimers.clear();
         };
@@ -92,31 +89,12 @@ export function NotificationsSettingsPanel() {
     };
 
     const handleDelete = async (name: string) => {
-        setIsDeleting(true);
         try {
             await deleteWebhook(name);
-            setConfirmDeleteName(null);
             await fetchWebhooks();
         } catch (err) {
             console.error("Failed to delete webhook", err);
-        } finally {
-            setIsDeleting(false);
         }
-    };
-
-    const handleDeleteClick = (name: string) => {
-        if (confirmDeleteName !== name) {
-            setConfirmDeleteName(name);
-            if (deleteTimeoutRef.current) clearTimeout(deleteTimeoutRef.current);
-            deleteTimeoutRef.current = setTimeout(() => {
-                setConfirmDeleteName(null);
-            }, 4000);
-            return;
-        }
-
-        if (deleteTimeoutRef.current) clearTimeout(deleteTimeoutRef.current);
-        setConfirmDeleteName(null);
-        handleDelete(name);
     };
 
     const handleCopy = (name: string, url: string) => {
@@ -184,17 +162,13 @@ export function NotificationsSettingsPanel() {
                     <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">Notifications & Webhooks</h2>
                     <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Configure outbound notification endpoints and automated event alerts.</p>
                 </div>
-                <button
-                    type="button"
+                <Button
+                    variant={isDrawerOpen ? "secondary" : "primary"}
+                    icon={isDrawerOpen ? <XIcon /> : <PlusIcon />}
                     onClick={() => setIsDrawerOpen((prev) => !prev)}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer shadow-2xs ${
-                        isDrawerOpen
-                            ? "bg-slate-800 dark:bg-slate-700 text-white hover:bg-slate-900 dark:hover:bg-slate-600"
-                            : "bg-blue-600 text-white hover:bg-blue-700"
-                    }`}
                 >
-                    <span>{isDrawerOpen ? "✕ Close Form" : "+ Add Webhook"}</span>
-                </button>
+                    {isDrawerOpen ? "Close Form" : "Add Webhook"}
+                </Button>
             </div>
 
             {/* Inline Add Webhook Drawer */}
@@ -269,13 +243,9 @@ export function NotificationsSettingsPanel() {
                             </p>
                         </div>
                         {!isDrawerOpen && (
-                            <button
-                                type="button"
-                                onClick={() => setIsDrawerOpen(true)}
-                                className="px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-all shadow-xs cursor-pointer"
-                            >
-                                + Add First Webhook
-                            </button>
+                            <Button variant="primary" icon={<PlusIcon />} onClick={() => setIsDrawerOpen(true)}>
+                                Add First Webhook
+                            </Button>
                         )}
                     </div>
                 )}
@@ -320,51 +290,27 @@ export function NotificationsSettingsPanel() {
 
                                         {/* Actions */}
                                         <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
-                                            <button
-                                                type="button"
+                                            <Button
+                                                size="sm"
                                                 onClick={() => handleTest(w.name)}
-                                                disabled={isTestingThis}
-                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-xl transition-all shadow-2xs disabled:opacity-50 cursor-pointer"
-                                            >
-                                                {isTestingThis ? (
-                                                    <svg className="w-3.5 h-3.5 animate-spin text-blue-600" fill="none" viewBox="0 0 24 24">
-                                                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                                                    </svg>
-                                                ) : (
-                                                    <svg className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
+                                                busy={isTestingThis}
+                                                icon={
+                                                    <svg fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
                                                         <path strokeLinecap="round" strokeLinejoin="round" d="M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5" />
                                                     </svg>
-                                                )}
-                                                <span>{isTestingThis ? "Sending..." : "Test"}</span>
-                                            </button>
-
-                                            <button
-                                                type="button"
-                                                onClick={() => handleDeleteClick(w.name)}
-                                                disabled={isDeleting && confirmDeleteName === w.name}
-                                                className={`p-1.5 rounded-lg transition-all cursor-pointer ${
-                                                    confirmDeleteName === w.name
-                                                        ? "bg-rose-600 text-white hover:bg-rose-700 shadow-xs animate-in fade-in"
-                                                        : "text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30"
-                                                }`}
-                                                title={confirmDeleteName === w.name ? "Click tick to confirm deletion" : "Delete webhook"}
+                                                }
                                             >
-                                                {isDeleting && confirmDeleteName === w.name ? (
-                                                    <svg className="w-4 h-4 animate-spin text-white" fill="none" viewBox="0 0 24 24">
-                                                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                                                    </svg>
-                                                ) : confirmDeleteName === w.name ? (
-                                                    <svg className="w-4 h-4 stroke-[2.5]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
-                                                    </svg>
-                                                ) : (
-                                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
-                                                    </svg>
-                                                )}
-                                            </button>
+                                                Test
+                                            </Button>
+
+                                            <ConfirmIconButton
+                                                quiet
+                                                size="sm"
+                                                label="Delete webhook"
+                                                confirmLabel="Click the tick to confirm deletion"
+                                                icon={<TrashIcon />}
+                                                onConfirm={() => handleDelete(w.name)}
+                                            />
                                         </div>
                                     </div>
 

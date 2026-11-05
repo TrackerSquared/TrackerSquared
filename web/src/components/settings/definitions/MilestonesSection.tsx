@@ -2,6 +2,8 @@ import { useState } from "react";
 import type { MilestoneFormState, UnlockFormItem } from "./definitionTypes";
 import { UNLOCK_PRESETS } from "./definitionTypes";
 import { CustomSelect } from "../../common/CustomSelect";
+import { Button } from "../../ui/Button";
+import { PlusIcon } from "../../ui/icons";
 
 interface MilestonesSectionProps {
     milestones: MilestoneFormState[];
@@ -90,29 +92,28 @@ export function MilestonesSection({ milestones, setMilestones }: MilestonesSecti
                 <h5 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
                     Tracker Milestones & Achievements
                 </h5>
-                <button
-                    type="button"
+                <Button
+                    className="self-start sm:self-auto"
+                    size="sm"
+                    icon={<PlusIcon />}
                     onClick={handleAddMilestone}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-700 dark:text-blue-400 text-xs font-semibold transition-colors cursor-pointer self-start sm:self-auto"
                 >
-                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                    </svg>
                     Add Milestone
-                </button>
+                </Button>
             </div>
 
             {milestones.length === 0 ? (
                 <div className="p-8 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/80 text-center space-y-2">
                     <p className="text-xs font-bold text-slate-800 dark:text-slate-200">No Milestones Configured</p>
                     <div className="pt-1">
-                        <button
-                            type="button"
+                        <Button
+                            variant="primary"
+                            size="sm"
+                            icon={<PlusIcon />}
                             onClick={handleAddMilestone}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 text-blue-700 dark:text-blue-400 text-xs font-semibold transition-colors cursor-pointer"
                         >
-                            + Add First Milestone
-                        </button>
+                            Add First Milestone
+                        </Button>
                     </div>
                 </div>
             ) : (
@@ -352,20 +353,20 @@ export function MilestonesSection({ milestones, setMilestones }: MilestonesSecti
                         </div>
 
                         <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
-                            <button
-                                type="button"
+                            <Button
+                                size="sm"
+                                icon={<PlusIcon />}
                                 onClick={() => handleAddUnlock(editingUnlocksIdx)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 text-blue-700 dark:text-blue-400 text-xs font-semibold cursor-pointer"
                             >
-                                + Add Unlock
-                            </button>
-                            <button
-                                type="button"
+                                Add Unlock
+                            </Button>
+                            <Button
+                                variant="primary"
+                                size="sm"
                                 onClick={() => setEditingUnlocksIdx(null)}
-                                className="px-4 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-semibold cursor-pointer"
                             >
                                 Done
-                            </button>
+                            </Button>
                         </div>
                     </div>
                 </div>

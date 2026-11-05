@@ -1,5 +1,7 @@
 import { useState } from "react";
 import type { BonusConversionFormState, BonusTierFormItem } from "./definitionTypes";
+import { Button } from "../../ui/Button";
+import { PlusIcon } from "../../ui/icons";
 
 interface BonusConversionSectionProps {
     bonusConversion: BonusConversionFormState;
@@ -146,13 +148,13 @@ export function BonusConversionSection({
                         {activeTab === "upload" ? "Upload Conversion Store Disabled" : "Tokens Conversion Store Disabled"}
                     </p>
                     <div className="pt-1">
-                        <button
-                            type="button"
+                        <Button
+                            variant="primary"
+                            size="sm"
                             onClick={() => handleToggleEnabled(true)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 text-blue-700 dark:text-blue-400 text-xs font-semibold transition-colors cursor-pointer"
                         >
                             Enable Store
-                        </button>
+                        </Button>
                     </div>
                 </div>
             ) : (
@@ -206,13 +208,14 @@ export function BonusConversionSection({
                                         ))}
                                     </>
                                 )}
-                                <button
-                                    type="button"
+                                <Button
+                                    size="sm"
+                                    icon={<PlusIcon />}
+                                    className="ml-1"
                                     onClick={() => handleAddTier()}
-                                    className="inline-flex items-center gap-1 ml-1 px-2.5 py-1 rounded-lg border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 text-blue-700 dark:text-blue-400 text-xs font-semibold transition-colors cursor-pointer"
                                 >
-                                    + Add Tier
-                                </button>
+                                    Add Tier
+                                </Button>
                             </div>
                         </div>
 

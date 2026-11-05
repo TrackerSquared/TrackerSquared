@@ -5,6 +5,8 @@ import {
 } from "./definitionTypes";
 import type { FieldExtractor } from "../../../types/tracker";
 import { CustomSelect } from "../../common/CustomSelect";
+import { Button, IconButton } from "../../ui/Button";
+import { PlusIcon, TrashIcon } from "../../ui/icons";
 
 const METHOD_OPTIONS = [
     { value: "GET", label: "GET" },
@@ -108,28 +110,24 @@ export function ScrapingPipelineSection({
                 </div>
                 <div className="flex items-center gap-2 self-start sm:self-auto">
                     {steps.length > 0 && (
-                        <button
-                            type="button"
+                        <Button
+                            size="sm"
                             onClick={() => {
                                 setSteps([]);
                                 setActiveStepIndex(0);
                             }}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:border-rose-300 dark:hover:border-rose-800 text-slate-700 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
                             title="Remove all scraping steps for a manual sync definition"
                         >
                             Clear Steps (Manual)
-                        </button>
+                        </Button>
                     )}
-                    <button
-                        type="button"
+                    <Button
+                        size="sm"
+                        icon={<PlusIcon />}
                         onClick={handleAddStep}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dashed border-blue-300 dark:border-blue-700/80 bg-blue-50/50 dark:bg-blue-950/40 hover:bg-blue-50 dark:hover:bg-blue-900/40 text-blue-700 dark:text-blue-400 text-xs font-semibold transition-colors cursor-pointer"
                     >
-                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                        </svg>
                         Add Step
-                    </button>
+                    </Button>
                 </div>
             </div>
 
@@ -137,16 +135,14 @@ export function ScrapingPipelineSection({
                 <div className="p-6 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/80 text-center space-y-3">
                     <p className="text-xs font-bold text-slate-800 dark:text-slate-200">No Pipeline Steps (Manual Sync)</p>
                     <div>
-                        <button
-                            type="button"
+                        <Button
+                            variant="primary"
+                            size="sm"
+                            icon={<PlusIcon />}
                             onClick={handleAddStep}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-700 dark:text-blue-400 text-xs font-semibold transition-colors cursor-pointer"
                         >
-                            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                            </svg>
                             Add Scraping Step
-                        </button>
+                        </Button>
                     </div>
                 </div>
             ) : (
@@ -211,16 +207,14 @@ export function ScrapingPipelineSection({
                                     />
                                 </div>
                                 {steps.length > 1 && (
-                                    <button
-                                        type="button"
+                                    <IconButton
+                                        className="self-start sm:self-auto"
+                                        variant="danger"
+                                        aria-label="Delete step"
+                                        icon={<TrashIcon />}
                                         onClick={() => handleDeleteStep(activeStepIndex)}
-                                        className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:border-rose-300 dark:hover:border-rose-800 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer self-start sm:self-auto"
                                         title="Delete step"
-                                    >
-                                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
-                                        </svg>
-                                    </button>
+                                      />
                                 )}
                             </div>
 
@@ -494,16 +488,14 @@ export function ScrapingPipelineSection({
                                             {(currentStep.response.custom || []).length} Custom Fields
                                         </span>
                                     </div>
-                                    <button
-                                        type="button"
+                                    <Button
+                                        className="self-start sm:self-auto"
+                                        size="sm"
+                                        icon={<PlusIcon />}
                                         onClick={handleAddCustomMetric}
-                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-purple-200 dark:border-purple-800/80 bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-900/50 text-purple-700 dark:text-purple-300 text-xs font-semibold transition-colors cursor-pointer self-start sm:self-auto"
                                     >
-                                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor">
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                                        </svg>
                                         Add Custom Metric
-                                    </button>
+                                    </Button>
                                 </div>
 
                                 {(currentStep.response.custom || []).length === 0 ? (
@@ -551,16 +543,14 @@ export function ScrapingPipelineSection({
                                                     />
                                                 </div>
                                                 <div className="sm:col-span-1 flex justify-end">
-                                                    <button
-                                                        type="button"
+                                                    <IconButton
+                                                        variant="danger-ghost"
+                                                        size="sm"
+                                                        aria-label="Delete custom metric"
+                                                        icon={<TrashIcon />}
                                                         onClick={() => handleDeleteCustomMetric(cm.id)}
-                                                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
                                                         title="Delete custom metric"
-                                                    >
-                                                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                                            <path strokeLinecap="round" strokeLinejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
-                                                        </svg>
-                                                    </button>
+                                                      />
                                                 </div>
                                             </div>
                                         ))}

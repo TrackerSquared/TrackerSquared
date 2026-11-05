@@ -21,6 +21,9 @@ import {
 import { USERSCRIPT_FIELDS } from "./userscripts/userscriptFields";
 import { NumberSettingInput } from "./userscripts/NumberSettingInput";
 import { trackerPath } from "../../utils/trackers";
+import { Button, IconButton } from "../ui/Button";
+import { buttonClass } from "../ui/buttonStyles";
+import { XIcon } from "../ui/icons";
 
 const USERSCRIPT_INFO_BANNER_KEY = storageKey("userscripts", "hide_banner");
 
@@ -272,36 +275,31 @@ export function UserscriptsSettingsPanel() {
                     </p>
                 </div>
                 <div className="flex items-center gap-2 self-start sm:self-auto">
-                    <button
-                        type="button"
+                    <Button
+                        size="sm"
                         onClick={handleToggleGuide}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer shadow-xs ${
-                            showGuide
-                                ? "bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700"
-                                : "bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700"
-                        }`}
                         title="Toggle Prerequisite & Setup Guide"
                     >
                         <svg className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z" />
                         </svg>
                         <span>{showGuide ? "Hide Guide" : "Help & Guide"}</span>
-                    </button>
+                    </Button>
                 </div>
             </div>
 
             {/* Dismissible Guide Box */}
             {showGuide && (
                 <div className="relative bg-gradient-to-r from-blue-50/70 via-indigo-50/50 to-slate-50 dark:from-blue-950/40 dark:via-indigo-950/30 dark:to-slate-900 border border-blue-200/80 dark:border-blue-900/50 rounded-2xl p-5 text-xs text-slate-600 dark:text-slate-300 shadow-2xs">
-                    <button
-                        type="button"
+                    <IconButton
+                        className="absolute top-3.5 right-3.5"
+                        variant="ghost"
+                        size="sm"
+                        icon={<XIcon />}
                         onClick={handleDismissGuide}
-                        className="absolute top-3.5 right-3.5 w-6 h-6 flex items-center justify-center rounded-full text-slate-400 dark:text-slate-500 hover:bg-blue-100/60 dark:hover:bg-blue-900/40 hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
                         aria-label="Dismiss guide"
                         title="Dismiss guide (can be reopened via Help button)"
-                    >
-                        ✕
-                    </button>
+                      />
 
                     <div className="space-y-3 pr-6">
                         <div className="flex items-center gap-2 text-slate-900 dark:text-slate-100 font-bold text-sm">
@@ -477,13 +475,11 @@ export function UserscriptsSettingsPanel() {
                                 No userscripts match <strong className="text-slate-700 dark:text-slate-300">"{searchQuery}"</strong>.
                             </p>
                             <div className="pt-2">
-                                <button
-                                    type="button"
+                                <Button
                                     onClick={() => setSearchQuery("")}
-                                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                                 >
                                     Clear Search
-                                </button>
+                                </Button>
                             </div>
                         </>
                     ) : filterMode === "needs_attention" ? (
@@ -496,13 +492,11 @@ export function UserscriptsSettingsPanel() {
                                 All userscripts for your configured trackers are currently installed and active on the latest version.
                             </p>
                             <div className="pt-2">
-                                <button
-                                    type="button"
+                                <Button
                                     onClick={() => setFilterMode("configured")}
-                                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                                 >
                                     View All Configured ({configuredScripts.length})
-                                </button>
+                                </Button>
                             </div>
                         </>
                     ) : filterMode === "configured" ? (
@@ -516,16 +510,15 @@ export function UserscriptsSettingsPanel() {
                                 <strong className="text-slate-700 dark:text-slate-300">{scripts.length}</strong> userscripts available on the server for other trackers.
                             </p>
                             <div className="pt-2 flex items-center justify-center gap-3">
-                                <button
-                                    type="button"
+                                <Button
+                                    variant="primary"
                                     onClick={() => setFilterMode("all")}
-                                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 transition-colors cursor-pointer shadow-xs"
                                 >
                                     View All Available ({scripts.length})
-                                </button>
+                                </Button>
                                 <Link
                                     to="/settings?tab=definitions"
-                                    className="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                                    className={buttonClass("secondary")}
                                 >
                                     Browse Definitions
                                 </Link>
@@ -652,35 +645,37 @@ export function UserscriptsSettingsPanel() {
                                                             {/* Primary Install / Update / Reinstall Button */}
                                                             <div className="w-28">
                                                                 {isInstalled && !isUpToDate ? (
-                                                                    <button
-                                                                        type="button"
+                                                                    <Button
+                                                                        variant="primary"
+                                                                        size="sm"
+                                                                        className="w-full"
                                                                         onClick={() => handleInstallClick(script.slug, script.name)}
-                                                                        className="inline-flex items-center justify-center gap-1.5 w-full px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 active:bg-amber-800 transition-all shadow-xs cursor-pointer"
                                                                     >
                                                                         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
                                                                             <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
                                                                         </svg>
                                                                         <span>Update</span>
-                                                                    </button>
+                                                                    </Button>
                                                                 ) : isUpToDate ? (
-                                                                    <button
-                                                                        type="button"
+                                                                    <Button
+                                                                        size="sm"
+                                                                        className="w-full"
                                                                         onClick={() => handleInstallClick(script.slug, script.name)}
-                                                                        className="inline-flex items-center justify-center gap-1.5 w-full px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-all cursor-pointer"
                                                                     >
                                                                         <span>Reinstall</span>
-                                                                    </button>
+                                                                    </Button>
                                                                 ) : (
-                                                                    <button
-                                                                        type="button"
+                                                                    <Button
+                                                                        variant="primary"
+                                                                        size="sm"
+                                                                        className="w-full"
                                                                         onClick={() => handleInstallClick(script.slug, script.name)}
-                                                                        className="inline-flex items-center justify-center gap-1.5 w-full px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 transition-all shadow-xs cursor-pointer"
                                                                     >
                                                                         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
                                                                             <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
                                                                         </svg>
                                                                         <span>Install</span>
-                                                                    </button>
+                                                                    </Button>
                                                                 )}
                                                             </div>
                                                         </div>
@@ -709,17 +704,16 @@ export function UserscriptsSettingsPanel() {
                                                                         Reset to Default
                                                                     </button>
                                                                 )}
-                                                                <button
-                                                                    type="button"
+                                                                <Button
+                                                                    size="sm"
                                                                     onClick={() => handleCopyUrl(script.slug)}
-                                                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                                                                 >
                                                                     {copiedSlug === script.slug ? (
                                                                         <span className="text-emerald-600 dark:text-emerald-400">✓ Copied</span>
                                                                     ) : (
                                                                         <span>Copy Install URL</span>
                                                                     )}
-                                                                </button>
+                                                                </Button>
                                                             </div>
                                                         </div>
 
@@ -761,13 +755,14 @@ export function UserscriptsSettingsPanel() {
                                                                 <span className="text-slate-400 shrink-0">Generated URL:</span>
                                                                 <span className="font-mono text-slate-700 dark:text-slate-300 truncate">{downloadUrl}</span>
                                                             </div>
-                                                            <button
-                                                                type="button"
+                                                            <Button
+                                                                variant="primary"
+                                                                size="sm"
+                                                                className="shrink-0"
                                                                 onClick={() => handleInstallClick(script.slug, script.name)}
-                                                                className="px-3 py-1 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shrink-0 shadow-2xs cursor-pointer"
                                                             >
                                                                 Install with these Settings
-                                                            </button>
+                                                            </Button>
                                                         </div>
                                                     </div>
                                                 )}
