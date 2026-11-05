@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react"
+import { BackLink } from "../components/common/BackLink"
 import type { Automation, CreateAutomationInput } from "../types/automation"
 import { useAutomations } from "../hooks/useAutomations"
 import { AutomationCard } from "../ui/automations/AutomationCard"
@@ -129,6 +130,8 @@ export function Automations() {
 
     return (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+            {/* Only after an in-app link here, not from the navbar */}
+            <BackLink />
             {/* Page Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>

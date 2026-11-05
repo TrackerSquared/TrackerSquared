@@ -1,4 +1,5 @@
 import { useUrlState } from "../hooks/useUrlState";
+import { BackLink } from "../components/common/BackLink";
 import { oneOfParam } from "../utils/viewState";
 import { GeneralSettingsPanel } from "../components/settings/GeneralSettingsPanel";
 import { DefinitionsSettingsPanel } from "../components/settings/DefinitionsSettingsPanel";
@@ -116,11 +117,15 @@ export function Settings() {
     return (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             {/* Header */}
-            <div className="mb-8">
-                <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">Settings</h1>
-                <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                    Manage tracker scrapers, external service integrations, background schedules, and system preferences.
-                </p>
+            <div className="mb-8 space-y-6">
+                {/* Only after an in-app link here, not from the navbar */}
+                <BackLink />
+                <div>
+                    <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">Settings</h1>
+                    <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                        Manage tracker scrapers, external service integrations, background schedules, and system preferences.
+                    </p>
+                </div>
             </div>
 
             {/* Mobile Tab Navigation */}

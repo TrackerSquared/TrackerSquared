@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from "react";
+import { BackLink } from "../components/common/BackLink";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { DestinationPicker } from "../components/pathways/DestinationPicker";
 import { PathwaysNavCard } from "../components/pathways/PathwaysNavCard";
@@ -78,6 +79,8 @@ function PathwaysDashboard() {
 
     return (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+            {/* Only after an in-app link here, not from the navbar */}
+            <BackLink />
             <div>
                 <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">Pathways</h1>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">

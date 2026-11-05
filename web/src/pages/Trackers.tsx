@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
+import { BackLink } from "../components/common/BackLink";
 import { useNavigate } from "react-router-dom";
 import {
   getTrackersWithStats,
@@ -684,6 +685,8 @@ export function Trackers() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      {/* Only after an in-app link here, not from the navbar */}
+      <BackLink />
       {/* Header & KPI Summary Ribbon */}
       <TrackersHeader
         totalCount={trackersWithStats.length}

@@ -162,3 +162,9 @@ export function setPageTitle(pathname: string, title: string): void {
     titles.set(pathname, title);
     notify();
 }
+
+/**
+ * Link state for navbar links: a fresh start, so the page shows no Back
+ * link. Pass as `state={NAV_ROOT_STATE}`.
+ */
+export const NAV_ROOT_STATE = { navRoot: true } as const;

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { NavButton } from "../../ui/NavButton";
+import { NAV_ROOT_STATE } from "../../utils/navigationOrigins";
 import { BellIcon, SettingsCogIcon } from "../notifications/NotificationIcons";
 import { NotificationDropdown } from "../notifications/NotificationDropdown";
 import { useNotification } from "../../context/NotificationContext";
@@ -63,6 +64,7 @@ export function Navbar() {
         <div className="flex items-center gap-8">
           <Link 
             to="/" 
+            state={NAV_ROOT_STATE}
             className="flex items-center gap-2.5 text-slate-900 dark:text-slate-100 font-bold text-lg tracking-tight hover:opacity-85 transition-opacity"
           >
             <span className="w-7 h-7 rounded-md bg-blue-600 text-white flex items-center justify-center text-xs font-black shadow-xs">
@@ -111,6 +113,7 @@ export function Navbar() {
           {/* Settings Cog Button */}
           <NavLink
             to="/settings"
+            state={NAV_ROOT_STATE}
             aria-label="Settings"
             title="Settings"
             className={({ isActive }) =>

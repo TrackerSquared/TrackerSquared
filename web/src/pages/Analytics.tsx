@@ -1,4 +1,5 @@
 import { getTrackersWithStats } from "../api/tracker";
+import { BackLink } from "../components/common/BackLink";
 import queryCache from "../utils/cache";
 import type { QueryRange, TrackerWithStats } from "../types/tracker";
 import type { AnalyticsTab, SourceBreakdown } from "../types/analytics";
@@ -95,6 +96,8 @@ export function Analytics() {
 
     return (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+            {/* Only after an in-app link here, not from the navbar */}
+            <BackLink />
             {/* Header & Preset Switcher */}
             <AnalyticsHeader
                 range={range}
