@@ -213,11 +213,11 @@ steps:
         path: "downloaded"
       seeding:
         path: "seeding"
-      bonus_points:
+      bonusPoints:
         path: "seedbonus"
       seedsize:
         path: "seeding_size"
-      seedtimeAvg:
+      averageSeedtime:
         path: "avg_seedtime"
       uploads:
         path: "total_uploads"
