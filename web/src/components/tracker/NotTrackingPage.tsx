@@ -27,7 +27,7 @@ export function NotTrackingPage({ slug }: { slug: string }) {
     const pathwaysEntry = findByName(definition.name)
 
     return (
-        <PageShell width="5xl">
+        <PageShell>
             <div>
                 <BackLink />
             </div>

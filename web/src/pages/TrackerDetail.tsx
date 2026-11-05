@@ -403,7 +403,7 @@ function TrackerDetailView({ id }: { id: number }) {
     // 404 / Not Found State
     if (!tracker) {
         return (
-            <PageShell width="5xl">
+            <PageShell>
                 <Card className="p-8 sm:p-10 text-center max-w-lg mx-auto">
                     <div className="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 flex items-center justify-center mx-auto mb-5 text-xl font-bold">
                         ?
@@ -1080,7 +1080,7 @@ function TrackerDetailView({ id }: { id: number }) {
     const hasActivityData = hasSeeding || hasUploads || hasSnatched || hasTokens
 
     return (
-        <PageShell width="5xl">
+        <PageShell>
             <div>
                 <BackLink />
             </div>
@@ -1948,7 +1948,7 @@ function TrackerDetailView({ id }: { id: number }) {
 
 function TrackerDetailSkeleton() {
     return (
-        <PageShell width="5xl" className="animate-pulse">
+        <PageShell className="animate-pulse">
             <div className="h-4 w-32 bg-slate-200 dark:bg-slate-800 rounded"></div>
 
             {/* Header Skeleton */}
@@ -1999,7 +1999,7 @@ function TrackerDetailSkeleton() {
 
 function TrackerLoadError({ message, onRetry }: { message?: string; onRetry: () => void }) {
     return (
-        <PageShell width="5xl">
+        <PageShell>
             <div className="bg-white dark:bg-slate-900 rounded-2xl border border-rose-100 dark:border-rose-900/40 p-8 sm:p-10 text-center shadow-sm max-w-lg mx-auto">
                 <div className="w-14 h-14 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-100 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto mb-5 shadow-2xs">
                     <WarningIcon className="w-7 h-7" />

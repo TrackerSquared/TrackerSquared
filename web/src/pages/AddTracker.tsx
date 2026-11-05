@@ -247,7 +247,7 @@ export function AddTracker() {
     const text = STEP_TEXT[step]
 
     return (
-        <PageShell width="5xl">
+        <PageShell>
             <div className="space-y-4">
                 <PageHeader title="Add Tracker" subtitle="Leaving this page before finishing discards the tracker." />
                 <StepIndicator steps={steps} current={step} onSelect={goTo} />
