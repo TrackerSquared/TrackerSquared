@@ -12,8 +12,8 @@ import { DashboardTile } from "./DashboardTile";
 import { SliderArrow, SliderTrack } from "./Slider";
 import { useSlider } from "./useSlider";
 import { metricChange } from "./movers";
-import { cardDetail, columnCapacity, railGrid, railIsDistinct, railShape, sliderColumns, STRIP_CARD_PX, stripLayout, type CardDetail } from "./railLayout";
-import { useContainerWidth } from "react-grid-layout";
+import { cardDetail, railGrid, railShape, sliderColumns, stripLayout, type CardDetail } from "./railLayout";
+import { useElementSize } from "../../hooks/useElementSize";
 import { orderTrackers, parseRailOptions } from "./railOptions";
 import { PriorityList } from "./PriorityList";
 import type { WidgetOptionsEditorProps, WidgetProps } from "./types";
@@ -62,10 +62,6 @@ function AvatarWithDot({ tracker, health }: { tracker: Tracker; health: TrackerH
 const CHIP_CLASS =
   "rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-blue-300 dark:hover:border-blue-700 hover:bg-white dark:hover:bg-slate-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500";
 
-// A tracker as a card of its own, styled like the other dashboard tiles.
-const DISTINCT_CLASS =
-  "rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs hover:border-blue-300 dark:hover:border-blue-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500";
-
 const dimIfPaused = (health: TrackerHealth | null) => (health === null ? "opacity-50" : "");
 
 function toEntries(trackersWithStats: WidgetProps["trackersWithStats"], options: WidgetProps["options"]): Entry[] {
@@ -81,38 +77,66 @@ function toEntries(trackersWithStats: WidgetProps["trackersWithStats"], options:
   return orderTrackers(entries, parseRailOptions(options).order);
 }
 
-// A tracker as just its icon in a small square card of its own, styled like
-// the other dashboard tiles. `className` sets its height.
-function IconCard({ entry: { tracker, label, health }, className }: { entry: Entry; className: string }) {
+// The icon takes this share of a strip cell's side.
+const STRIP_ICON_SHARE = 0.42;
+
+// A tracker as one square cell of the strip: just its icon. Only problems
+// get a dot, and paused trackers are dimmed, to keep it quiet.
+function StripCell({ entry: { tracker, label, health }, cellPx }: { entry: Entry; cellPx: number }) {
+  const icon = Math.round(cellPx * STRIP_ICON_SHARE);
+  const problem = health === "stale" || health === "error" ? health : null;
   return (
     <Link
       to={trackerPath(tracker)}
       title={`${tracker.name}: ${healthText(health)}`}
       aria-label={label}
-      className={`relative aspect-square shrink-0 p-[5px] ${DISTINCT_CLASS} ${dimIfPaused(health)} ${className}`}
+      // box-content: the divider sits outside the square.
+      className={`group box-content shrink-0 flex items-center justify-center hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 ${dimIfPaused(health)}`}
+      style={{ width: cellPx, height: cellPx }}
     >
-      <TrackerAvatar slug={tracker.slug} name={tracker.name} label={tracker.definition?.abbr} size="xs" className="w-full! h-full!" />
-      {health && (
-        <span
-          className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-white dark:ring-slate-900 ${HEALTH_DOT[health]}`}
-          aria-hidden
-        />
-      )}
+      <span className="relative" style={{ width: icon, height: icon }}>
+        <TrackerAvatar slug={tracker.slug} name={tracker.name} label={tracker.definition?.abbr} size="xs" className="w-full! h-full!" />
+        {problem && (
+          <span
+            className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-white dark:ring-slate-900 group-hover:ring-slate-50 dark:group-hover:ring-slate-800 ${PROBLEM_ACCENT[problem].fill}`}
+            aria-hidden
+          />
+        )}
+      </span>
     </Link>
   );
 }
 
-// Every tracker as a quick link to its page, with a dot for its health;
-// paused trackers are dimmed. Trackers come in the order chosen in Customise
-// (alphabetical by default). It never scrolls down. Each extra row of height
-// shows one more row of trackers, and the rows stretch to fill the tile (see
-// railLayout.ts for the sizing rules).
+// Short tiles: a single tile cut into square cells, one per tracker, only as
+// long as the trackers it shows (see stripLayout). It measures the widget's
+// space to know how many fit.
+function TrackerStrip({ entries }: { entries: Entry[] }) {
+  const { ref, size } = useElementSize<HTMLDivElement>();
+  const strip = size && stripLayout(size.width, size.height, entries.length);
+  return (
+    <div ref={ref} className="h-full w-full">
+      {strip && strip.shown > 0 && (
+        // border and divide widths are railLayout's STRIP_BORDER_PX and STRIP_DIVIDER_PX.
+        <nav
+          aria-label="Trackers"
+          className="flex w-fit overflow-hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs divide-x divide-slate-100 dark:divide-slate-800"
+        >
+          {entries.slice(0, strip.shown).map((entry) => (
+            <StripCell key={entry.tracker.id} entry={entry} cellPx={strip.cellPx} />
+          ))}
+        </nav>
+      )}
+    </div>
+  );
+}
+
+// Every tracker as a quick link to its page, showing its health; paused
+// trackers are dimmed. Trackers come in the order chosen in Customise
+// (alphabetical by default). It never scrolls (see railLayout.ts for the
+// sizing rules).
 //
 // Its shape follows the tile's:
-// - short, or one column wide: a row or column of small icon cards with no
-//   tile around them; a row that doesn't fit slides along;
-// - tall and narrow: a column of the first trackers that fit, with names,
-//   then how old each tracker's data is;
+// - short: a strip of icons (TrackerStrip);
 // - otherwise: a grid of cards that show more as they get taller
 //   (cardDetail). If they don't all fit, arrows slide it along one column of
 //   cards at a time, round and round.
@@ -121,92 +145,8 @@ export function TrackerRail({ trackersWithStats, range, size, options }: WidgetP
   const entries = useMemo(() => toEntries(trackersWithStats, options), [trackersWithStats, options]);
   const slider = useSlider();
   const shape = railShape(size);
-  const { width, containerRef, mounted } = useContainerWidth();
 
-  // Short strips and one-wide columns are the same small icon cards with no
-  // tile around them, in a row or a column. A row that doesn't fit becomes an
-  // endless carousel with an arrow either side, that can also be dragged or
-  // scrolled sideways.
-  if (shape === "strip") {
-    const strip = stripLayout(width, STRIP_CARD_PX, entries.length);
-    return (
-      <nav ref={containerRef} aria-label="Trackers" className="h-full flex items-center gap-2">
-        {!mounted ? null : strip.slides ? (
-          <>
-            <SliderArrow slider={slider} direction="previous" label="Previous trackers" inline />
-            <SliderTrack
-              slider={slider}
-              visible={strip.visible}
-              className="flex-1 py-px"
-              columns={sliderColumns(entries, slider.offset, 1, strip.visible).map(([entry], i) => (
-                <div className="flex justify-center">
-                  <IconCard key={`${entry.tracker.id}:${i}`} entry={entry} className="h-11" />
-                </div>
-              ))}
-            />
-            <SliderArrow slider={slider} direction="next" label="Next trackers" inline />
-          </>
-        ) : (
-          // gap-1 is railLayout's DISTINCT_GAP_PX, and h-11 its STRIP_CARD_PX.
-          <div className="flex gap-1 py-px">
-            {entries.map((entry) => (
-              <IconCard key={entry.tracker.id} entry={entry} className="h-11" />
-            ))}
-          </div>
-        )}
-      </nav>
-    );
-  }
-
-  if (shape === "column" && railIsDistinct(size)) {
-    const slots = columnCapacity(size.h);
-    return (
-      <nav aria-label="Trackers" className="h-full">
-        {/* gap-1 is railLayout's DISTINCT_GAP_PX. */}
-        <ul className="grid h-full gap-1 p-px" style={{ gridTemplateRows: `repeat(${slots}, minmax(0, 1fr))` }}>
-          {entries.slice(0, slots).map((entry) => (
-            <li key={entry.tracker.id} className="min-h-0 flex justify-center">
-              <IconCard entry={entry} className="h-full" />
-            </li>
-          ))}
-        </ul>
-      </nav>
-    );
-  }
-
-  if (shape === "column") {
-    const slots = columnCapacity(size.h);
-    return (
-      <nav
-        aria-label="Trackers"
-        className="h-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden"
-      >
-        {/* p-2 and gap-1.5 are railLayout's COLUMN_PADDING_PX and COLUMN_GAP_PX. */}
-        <ul className="grid h-full gap-1.5 p-2" style={{ gridTemplateRows: `repeat(${slots}, minmax(0, 1fr))` }}>
-          {entries.slice(0, slots).map(({ tracker, sources, label, health }) => {
-            const lastData = newestSync(sources);
-            return (
-              <li key={tracker.id} className="min-h-0">
-                <Link
-                  to={trackerPath(tracker)}
-                  title={`${tracker.name}: ${healthText(health)}`}
-                  className={`flex items-center h-full gap-2 px-1.5 ${CHIP_CLASS} ${dimIfPaused(health)}`}
-                >
-                  <AvatarWithDot tracker={tracker} health={health} />
-                  <span className="min-w-0 flex-1 text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">{label}</span>
-                  {size.w >= 3 && lastData && (
-                    <span className="shrink-0 text-[11px] text-slate-400 dark:text-slate-500" title={getTimestampTooltip(lastData, settings.timeFormat)}>
-                      {formatTimestamp(lastData, settings.timeFormat)}
-                    </span>
-                  )}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
-    );
-  }
+  if (shape === "strip") return <TrackerStrip entries={entries} />;
 
   const grid = railGrid(size, entries.length);
   const detail = cardDetail(grid.cardPx);
@@ -262,8 +202,8 @@ export function TrackerRail({ trackersWithStats, range, size, options }: WidgetP
   );
 }
 
-// Choose the order trackers appear in: the column shows the first that fit,
-// and the strip and grid start with them.
+// Choose the order trackers appear in: the strip shows the first that fit,
+// and the grid starts with them.
 export function RailOptionsEditor({ options, onChange, trackersWithStats }: WidgetOptionsEditorProps) {
   const entries = toEntries(trackersWithStats, options);
   return (

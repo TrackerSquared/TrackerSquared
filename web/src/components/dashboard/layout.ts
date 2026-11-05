@@ -21,7 +21,7 @@ export interface WidgetSizeSpec {
 // Every widget and the sizes it can take. Adding a widget starts here; the
 // registry then has to describe it, which TypeScript enforces.
 export const WIDGET_SPECS = {
-  trackerRail: { min: { w: 1, h: 2 }, max: { w: 12, h: 24 }, default: { w: 12, h: 2 } },
+  trackerRail: { min: { w: 2, h: 2 }, max: { w: 12, h: 24 }, default: { w: 12, h: 2 } },
   summary: { min: { w: 3, h: 3 }, max: { w: 12, h: 9 }, default: { w: 6, h: 7 } },
   fleetHistory: { min: { w: 3, h: 3 }, max: { w: 12, h: 12 }, default: { w: 6, h: 7 } },
   attention: { min: { w: 3, h: 3 }, max: { w: 8, h: 12 }, default: { w: 4, h: 7 } },

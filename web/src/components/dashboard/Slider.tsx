@@ -92,27 +92,22 @@ export function SliderTrack({
 
 const ARROW_PATHS = { previous: "M15.75 19.5 8.25 12l7.5-7.5", next: "m8.25 4.5 7.5 7.5-7.5 7.5" };
 
-// A previous or next button: floating over the edge of the slider, or
-// "inline", sitting in the layout beside it.
+// A previous or next button, floating over the edge of the slider.
 export function SliderArrow({
   slider,
   direction,
   label,
-  inline = false,
 }: {
   slider: SliderState;
   direction: "previous" | "next";
   label: string;
-  inline?: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={direction === "previous" ? slider.previous : slider.next}
       aria-label={label}
-      className={`shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-full bg-white/90 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 shadow-sm text-slate-500 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer ${
-        inline ? "" : `absolute top-1/2 -translate-y-1/2 z-10 ${direction === "previous" ? "left-1.5" : "right-1.5"}`
-      }`}
+      className={`inline-flex items-center justify-center w-7 h-7 rounded-full bg-white/90 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 shadow-sm text-slate-500 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer absolute top-1/2 -translate-y-1/2 z-10 ${direction === "previous" ? "left-1.5" : "right-1.5"}`}
     >
       <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor" aria-hidden>
         <path strokeLinecap="round" strokeLinejoin="round" d={ARROW_PATHS[direction]} />

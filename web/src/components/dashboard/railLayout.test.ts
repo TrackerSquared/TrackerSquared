@@ -1,18 +1,14 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
-  COLUMN_GAP_PX,
-  COLUMN_PADDING_PX,
-  DISTINCT_GAP_PX,
-  railIsDistinct,
+  STRIP_BORDER_PX,
+  STRIP_DIVIDER_PX,
   stripLayout,
   GRID_CHROME_PX,
   GRID_GAP_PX,
   cardDetail,
-  columnCapacity,
   gridColumns,
   sliderColumns,
-  railCapacity,
   railFitRows,
   railGrid,
   railShape,
@@ -25,63 +21,44 @@ describe("railShape", () => {
     assert.equal(railShape({ w: 1, h: 2 }), "strip");
   });
 
-  it("is a column when tall and three columns or narrower", () => {
-    assert.equal(railShape({ w: 1, h: 3 }), "column");
-    assert.equal(railShape({ w: 3, h: 10 }), "column");
-  });
-
-  it("is a grid when tall and wider than three columns", () => {
+  it("is a grid when three or more rows tall, whatever the width", () => {
+    assert.equal(railShape({ w: 2, h: 3 }), "grid");
     assert.equal(railShape({ w: 4, h: 3 }), "grid");
     assert.equal(railShape({ w: 12, h: 8 }), "grid");
   });
 });
 
-describe("railIsDistinct", () => {
-  it("is true for strips and one-wide columns only", () => {
-    assert.deepEqual(
-      [{ w: 12, h: 2 }, { w: 1, h: 2 }, { w: 1, h: 8 }, { w: 2, h: 8 }, { w: 6, h: 4 }].map(railIsDistinct),
-      [true, true, true, false, false]
-    );
-  });
-
-  it("keeps a distinct column's cards between 40px and 44px tall", () => {
-    for (let h = 3; h <= 24; h++) {
-      const n = columnCapacity(h);
-      const chip = (tileHeightPx(h) - DISTINCT_GAP_PX * (n - 1)) / n;
-      assert.ok(chip >= 40 && chip <= 44, `h=${h}: ${chip}px`);
-    }
-  });
-});
-
 describe("stripLayout", () => {
-  it("shows every card when they fit", () => {
-    // Ten 44px cards with 4px gaps need 476px.
-    assert.deepEqual(stripLayout(476, 44, 10), { slides: false, visible: 10 });
+  // The strip's length for n cells: cells, dividers between, border round.
+  const length = (cellPx: number, n: number) => n * cellPx + (n - 1) * STRIP_DIVIDER_PX + 2 * STRIP_BORDER_PX;
+
+  it("makes cells square, filling the strip's height", () => {
+    assert.equal(stripLayout(1100, 80, 5).cellPx, 80 - 2 * STRIP_BORDER_PX);
   });
 
-  it("slides when they don't, fitting whole cards between the arrows", () => {
-    // 475px less two 36px arrows is 403px: eight cards.
-    assert.deepEqual(stripLayout(475, 44, 10), { slides: true, visible: 8 });
-    assert.deepEqual(stripLayout(250, 44, 10), { slides: true, visible: 3 });
+  it("shows only as many trackers as there are, however long the room", () => {
+    assert.equal(stripLayout(1100, 80, 2).shown, 2);
   });
 
-  it("always shows at least one card, and slides with fewer shown than there are", () => {
-    assert.deepEqual(stripLayout(20, 44, 3), { slides: true, visible: 1 });
-    assert.ok(stripLayout(2000, 80, 30).visible < 30);
-  });
-});
-
-describe("column", () => {
-  it("adds one chip for each row of height", () => {
-    assert.deepEqual([3, 4, 5, 6, 7, 12].map(columnCapacity), [3, 4, 5, 6, 7, 12]);
-  });
-
-  it("keeps chips at least 33px tall once they stretch to fill", () => {
-    for (let h = 3; h <= 24; h++) {
-      const n = columnCapacity(h);
-      const chip = (tileHeightPx(h) - 2 * COLUMN_PADDING_PX - COLUMN_GAP_PX * (n - 1)) / n;
-      assert.ok(chip >= 33 && chip <= 42, `h=${h}: ${chip}px`);
+  it("shows as many whole cells as fit, and no part of another", () => {
+    for (const width of [200, 356, 500, 799, 800, 1100]) {
+      const { cellPx, shown } = stripLayout(width, 80, 100);
+      assert.ok(length(cellPx, shown) <= width, `width=${width}: ${shown} overflow`);
+      assert.ok(length(cellPx, shown + 1) > width, `width=${width}: room for one more`);
     }
+  });
+
+  it("fits a cell exactly when the room is exactly that long", () => {
+    const cell = 78;
+    assert.equal(stripLayout(length(cell, 4), cell + 2 * STRIP_BORDER_PX, 10).shown, 4);
+  });
+
+  it("always shows at least one tracker", () => {
+    assert.equal(stripLayout(40, 80, 5).shown, 1);
+  });
+
+  it("shows nothing when there are no trackers", () => {
+    assert.equal(stripLayout(1100, 80, 0).shown, 0);
   });
 });
 
@@ -115,9 +92,6 @@ describe("railGrid", () => {
 
   it("counts the cards on a page", () => {
     assert.deepEqual(railGrid({ w: 8, h: 4 }, 11).perPage, 8);
-    assert.equal(railCapacity({ w: 8, h: 4 }, 11), 8);
-    assert.equal(railCapacity({ w: 12, h: 2 }, 11), Infinity);
-    assert.equal(railCapacity({ w: 1, h: 5 }, 11), 5);
   });
 });
 
@@ -128,18 +102,13 @@ describe("cardDetail", () => {
 });
 
 describe("railFitRows", () => {
-  it("stops a column once every tracker has a chip", () => {
-    assert.equal(railFitRows(1, 11, 2, 24), 11);
-    assert.equal(railFitRows(3, 1, 2, 24), 3);
-  });
-
   it("stops a grid once every card fits and shows everything", () => {
     // Two rows of 92px+ cards need 6 rows of height.
     assert.equal(railFitRows(12, 11, 2, 24), 6);
   });
 
   it("stops at the maximum", () => {
-    assert.equal(railFitRows(1, 500, 2, 24), 24);
+    assert.equal(railFitRows(12, 500, 2, 24), 24);
   });
 });
 
