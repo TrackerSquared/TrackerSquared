@@ -35,7 +35,7 @@ import { useSettings } from "../context/SettingsContext"
 import { BonusPointsSection } from "../components/tracker/BonusPointsSection"
 import { UserGroupProgressionSection } from "../components/tracker/UserGroupProgressionSection"
 import { calculateEffectiveBuffer } from "../utils/bonusConversion"
-import type { DataPointSource, DataSource, QueryRange, Stats, Tracker, TrackerDataPoint, TrackerStats } from "../types/tracker"
+import type { DataPointSource, DataSource, QueryRange, Stats, Tracker, TrackerStats } from "../types/tracker"
 import { useQuery } from "../hooks/useQuery"
 import { findTrackerBySlug } from "../utils/trackers"
 import { NotTrackingPage } from "../components/tracker/NotTrackingPage"
@@ -392,44 +392,11 @@ function TrackerDetailView({ id }: { id: number }) {
 
     // Metrics Calculations
 
-    // Helper to find latest/earliest non-null reading across datasets
-    const findLatestNonNull = <K extends keyof TrackerDataPoint>(key: K): TrackerDataPoint[K] | null => {
-        if (chartData) {
-            for (let i = chartData.length - 1; i >= 0; i--) {
-                const v = chartData[i][key]
-                if (v !== null && v !== undefined) return v
-            }
-        }
-        if (activityChartData) {
-            for (let i = activityChartData.length - 1; i >= 0; i--) {
-                const v = activityChartData[i][key]
-                if (v !== null && v !== undefined) return v
-            }
-        }
-        return null
-    }
-
-    const findEarliestNonNull = <K extends keyof TrackerDataPoint>(key: K): TrackerDataPoint[K] | null => {
-        if (chartData) {
-            for (let i = 0; i < chartData.length; i++) {
-                const v = chartData[i][key]
-                if (v !== null && v !== undefined) return v
-            }
-        }
-        if (activityChartData) {
-            for (let i = 0; i < activityChartData.length; i++) {
-                const v = activityChartData[i][key]
-                if (v !== null && v !== undefined) return v
-            }
-        }
-        return null
-    }
-
     // Resolved Traffic Values
-    const currentUpload = stats.current.upload ?? findLatestNonNull("upload")
-    const prevUpload = stats.previous.upload ?? findEarliestNonNull("upload")
-    const currentDownload = stats.current.download ?? findLatestNonNull("download")
-    const prevDownload = stats.previous.download ?? findEarliestNonNull("download")
+    const currentUpload = stats.current.upload
+    const prevUpload = stats.previous.upload
+    const currentDownload = stats.current.download
+    const prevDownload = stats.previous.download
 
     // Current Buffer & Delta
     const hasTraffic = currentUpload != null && currentDownload != null
@@ -450,15 +417,17 @@ function TrackerDetailView({ id }: { id: number }) {
 
     const deltaRatio = Number.isFinite(currentRatioNum) && Number.isFinite(prevRatioNum)
         ? currentRatioNum - prevRatioNum
-        : 0
+        : null
 
     // Formatted Deltas
     const uploadDelta = formatDeltaBytes(stats.delta.upload, settings.unitSystem)
     const downloadDelta = formatDeltaBytes(stats.delta.download, settings.unitSystem)
 
-    // Resolved current & previous metric values with fallback to non-null historical readings
-    const currentBonus = stats.current.bonus_points ?? findLatestNonNull("bonus_points")
-    const prevBonus = stats.previous.bonus_points ?? findEarliestNonNull("bonus_points")
+    // Current & previous values come only from the server's stats for the overview
+    // range. Missing values show "—" rather than being filled from the charts,
+    // which have their own range selectors.
+    const currentBonus = stats.current.bonus_points
+    const prevBonus = stats.previous.bonus_points
     const rawBonusDelta = stats.delta.bonus_points ?? (currentBonus != null && prevBonus != null ? currentBonus - prevBonus : null)
     const bonusDelta = formatDeltaNumber(rawBonusDelta)
 
@@ -488,38 +457,38 @@ function TrackerDetailView({ id }: { id: number }) {
 
     const bufferDelta = formatDeltaBytes(displayBufferDeltaBytes, settings.unitSystem)
 
-    const currentSeeding = stats.current.seeding ?? findLatestNonNull("seeding")
-    const prevSeeding = stats.previous.seeding ?? findEarliestNonNull("seeding")
+    const currentSeeding = stats.current.seeding
+    const prevSeeding = stats.previous.seeding
     const rawSeedingDelta = stats.delta.seeding ?? (currentSeeding != null && prevSeeding != null ? currentSeeding - prevSeeding : null)
     const seedingDelta = formatDeltaNumber(rawSeedingDelta)
 
-    const currentSeedsize = stats.current.seedsize ?? findLatestNonNull("seedsize")
-    const prevSeedsize = stats.previous.seedsize ?? findEarliestNonNull("seedsize")
+    const currentSeedsize = stats.current.seedsize
+    const prevSeedsize = stats.previous.seedsize
     const rawSeedsizeDelta = stats.delta.seedsize ?? (currentSeedsize != null && prevSeedsize != null ? currentSeedsize - prevSeedsize : null)
     const seedsizeDelta = formatDeltaBytes(rawSeedsizeDelta, settings.unitSystem)
 
-    const currentUploads = stats.current.uploads ?? findLatestNonNull("uploads")
-    const prevUploads = stats.previous.uploads ?? findEarliestNonNull("uploads")
+    const currentUploads = stats.current.uploads
+    const prevUploads = stats.previous.uploads
     const rawUploadsDelta = stats.delta.uploads ?? (currentUploads != null && prevUploads != null ? currentUploads - prevUploads : null)
     const uploadsDelta = formatDeltaNumber(rawUploadsDelta)
 
-    const currentSnatched = stats.current.snatched ?? findLatestNonNull("snatched")
-    const prevSnatched = stats.previous.snatched ?? findEarliestNonNull("snatched")
+    const currentSnatched = stats.current.snatched
+    const prevSnatched = stats.previous.snatched
     const rawSnatchedDelta = stats.delta.snatched ?? (currentSnatched != null && prevSnatched != null ? currentSnatched - prevSnatched : null)
     const snatchedDelta = formatDeltaNumber(rawSnatchedDelta)
 
-    const currentTokens = stats.current.tokens ?? findLatestNonNull("tokens")
-    const prevTokens = stats.previous.tokens ?? findEarliestNonNull("tokens")
+    const currentTokens = stats.current.tokens
+    const prevTokens = stats.previous.tokens
     const rawTokensDelta = stats.delta.tokens ?? (currentTokens != null && prevTokens != null ? currentTokens - prevTokens : null)
     const tokensDelta = formatDeltaNumber(rawTokensDelta)
 
-    const currentRequiredRatio = stats.current.required_ratio ?? findLatestNonNull("required_ratio")
-    const prevRequiredRatio = stats.previous.required_ratio ?? findEarliestNonNull("required_ratio")
+    const currentRequiredRatio = stats.current.required_ratio
+    const prevRequiredRatio = stats.previous.required_ratio
     const rawRequiredRatioDelta = stats.delta.required_ratio ?? (currentRequiredRatio != null && prevRequiredRatio != null ? currentRequiredRatio - prevRequiredRatio : null)
     const requiredRatioDelta = formatDeltaRatio(rawRequiredRatioDelta)
 
-    const currentAvgSeedtime = stats.current.average_seedtime ?? findLatestNonNull("average_seedtime")
-    const prevAvgSeedtime = stats.previous.average_seedtime ?? findEarliestNonNull("average_seedtime")
+    const currentAvgSeedtime = stats.current.average_seedtime
+    const prevAvgSeedtime = stats.previous.average_seedtime
     const rawAvgSeedtimeDelta = stats.delta.average_seedtime ?? (currentAvgSeedtime != null && prevAvgSeedtime != null ? currentAvgSeedtime - prevAvgSeedtime : null)
     const avgSeedtimeDelta = formatDeltaDuration(rawAvgSeedtimeDelta)
 
@@ -1432,15 +1401,16 @@ function TrackerDetailView({ id }: { id: number }) {
 
                             <div className="mt-2.5 flex items-center justify-between gap-2 flex-wrap">
                                 <span
-                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold ${deltaRatio > 0
+                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold ${deltaRatio !== null && deltaRatio > 0
                                             ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-600/20 dark:ring-emerald-500/30"
-                                            : deltaRatio < 0
+                                            : deltaRatio !== null && deltaRatio < 0
                                                 ? "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 ring-1 ring-rose-600/20 dark:ring-rose-500/30"
                                                 : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
                                         }`}
                                 >
-                                    {deltaRatio > 0 && `↑ +${deltaRatio.toFixed(2)}`}
-                                    {deltaRatio < 0 && `↓ ${deltaRatio.toFixed(2)}`}
+                                    {deltaRatio === null && "—"}
+                                    {deltaRatio !== null && deltaRatio > 0 && `↑ +${deltaRatio.toFixed(2)}`}
+                                    {deltaRatio !== null && deltaRatio < 0 && `↓ ${deltaRatio.toFixed(2)}`}
                                     {deltaRatio === 0 && "±0.00"}
                                 </span>
                                 <span className="text-xs text-slate-400 dark:text-slate-500 whitespace-nowrap">
