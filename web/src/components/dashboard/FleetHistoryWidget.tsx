@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip } from "recharts";
 import { listDataPoints } from "../../api/datapoints";
 import { useQuery } from "../../hooks/useQuery";
@@ -38,6 +38,13 @@ function choices(combine: boolean): { value: Choice; label: string; title: strin
     { value: "upload", label: "Up", title: "Upload" },
     { value: "bonus", label: "BP", title: "Bonus points" },
   ];
+}
+
+const CHOICES = choices(false).map((c) => c.value);
+
+function parseChoice(options: WidgetProps["options"]): Choice {
+  const metric = options?.metric;
+  return CHOICES.find((c) => c === metric) ?? "buffer";
 }
 
 // Full class names and colours per choice.
@@ -89,9 +96,11 @@ function Tip({ children }: { children: ReactNode }) {
 //
 // Short tiles show the key figures instead: the total now, the change, and
 // the range's high and low.
-export function FleetHistoryWidget({ trackersWithStats, range, size }: WidgetProps) {
+export function FleetHistoryWidget({ trackersWithStats, range, size, options, onOptionsChange }: WidgetProps) {
   const { settings } = useSettings();
-  const [choice, setChoice] = useState<Choice>("buffer");
+  // The chosen metric is kept in the widget's options, with the layout.
+  const choice = parseChoice(options);
+  const setChoice = (metric: Choice) => onOptionsChange({ ...options, metric });
   const metric: FleetMetric = choice === "buffer" && settings.combineBonusAndBuffer ? "effectiveBuffer" : choice;
   const span = SAMPLING[normalizeQueryRange(range)];
 

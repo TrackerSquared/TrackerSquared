@@ -4,8 +4,8 @@ import {
     parseRememberedParam,
     readStoredRaw,
     resolveParam,
+    rememberParam,
     writeParam,
-    writeStored,
     type ParamCodec,
 } from "../utils/viewState";
 
@@ -101,7 +101,7 @@ export function useUrlState<T>(
                 writeParam(params, name, codec, next, defaultValue);
                 setOpts.clear?.forEach((key) => params.delete(key));
             }, setOpts.history ?? history);
-            if (remember && next !== undefined) writeStored(remember, codec.format(next));
+            if (remember && next !== undefined) rememberParam(remember, codec, next);
         },
         [updateSearch, name, codec, defaultValue, remember, history]
     );

@@ -20,6 +20,9 @@ import { getTrackers } from "../../api/tracker"
 import { useSettings } from "../../context/SettingsContext"
 import { formatTimestamp } from "../../utils/format"
 import { trackerLabel } from "../../utils/trackers"
+import { storageKey } from "../../utils/viewState"
+
+const DRAFT_KEY = storageKey("automations", "draft")
 
 interface AutomationEditorProps {
     automation?: Automation | null
@@ -107,15 +110,15 @@ export function AutomationEditor({
     } | null>(() => {
         if (automation) return null
         try {
-            const raw = typeof localStorage !== "undefined" ? localStorage.getItem("tracker_squared_draft_automation") : null
+            const raw = typeof localStorage !== "undefined" ? localStorage.getItem(DRAFT_KEY) : null
             if (!raw) return null
             const parsed = JSON.parse(raw)
             if (!parsed || !parsed.savedAt) {
-                localStorage.removeItem("tracker_squared_draft_automation")
+                localStorage.removeItem(DRAFT_KEY)
                 return null
             }
             if (Date.now() - parsed.savedAt > 24 * 60 * 60 * 1000) {
-                localStorage.removeItem("tracker_squared_draft_automation")
+                localStorage.removeItem(DRAFT_KEY)
                 return null
             }
             if (parsed.data && (parsed.data.name || (parsed.data.actions && parsed.data.actions.length > 0))) {
@@ -222,7 +225,7 @@ export function AutomationEditor({
                 },
                 savedAt: Date.now(),
             }
-            localStorage.setItem("tracker_squared_draft_automation", JSON.stringify(draftPayload))
+            localStorage.setItem(DRAFT_KEY, JSON.stringify(draftPayload))
         }, 500)
 
         return () => clearTimeout(timer)
@@ -245,7 +248,7 @@ export function AutomationEditor({
     }
 
     const handleDiscardDraft = () => {
-        localStorage.removeItem("tracker_squared_draft_automation")
+        localStorage.removeItem(DRAFT_KEY)
         setUnrestoredDraft(null)
     }
 
@@ -431,7 +434,7 @@ export function AutomationEditor({
                 tracker_ids: finalTrackerIds,
             })
             if (!automation) {
-                localStorage.removeItem("tracker_squared_draft_automation")
+                localStorage.removeItem(DRAFT_KEY)
             }
         } catch (err) {
             console.error("Save error in AutomationEditor", err)

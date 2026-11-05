@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, type FC } from "react";
+import { useUrlState } from "../../../hooks/useUrlState";
+import { intParam, oneOfParam } from "../../../utils/viewState";
 import { motion } from "motion/react";
 import type { TrackerWithStats, GroupEvent, TargetProgression } from "../../../types/tracker";
 import type {
@@ -19,12 +21,17 @@ interface ProgressionTimelineTabProps {
   trackersWithStats: TrackerWithStats[];
 }
 
+const TRACKER_PARAM = intParam({ min: 1 });
+const CATEGORY_PARAM = oneOfParam<TimelineCategoryFilter>(["all", "promotions", "demotions", "milestones", "joins"]);
+
 export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
   trackersWithStats,
 }) => {
   // Filters
-  const [selectedTrackerId, setSelectedTrackerId] = useState<number | "all">("all");
-  const [selectedCategory, setSelectedCategory] = useState<TimelineCategoryFilter>("all");
+  const [trackerParam, setTrackerParam] = useUrlState("tracker", TRACKER_PARAM, 0);
+  const selectedTrackerId: number | "all" = trackerParam || "all";
+  const setSelectedTrackerId = (id: number | "all") => setTrackerParam(id === "all" ? 0 : id);
+  const [selectedCategory, setSelectedCategory] = useUrlState("category", CATEGORY_PARAM, "all");
   const [isHistoryDrawerOpen, setIsHistoryDrawerOpen] = useState(false);
 
   // Raw fetched events
@@ -457,7 +464,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
         selectedTrackerId={selectedTrackerId}
         onSelectTracker={setSelectedTrackerId}
         selectedCategory={selectedCategory}
-        onSelectCategory={setSelectedCategory}
+        onSelectCategory={(c) => setSelectedCategory(c)}
         counts={counts}
         trackerEventCounts={trackerEventCounts}
       />

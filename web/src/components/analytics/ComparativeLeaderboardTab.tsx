@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useMemo } from "react";
 import type { TrackerWithStats, QueryRange } from "../../types/tracker";
 import { TrackerAvatar } from "../ui/TrackerAvatar";
 import {
@@ -15,6 +15,8 @@ import { calculateReserveBuffer, calculateEffectiveBuffer } from "../../utils/bo
 import { TrackerSelect } from "../common/TrackerSelect";
 import { trackerLabel } from "../../utils/trackers";
 import { rangeLabel as formatRangeLabel } from "../../utils/ranges";
+import { useUrlState } from "../../hooks/useUrlState";
+import { intParam, oneOfParam, storageKey, stringParam } from "../../utils/viewState";
 
 type TableViewPreset = "overview" | "bandwidth" | "storage" | "health";
 type SortField =
@@ -32,6 +34,16 @@ type SortField =
     | "tokens"
     | "last_sync";
 
+const PRESET_PARAM = oneOfParam<TableViewPreset>(["overview", "bandwidth", "storage", "health"]);
+const SORT_PARAM = oneOfParam<SortField>([
+    "name", "buffer", "effectiveBuffer", "ratio", "upload", "download", "uploadDelta",
+    "downloadDelta", "seedsize", "seeding", "bonus_points", "tokens", "last_sync",
+]);
+const DIR_PARAM = oneOfParam(["asc", "desc"]);
+const TRACKER_PARAM = intParam({ min: 1 });
+const SORT_KEY = storageKey("analytics", "comparative_sort");
+const DIR_KEY = storageKey("analytics", "comparative_dir");
+
 interface ComparativeLeaderboardTabProps {
     trackersWithStats: TrackerWithStats[];
     range?: QueryRange;
@@ -46,10 +58,11 @@ export function ComparativeLeaderboardTab({
     const rangeLabel = formatRangeLabel(range);
 
     // Table state
-    const [searchQuery, setSearchQuery] = useState("");
-    const [viewPreset, setViewPreset] = useState<TableViewPreset>("overview");
-    const [sortField, setSortField] = useState<SortField>("buffer");
-    const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
+    // Kept in the URL; the sort is also remembered between visits.
+    const [searchQuery, setSearchQuery] = useUrlState("q", stringParam, "");
+    const [viewPreset, setViewPreset] = useUrlState("preset", PRESET_PARAM, "overview");
+    const [sortField, setSortField] = useUrlState("sort", SORT_PARAM, "buffer", { remember: SORT_KEY });
+    const [sortDirection, setSortDirection] = useUrlState("dir", DIR_PARAM, "desc", { remember: DIR_KEY });
 
     // Head-to-Head state
     const activeTrackers = useMemo(
@@ -57,12 +70,9 @@ export function ComparativeLeaderboardTab({
         [trackersWithStats]
     );
 
-    const [trackerAId, setTrackerAId] = useState<number>(() => {
-        return activeTrackers.length > 0 ? activeTrackers[0].tracker.id : 0;
-    });
-    const [trackerBId, setTrackerBId] = useState<number>(() => {
-        return activeTrackers.length > 1 ? activeTrackers[1].tracker.id : 0;
-    });
+    // The pair being compared is in the URL, so a link shows the same match-up.
+    const [trackerAId, setTrackerAId] = useUrlState("a", TRACKER_PARAM, activeTrackers[0]?.tracker.id ?? 0);
+    const [trackerBId, setTrackerBId] = useUrlState("b", TRACKER_PARAM, activeTrackers[1]?.tracker.id ?? 0);
 
     // Handle sort change
     const handleSort = (field: SortField) => {

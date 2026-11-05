@@ -2,11 +2,14 @@ import { beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
     boolParam,
-    dateParam,
+    dateTimeParam,
     intParam,
     listParam,
     migrateStoredKeys,
     oneOfParam,
+    optionalParam,
+    parseFlags,
+    rememberParam,
     parseRememberedParam,
     readStored,
     readStoredRaw,
@@ -71,15 +74,29 @@ describe("param codecs", () => {
         assert.equal(p.parse("1,,2"), undefined);
     });
 
-    it("date round-trips YYYY-MM-DD and rejects impossible dates", () => {
-        const d = dateParam.parse("2026-03-09")!;
+    it("dateTime round-trips local YYYY-MM-DDTHH:mm and rejects impossible values", () => {
+        const d = dateTimeParam.parse("2026-03-09T14:05")!;
         assert.equal(d.getFullYear(), 2026);
         assert.equal(d.getMonth(), 2);
         assert.equal(d.getDate(), 9);
-        assert.equal(dateParam.format(d), "2026-03-09");
-        assert.equal(dateParam.parse("2026-02-31"), undefined);
-        assert.equal(dateParam.parse("2026-3-9"), undefined);
-        assert.equal(dateParam.parse("yesterday"), undefined);
+        assert.equal(d.getHours(), 14);
+        assert.equal(d.getMinutes(), 5);
+        assert.equal(dateTimeParam.format(d), "2026-03-09T14:05");
+        assert.equal(dateTimeParam.parse("2026-02-31T10:00"), undefined);
+        assert.equal(dateTimeParam.parse("2026-03-09T25:00"), undefined);
+        assert.equal(dateTimeParam.parse("2026-03-09"), undefined);
+        assert.equal(dateTimeParam.parse("yesterday"), undefined);
+    });
+
+    it("optional reads an empty or missing value as null and keeps the default out of the URL", () => {
+        const p = optionalParam(intParam({ min: 1 }));
+        assert.equal(p.parse(""), null);
+        assert.equal(p.parse("4"), 4);
+        assert.equal(p.parse("0"), undefined);
+        assert.equal(p.format(null), "");
+        const params = new URLSearchParams("n=4");
+        writeParam(params, "n", p, null, null);
+        assert.equal(params.toString(), "");
     });
 
     it("string keeps the value as given", () => {
@@ -147,6 +164,30 @@ describe("parseRememberedParam", () => {
         assert.equal(parseRememberedParam("5", intParam()), undefined);
         assert.equal(parseRememberedParam("{", sortParam), undefined);
         assert.equal(parseRememberedParam(null, sortParam), undefined);
+    });
+});
+
+describe("rememberParam", () => {
+    it("stores a value that parseRememberedParam reads back", () => {
+        rememberParam("k", sortParam, "name-asc");
+        assert.equal(parseRememberedParam(readStoredRaw("k"), sortParam), "name-asc");
+    });
+});
+
+describe("parseFlags", () => {
+    const defaults = { a: true, b: false };
+
+    it("takes stored booleans for known flags", () => {
+        assert.deepEqual(parseFlags({ a: false, b: true }, defaults), { a: false, b: true });
+    });
+
+    it("falls back per flag for missing or non-boolean values, and drops unknown ones", () => {
+        assert.deepEqual(parseFlags({ a: "no", c: true }, defaults), { a: true, b: false });
+    });
+
+    it("falls back entirely for non-objects", () => {
+        assert.deepEqual(parseFlags(null, defaults), defaults);
+        assert.deepEqual(parseFlags("x", defaults), defaults);
     });
 });
 

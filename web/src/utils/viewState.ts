@@ -69,22 +69,34 @@ export function listParam<T>(item: ParamCodec<T>): ParamCodec<T[]> {
     };
 }
 
-// A calendar date as YYYY-MM-DD, read as local midnight.
-export const dateParam: ParamCodec<Date> = {
+// A local date and time as YYYY-MM-DDTHH:mm, the same form a
+// datetime-local input uses.
+export const dateTimeParam: ParamCodec<Date> = {
     parse: (raw) => {
-        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+        const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(raw);
         if (!m) return undefined;
-        const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
-        const date = new Date(y, mo - 1, d);
-        // Reject dates JS would roll over, e.g. 2026-02-31.
-        if (date.getFullYear() !== y || date.getMonth() !== mo - 1 || date.getDate() !== d) return undefined;
+        const [y, mo, d, h, mi] = m.slice(1).map(Number);
+        const date = new Date(y, mo - 1, d, h, mi);
+        // Reject values JS would roll over, e.g. 2026-02-31 or 25:00.
+        if (
+            date.getFullYear() !== y || date.getMonth() !== mo - 1 || date.getDate() !== d ||
+            date.getHours() !== h || date.getMinutes() !== mi
+        ) return undefined;
         return date;
     },
     format: (value) => {
         const pad = (n: number) => String(n).padStart(2, "0");
-        return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
+        return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}T${pad(value.getHours())}:${pad(value.getMinutes())}`;
     },
 };
+
+// A param that can be left unset, read as null. Use null as the default.
+export function optionalParam<T>(codec: ParamCodec<T>): ParamCodec<T | null> {
+    return {
+        parse: (raw) => (raw === "" ? null : codec.parse(raw)),
+        format: (value) => (value === null ? "" : codec.format(value)),
+    };
+}
 
 // Sets a param in place, removing it when the value is the default.
 export function writeParam<T>(
@@ -116,6 +128,13 @@ export function resolveParam<T>(
         return { value: remembered, fix: "fill" };
     }
     return { value: defaultValue, fix: raw === null ? "none" : "remove" };
+}
+
+// Saves a param value as the one to remember, in the form
+// parseRememberedParam reads. useUrlState does this itself; this is for pages
+// that write the param some other way.
+export function rememberParam<T>(key: string, codec: ParamCodec<T>, value: T): void {
+    writeStored(key, codec.format(value));
 }
 
 // Remembered param values are stored as the param's own string form, so they
@@ -164,6 +183,19 @@ export function parseStored<T>(raw: string | null, parse: (value: unknown) => T 
     } catch {
         return undefined;
     }
+}
+
+// A stored set of on/off flags, such as which chart lines are shown. Takes
+// each flag the defaults name from the stored value when it's a boolean, and
+// the default otherwise, so adding or removing a flag never breaks old
+// values.
+export function parseFlags<T extends Record<string, boolean>>(value: unknown, defaults: T): T {
+    const stored = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+    const out: Record<string, boolean> = { ...defaults };
+    for (const key of Object.keys(defaults)) {
+        if (typeof stored[key] === "boolean") out[key] = stored[key];
+    }
+    return out as T;
 }
 
 type Listener = () => void;

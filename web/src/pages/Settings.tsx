@@ -1,4 +1,5 @@
-import { useSearchParams } from "react-router-dom";
+import { useUrlState } from "../hooks/useUrlState";
+import { oneOfParam } from "../utils/viewState";
 import { GeneralSettingsPanel } from "../components/settings/GeneralSettingsPanel";
 import { DefinitionsSettingsPanel } from "../components/settings/DefinitionsSettingsPanel";
 import { UserscriptsSettingsPanel } from "../components/settings/UserscriptsSettingsPanel";
@@ -9,6 +10,9 @@ import { LogsSettingsPanel } from "../components/settings/LogsSettingsPanel";
 import { AboutSettingsPanel } from "../components/settings/AboutSettingsPanel";
 
 type SettingsTab = "general" | "definitions" | "userscripts" | "integrations" | "notifications" | "jobs" | "logs" | "about";
+
+const TAB_PARAM = oneOfParam<SettingsTab>(["general", "definitions", "userscripts", "integrations", "notifications", "jobs", "logs", "about"]);
+const PANEL_PARAMS = ["def", "filter", "q"];
 
 interface TabItem {
     id: SettingsTab;
@@ -101,16 +105,12 @@ const TABS: TabItem[] = [
 ];
 
 export function Settings() {
-    const [searchParams, setSearchParams] = useSearchParams();
-    const activeTab = (searchParams.get("tab") as SettingsTab) || "general";
+    const [activeTab, setActiveTab] = useUrlState("tab", TAB_PARAM, "general", { history: "push" });
 
+    // Each panel's own params (the open definition, the userscript filter)
+    // don't carry over to another tab.
     const setTab = (tab: SettingsTab) => {
-        const nextParams = new URLSearchParams(searchParams);
-        nextParams.set("tab", tab);
-        if (tab !== "definitions") {
-            nextParams.delete("def");
-        }
-        setSearchParams(nextParams);
+        if (tab !== activeTab) setActiveTab(tab, { clear: PANEL_PARAMS });
     };
 
     return (

@@ -1,4 +1,6 @@
 import { useState, useRef, useEffect } from "react";
+import { useStoredState } from "../../hooks/useStoredState";
+import { storageKey } from "../../utils/viewState";
 import { useNotification } from "../../context/NotificationContext";
 import { NotificationTypeIcon, EyeMarkReadIcon, TrashIcon } from "./NotificationIcons";
 import type { Action } from "../../types/automation";
@@ -9,6 +11,10 @@ interface NotificationDropdownProps {
   onClose: () => void;
   triggerRef?: React.RefObject<HTMLElement | null>;
 }
+
+type Filter = "all" | "unread";
+const FILTER_KEY = storageKey("notifications", "filter");
+const parseFilter = (v: unknown): Filter | undefined => (v === "all" || v === "unread" ? v : undefined);
 
 export function NotificationDropdown({ isOpen, onClose, triggerRef }: NotificationDropdownProps) {
   const {
@@ -21,16 +27,8 @@ export function NotificationDropdown({ isOpen, onClose, triggerRef }: Notificati
     isLoading,
   } = useNotification();
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const [filter, setFilter] = useState<"all" | "unread">("unread");
-
-  // Reset to "unread" when opened
-  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
-  if (isOpen !== prevIsOpen) {
-    setPrevIsOpen(isOpen);
-    if (isOpen) {
-      setFilter("unread");
-    }
-  }
+  // All or unread is remembered in this browser.
+  const [filter, setFilter] = useStoredState(FILTER_KEY, "unread", parseFilter);
 
   // Close on click outside (ignoring clicks on the trigger button)
   useEffect(() => {

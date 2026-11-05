@@ -8,27 +8,17 @@ import {
     routeFiltersFromJSON,
     routeFiltersFromParams,
 } from "../utils/pathwayFilters";
+import { readStoredRaw, storageKey, writeStored } from "../utils/viewState";
 
-const STORAGE_KEY = "pathways:filters";
+const STORAGE_KEY = storageKey("pathways", "filters");
 
 // The last route filters used, or null if none were saved.
 export function loadSavedFilters(): RouteFilters | null {
-    try {
-        if (typeof localStorage === "undefined") return null;
-        return routeFiltersFromJSON(localStorage.getItem(STORAGE_KEY));
-    } catch {
-        return null;
-    }
+    return routeFiltersFromJSON(readStoredRaw(STORAGE_KEY));
 }
 
 function saveFilters(filters: RouteFilters) {
-    try {
-        if (typeof localStorage !== "undefined") {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(filters));
-        }
-    } catch (err) {
-        console.error("Failed to save pathway filters", err);
-    }
+    writeStored(STORAGE_KEY, filters);
 }
 
 /**

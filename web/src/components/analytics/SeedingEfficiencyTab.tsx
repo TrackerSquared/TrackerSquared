@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useMemo } from "react";
 import type { TrackerWithStats, QueryRange } from "../../types/tracker";
 import type { EfficiencyCategory } from "../../types/analytics";
 import { TrackerAvatar } from "../ui/TrackerAvatar";
@@ -6,6 +6,8 @@ import { calculateEfficiencyMetrics } from "../../api/analytics";
 import { bytesToString } from "../../utils/format";
 import { useSettings } from "../../context/SettingsContext";
 import { trackerLabel } from "../../utils/trackers";
+import { useUrlState } from "../../hooks/useUrlState";
+import { oneOfParam, storageKey, stringParam } from "../../utils/viewState";
 
 interface SeedingEfficiencyTabProps {
     trackersWithStats: TrackerWithStats[];
@@ -15,15 +17,24 @@ interface SeedingEfficiencyTabProps {
 type SortColumn = "rank" | "name" | "seedsize" | "traffic_yield" | "bonus_yield" | "total_yield" | "grade";
 type SortDirection = "asc" | "desc";
 
+const CATEGORY_PARAM = oneOfParam<EfficiencyCategory | "all">([
+    "all", "star_performer", "bonus_harvester", "swarm_mover", "cold_archive", "high_yield", "steady", "untracked",
+]);
+const SORT_PARAM = oneOfParam<SortColumn>(["rank", "name", "seedsize", "traffic_yield", "bonus_yield", "total_yield", "grade"]);
+const DIR_PARAM = oneOfParam<SortDirection>(["asc", "desc"]);
+const SORT_KEY = storageKey("analytics", "efficiency_sort");
+const DIR_KEY = storageKey("analytics", "efficiency_dir");
+
 export function SeedingEfficiencyTab({
     trackersWithStats,
     range = "1w",
 }: SeedingEfficiencyTabProps) {
     const { settings } = useSettings();
-    const [selectedCategory, setSelectedCategory] = useState<EfficiencyCategory | "all">("all");
-    const [searchQuery, setSearchQuery] = useState("");
-    const [sortColumn, setSortColumn] = useState<SortColumn>("rank");
-    const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
+    // Kept in the URL; the sort is also remembered between visits.
+    const [selectedCategory, setSelectedCategory] = useUrlState("category", CATEGORY_PARAM, "all");
+    const [searchQuery, setSearchQuery] = useUrlState("q", stringParam, "");
+    const [sortColumn, setSortColumn] = useUrlState("sort", SORT_PARAM, "rank", { remember: SORT_KEY });
+    const [sortDirection, setSortDirection] = useUrlState("dir", DIR_PARAM, "asc", { remember: DIR_KEY });
 
     const durationDays = useMemo(() => {
         if (range === "1d" || range === "24h") return 1;

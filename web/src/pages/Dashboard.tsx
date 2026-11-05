@@ -2,11 +2,11 @@ import { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { getTrackersWithStats, trackersWithStatsKey } from "../api/tracker";
 import { useQuery } from "../hooks/useQuery";
-import type { QueryRange, TrackerWithStats } from "../types/tracker";
+import type { TrackerWithStats } from "../types/tracker";
 import { useSettings } from "../context/SettingsContext";
 import { WidgetErrorBoundary } from "../components/common/WidgetErrorBoundary";
 import { RangePills } from "../components/common/RangePills";
-import { reconcileLayout, type WidgetId } from "../components/dashboard/layout";
+import { reconcileLayout, setWidgetOptions, type WidgetId } from "../components/dashboard/layout";
 import { WIDGETS } from "../components/dashboard/registry";
 import { DashboardGrid } from "../components/dashboard/DashboardGrid";
 import { useMediaQuery } from "../hooks/useMediaQuery";
@@ -14,7 +14,8 @@ import { PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "../components/ui/b
 import { PENCIL_ICON, PLUS_ICON } from "../components/ui/sectionIcons";
 import { RefreshButton } from "../components/common/RefreshButton";
 import queryCache from "../utils/cache";
-import { rangeFromSetting, rangePresetsWithDefault } from "../utils/ranges";
+import { presetRangeParam, rangeFromSetting, rangePresetsWithDefault } from "../utils/ranges";
+import { useUrlState } from "../hooks/useUrlState";
 
 export function Dashboard() {
   const { settings, updateSetting } = useSettings();
@@ -32,7 +33,7 @@ export function Dashboard() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [editing]);
-  const [range, setRange] = useState<QueryRange>(() => rangeFromSetting(settings.defaultDashboardRange || "1w"));
+  const [range, setRange] = useUrlState("range", presetRangeParam, rangeFromSetting(settings.defaultDashboardRange || "1w"));
 
   const {
     data: trackersWithStats = [],
@@ -70,7 +71,7 @@ export function Dashboard() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <RangePills presets={rangePresetsWithDefault(settings.defaultDashboardRange)} value={range} onChange={setRange} />
+          <RangePills presets={rangePresetsWithDefault(settings.defaultDashboardRange)} value={range} onChange={(r) => setRange(r)} />
 
           {editing ? (
             <>
@@ -136,7 +137,15 @@ export function Dashboard() {
               <div className="h-full min-h-24 rounded-2xl bg-slate-200/60 dark:bg-slate-800/60 animate-pulse" />
             ) : (
               <WidgetErrorBoundary widgetName={title}>
-                <Component trackersWithStats={trackersWithStats} range={range} size={size} options={placement.options} />
+                <Component
+                  trackersWithStats={trackersWithStats}
+                  range={range}
+                  size={size}
+                  options={placement.options}
+                  onOptionsChange={(options) =>
+                    updateSetting("dashboardLayout", setWidgetOptions(settings.dashboardLayout, placement.id, options))
+                  }
+                />
               </WidgetErrorBoundary>
             );
           }}

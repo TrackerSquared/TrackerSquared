@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useMemo } from "react";
 import {
     ResponsiveContainer,
     PieChart,
@@ -9,6 +9,12 @@ import {
 import type { TrackerWithStats } from "../../types/tracker";
 import { calculatePortfolioShares } from "../../api/analytics";
 import type { ShareMetric } from "../../types/analytics";
+import { useUrlState } from "../../hooks/useUrlState";
+import { oneOfParam } from "../../utils/viewState";
+
+const METRIC_PARAM = oneOfParam<ShareMetric>([
+    "upload", "download", "bonus_points", "bonus_points_buffer", "seedsize", "seedsize_delta", "seeding", "seeding_delta",
+]);
 import { useSettings } from "../../context/SettingsContext";
 import { bytesToString } from "../../utils/format";
 
@@ -20,7 +26,7 @@ export function PortfolioDistributionTab({
     trackersWithStats,
 }: PortfolioDistributionTabProps) {
     const { settings } = useSettings();
-    const [selectedMetric, setSelectedMetric] = useState<ShareMetric>("upload");
+    const [selectedMetric, setSelectedMetric] = useUrlState("metric", METRIC_PARAM, "upload");
 
     const metricOptions: Array<{ id: ShareMetric; label: string; description: string }> = useMemo(() => [
         { id: "upload", label: "Upload Share", description: "Bandwidth uploaded in period" },

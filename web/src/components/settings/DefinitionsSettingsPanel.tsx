@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
+import { useStoredState } from "../../hooks/useStoredState";
+import { storageKey } from "../../utils/viewState";
 import { useSearchParams } from "react-router-dom";
 import {
     getDefinitions,
@@ -85,6 +87,10 @@ response:
     type: "string"
 `;
 
+type EditorMode = "ui" | "yaml";
+const EDITOR_MODE_KEY = storageKey("definitions", "editor_mode");
+const parseEditorMode = (v: unknown): EditorMode | undefined => (v === "ui" || v === "yaml" ? v : undefined);
+
 export function DefinitionsSettingsPanel() {
     const [searchParams, setSearchParams] = useSearchParams();
     const [definitions, setDefinitions] = useState<DefinitionDTO[]>([]);
@@ -95,7 +101,8 @@ export function DefinitionsSettingsPanel() {
     // Editor state
     const [selectedDefSlug, setSelectedDefSlug] = useState<string | null>(null);
     const [isCreatingNew, setIsCreatingNew] = useState(false);
-    const [editorMode, setEditorMode] = useState<"ui" | "yaml">("ui");
+    // UI or YAML editing is a preference, remembered in this browser.
+    const [editorMode, setEditorMode] = useStoredState(EDITOR_MODE_KEY, "ui", parseEditorMode);
 
     // Tabs state
     const [activeTab, setActiveTab] = useState<"general" | "scraping" | "groups" | "milestones" | "bonus">("general");
@@ -241,7 +248,6 @@ export function DefinitionsSettingsPanel() {
         setSelectedDefSlug(null);
         setSaveError(null);
         setSaveSuccess(null);
-        setEditorMode("ui");
 
         setActiveTab("general");
 

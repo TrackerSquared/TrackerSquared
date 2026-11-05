@@ -14,6 +14,11 @@ import { CustomSelect } from "../components/common/CustomSelect"
 import { TrackerSelect } from "../components/common/TrackerSelect"
 import { trackerLabel } from "../utils/trackers"
 import { RefreshButton } from "../components/common/RefreshButton"
+import { useUrlState } from "../hooks/useUrlState"
+import { oneOfParam, stringParam } from "../utils/viewState"
+
+const STATUS_PARAM = oneOfParam(["all", "active", "paused"])
+const TYPE_PARAM = oneOfParam(["all", "conditional", "repeating"])
 
 export function Automations() {
     const {
@@ -30,10 +35,11 @@ export function Automations() {
     } = useAutomations()
 
     // Search and Filters
-    const [searchQuery, setSearchQuery] = useState("")
-    const [filterStatus, setFilterStatus] = useState<"all" | "active" | "paused">("all")
-    const [filterType, setFilterType] = useState<"all" | "conditional" | "repeating">("all")
-    const [filterTrackerId, setFilterTrackerId] = useState<string>("all")
+    // Search and filters live in the URL, like the Trackers and Targets lists.
+    const [searchQuery, setSearchQuery] = useUrlState("q", stringParam, "")
+    const [filterStatus, setFilterStatus] = useUrlState("status", STATUS_PARAM, "all")
+    const [filterType, setFilterType] = useUrlState("type", TYPE_PARAM, "all")
+    const [filterTrackerId, setFilterTrackerId] = useUrlState("tracker", stringParam, "all")
 
     // Drawer & Modal State
     const [selectedAutomation, setSelectedAutomation] = useState<Automation | null>(null)
@@ -254,7 +260,7 @@ export function Automations() {
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <CustomSelect
                         value={filterStatus}
-                        onChange={setFilterStatus}
+                        onChange={(v) => setFilterStatus(v)}
                         prefix="Status:"
                         heading="Filter by status"
                         options={[
@@ -267,7 +273,7 @@ export function Automations() {
                     />
                     <CustomSelect
                         value={filterType}
-                        onChange={setFilterType}
+                        onChange={(v) => setFilterType(v)}
                         prefix="Type:"
                         heading="Filter by rule type"
                         options={[
@@ -280,7 +286,7 @@ export function Automations() {
                     />
                     <TrackerSelect
                         value={filterTrackerId}
-                        onChange={setFilterTrackerId}
+                        onChange={(v) => setFilterTrackerId(v)}
                         prefix="Tracker:"
                         heading="Filter by tracker"
                         items={trackers.map((t) => ({ value: t.id, name: t.name, slug: t.slug, label: t.definition?.abbr }))}
@@ -295,10 +301,7 @@ export function Automations() {
                         <button
                             type="button"
                             onClick={() => {
-                                setSearchQuery("")
-                                setFilterStatus("all")
-                                setFilterType("all")
-                                setFilterTrackerId("all")
+                                setSearchQuery("", { clear: ["status", "type", "tracker"] })
                             }}
                             className="px-3 py-2 text-xs font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xs hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer whitespace-nowrap"
                             title="Reset all filters"

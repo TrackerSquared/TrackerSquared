@@ -1,4 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
+import { useUrlState } from "../../hooks/useUrlState";
+import { useStoredState } from "../../hooks/useStoredState";
+import { oneOfParam, storageKey } from "../../utils/viewState";
 import {
     ResponsiveContainer,
     AreaChart,
@@ -35,6 +38,14 @@ interface HistoricalTrendsTabProps {
 type TrendMetric = "upload" | "download" | "buffer" | "effective_buffer" | "seedsize" | "seeding" | "bonus_points";
 type ViewMode = "fleet" | "multi";
 type DataMode = "delta" | "raw";
+
+const METRIC_PARAM = oneOfParam<TrendMetric>(["upload", "download", "buffer", "effective_buffer", "seedsize", "seeding", "bonus_points"]);
+const VIEW_PARAM = oneOfParam<ViewMode>(["fleet", "multi"]);
+const DATA_PARAM = oneOfParam<DataMode>(["delta", "raw"]);
+const HIDDEN_KEY = storageKey("analytics", "trends_hidden_trackers");
+const NO_IDS: number[] = [];
+const parseIds = (v: unknown) =>
+    Array.isArray(v) && v.every((id) => Number.isInteger(id)) ? (v as number[]) : undefined;
 
 interface TimeBucketPoint {
     timestamp: number;
@@ -100,10 +111,12 @@ export function HistoricalTrendsTab({
     customTo,
 }: HistoricalTrendsTabProps) {
     const { settings } = useSettings();
-    const [metric, setMetric] = useState<TrendMetric>("upload");
-    const [viewMode, setViewMode] = useState<ViewMode>("fleet");
-    const [dataMode, setDataMode] = useState<DataMode>("delta");
-    const [deselectedTrackerIds, setDeselectedTrackerIds] = useState<Set<number>>(new Set());
+    const [metric, setMetric] = useUrlState("metric", METRIC_PARAM, "upload");
+    const [viewMode, setViewMode] = useUrlState("view", VIEW_PARAM, "fleet");
+    const [dataMode, setDataMode] = useUrlState("data", DATA_PARAM, "delta");
+    // Hidden lines are a view preference, like a chart's line toggles.
+    const [hiddenIds, setHiddenIds] = useStoredState(HIDDEN_KEY, NO_IDS, parseIds);
+    const deselectedTrackerIds = useMemo(() => new Set(hiddenIds), [hiddenIds]);
 
     // Calculate time bounds for data point query
     const queryBounds = useMemo(() => {
@@ -563,7 +576,8 @@ export function HistoricalTrendsTab({
     }, [trackersWithStats]);
 
     const toggleTracker = (trackerId: number) => {
-        setDeselectedTrackerIds((prev) => {
+        setHiddenIds((prevIds) => {
+            const prev = new Set(prevIds);
             const next = new Set(prev);
             if (next.has(trackerId)) {
                 next.delete(trackerId);
@@ -572,12 +586,12 @@ export function HistoricalTrendsTab({
                     next.add(trackerId);
                 }
             }
-            return next;
+            return Array.from(next);
         });
     };
 
     const selectAllTrackers = () => {
-        setDeselectedTrackerIds(new Set());
+        setHiddenIds(NO_IDS);
     };
 
     return (

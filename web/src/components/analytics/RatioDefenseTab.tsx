@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import type { TrackerWithStats } from "../../types/tracker";
 import type { RatioRiskTier } from "../../types/analytics";
@@ -8,6 +8,10 @@ import { bytesToString } from "../../utils/format";
 import { useSettings } from "../../context/SettingsContext";
 import { SOURCE_LABELS } from "../../utils/sources";
 import { trackerLabel, trackerPath } from "../../utils/trackers";
+import { useUrlState } from "../../hooks/useUrlState";
+import { oneOfParam, stringParam } from "../../utils/viewState";
+
+const TIER_PARAM = oneOfParam<RatioRiskTier | "all">(["all", "critical", "watch", "fortified"]);
 
 interface RatioDefenseTabProps {
     trackersWithStats: TrackerWithStats[];
@@ -15,8 +19,8 @@ interface RatioDefenseTabProps {
 
 export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
     const { settings } = useSettings();
-    const [selectedTier, setSelectedTier] = useState<RatioRiskTier | "all">("all");
-    const [searchQuery, setSearchQuery] = useState("");
+    const [selectedTier, setSelectedTier] = useUrlState("tier", TIER_PARAM, "all");
+    const [searchQuery, setSearchQuery] = useUrlState("q", stringParam, "");
 
     const safetyStatuses = useMemo(() => {
         return calculateRatioSafety(trackersWithStats);

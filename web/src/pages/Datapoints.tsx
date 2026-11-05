@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
+import { useUpdateSearch, useUrlState } from "../hooks/useUrlState";
+import { intParam, rememberParam, storageKey } from "../utils/viewState";
 import type { DataSource, StandardMetricKey, Tracker, TrackerDataPoint } from "../types/tracker";
 import type {
   DataPointKey,
@@ -47,8 +49,13 @@ interface UrlFilters {
   missing: StandardMetricKey[];
 }
 
+const PAGE_PARAM = intParam({ min: 1 });
+const DEFAULT_PAGE_SIZE = 25;
+const PAGE_SIZE_KEY = storageKey("datapoints", "page_size");
+
 export function Datapoints() {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
+  const updateSearch = useUpdateSearch();
 
   // Derived state from URL search params (single source of truth for browser history)
   const selectedTrackerId = searchParams.get("tracker_id")
@@ -69,12 +76,9 @@ export function Datapoints() {
     () => parseFieldList(missingParam).filter((f) => !containsFields.includes(f)),
     [missingParam, containsFields]
   );
-  const page = searchParams.get("page")
-    ? Math.max(1, parseInt(searchParams.get("page")!, 10))
-    : 1;
-  const pageSize = searchParams.get("limit")
-    ? Math.max(1, parseInt(searchParams.get("limit")!, 10))
-    : 25;
+  const [page] = useUrlState("page", PAGE_PARAM, 1);
+  // Page size is remembered, so it sticks between visits.
+  const [pageSize] = useUrlState("limit", PAGE_PARAM, DEFAULT_PAGE_SIZE, { remember: PAGE_SIZE_KEY });
 
   // Trackers Query
   const {
@@ -270,9 +274,9 @@ export function Datapoints() {
         missing: missingFields,
         ...changes,
       };
-      setSearchParams(
-        (prev) => {
-          const params = new URLSearchParams(prev);
+      if (changes.limit !== undefined) rememberParam(PAGE_SIZE_KEY, PAGE_PARAM, changes.limit);
+      updateSearch(
+        (params) => {
           const setOrDelete = (name: string, value: string, isDefault: boolean) => {
             if (isDefault) params.delete(name);
             else params.set(name, value);
@@ -282,19 +286,17 @@ export function Datapoints() {
           setOrDelete("contains", next.contains.join(","), next.contains.length === 0);
           setOrDelete("missing", next.missing.join(","), next.missing.length === 0);
           setOrDelete("page", String(next.page), next.page <= 1);
-          setOrDelete("limit", String(next.limit), next.limit === 25);
+          setOrDelete("limit", String(next.limit), next.limit === DEFAULT_PAGE_SIZE);
 
           if (!preserveTimestamp) {
             params.delete("timestamp");
             params.delete("point_source");
           }
-
-          return params;
         },
-        { replace: true }
+        "replace"
       );
     },
-    [setSearchParams, selectedTrackerId, page, pageSize, selectedSource, containsFields, missingFields]
+    [updateSearch, selectedTrackerId, page, pageSize, selectedSource, containsFields, missingFields]
   );
 
   // After deleting rows, the page you were on may no longer exist.

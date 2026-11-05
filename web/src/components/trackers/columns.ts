@@ -1,3 +1,5 @@
+import { storageKey } from "../../utils/viewState";
+
 export type ColumnKey =
   | "status"
   | "group"
@@ -131,7 +133,7 @@ export const COLUMNS: ColumnDefinition[] = [
   },
 ];
 
-const STORAGE_KEY = "tracker_squared_visible_columns_v4";
+const STORAGE_KEY = storageKey("trackers", "columns");
 const LEGACY_STORAGE_KEY = "tracker_squared_visible_columns_v3";
 
 export function getInitialVisibleColumns(): Set<ColumnKey> {

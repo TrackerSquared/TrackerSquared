@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react"
 import { getUserscriptDownloadUrl } from "../api/userscripts"
 import { useSettings } from "../context/SettingsContext"
-import { USERSCRIPT_SKIP_MODAL_KEY } from "../ui/UserscriptDrawer"
+import { USERSCRIPT_SKIP_MODAL_KEY } from "../utils/userscriptParams"
 import {
     effectiveUserscriptParams,
     loadUserscriptOverrides,

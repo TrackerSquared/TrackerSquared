@@ -1,5 +1,6 @@
 import type { QueryRange } from "../types/tracker";
 import type { DashboardRangeOption } from "../types/settings";
+import { oneOfParam, type ParamCodec } from "./viewState.ts";
 
 export interface RangePreset {
   value: QueryRange;
@@ -45,3 +46,9 @@ export function rangePresetsWithDefault(pref: DashboardRangeOption): RangePreset
   const def = rangeFromSetting(pref);
   return RANGE_PRESETS.map((p) => (p.value === def ? { ...p, title: `${p.title} (default)` } : p));
 }
+
+// The quick ranges as a URL param, e.g. ?range=1M.
+export const presetRangeParam: ParamCodec<QueryRange> = oneOfParam(["1d", "1w", "1M"]);
+
+// Analytics also offers all-time.
+export const analyticsRangeParam: ParamCodec<QueryRange> = oneOfParam(["1d", "1w", "1M", "all"]);

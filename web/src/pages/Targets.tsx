@@ -1,5 +1,4 @@
 import { useState, useMemo, useCallback } from "react";
-import { useSearchParams } from "react-router-dom";
 import type { TargetProgression, TrackerWithStats } from "../types/tracker";
 import { getAllTargets, deleteTargetById, clearCompletedTargets } from "../api/progression";
 import { getTrackersWithStats, trackersWithStatsKey } from "../api/tracker";
@@ -17,9 +16,18 @@ import {
 } from "../utils/targetEvaluation";
 import { trackerLabel } from "../utils/trackers";
 import { RefreshButton } from "../components/common/RefreshButton";
+import { useUrlState } from "../hooks/useUrlState";
+import { intParam, oneOfParam, storageKey, stringParam } from "../utils/viewState";
 
 type StatusTab = "active" | "completed";
 type SortOption = "progress_desc" | "progress_asc" | "tracker_asc" | "date_desc";
+type TypeFilter = "all" | "user_group" | "milestone" | "unlock";
+
+const TAB_PARAM = oneOfParam<StatusTab>(["active", "completed"]);
+const TYPE_PARAM = oneOfParam<TypeFilter>(["all", "user_group", "milestone", "unlock"]);
+const SORT_PARAM = oneOfParam<SortOption>(["progress_desc", "progress_asc", "tracker_asc", "date_desc"]);
+const TARGET_PARAM = intParam({ min: 1 });
+const SORT_KEY = storageKey("targets", "sort");
 
 export function Targets() {
   const { settings } = useSettings();
@@ -53,111 +61,28 @@ export function Targets() {
   const [errorOverride, setErrorOverride] = useState<string | null>(null);
   const error = errorOverride || (targetsError || trackersError ? "Could not load targets. Please try again." : null);
 
-  // Status Tab & Filters derived from URL search params (persists through detail view navigation and browser back/forward)
-  const [searchParams, setSearchParams] = useSearchParams();
-
-  const tabParam = searchParams.get("tab");
-  const statusTab: StatusTab = tabParam === "completed" ? "completed" : "active";
-
-  const searchQuery = searchParams.get("q") ?? "";
+  // Tab, search, filters and sort live in the URL, so they survive opening a
+  // target's tracker and coming back, and a link shows the same list.
+  const [statusTab, setStatusTab] = useUrlState("tab", TAB_PARAM, "active", { history: "push" });
+  const [searchQuery, setSearchQuery] = useUrlState("q", stringParam, "");
   // ?target=<id> opens that target, e.g. from the dashboard.
-  const focusedTargetId = Number(searchParams.get("target")) || null;
+  const [focusedTarget] = useUrlState("target", TARGET_PARAM, 0);
+  const focusedTargetId = focusedTarget || null;
+  const [selectedTrackerFilter, setTrackerFilter] = useUrlState("tracker", stringParam, "all");
+  const [selectedTypeFilter, setTypeFilter] = useUrlState("type", TYPE_PARAM, "all");
+  const [sortBy, setSortBy] = useUrlState("sort", SORT_PARAM, "progress_desc", { remember: SORT_KEY });
 
-  const trackerParam = searchParams.get("tracker");
-  const selectedTrackerFilter = trackerParam || "all";
-
-  const typeParam = searchParams.get("type");
-  const VALID_TYPES = ["all", "user_group", "milestone", "unlock"];
-  const selectedTypeFilter = typeParam && VALID_TYPES.includes(typeParam) ? typeParam : "all";
-
-  const sortParam = searchParams.get("sort") as SortOption | null;
-  const VALID_SORTS: SortOption[] = [
-    "progress_desc",
-    "progress_asc",
-    "tracker_asc",
-    "date_desc",
-  ];
-  const sortBy: SortOption =
-    sortParam && VALID_SORTS.includes(sortParam) ? sortParam : "progress_desc";
-
-  const updateSearchParam = useCallback(
-    (updater: (params: URLSearchParams) => void) => {
-      setSearchParams(
-        (prev) => {
-          const next = new URLSearchParams(prev);
-          updater(next);
-          return next;
-        },
-        { replace: true }
-      );
-    },
-    [setSearchParams]
-  );
-
-  const handleStatusTabChange = useCallback(
-    (tab: StatusTab) => {
-      updateSearchParam((next) => {
-        if (tab === "completed") {
-          next.set("tab", "completed");
-        } else {
-          next.delete("tab");
-        }
-      });
-    },
-    [updateSearchParam]
-  );
-
-  const handleSearchChange = useCallback(
-    (query: string) => {
-      updateSearchParam((next) => {
-        if (query) {
-          next.set("q", query);
-        } else {
-          next.delete("q");
-        }
-      });
-    },
-    [updateSearchParam]
-  );
-
-  const handleTrackerFilterChange = useCallback(
-    (tracker: string) => {
-      updateSearchParam((next) => {
-        if (tracker !== "all") {
-          next.set("tracker", tracker);
-        } else {
-          next.delete("tracker");
-        }
-      });
-    },
-    [updateSearchParam]
-  );
-
+  const handleStatusTabChange = useCallback((tab: StatusTab) => setStatusTab(tab), [setStatusTab]);
+  const handleSearchChange = useCallback((query: string) => setSearchQuery(query), [setSearchQuery]);
+  const handleTrackerFilterChange = useCallback((tracker: string) => setTrackerFilter(tracker), [setTrackerFilter]);
   const handleTypeFilterChange = useCallback(
     (type: string) => {
-      updateSearchParam((next) => {
-        if (type !== "all") {
-          next.set("type", type);
-        } else {
-          next.delete("type");
-        }
-      });
+      const parsed = TYPE_PARAM.parse(type);
+      if (parsed) setTypeFilter(parsed);
     },
-    [updateSearchParam]
+    [setTypeFilter]
   );
-
-  const handleSortChange = useCallback(
-    (sort: SortOption) => {
-      updateSearchParam((next) => {
-        if (sort !== "progress_desc") {
-          next.set("sort", sort);
-        } else {
-          next.delete("sort");
-        }
-      });
-    },
-    [updateSearchParam]
-  );
+  const handleSortChange = useCallback((sort: SortOption) => setSortBy(sort), [setSortBy]);
 
   const toast = useToast();
 

@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
   getTrackersWithStats,
   trackersWithStatsKey,
@@ -9,7 +9,7 @@ import {
 import { useQuery } from "../hooks/useQuery";
 import { describeSyncError, syncTrackerSources } from "../api/sources";
 import { describeBulkSync, useBulkSync } from "../hooks/useBulkSync";
-import { SOURCE_LABELS, healthSeverity, isDataSource, isTrackerHealth, matchesHealth, trackerHealth } from "../utils/sources";
+import { DATA_SOURCES, SOURCE_LABELS, TRACKER_HEALTH_VALUES, healthSeverity, matchesHealth, trackerHealth } from "../utils/sources";
 import {
   getTrackerIndexers,
   saveTrackerIndexers,
@@ -42,8 +42,11 @@ import type { TrackerEditTab } from "../ui/tracker-settings/editTabs";
 import { LinkIndexersDrawer } from "../ui/prowlarr/LinkIndexersDrawer";
 import { useSettings } from "../context/SettingsContext";
 import { calculateEffectiveBuffer } from "../utils/bonusConversion";
+import type { TableSortField } from "../components/trackers/sort";
 import { trackerLabel as labelOf } from "../utils/trackers";
-import { rangeFromSetting } from "../utils/ranges";
+import { presetRangeParam, rangeFromSetting } from "../utils/ranges";
+import { useUrlState } from "../hooks/useUrlState";
+import { oneOfParam, storageKey, stringParam } from "../utils/viewState";
 import queryCache from "../utils/cache";
 
 interface ProwlarrInfo {
@@ -52,10 +55,22 @@ interface ProwlarrInfo {
   indexerIds: number[];
 }
 
+const STATUS_PARAM = oneOfParam<StatusFilter>(["all", "active", "paused"]);
+const PROWLARR_PARAM = oneOfParam<ProwlarrFilter>(["all", "linked", "unlinked"]);
+const SOURCE_PARAM = oneOfParam<SourceFilter>(["all", "none", ...DATA_SOURCES]);
+const HEALTH_PARAM = oneOfParam<HealthFilter>(["all", ...TRACKER_HEALTH_VALUES]);
+const SORT_FIELDS: readonly TableSortField[] = [
+  "buffer", "ratio", "velocity", "upload", "download", "seedsize", "seeding", "bonus", "name", "sync", "health",
+];
+const SORT_PARAM = oneOfParam<TableSortOption>(
+  SORT_FIELDS.flatMap((field): TableSortOption[] => [`${field}-desc`, `${field}-asc`])
+);
+const SORT_KEY = storageKey("trackers", "sort");
+
 export function Trackers() {
   const { settings } = useSettings();
   const defaultRange = rangeFromSetting(settings.defaultDashboardRange || "1w");
-  const [range, setRange] = useState<QueryRange>(defaultRange);
+  const [range, setRange] = useUrlState("range", presetRangeParam, defaultRange);
   const cacheKey = trackersWithStatsKey({ range });
 
   const {
@@ -112,138 +127,26 @@ export function Trackers() {
     saveVisibleColumns(defaults);
   };
 
-  // Search & Filter State derived from URL search params (persists through detail view navigation and browser back/forward)
+  // Search, filters and sort live in the URL, so they survive opening a
+  // tracker and coming back, and a link shows the same list.
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchQuery, setSearchQuery] = useUrlState("q", stringParam, "");
+  const [statusFilter, setStatusFilter] = useUrlState("status", STATUS_PARAM, "all");
+  const [prowlarrFilter, setProwlarrFilter] = useUrlState("prowlarr", PROWLARR_PARAM, "all");
+  const [sourceFilter, setSourceFilter] = useUrlState("source", SOURCE_PARAM, "all");
+  const [healthFilter, setHealthFilter] = useUrlState("health", HEALTH_PARAM, "all");
+  const [sortOption, setSortOption] = useUrlState("sort", SORT_PARAM, "buffer-desc", { remember: SORT_KEY });
 
-  const searchQuery = searchParams.get("q") ?? "";
-
-  const rawStatus = searchParams.get("status");
-  const statusFilter: StatusFilter =
-    rawStatus === "active" || rawStatus === "paused" ? rawStatus : "all";
-
-  const rawProwlarr = searchParams.get("prowlarr");
-  const prowlarrFilter: ProwlarrFilter =
-    rawProwlarr === "linked" || rawProwlarr === "unlinked" ? rawProwlarr : "all";
-
-  const rawSource = searchParams.get("source");
-  const sourceFilter: SourceFilter =
-    rawSource === "none" || isDataSource(rawSource) ? rawSource : "all";
-
-  const rawHealth = searchParams.get("health");
-  const healthFilter: HealthFilter = isTrackerHealth(rawHealth) ? rawHealth : "all";
-
-  const VALID_SORTS: TableSortOption[] = [
-    "buffer-desc",
-    "buffer-asc",
-    "ratio-desc",
-    "ratio-asc",
-    "velocity-desc",
-    "velocity-asc",
-    "upload-desc",
-    "upload-asc",
-    "download-desc",
-    "download-asc",
-    "seedsize-desc",
-    "seedsize-asc",
-    "seeding-desc",
-    "seeding-asc",
-    "bonus-desc",
-    "bonus-asc",
-    "name-asc",
-    "name-desc",
-    "sync-desc",
-    "sync-asc",
-    "health-desc",
-    "health-asc",
-  ];
-  const rawSort = searchParams.get("sort") as TableSortOption | null;
-  const sortOption: TableSortOption =
-    rawSort && VALID_SORTS.includes(rawSort) ? rawSort : "buffer-desc";
-
-  const updateSearchParam = useCallback(
-    (updater: (params: URLSearchParams) => void) => {
-      setSearchParams(
-        (prev) => {
-          const next = new URLSearchParams(prev);
-          updater(next);
-          return next;
-        },
-        { replace: true }
-      );
-    },
-    [setSearchParams]
-  );
-
-  const handleSearchChange = useCallback(
-    (query: string) => {
-      updateSearchParam((next) => {
-        if (query) next.set("q", query);
-        else next.delete("q");
-      });
-    },
-    [updateSearchParam]
-  );
-
-  const handleStatusFilterChange = useCallback(
-    (status: StatusFilter) => {
-      updateSearchParam((next) => {
-        if (status !== "all") next.set("status", status);
-        else next.delete("status");
-      });
-    },
-    [updateSearchParam]
-  );
-
-  const handleProwlarrFilterChange = useCallback(
-    (prowlarr: ProwlarrFilter) => {
-      updateSearchParam((next) => {
-        if (prowlarr !== "all") next.set("prowlarr", prowlarr);
-        else next.delete("prowlarr");
-      });
-    },
-    [updateSearchParam]
-  );
-
-  const handleSourceFilterChange = useCallback(
-    (source: SourceFilter) => {
-      updateSearchParam((next) => {
-        if (source !== "all") next.set("source", source);
-        else next.delete("source");
-      });
-    },
-    [updateSearchParam]
-  );
-
-  const handleHealthFilterChange = useCallback(
-    (health: HealthFilter) => {
-      updateSearchParam((next) => {
-        if (health !== "all") next.set("health", health);
-        else next.delete("health");
-      });
-    },
-    [updateSearchParam]
-  );
-
-  const handleSortChange = useCallback(
-    (sort: TableSortOption) => {
-      updateSearchParam((next) => {
-        if (sort !== "buffer-desc") next.set("sort", sort);
-        else next.delete("sort");
-      });
-    },
-    [updateSearchParam]
-  );
+  const handleSearchChange = useCallback((query: string) => setSearchQuery(query), [setSearchQuery]);
+  const handleStatusFilterChange = useCallback((v: StatusFilter) => setStatusFilter(v), [setStatusFilter]);
+  const handleProwlarrFilterChange = useCallback((v: ProwlarrFilter) => setProwlarrFilter(v), [setProwlarrFilter]);
+  const handleSourceFilterChange = useCallback((v: SourceFilter) => setSourceFilter(v), [setSourceFilter]);
+  const handleHealthFilterChange = useCallback((v: HealthFilter) => setHealthFilter(v), [setHealthFilter]);
+  const handleSortChange = useCallback((v: TableSortOption) => setSortOption(v), [setSortOption]);
 
   const handleResetFilters = useCallback(() => {
-    updateSearchParam((next) => {
-      next.delete("q");
-      next.delete("status");
-      next.delete("prowlarr");
-      next.delete("source");
-      next.delete("health");
-    });
-  }, [updateSearchParam]);
+    setSearchQuery("", { clear: ["status", "prowlarr", "source", "health"] });
+  }, [setSearchQuery]);
 
   // Selection & Expansion State
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useSettings } from "../../context/SettingsContext";
 import type { UnitSystemOption } from "../../types/settings";
@@ -58,6 +58,13 @@ function formatPct(pct: number): string {
 
 const changeClass = (rising: boolean) => (rising ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400");
 
+const CHOICES = choices(false).map((c) => c.value);
+
+function parseChoice(options: WidgetProps["options"]): Choice {
+  const metric = options?.metric;
+  return CHOICES.find((c) => c === metric) ?? "buffer";
+}
+
 // One mover: the tracker and its change, with a bar against the biggest
 // change. Detailed rows add the value now and the change in percent.
 function MoverLine({ mover, metric, biggest, detailed }: { mover: Mover; metric: MoverMetric; biggest: number; detailed: boolean }) {
@@ -97,9 +104,11 @@ function MoverLine({ mover, metric, biggest, detailed }: { mover: Mover; metric:
 //
 // Short tiles show the key figures instead: the top riser and faller, and
 // how many trackers went each way.
-export function MoversWidget({ trackersWithStats, range, size }: WidgetProps) {
+export function MoversWidget({ trackersWithStats, range, size, options, onOptionsChange }: WidgetProps) {
   const { settings } = useSettings();
-  const [choice, setChoice] = useState<Choice>("buffer");
+  // The chosen metric is kept in the widget's options, with the layout.
+  const choice = parseChoice(options);
+  const setChoice = (metric: Choice) => onOptionsChange({ ...options, metric });
   const metric: MoverMetric = choice === "buffer" && settings.combineBonusAndBuffer ? "effectiveBuffer" : choice;
   const movers = useMemo(() => rankMovers(trackersWithStats, metric), [trackersWithStats, metric]);
   const { rising, falling } = useMemo(() => splitMovers(movers), [movers]);

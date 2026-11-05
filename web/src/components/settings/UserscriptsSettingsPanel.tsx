@@ -5,21 +5,24 @@ import { getUserscriptDownloadUrl, type UserscriptUrlParams } from "../../api/us
 import { getTrackers } from "../../api/tracker";
 import type { Tracker } from "../../types/tracker";
 import { TrackerAvatar } from "../ui/TrackerAvatar";
-import { UserscriptDrawer, USERSCRIPT_SKIP_MODAL_KEY } from "../../ui/UserscriptDrawer";
+import { UserscriptDrawer } from "../../ui/UserscriptDrawer";
 import { useSettings } from "../../context/SettingsContext";
 import { DEFAULT_USER_SETTINGS } from "../../types/settings";
+import { oneOfParam, storageKey, stringParam } from "../../utils/viewState";
+import { useUrlState } from "../../hooks/useUrlState";
 import {
     effectiveUserscriptParams,
     loadUserscriptOverrides,
     saveUserscriptOverrides,
     userscriptKey,
+    USERSCRIPT_SKIP_MODAL_KEY,
     type UserscriptValues,
 } from "../../utils/userscriptParams";
 import { USERSCRIPT_FIELDS } from "./userscripts/userscriptFields";
 import { NumberSettingInput } from "./userscripts/NumberSettingInput";
 import { trackerPath } from "../../utils/trackers";
 
-const USERSCRIPT_INFO_BANNER_KEY = "tracker_squared_hide_userscript_banner";
+const USERSCRIPT_INFO_BANNER_KEY = storageKey("userscripts", "hide_banner");
 
 // What an installed script reports about itself in its ts:userscript-pong.
 interface InstalledScriptState extends UserscriptValues {
@@ -35,6 +38,7 @@ function pongNumber(value: unknown): number | undefined {
 }
 
 type FilterMode = "configured" | "needs_attention" | "all";
+const FILTER_PARAM = oneOfParam<FilterMode>(["configured", "needs_attention", "all"]);
 
 export function UserscriptsSettingsPanel() {
     const { scripts, isLoading: isScriptsLoading } = useUserscripts();
@@ -89,8 +93,8 @@ export function UserscriptsSettingsPanel() {
         });
     };
 
-    const [filterMode, setFilterMode] = useState<FilterMode>("configured");
-    const [searchQuery, setSearchQuery] = useState("");
+    const [filterMode, setFilterMode] = useUrlState("filter", FILTER_PARAM, "configured");
+    const [searchQuery, setSearchQuery] = useUrlState("q", stringParam, "");
     const [modalTarget, setModalTarget] = useState<{ slug: string; name: string; params: UserscriptUrlParams } | null>(null);
 
     const [showGuide, setShowGuide] = useState<boolean>(() => {

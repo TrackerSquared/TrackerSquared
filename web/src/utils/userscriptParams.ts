@@ -1,4 +1,5 @@
 import type { UserSettings } from "../types/settings";
+import { storageKey } from "./viewState.ts";
 
 // The settings baked into a userscript when it's downloaded.
 export interface UserscriptParams {
@@ -50,7 +51,10 @@ export function effectiveUserscriptParams(
 }
 
 // Per-tracker overrides live in this browser, keyed by the tracker's slug.
-export const USERSCRIPT_OVERRIDES_KEY = "tracker_squared_userscript_overrides";
+export const USERSCRIPT_OVERRIDES_KEY = storageKey("userscripts", "overrides");
+
+// Set once the user ticks "don't show again" on the install drawer.
+export const USERSCRIPT_SKIP_MODAL_KEY = storageKey("userscripts", "skip_install_modal");
 
 export function userscriptKey(slug: string): string {
     return slug.toLowerCase().trim();

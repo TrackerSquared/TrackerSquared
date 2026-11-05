@@ -47,6 +47,9 @@ import queryCache from "../utils/cache"
 import type { TimeFormatOption } from "../types/settings"
 import { RefreshButton } from "../components/common/RefreshButton"
 import { SyncIcon } from "../components/ui/SyncIcon"
+import { useUrlState } from "../hooks/useUrlState"
+import { useStoredState } from "../hooks/useStoredState"
+import { oneOfParam, parseFlags, storageKey } from "../utils/viewState"
 
 const GRAPH_RANGE_OPTIONS: { label: string; value: QueryRange; title: string }[] = [
     { label: "1h", value: "1h", title: "Last 1 Hour" },
@@ -55,6 +58,38 @@ const GRAPH_RANGE_OPTIONS: { label: string; value: QueryRange; title: string }[]
     { label: "1w", value: "1w", title: "Last 7 Days (Default)" },
     { label: "1m", value: "1m", title: "Last 30 Days" },
 ]
+
+const GRAPH_RANGE_PARAM = oneOfParam<QueryRange>(GRAPH_RANGE_OPTIONS.map((o) => o.value))
+// The overview's pills use the settings' own values, "1m" for a month.
+const OVERVIEW_RANGE_PARAM = oneOfParam<QueryRange>(["1d", "1w", "1m"])
+
+const TRAFFIC_CHART_KEY = storageKey("tracker", "traffic_chart")
+const TRAFFIC_CHART_DEFAULTS = {
+    zoomed: true,
+    upload: false,
+    download: false,
+    buffer: true,
+    rawBuffer: false,
+    ratio: true,
+    bonusPoints: false,
+    seedsize: false,
+    requiredRatio: false,
+}
+const parseTrafficChart = (v: unknown) => parseFlags(v, TRAFFIC_CHART_DEFAULTS)
+
+const ACTIVITY_CHART_KEY = storageKey("tracker", "activity_chart")
+const ACTIVITY_CHART_DEFAULTS = { zoomed: true, seeding: true, uploads: true, snatched: true, tokens: true }
+const parseActivityChart = (v: unknown) => parseFlags(v, ACTIVITY_CHART_DEFAULTS)
+
+// A setter for one flag of a stored flag set, taking a value or an updater
+// like useState's.
+function flagSetter<T extends Record<string, boolean>>(
+    setFlags: (update: (prev: T) => T) => void,
+    key: keyof T
+) {
+    return (update: boolean | ((prev: boolean) => boolean)) =>
+        setFlags((prev) => ({ ...prev, [key]: typeof update === "function" ? update(prev[key]) : update }))
+}
 
 const LAST_SYNC_LABELS: Record<DataSource, string> = {
     api: "Last API Sync",
@@ -182,7 +217,7 @@ function TrackerDetailView({ id }: { id: number }) {
     const navigate = useNavigate()
     const [searchParams, setSearchParams] = useSearchParams()
     const defaultRange = settings.defaultDashboardRange || "1w"
-    const overviewRange = (searchParams.get("range") as QueryRange) || defaultRange
+    const [overviewRange, setOverviewRange] = useUrlState("range", OVERVIEW_RANGE_PARAM, defaultRange)
     const activeTab = searchParams.get("tab")
     const progressionSectionRef = useRef<HTMLDivElement>(null)
 
@@ -207,25 +242,27 @@ function TrackerDetailView({ id }: { id: number }) {
         }
     }, [activeTab, isLoading, tracker])
 
-    // Traffic Graph Local State & Controls
-    const [graphRange, setGraphRange] = useState<QueryRange>(defaultRange)
-    const [isZoomed, setIsZoomed] = useState(true)
-    const [showUpload, setShowUpload] = useState(false)
-    const [showDownload, setShowDownload] = useState(false)
-    const [showBuffer, setShowBuffer] = useState(true)
-    const [showRawBuffer, setShowRawBuffer] = useState(false)
-    const [showRatio, setShowRatio] = useState(true)
-    const [showBonusPoints, setShowBonusPoints] = useState(false)
-    const [showSeedsize, setShowSeedsize] = useState(false)
-    const [showRequiredRatio, setShowRequiredRatio] = useState(false)
+    // Each chart's range is in the URL. Its lines and zoom are a view
+    // preference, remembered in this browser and shared by every tracker.
+    const [graphRange, setGraphRange] = useUrlState("traffic_range", GRAPH_RANGE_PARAM, defaultRange)
+    const [traffic, setTraffic] = useStoredState(TRAFFIC_CHART_KEY, TRAFFIC_CHART_DEFAULTS, parseTrafficChart)
+    const [isZoomed, setIsZoomed] = [traffic.zoomed, flagSetter(setTraffic, "zoomed")]
+    const [showUpload, setShowUpload] = [traffic.upload, flagSetter(setTraffic, "upload")]
+    const [showDownload, setShowDownload] = [traffic.download, flagSetter(setTraffic, "download")]
+    const [showBuffer, setShowBuffer] = [traffic.buffer, flagSetter(setTraffic, "buffer")]
+    const [showRawBuffer, setShowRawBuffer] = [traffic.rawBuffer, flagSetter(setTraffic, "rawBuffer")]
+    const [showRatio, setShowRatio] = [traffic.ratio, flagSetter(setTraffic, "ratio")]
+    const [showBonusPoints, setShowBonusPoints] = [traffic.bonusPoints, flagSetter(setTraffic, "bonusPoints")]
+    const [showSeedsize, setShowSeedsize] = [traffic.seedsize, flagSetter(setTraffic, "seedsize")]
+    const [showRequiredRatio, setShowRequiredRatio] = [traffic.requiredRatio, flagSetter(setTraffic, "requiredRatio")]
 
-    // Activity / Torrents Graph State & Controls
-    const [activityGraphRange, setActivityGraphRange] = useState<QueryRange>(defaultRange)
-    const [isActivityZoomed, setIsActivityZoomed] = useState(true)
-    const [showSeeding, setShowSeeding] = useState(true)
-    const [showUploads, setShowUploads] = useState(true)
-    const [showSnatched, setShowSnatched] = useState(true)
-    const [showTokens, setShowTokens] = useState(true)
+    const [activityGraphRange, setActivityGraphRange] = useUrlState("activity_range", GRAPH_RANGE_PARAM, defaultRange)
+    const [activity, setActivity] = useStoredState(ACTIVITY_CHART_KEY, ACTIVITY_CHART_DEFAULTS, parseActivityChart)
+    const [isActivityZoomed, setIsActivityZoomed] = [activity.zoomed, flagSetter(setActivity, "zoomed")]
+    const [showSeeding, setShowSeeding] = [activity.seeding, flagSetter(setActivity, "seeding")]
+    const [showUploads, setShowUploads] = [activity.uploads, flagSetter(setActivity, "uploads")]
+    const [showSnatched, setShowSnatched] = [activity.snatched, flagSetter(setActivity, "snatched")]
+    const [showTokens, setShowTokens] = [activity.tokens, flagSetter(setActivity, "tokens")]
 
     const overviewRangeOptions = useMemo<{ label: string; value: QueryRange; title: string }[]>(() => [
         { label: "1d", value: "1d", title: "Last 24 Hours" + (settings.defaultDashboardRange === "1d" ? " (Default)" : "") },
@@ -334,18 +371,7 @@ function TrackerDetailView({ id }: { id: number }) {
     }
 
     const handleOverviewRangeChange = (newRange: QueryRange) => {
-        if (newRange === overviewRange) return
-        setSearchParams((prev) => {
-            const next = new URLSearchParams(prev)
-            // Only the user's default is left implicit, so the URL stays clean
-            // without ever resolving to a different range than the one chosen.
-            if (newRange === defaultRange) {
-                next.delete("range")
-            } else {
-                next.set("range", newRange)
-            }
-            return next
-        }, { replace: true })
+        if (newRange !== overviewRange) setOverviewRange(newRange)
     }
 
     const handlePointClick = (point: { timestamp: Date; source?: DataPointSource }) => {

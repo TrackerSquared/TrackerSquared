@@ -2,8 +2,8 @@ import { useState } from "react";
 import { Drawer } from "../components/common/Drawer";
 import { DRAWER_BODY_CLASS, DRAWER_FOOTER_CLASS } from "../components/common/drawerStyles";
 import { getUserscriptDownloadUrl, type UserscriptUrlParams } from "../api/userscripts";
+import { USERSCRIPT_SKIP_MODAL_KEY } from "../utils/userscriptParams";
 
-export const USERSCRIPT_SKIP_MODAL_KEY = "tracker_squared_skip_userscript_modal";
 
 interface UserscriptDrawerProps {
     isOpen: boolean;

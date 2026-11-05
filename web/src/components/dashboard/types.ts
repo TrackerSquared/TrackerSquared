@@ -11,6 +11,9 @@ export interface WidgetProps {
   // The widget's saved settings, as set by its OptionsEditor. Unchecked: each
   // widget parses its own.
   options?: Record<string, unknown>;
+  // Saves new options, for choices made on the tile itself such as a metric
+  // toggle. Kept with the layout, like the OptionsEditor's.
+  onOptionsChange: (options: Record<string, unknown>) => void;
 }
 
 // What a widget's settings panel gets, opened from Customise in edit mode.

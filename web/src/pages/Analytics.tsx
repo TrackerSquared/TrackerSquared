@@ -1,6 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
-import { useSearchParams } from "react-router-dom";
-import { getTrackersWithStats, trackersWithStatsKey } from "../api/tracker";
+import { getTrackersWithStats } from "../api/tracker";
 import queryCache from "../utils/cache";
 import type { QueryRange, TrackerWithStats } from "../types/tracker";
 import type { AnalyticsTab, SourceBreakdown } from "../types/analytics";
@@ -16,194 +14,83 @@ import { ProgressionTimelineTab } from "../components/analytics/timeline/Progres
 import { fetchSourceDataPointCounts } from "../api/analytics";
 import { useSettings } from "../context/SettingsContext";
 import { WidgetErrorBoundary } from "../components/common/WidgetErrorBoundary";
-import { rangeFromSetting } from "../utils/ranges";
+import { analyticsRangeParam, normalizeQueryRange, rangeFromSetting } from "../utils/ranges";
+import { useQuery } from "../hooks/useQuery";
+import { useUrlState } from "../hooks/useUrlState";
+import { dateTimeParam, oneOfParam, optionalParam } from "../utils/viewState";
+import { ANALYTICS_TAB_PARAMS } from "../components/analytics/tabParams";
+
+const TAB_PARAM = oneOfParam<AnalyticsTab>(["portfolio", "comparative", "efficiency", "defense", "trends", "timeline"]);
+// A custom range has no end until one is chosen; null leaves it out.
+const BOUND_PARAM = optionalParam(dateTimeParam);
+
+interface AnalyticsData {
+    stats: TrackerWithStats[];
+    stats7d: TrackerWithStats[];
+    sources: SourceBreakdown;
+    fetchedAt: Date;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Where a preset range starts, for counting data points. All-time has no
+// start.
+function presetStart(range: QueryRange, now: Date): Date | undefined {
+    const days = { "1d": 1, "1w": 7, "1M": 30 }[normalizeQueryRange(range) as "1d" | "1w" | "1M"];
+    return days ? new Date(now.getTime() - days * DAY_MS) : undefined;
+}
+
+async function fetchAnalytics(range: QueryRange, from: Date | undefined, to: Date | undefined, forceRefresh: boolean): Promise<AnalyticsData> {
+    const countFrom = from ?? presetStart(range, new Date());
+    const [stats, sources, stats7d] = await Promise.all([
+        getTrackersWithStats({ range, from, to, forceRefresh }),
+        fetchSourceDataPointCounts(countFrom, to, forceRefresh),
+        // The 7-day figures the deck shows beside any range.
+        normalizeQueryRange(range) === "1w" && !from ? null : getTrackersWithStats({ range: "1w", forceRefresh }),
+    ]);
+    return { stats, stats7d: stats7d ?? stats, sources, fetchedAt: new Date() };
+}
 
 export function Analytics() {
     const { settings } = useSettings();
-    const [searchParams, setSearchParams] = useSearchParams();
-
-    // Default range (normalize "1m" from legacy settings to "1M")
     const defaultRange = rangeFromSetting(settings.defaultDashboardRange);
 
-    const [range, setRange] = useState<QueryRange>(defaultRange);
-    const [customFrom, setCustomFrom] = useState<Date | undefined>(undefined);
-    const [customTo, setCustomTo] = useState<Date | undefined>(undefined);
+    // The tab, range and custom dates live in the URL. A custom range is
+    // ?from=&to= and replaces the preset range.
+    const [activeTab, setActiveTab] = useUrlState("tab", TAB_PARAM, "portfolio", { history: "push" });
+    const [presetRange, setPresetRange] = useUrlState("range", analyticsRangeParam, defaultRange);
+    const [fromParam, setFrom] = useUrlState("from", BOUND_PARAM, null);
+    const [toParam, setTo] = useUrlState("to", BOUND_PARAM, null);
+    const customFrom = fromParam ?? undefined;
+    const customTo = fromParam ? toParam ?? undefined : undefined;
+    const range: QueryRange = customFrom ? "" : presetRange;
 
-    // Active Tab derived directly from URL param (single source of truth for browser history)
-    const VALID_TABS: AnalyticsTab[] = [
-        "portfolio",
-        "comparative",
-        "efficiency",
-        "defense",
-        "trends",
-        "timeline",
-    ];
-    const tabParam = searchParams.get("tab") as AnalyticsTab | null;
-    const activeTab: AnalyticsTab =
-        tabParam && VALID_TABS.includes(tabParam) ? tabParam : "portfolio";
-
-    const statsCacheKey = trackersWithStatsKey({ range: defaultRange });
-    const [trackersWithStats, setTrackersWithStats] = useState<TrackerWithStats[]>(() => {
-        return queryCache.get<TrackerWithStats[]>(statsCacheKey) || [];
-    });
-    const [trackersWith7dStats, setTrackersWith7dStats] = useState<TrackerWithStats[]>(() => {
-        return queryCache.get<TrackerWithStats[]>(trackersWithStatsKey({ range: "1w" })) || [];
-    });
-    const [sourceBreakdown, setSourceBreakdown] = useState<SourceBreakdown | null>(() => {
-        return queryCache.get<SourceBreakdown>("analytics:sync_counts::") || null;
-    });
-    const [isLoading, setIsLoading] = useState<boolean>(() => {
-        return !queryCache.has(statsCacheKey);
-    });
-    const [isUpdating, setIsUpdating] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-    const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
+    const iso = (d?: Date) => d?.toISOString() ?? "";
+    const { data, isLoading, isUpdating, error, refetch } = useQuery<AnalyticsData>(
+        `analytics:page:${normalizeQueryRange(range)}:${iso(customFrom)}:${iso(customTo)}`,
+        () => fetchAnalytics(range, customFrom, customTo, false),
+        { keepPreviousData: true }
+    );
+    const trackersWithStats = data?.stats ?? [];
 
     const handleTabChange = (tab: AnalyticsTab) => {
-        setSearchParams((prev) => {
-            const next = new URLSearchParams(prev);
-            if (tab === "portfolio") {
-                next.delete("tab");
-            } else {
-                next.set("tab", tab);
-            }
-            return next;
-        });
+        if (tab !== activeTab) setActiveTab(tab, { clear: ANALYTICS_TAB_PARAMS });
     };
 
-    const executeFetchAnalytics = useCallback(
-        async (
-            targetRange: QueryRange,
-            targetFrom?: Date,
-            targetTo?: Date,
-            forceRefresh: boolean = false
-        ) => {
-            try {
-                let fromDate = targetFrom;
-                const toDate = targetTo;
-
-                if (!fromDate && targetRange) {
-                    const now = new Date();
-                    if (targetRange === "1d" || targetRange === "24h") {
-                        fromDate = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-                    } else if (targetRange === "1w" || targetRange === "7d") {
-                        fromDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-                    } else if (targetRange === "1M" || targetRange === "30d" || targetRange === "1m") {
-                        fromDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-                    }
-                    // For "all", fromDate stays undefined so all historical points are counted
-                }
-
-                const promises: [
-                    Promise<TrackerWithStats[]>,
-                    Promise<SourceBreakdown>,
-                    Promise<TrackerWithStats[]> | null
-                ] = [
-                    getTrackersWithStats({
-                        range: targetRange,
-                        from: targetFrom,
-                        to: targetTo,
-                        forceRefresh,
-                    }),
-                    fetchSourceDataPointCounts(fromDate, toDate, forceRefresh),
-                    targetRange === "all" ? getTrackersWithStats({ range: "7d", forceRefresh }) : null,
-                ];
-
-                const [data, sourceCounts, sevenDayData] = await Promise.all(promises);
-
-                setTrackersWithStats(data);
-                setSourceBreakdown(sourceCounts);
-                if (sevenDayData) {
-                    setTrackersWith7dStats(sevenDayData);
-                } else if (targetRange === "7d" || targetRange === "1w") {
-                    setTrackersWith7dStats(data);
-                }
-                setLastUpdated(new Date());
-                setError(null);
-            } catch (err: unknown) {
-                console.error("Failed to load analytics trackers", err);
-                const msg = err instanceof Error ? err.message : "Failed to load analytics fleet statistics";
-                setError(msg);
-            } finally {
-                setIsLoading(false);
-                setIsUpdating(false);
-            }
-        },
-        []
-    );
-
-    // Initial load
-    useEffect(() => {
-        let ignore = false;
-        let fromDate: Date | undefined;
-        const now = new Date();
-        if (defaultRange === "1d") {
-            fromDate = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-        } else if (defaultRange === "1w") {
-            fromDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-        } else if (defaultRange === "1M") {
-            fromDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-        }
-
-        Promise.all([
-            getTrackersWithStats({ range: defaultRange }),
-            fetchSourceDataPointCounts(fromDate, undefined),
-        ])
-            .then(([data, sourceCounts]) => {
-                if (!ignore) {
-                    setTrackersWithStats(data);
-                    setSourceBreakdown(sourceCounts);
-                    if (defaultRange === "1w") {
-                        setTrackersWith7dStats(data);
-                    }
-                    setLastUpdated(new Date());
-                    setIsLoading(false);
-                    setIsUpdating(false);
-                }
-            })
-            .catch((err) => {
-                if (!ignore) {
-                    console.error("Failed to load analytics trackers", err);
-                    setError(err instanceof Error ? err.message : "Failed to load analytics fleet statistics");
-                    setIsLoading(false);
-                    setIsUpdating(false);
-                }
-            });
-
-        return () => {
-            ignore = true;
-        };
-    }, [defaultRange]);
-
-    // Handle preset range click
-    const handleRangeChange = async (newRange: QueryRange) => {
-        setRange(newRange);
-        setCustomFrom(undefined);
-        setCustomTo(undefined);
-        const hasCached = queryCache.has(trackersWithStatsKey({ range: newRange }));
-        if (hasCached) {
-            setIsUpdating(true);
-        } else {
-            setIsLoading(true);
-        }
-        await executeFetchAnalytics(newRange, undefined, undefined, false);
+    const handleRangeChange = (newRange: QueryRange) => {
+        setPresetRange(newRange, { clear: ["from", "to"] });
     };
 
-    // Handle custom date range apply
-    const handleCustomRangeApply = async (from: Date, to: Date) => {
-        setRange("");
-        setCustomFrom(from);
-        setCustomTo(to);
-        setIsLoading(true);
-        await executeFetchAnalytics("", from, to, false);
+    const handleCustomRangeApply = (from: Date, to: Date) => {
+        setFrom(from, { clear: ["range"] });
+        setTo(to);
     };
 
     const handleRefresh = async () => {
-        setIsUpdating(true);
         queryCache.invalidate("trackers");
         queryCache.invalidate("trackers_with_stats");
         queryCache.invalidate("analytics");
-        await executeFetchAnalytics(range, customFrom, customTo, true);
+        await refetch(true);
     };
 
     return (
@@ -217,7 +104,7 @@ export function Analytics() {
                 onCustomRangeApply={handleCustomRangeApply}
                 onRefresh={handleRefresh}
                 isUpdating={isUpdating}
-                lastUpdated={lastUpdated}
+                lastUpdated={data?.fetchedAt}
             />
 
             {/* Error Banner */}
@@ -225,7 +112,7 @@ export function Analytics() {
                 <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 text-rose-800 dark:text-rose-200 text-sm flex items-center justify-between">
                     <div>
                         <strong className="font-bold">Error loading analytics: </strong>
-                        <span>{error}</span>
+                        <span>{error.message || "Failed to load analytics fleet statistics"}</span>
                     </div>
                     <button
                         type="button"
@@ -278,9 +165,9 @@ export function Analytics() {
                     <WidgetErrorBoundary widgetName="Fleet KPI Deck">
                         <FleetSummaryDeck
                             trackersWithStats={trackersWithStats}
-                            trackersWith7dStats={trackersWith7dStats}
+                            trackersWith7dStats={data?.stats7d}
                             range={range}
-                            sourceBreakdown={sourceBreakdown}
+                            sourceBreakdown={data?.sources}
                         />
                     </WidgetErrorBoundary>
 
