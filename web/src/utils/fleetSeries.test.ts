@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { fleetSeries } from "./fleetSeries.ts";
+import { fleetSeries, fleetSeriesByTracker, stackFleet } from "./fleetSeries.ts";
 import type { BonusConversionTarget, Stats, TrackerDataPoint } from "../types/tracker";
 
 const HOUR = 3600_000;
@@ -119,5 +119,50 @@ describe("fleetSeries", () => {
       targets
     );
     assert.deepEqual(values(series), [200 + 50 + 40, 200 + 200 + 40]);
+  });
+});
+
+describe("fleetSeriesByTracker", () => {
+  it("keeps each tracker's value per bucket, carrying quiet ones forward", () => {
+    const series = fleetSeriesByTracker(
+      [dp(1, 0.5, { upload: 10 }), dp(2, 0.5, { upload: 5 }), dp(1, 1.5, { upload: 12 })],
+      "upload",
+      HOUR,
+      FROM,
+      noBaseline
+    );
+    assert.deepEqual(
+      series.map((p) => Object.fromEntries(p.values)),
+      [
+        { 1: 10, 2: 5 },
+        { 1: 12, 2: 5 },
+      ]
+    );
+  });
+});
+
+describe("stackFleet", () => {
+  const series = fleetSeriesByTracker(
+    [dp(1, 0.5, { upload: 1 }), dp(2, 0.5, { upload: 50 }), dp(3, 0.5, { upload: 20 }), dp(4, 1.5, { upload: 3 })],
+    "upload",
+    HOUR,
+    FROM,
+    noBaseline
+  );
+
+  it("gives the biggest trackers a layer each, by their last value, and folds the rest into others", () => {
+    const stack = stackFleet(series, 2);
+    assert.deepEqual(stack.keys, [2, 3, "others"]);
+    assert.deepEqual(stack.rows.at(-1), { timestamp: at(1.5).getTime(), 2: 50, 3: 20, others: 4 });
+  });
+
+  it("counts a tracker with no value yet as zero", () => {
+    const stack = stackFleet(series, 4);
+    assert.equal(stack.rows[0]["4"], 0);
+    assert.ok(!stack.keys.includes("others"));
+  });
+
+  it("is empty with no data", () => {
+    assert.deepEqual(stackFleet([], 6), { keys: [], rows: [] });
   });
 });

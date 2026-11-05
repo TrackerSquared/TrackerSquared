@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { rankMovers } from "./movers.ts";
+import { rankMovers, splitMovers } from "./movers.ts";
 import type { Stats, TrackerWithStats } from "../../types/tracker";
 
 const EMPTY: Stats = { upload: null, download: null, bonus_points: null, seeding: null };
@@ -93,5 +93,41 @@ describe("rankMovers", () => {
     t.tracker.definition = { bonus_conversion: { upload: { tiers: [{ points: 1, value: 10 }] } } } as never;
     // Only the +10 of buffer counts; the 15 points are on both sides.
     assert.equal(rankMovers([t], "effectiveBuffer", 5)[0].change, 10);
+  });
+});
+
+describe("rankMovers values", () => {
+  it("gives the value now and the change as a share of the start", () => {
+    const [m] = rankMovers([tws("A", { upload: 200, download: 100 }, { upload: 250, download: 100 })], "buffer");
+    assert.equal(m.current, 150);
+    assert.equal(m.pct, 0.5);
+  });
+
+  it("measures the share against the size of a negative start", () => {
+    // Buffer from -100 to -50: up 50, half of where it started.
+    const [m] = rankMovers([tws("A", { upload: 100, download: 200 }, { upload: 150, download: 200 })], "buffer");
+    assert.equal(m.pct, 0.5);
+  });
+
+  it("has no share when it started at zero", () => {
+    const [m] = rankMovers([tws("A", { bonus_points: 0 }, { bonus_points: 40 })], "bonus");
+    assert.equal(m.current, 40);
+    assert.equal(m.pct, null);
+  });
+});
+
+describe("splitMovers", () => {
+  it("splits rising from falling, keeping each biggest first", () => {
+    const movers = rankMovers(
+      [
+        tws("Up1", { bonus_points: 0 }, { bonus_points: 5 }),
+        tws("Down", { bonus_points: 50 }, { bonus_points: 20 }),
+        tws("Up2", { bonus_points: 0 }, { bonus_points: 9 }),
+      ],
+      "bonus"
+    );
+    const { rising, falling } = splitMovers(movers);
+    assert.deepEqual(names(rising), ["Up2", "Up1"]);
+    assert.deepEqual(names(falling), ["Down"]);
   });
 });
