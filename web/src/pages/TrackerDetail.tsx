@@ -18,6 +18,8 @@ import { getTrackers } from "../api/tracker"
 import { GraphContainer } from "../components/ui/GraphContainer"
 import { CountBadge, SectionCard } from "../components/ui/SectionCard"
 import { StatSectionHeading } from "../components/tracker/StatSectionHeading"
+import { MetricCard, MetricChip } from "../components/tracker/MetricCard"
+import { balancedRowSizes } from "../components/tracker/metricRows"
 import { TrackerAvatar } from "../components/ui/TrackerAvatar"
 
 import { LineChart } from "../components/charts/LineChart"
@@ -38,6 +40,7 @@ import { UserGroupProgressionSection } from "../components/tracker/UserGroupProg
 import { calculateEffectiveBuffer } from "../utils/bonusConversion"
 import type { DataPointSource, DataSource, QueryRange, Stats, Tracker, TrackerStats } from "../types/tracker"
 import { useQuery } from "../hooks/useQuery"
+import { useMediaQuery } from "../hooks/useMediaQuery"
 import { findTrackerBySlug } from "../utils/trackers"
 import { NotTrackingPage } from "../components/tracker/NotTrackingPage"
 import { useSourceSync } from "../hooks/useSourceSync"
@@ -74,6 +77,16 @@ function AdditionalMetricsIcon() {
         </svg>
     )
 }
+
+// Icons for the additional metric cards, sized by MetricCard.
+const ICON_DB = <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 5.625c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125" /></svg>
+const ICON_STAR = <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z" /></svg>
+const ICON_GLOBE = <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M12 21a9.004 9.004 0 0 0 8.716-6.747M12 21a9.004 9.004 0 0 1-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 0 1 7.843 4.582M12 3a8.997 8.997 0 0 0-7.843 4.582m15.686 0A11.953 11.953 0 0 1 12 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0 1 21 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0 1 12 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 0 1 3 12c0-1.605.42-3.113 1.157-4.418" /></svg>
+const ICON_UPLOAD = <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.5v-2.25m-9-13.5v12m0-12 4.5 4.5M12 3 7.5 7.5" /></svg>
+const ICON_DOWNLOAD = <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.5v-2.25M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
+const ICON_TICKET = <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 0 1 0 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 0 1 0-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375Z" /></svg>
+const ICON_SCALE = <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M12 3v17.25m0 0c-1.472 0-2.882.265-4.185.75M12 20.25c1.472 0 2.882.265 4.185.75M18.75 4.97A48.416 48.416 0 0 0 12 4.5c-2.291 0-4.545.16-6.75.47m13.5 0c1.01.143 2.01.317 3 .52m-3-.52 2.62 10.726c.122.499-.106 1.028-.589 1.202a5.988 5.988 0 0 1-2.031.352 5.988 5.988 0 0 1-2.031-.352c-.483-.174-.711-.703-.59-1.202L18.75 4.971Zm-16.5.52c.99-.203 1.99-.377 3-.52m0 0 2.62 10.726c.122.499-.106 1.028-.589 1.202a5.989 5.989 0 0 1-2.031.352 5.989 5.989 0 0 1-2.031-.352c-.483-.174-.711-.703-.59-1.202L5.25 4.971Z" /></svg>
+const ICON_SPARKLES = <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z" /></svg>
 
 const GRAPH_RANGE_OPTIONS: { label: string; value: QueryRange; title: string }[] = [
     { label: "1h", value: "1h", title: "Last 1 Hour" },
@@ -238,8 +251,18 @@ export function TrackerDetail() {
     return <TrackerDetailView id={tracker.id} />
 }
 
+// The most additional metric cards one row holds at the current screen width.
+function useMetricsPerRow(): number {
+    const sm = useMediaQuery("(min-width: 640px)")
+    const md = useMediaQuery("(min-width: 768px)")
+    const lg = useMediaQuery("(min-width: 1024px)")
+    const xl = useMediaQuery("(min-width: 1280px)")
+    return xl ? 5 : lg ? 4 : md ? 3 : sm ? 2 : 1
+}
+
 function TrackerDetailView({ id }: { id: number }) {
     const { settings } = useSettings()
+    const metricsPerRow = useMetricsPerRow()
     const navigate = useNavigate()
     const back = useBack()
     const [searchParams, setSearchParams] = useSearchParams()
@@ -554,438 +577,78 @@ function TrackerDetailView({ id }: { id: number }) {
     )
     const showBonusInSecondary = hasBonus && !hasBonusConversion
 
+    const fmtCount = (n: number | null | undefined, unit?: string) => (n != null ? `${n.toLocaleString()}${unit ? ` ${unit}` : ""}` : "—")
     const secondaryCards: { id: string; node: React.ReactNode }[] = []
+    const addCard = (id: string, card: React.ComponentProps<typeof MetricCard>) =>
+        secondaryCards.push({ id, node: <MetricCard key={id} {...card} /> })
 
     if (hasBonusConversion && settings.combineBonusAndBuffer && currentBufferBytes != null) {
-        const deltaRawBytes = deltaBufferBytes
-        const rawDelta = formatDeltaBytes(deltaRawBytes, settings.unitSystem)
-        secondaryCards.push({
-            id: "raw-buffer",
-            node: (
-                <div
-                    key="raw-buffer"
-                    className="flex-1 min-w-[200px] bg-slate-50/70 hover:bg-white dark:bg-slate-900/60 dark:hover:bg-slate-800 border border-slate-200/70 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700 rounded-xl p-3 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between gap-1.5"
-                >
-                    <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                            <div className="w-6 h-6 rounded-lg bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 border border-sky-100/80 dark:border-sky-900/40 flex items-center justify-center shrink-0 shadow-2xs">
-                                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 5.625c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125" />
-                                </svg>
-                            </div>
-                            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
-                                Raw Buffer
-                            </span>
-                        </div>
-                        <span
-                            className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-semibold shrink-0 ${
-                                rawDelta.isPositive
-                                    ? "bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-400 ring-1 ring-sky-600/20 dark:ring-sky-500/30"
-                                    : rawDelta.isNegative
-                                    ? "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 ring-1 ring-rose-600/20 dark:ring-rose-500/30"
-                                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
-                            }`}
-                        >
-                            {rawDelta.isPositive && "↑"}
-                            {rawDelta.isNegative && "↓"}
-                            {rawDelta.text}
-                        </span>
-                    </div>
-
-                    <div className="flex items-baseline justify-between gap-2 pl-0.5">
-                        <span className="text-base sm:text-lg font-black text-slate-900 dark:text-slate-100 tracking-tight leading-none">
-                            {formatBuffer(currentBufferBytes)}
-                        </span>
-                        <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium whitespace-nowrap">
-                            Prev: {formatBuffer(prevBufferBytes)}
-                        </span>
-                    </div>
-                </div>
-            ),
+        addCard("raw-buffer", {
+            label: "Raw Buffer",
+            icon: ICON_DB,
+            tone: "sky",
+            value: formatBuffer(currentBufferBytes),
+            prev: formatBuffer(prevBufferBytes),
+            delta: formatDeltaBytes(deltaBufferBytes, settings.unitSystem),
         })
     }
-
     if (showBonusInSecondary) {
-        secondaryCards.push({
-            id: "bonus",
-            node: (
-                <div
-                    key="bonus"
-                    className="flex-1 min-w-[200px] bg-slate-50/70 hover:bg-white dark:bg-slate-900/60 dark:hover:bg-slate-800 border border-slate-200/70 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700 rounded-xl p-3 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between gap-1.5"
-                >
-                    <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                            <div className="w-6 h-6 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 border border-amber-100/80 dark:border-amber-900/40 flex items-center justify-center shrink-0 shadow-2xs">
-                                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z" />
-                                </svg>
-                            </div>
-                            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
-                                Bonus Points
-                            </span>
-                        </div>
-                        <span
-                            className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-semibold shrink-0 ${bonusDelta.isPositive
-                                    ? "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 ring-1 ring-amber-600/20 dark:ring-amber-500/30"
-                                    : bonusDelta.isNegative
-                                        ? "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 ring-1 ring-rose-600/20 dark:ring-rose-500/30"
-                                        : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
-                                }`}
-                        >
-                            {bonusDelta.isPositive && "↑"}
-                            {bonusDelta.isNegative && "↓"}
-                            {bonusDelta.text}
-                        </span>
-                    </div>
-
-                    <div className="flex items-baseline justify-between gap-2 pl-0.5">
-                        <span className="text-base sm:text-lg font-black text-slate-900 dark:text-slate-100 tracking-tight leading-none">
-                            {currentBonus != null ? currentBonus.toLocaleString() : "—"}
-                        </span>
-                        <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium whitespace-nowrap">
-                            Prev: {prevBonus != null ? prevBonus.toLocaleString() : "—"}
-                        </span>
-                    </div>
-                </div>
-            ),
-        })
+        addCard("bonus", { label: "Bonus Points", icon: ICON_STAR, tone: "amber", value: fmtCount(currentBonus), prev: fmtCount(prevBonus), delta: bonusDelta })
     }
-
     if (hasSeeding) {
-        secondaryCards.push({
-            id: "seeding",
-            node: (
-                <div
-                    key="seeding"
-                    className="flex-1 min-w-[200px] bg-slate-50/70 hover:bg-white dark:bg-slate-900/60 dark:hover:bg-slate-800 border border-slate-200/70 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700 rounded-xl p-3 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between gap-1.5"
-                >
-                    <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                            <div className="w-6 h-6 rounded-lg bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400 border border-teal-100/80 dark:border-teal-900/40 flex items-center justify-center shrink-0 shadow-2xs">
-                                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 21a9.004 9.004 0 0 0 8.716-6.747M12 21a9.004 9.004 0 0 1-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 0 1 7.843 4.582M12 3a8.997 8.997 0 0 0-7.843 4.582m15.686 0A11.953 11.953 0 0 1 12 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0 1 21 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0 1 12 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 0 1 3 12c0-1.605.42-3.113 1.157-4.418" />
-                                </svg>
-                            </div>
-                            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
-                                Seeding
-                            </span>
-                        </div>
-                        <span
-                            className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-semibold shrink-0 ${seedingDelta.isPositive
-                                    ? "bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-400 ring-1 ring-teal-600/20 dark:ring-teal-500/30"
-                                    : seedingDelta.isNegative
-                                        ? "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 ring-1 ring-rose-600/20 dark:ring-rose-500/30"
-                                        : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
-                                }`}
-                        >
-                            {seedingDelta.isPositive && "↑"}
-                            {seedingDelta.isNegative && "↓"}
-                            {seedingDelta.text}
-                        </span>
-                    </div>
-
-                    <div className="flex items-baseline justify-between gap-2 pl-0.5">
-                        <span className="text-base sm:text-lg font-black text-slate-900 dark:text-slate-100 tracking-tight leading-none">
-                            {currentSeeding != null ? `${currentSeeding.toLocaleString()} torrents` : "—"}
-                        </span>
-                        <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium whitespace-nowrap">
-                            Prev: {prevSeeding != null ? `${prevSeeding.toLocaleString()} torrents` : "—"}
-                        </span>
-                    </div>
-                </div>
-            ),
-        })
+        addCard("seeding", { label: "Seeding", icon: ICON_GLOBE, tone: "teal", value: fmtCount(currentSeeding, "torrents"), prev: fmtCount(prevSeeding), delta: seedingDelta })
     }
-
     if (hasSeedsize) {
-        secondaryCards.push({
-            id: "seedsize",
-            node: (
-                <div
-                    key="seedsize"
-                    className="flex-1 min-w-[200px] bg-slate-50/70 hover:bg-white dark:bg-slate-900/60 dark:hover:bg-slate-800 border border-slate-200/70 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700 rounded-xl p-3 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between gap-1.5"
-                >
-                    <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                            <div className="w-6 h-6 rounded-lg bg-cyan-50 dark:bg-cyan-950/50 text-cyan-600 dark:text-cyan-400 border border-cyan-100/80 dark:border-cyan-900/40 flex items-center justify-center shrink-0 shadow-2xs">
-                                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 5.625c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125" />
-                                </svg>
-                            </div>
-                            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
-                                Seed Size
-                            </span>
-                        </div>
-                        <span
-                            className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-semibold shrink-0 ${seedsizeDelta.isPositive
-                                    ? "bg-cyan-50 dark:bg-cyan-950/50 text-cyan-700 dark:text-cyan-400 ring-1 ring-cyan-600/20 dark:ring-cyan-500/30"
-                                    : seedsizeDelta.isNegative
-                                        ? "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 ring-1 ring-rose-600/20 dark:ring-rose-500/30"
-                                        : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
-                                }`}
-                        >
-                            {seedsizeDelta.isPositive && "↑"}
-                            {seedsizeDelta.isNegative && "↓"}
-                            {seedsizeDelta.text}
-                        </span>
-                    </div>
-
-                    <div className="flex items-baseline justify-between gap-2 pl-0.5">
-                        <span className="text-base sm:text-lg font-black text-slate-900 dark:text-slate-100 tracking-tight leading-none">
-                            {currentSeedsize != null ? bytesToString(currentSeedsize, settings.unitSystem) : "—"}
-                        </span>
-                        <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium whitespace-nowrap">
-                            Prev: {prevSeedsize != null ? bytesToString(prevSeedsize, settings.unitSystem) : "—"}
-                        </span>
-                    </div>
-                </div>
-            ),
+        addCard("seedsize", {
+            label: "Seed Size",
+            icon: ICON_DB,
+            tone: "cyan",
+            value: currentSeedsize != null ? bytesToString(currentSeedsize, settings.unitSystem) : "—",
+            prev: prevSeedsize != null ? bytesToString(prevSeedsize, settings.unitSystem) : "—",
+            delta: seedsizeDelta,
         })
     }
-
     if (hasUploads) {
-        secondaryCards.push({
-            id: "uploads",
-            node: (
-                <div
-                    key="uploads"
-                    className="flex-1 min-w-[200px] bg-slate-50/70 hover:bg-white dark:bg-slate-900/60 dark:hover:bg-slate-800 border border-slate-200/70 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700 rounded-xl p-3 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between gap-1.5"
-                >
-                    <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                            <div className="w-6 h-6 rounded-lg bg-violet-50 dark:bg-violet-950/50 text-violet-600 dark:text-violet-400 border border-violet-100/80 dark:border-violet-900/40 flex items-center justify-center shrink-0 shadow-2xs">
-                                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.5v-2.25m-9-13.5v12m0-12 4.5 4.5M12 3 7.5 7.5" />
-                                </svg>
-                            </div>
-                            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
-                                Uploads
-                            </span>
-                        </div>
-                        <span
-                            className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-semibold shrink-0 ${uploadsDelta.isPositive
-                                    ? "bg-violet-50 dark:bg-violet-950/50 text-violet-700 dark:text-violet-400 ring-1 ring-violet-600/20 dark:ring-violet-500/30"
-                                    : uploadsDelta.isNegative
-                                        ? "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 ring-1 ring-rose-600/20 dark:ring-rose-500/30"
-                                        : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
-                                }`}
-                        >
-                            {uploadsDelta.isPositive && "↑"}
-                            {uploadsDelta.isNegative && "↓"}
-                            {uploadsDelta.text}
-                        </span>
-                    </div>
-
-                    <div className="flex items-baseline justify-between gap-2 pl-0.5">
-                        <span className="text-base sm:text-lg font-black text-slate-900 dark:text-slate-100 tracking-tight leading-none">
-                            {currentUploads != null ? `${currentUploads.toLocaleString()} torrents` : "—"}
-                        </span>
-                        <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium whitespace-nowrap">
-                            Prev: {prevUploads != null ? prevUploads.toLocaleString() : "—"}
-                        </span>
-                    </div>
-                </div>
-            ),
-        })
+        addCard("uploads", { label: "Uploads", icon: ICON_UPLOAD, tone: "violet", value: fmtCount(currentUploads, "torrents"), prev: fmtCount(prevUploads), delta: uploadsDelta })
     }
-
     if (hasSnatched) {
-        secondaryCards.push({
-            id: "snatched",
-            node: (
-                <div
-                    key="snatched"
-                    className="flex-1 min-w-[200px] bg-slate-50/70 hover:bg-white dark:bg-slate-900/60 dark:hover:bg-slate-800 border border-slate-200/70 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700 rounded-xl p-3 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between gap-1.5"
-                >
-                    <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                            <div className="w-6 h-6 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-100/80 dark:border-rose-900/40 flex items-center justify-center shrink-0 shadow-2xs">
-                                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.5v-2.25M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
-                                </svg>
-                            </div>
-                            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
-                                Snatched
-                            </span>
-                        </div>
-                        <span
-                            className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-semibold shrink-0 ${snatchedDelta.isPositive
-                                    ? "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 ring-1 ring-rose-600/20 dark:ring-rose-500/30"
-                                    : snatchedDelta.isNegative
-                                        ? "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 ring-1 ring-rose-600/20 dark:ring-rose-500/30"
-                                        : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
-                                }`}
-                        >
-                            {snatchedDelta.isPositive && "↑"}
-                            {snatchedDelta.isNegative && "↓"}
-                            {snatchedDelta.text}
-                        </span>
-                    </div>
-
-                    <div className="flex items-baseline justify-between gap-2 pl-0.5">
-                        <span className="text-base sm:text-lg font-black text-slate-900 dark:text-slate-100 tracking-tight leading-none">
-                            {currentSnatched != null ? `${currentSnatched.toLocaleString()} torrents` : "—"}
-                        </span>
-                        <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium whitespace-nowrap">
-                            Prev: {prevSnatched != null ? prevSnatched.toLocaleString() : "—"}
-                        </span>
-                    </div>
-                </div>
-            ),
-        })
+        addCard("snatched", { label: "Snatched", icon: ICON_DOWNLOAD, tone: "rose", value: fmtCount(currentSnatched, "torrents"), prev: fmtCount(prevSnatched), delta: snatchedDelta })
     }
-
     if (hasTokens) {
-        secondaryCards.push({
-            id: "tokens",
-            node: (
-                <div
-                    key="tokens"
-                    className="flex-1 min-w-[200px] bg-slate-50/70 hover:bg-white dark:bg-slate-900/60 dark:hover:bg-slate-800 border border-slate-200/70 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700 rounded-xl p-3 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between gap-1.5"
-                >
-                    <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                            <div className="w-6 h-6 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 border border-amber-100/80 dark:border-amber-900/40 flex items-center justify-center shrink-0 shadow-2xs">
-                                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 0 1 0 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 0 1 0-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375Z" />
-                                </svg>
-                            </div>
-                            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
-                                Tokens
-                            </span>
-                        </div>
-                        <span
-                            className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-semibold shrink-0 ${tokensDelta.isPositive
-                                    ? "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 ring-1 ring-amber-600/20 dark:ring-amber-500/30"
-                                    : tokensDelta.isNegative
-                                        ? "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 ring-1 ring-rose-600/20 dark:ring-rose-500/30"
-                                        : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
-                                }`}
-                        >
-                            {tokensDelta.isPositive && "↑"}
-                            {tokensDelta.isNegative && "↓"}
-                            {tokensDelta.text}
-                        </span>
-                    </div>
-
-                    <div className="flex items-baseline justify-between gap-2 pl-0.5">
-                        <span className="text-base sm:text-lg font-black text-slate-900 dark:text-slate-100 tracking-tight leading-none">
-                            {currentTokens != null ? `${currentTokens.toLocaleString()} tokens` : "—"}
-                        </span>
-                        <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium whitespace-nowrap">
-                            Prev: {prevTokens != null ? prevTokens.toLocaleString() : "—"}
-                        </span>
-                    </div>
-                </div>
-            ),
-        })
+        addCard("tokens", { label: "Tokens", icon: ICON_TICKET, tone: "amber", value: fmtCount(currentTokens, "tokens"), prev: fmtCount(prevTokens), delta: tokensDelta })
     }
-
     if (hasRequiredRatio) {
-        secondaryCards.push({
-            id: "required_ratio",
-            node: (
-                <div
-                    key="required_ratio"
-                    className="flex-1 min-w-[200px] bg-slate-50/70 hover:bg-white dark:bg-slate-900/60 dark:hover:bg-slate-800 border border-slate-200/70 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700 rounded-xl p-3 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between gap-1.5"
-                >
-                    <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                            <div className="w-6 h-6 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-100/80 dark:border-rose-900/40 flex items-center justify-center shrink-0 shadow-2xs">
-                                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v17.25m0 0c-1.472 0-2.882.265-4.185.75M12 20.25c1.472 0 2.882.265 4.185.75M18.75 4.97A48.416 48.416 0 0 0 12 4.5c-2.291 0-4.545.16-6.75.47m13.5 0c1.01.143 2.01.317 3 .52m-3-.52 2.62 10.726c.122.499-.106 1.028-.589 1.202a5.988 5.988 0 0 1-2.031.352 5.988 5.988 0 0 1-2.031-.352c-.483-.174-.711-.703-.59-1.202L18.75 4.971Zm-16.5.52c.99-.203 1.99-.377 3-.52m0 0 2.62 10.726c.122.499-.106 1.028-.589 1.202a5.989 5.989 0 0 1-2.031.352 5.989 5.989 0 0 1-2.031-.352c-.483-.174-.711-.703-.59-1.202L5.25 4.971Z" />
-                                </svg>
-                            </div>
-                            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
-                                Req. Ratio
-                            </span>
-                        </div>
-                        <div className="flex items-center gap-1 shrink-0">
-                            {currentRequiredRatio != null && (
-                                <span
-                                    className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-semibold ${
-                                        currentRatioNum >= currentRequiredRatio
-                                            ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-600/20 dark:ring-emerald-500/30"
-                                            : "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 ring-1 ring-rose-600/20 dark:ring-rose-500/30"
-                                    }`}
-                                >
-                                    {currentRatioNum >= currentRequiredRatio ? "✓ OK" : "⚠ Below"}
-                                </span>
-                            )}
-                            {prevRequiredRatio != null && !requiredRatioDelta.isZero && (
-                                <span
-                                    className={`inline-flex items-center gap-0.5 px-1 py-0.5 rounded text-[10px] font-semibold ${
-                                        requiredRatioDelta.isPositive
-                                            ? "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 ring-1 ring-rose-600/20 dark:ring-rose-500/30"
-                                            : "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-600/20 dark:ring-emerald-500/30"
-                                    }`}
-                                >
-                                    {requiredRatioDelta.text}
-                                </span>
-                            )}
-                        </div>
-                    </div>
-
-                    <div className="flex items-baseline justify-between gap-2 pl-0.5">
-                        <span className="text-base sm:text-lg font-black text-slate-900 dark:text-slate-100 tracking-tight leading-none">
-                            {currentRequiredRatio != null ? currentRequiredRatio.toFixed(2) : "—"}
-                        </span>
-                        <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium whitespace-nowrap">
-                            Prev: {prevRequiredRatio != null ? prevRequiredRatio.toFixed(2) : "—"}
-                        </span>
-                    </div>
+        const meetsRequired = currentRequiredRatio != null && currentRatioNum >= currentRequiredRatio
+        addCard("required_ratio", {
+            label: "Req. Ratio",
+            icon: ICON_SCALE,
+            tone: "rose",
+            value: currentRequiredRatio != null ? currentRequiredRatio.toFixed(2) : "—",
+            prev: prevRequiredRatio != null ? prevRequiredRatio.toFixed(2) : "—",
+            // A rising requirement is bad news, so its colours run the other way.
+            chips: (
+                <div className="flex items-center gap-1 shrink-0">
+                    {currentRequiredRatio != null && (
+                        <MetricChip tone={meetsRequired ? "emerald" : "rose"}>{meetsRequired ? "✓ OK" : "⚠ Below"}</MetricChip>
+                    )}
+                    {prevRequiredRatio != null && !requiredRatioDelta.isZero && (
+                        <MetricChip tone={requiredRatioDelta.isPositive ? "rose" : "emerald"}>{requiredRatioDelta.text}</MetricChip>
+                    )}
                 </div>
             ),
         })
     }
-
     if (hasAvgSeedtime) {
-        secondaryCards.push({
-            id: "average_seedtime",
-            node: (
-                <div
-                    key="average_seedtime"
-                    className="flex-1 min-w-[200px] bg-slate-50/70 hover:bg-white dark:bg-slate-900/60 dark:hover:bg-slate-800 border border-slate-200/70 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700 rounded-xl p-3 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between gap-1.5"
-                >
-                    <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                            <div className="w-6 h-6 rounded-lg bg-violet-50 dark:bg-violet-950/50 text-violet-600 dark:text-violet-400 border border-violet-100/80 dark:border-violet-900/40 flex items-center justify-center shrink-0 shadow-2xs">
-                                <ClockIcon className="w-3.5 h-3.5" strokeWidth={2.2} />
-                            </div>
-                            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
-                                Avg Seedtime
-                            </span>
-                        </div>
-                        <span
-                            className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-semibold shrink-0 ${avgSeedtimeDelta.isPositive
-                                    ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-600/20 dark:ring-emerald-500/30"
-                                    : avgSeedtimeDelta.isNegative
-                                        ? "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 ring-1 ring-rose-600/20 dark:ring-rose-500/30"
-                                        : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
-                                }`}
-                        >
-                            {avgSeedtimeDelta.isPositive && "↑"}
-                            {avgSeedtimeDelta.isNegative && "↓"}
-                            {avgSeedtimeDelta.text}
-                        </span>
-                    </div>
-
-                    <div className="flex items-baseline justify-between gap-2 pl-0.5">
-                        <span
-                            className="text-base sm:text-lg font-black text-slate-900 dark:text-slate-100 tracking-tight leading-none"
-                            title={formatDetailedDuration(currentAvgSeedtime)}
-                        >
-                            {currentAvgSeedtime != null ? formatDuration(currentAvgSeedtime) : "—"}
-                        </span>
-                        <span
-                            className="text-[11px] text-slate-400 dark:text-slate-500 font-medium whitespace-nowrap"
-                            title={formatDetailedDuration(prevAvgSeedtime)}
-                        >
-                            Prev: {prevAvgSeedtime != null ? formatDuration(prevAvgSeedtime) : "—"}
-                        </span>
-                    </div>
-                </div>
-            ),
+        addCard("average_seedtime", {
+            label: "Avg Seedtime",
+            icon: <ClockIcon strokeWidth={2.2} />,
+            tone: "violet",
+            value: currentAvgSeedtime != null ? formatDuration(currentAvgSeedtime) : "—",
+            valueTitle: formatDetailedDuration(currentAvgSeedtime),
+            prev: prevAvgSeedtime != null ? formatDuration(prevAvgSeedtime) : "—",
+            prevTitle: formatDetailedDuration(prevAvgSeedtime),
+            delta: avgSeedtimeDelta,
+            upTone: "emerald",
         })
     }
 
@@ -1013,86 +676,25 @@ function TrackerDetailView({ id }: { id: number }) {
         }
     }
 
-    const scrapedCustomMetrics = customMetrics
-
     // Unique keys from both definition and scraped stats
-    const allCustomKeys = Array.from(
-        new Set([...Object.keys(customMetricDefs), ...Object.keys(scrapedCustomMetrics)])
-    )
+    const allCustomKeys = Array.from(new Set([...Object.keys(customMetricDefs), ...Object.keys(customMetrics)]))
 
     for (const key of allCustomKeys) {
-        const defType = customMetricDefs[key]
-        const rawValue = scrapedCustomMetrics[key]
-        const formatted = formatCustomMetricValue(rawValue, defType, settings.unitSystem)
-        const title = formatMetricTitle(key)
-
-        secondaryCards.push({
-            id: `custom_${key}`,
-            node: (
-                <div
-                    key={`custom_${key}`}
-                    className="flex-1 min-w-[200px] bg-slate-50/70 hover:bg-white dark:bg-slate-900/60 dark:hover:bg-slate-800 border border-slate-200/70 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700 rounded-xl p-3 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between gap-1.5"
-                >
-                    <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                            <div className="w-6 h-6 rounded-lg bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400 border border-purple-100/80 dark:border-purple-900/40 flex items-center justify-center shrink-0 shadow-2xs">
-                                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z" />
-                                </svg>
-                            </div>
-                            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate" title={key}>
-                                {title}
-                            </span>
-                        </div>
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 ring-1 ring-purple-600/20 dark:ring-purple-500/30 shrink-0">
-                            Custom
-                        </span>
-                    </div>
-
-                    <div className="flex items-baseline justify-between gap-2 pl-0.5">
-                        <span className="text-base sm:text-lg font-black text-slate-900 dark:text-slate-100 tracking-tight leading-none truncate">
-                            {formatted}
-                        </span>
-                    </div>
-                </div>
-            ),
+        addCard(`custom_${key}`, {
+            label: formatMetricTitle(key),
+            labelTitle: key,
+            icon: ICON_SPARKLES,
+            tone: "purple",
+            value: formatCustomMetricValue(customMetrics[key], customMetricDefs[key], settings.unitSystem),
         })
     }
 
-    const secondaryRows = (() => {
-        const n = secondaryCards.length
-        if (n <= 0) return []
-        if (n <= 3) return [secondaryCards]
-        const numRows = Math.ceil(n / 3)
-        const remainder = n % 3
-        let rowSizes: number[]
-        if (remainder === 1) {
-            // Avoid 1 on a row: e.g. 4 -> [2, 2]; 7 -> [3, 2, 2]; 10 -> [3, 3, 2, 2]
-            rowSizes = []
-            for (let i = 0; i < numRows - 2; i++) {
-                rowSizes.push(3)
-            }
-            rowSizes.push(2, 2)
-        } else if (remainder === 2) {
-            // e.g. 5 -> [3, 2]; 8 -> [3, 3, 2]
-            rowSizes = []
-            for (let i = 0; i < numRows - 1; i++) {
-                rowSizes.push(3)
-            }
-            rowSizes.push(2)
-        } else {
-            // remainder === 0: e.g. 6 -> [3, 3]; 9 -> [3, 3, 3]
-            rowSizes = Array(numRows).fill(3)
-        }
-
-        const rows: (typeof secondaryCards)[] = []
-        let currentIdx = 0
-        for (const size of rowSizes) {
-            rows.push(secondaryCards.slice(currentIdx, currentIdx + size))
-            currentIdx += size
-        }
-        return rows
-    })()
+    const secondaryRows: (typeof secondaryCards)[] = []
+    let rowStart = 0
+    for (const size of balancedRowSizes(secondaryCards.length, metricsPerRow)) {
+        secondaryRows.push(secondaryCards.slice(rowStart, rowStart + size))
+        rowStart += size
+    }
 
     const hasActivityData = hasSeeding || hasUploads || hasSnatched || hasTokens
 
@@ -1455,10 +1057,7 @@ function TrackerDetailView({ id }: { id: number }) {
 
                         <div className={`space-y-2.5 transition-opacity duration-150 ${isLoading ? "opacity-60" : "opacity-100"}`}>
                             {secondaryRows.map((rowCards, rIdx) => (
-                                <div
-                                    key={rIdx}
-                                    className={`flex flex-col sm:flex-row gap-2.5 ${secondaryCards.length === 1 ? "max-w-md" : "w-full"}`}
-                                >
+                                <div key={rIdx} className="flex gap-2.5">
                                     {rowCards.map((c) => c.node)}
                                 </div>
                             ))}
