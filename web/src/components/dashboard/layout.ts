@@ -1,7 +1,7 @@
 // The dashboard's layout: which widgets show, in what order, at what size.
 // Pure data and functions, so it can be stored, checked and tested on its own.
 
-export const WIDGET_IDS = ["trackerRail", "summary", "attention", "targets", "groupEvents", "automations", "movers"] as const;
+export const WIDGET_IDS = ["trackerRail", "summary", "attention", "targets", "groupEvents", "automations", "movers", "fleetHistory"] as const;
 export type WidgetId = (typeof WIDGET_IDS)[number];
 
 // Width on a 12-column grid at desktop: s = 4, m = 6, l = 8, full = 12.
@@ -31,6 +31,7 @@ export const WIDGET_SPECS: Record<WidgetId, WidgetSpec> = {
   groupEvents: { defaultSize: "m", rows: { s: 4, m: 4, l: 4, full: 3 } },
   automations: { defaultSize: "m", rows: { s: 4, m: 4, l: 4, full: 3 } },
   movers: { defaultSize: "s", rows: { s: 4, m: 4, l: 4, full: 3 } },
+  fleetHistory: { defaultSize: "m", rows: { s: 4, m: 4, l: 4, full: 3 } },
 };
 
 export const DEFAULT_LAYOUT: DashboardLayout = [
@@ -41,6 +42,7 @@ export const DEFAULT_LAYOUT: DashboardLayout = [
   { id: "groupEvents", size: "m", hidden: false },
   { id: "automations", size: "m", hidden: false },
   { id: "movers", size: "s", hidden: false },
+  { id: "fleetHistory", size: "m", hidden: false },
 ];
 
 export function allowedSizes(id: WidgetId): WidgetSize[] {

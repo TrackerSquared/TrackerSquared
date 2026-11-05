@@ -8,6 +8,7 @@ import { trackerLabel, trackerPath } from "../../utils/trackers";
 import { TrackerAvatar } from "../ui/TrackerAvatar";
 import { DashboardTile } from "./DashboardTile";
 import { TileMessage } from "./TileStates";
+import { MetricToggle } from "./MetricToggle";
 import { rankMovers, type MoverMetric } from "./movers";
 import type { WidgetProps } from "./types";
 
@@ -46,26 +47,7 @@ export function MoversWidget({ trackersWithStats, range }: WidgetProps) {
       icon={CHART_ICON}
       iconClassName="text-emerald-600 dark:text-emerald-400"
       badge={<span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">{rangeLabel(range)}</span>}
-      actions={
-        <div className="inline-flex p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800" role="group" aria-label="Metric">
-          {METRICS.map((m) => (
-            <button
-              key={m.value}
-              type="button"
-              title={m.title}
-              aria-pressed={metric === m.value}
-              onClick={() => setMetric(m.value)}
-              className={`px-1.5 py-0.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
-                metric === m.value
-                  ? "bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-2xs"
-                  : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
-              }`}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
-      }
+      actions={<MetricToggle options={METRICS} value={metric} onChange={setMetric} />}
     >
       {movers.length === 0 ? (
         <TileMessage>Nothing changed in this range.</TileMessage>

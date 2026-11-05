@@ -8,6 +8,7 @@ import { TargetsWidget } from "./TargetsWidget";
 import { GroupEventsWidget } from "./GroupEventsWidget";
 import { AutomationsWidget } from "./AutomationsWidget";
 import { MoversWidget } from "./MoversWidget";
+import { FleetHistoryWidget } from "./FleetHistoryWidget";
 
 export interface WidgetDef {
   title: string;
@@ -51,6 +52,11 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     title: "Biggest movers",
     description: "Trackers whose upload, buffer, bonus or ratio changed most",
     Component: MoversWidget,
+  },
+  fleetHistory: {
+    title: "Fleet history",
+    description: "A sparkline of total buffer, upload or bonus over the range",
+    Component: FleetHistoryWidget,
   },
 };
 
