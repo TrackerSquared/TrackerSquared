@@ -18,6 +18,7 @@ import { rangeLabel as formatRangeLabel } from "../../utils/ranges";
 import { useUrlState } from "../../hooks/useUrlState";
 import { intParam, oneOfParam, storageKey, stringParam } from "../../utils/viewState";
 import { SearchIcon } from "../ui/icons";
+import { Card } from "../ui/Card";
 
 type TableViewPreset = "overview" | "bandwidth" | "storage" | "health";
 type SortField =
@@ -259,7 +260,7 @@ export function ComparativeLeaderboardTab({
                 </div>
 
                 {/* Table Card */}
-                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+                <Card className="overflow-hidden">
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs border-collapse">
                             <thead>
@@ -638,11 +639,11 @@ export function ComparativeLeaderboardTab({
                             </tbody>
                         </table>
                     </div>
-                </div>
+                </Card>
             </div>
 
             {/* 2. Head-to-Head Tracker Duel Tool */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-6">
+            <Card className="p-6 space-y-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800/80 pb-4">
                     <div>
                         <span className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
@@ -749,7 +750,7 @@ export function ComparativeLeaderboardTab({
                         ))}
                     </div>
                 )}
-            </div>
+            </Card>
         </div>
     );
 }

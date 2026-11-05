@@ -26,10 +26,7 @@ import {
     validateDetails,
     type TrackerDetailsValue,
 } from "../ui/tracker-settings/trackerDetails"
-import {
-    HELP_CLASS,
-    SECTION_CLASS,
-} from "../ui/tracker-settings/formStyles"
+import { HELP_CLASS } from "../ui/tracker-settings/formStyles"
 import { Button } from "../components/ui/Button"
 import { TrackerQuiSection } from "../ui/qui/TrackerQuiSection"
 import { TrackerProwlarrSection } from "../ui/prowlarr/TrackerProwlarrSection"
@@ -39,6 +36,7 @@ import { SummaryStep } from "../ui/add-tracker/SummaryStep"
 import type { AddTrackerStep } from "../ui/add-tracker/steps"
 import { trackerPath } from "../utils/trackers"
 import { Alert } from "../components/ui/Alert"
+import { Card } from "../components/ui/Card"
 
 const STEP_TEXT: Record<AddTrackerStep, { label: string; title: string; description: string }> = {
     details: {
@@ -250,7 +248,7 @@ export function AddTracker() {
                 <StepIndicator steps={steps} current={step} onSelect={goTo} />
             </div>
 
-            <div className={SECTION_CLASS}>
+            <Card className="p-5 space-y-4">
                 {/* Grows or shrinks to each step's height instead of jumping */}
                 <AnimatedHeight>
                     <AnimatePresence mode="wait" initial={false} custom={direction}>
@@ -421,7 +419,7 @@ export function AddTracker() {
                         </motion.div>
                     </AnimatePresence>
                 </AnimatedHeight>
-            </div>
+            </Card>
 
             {/* Footer: stays in view on long steps */}
             <div className="sticky bottom-0 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-3 bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-sm border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">

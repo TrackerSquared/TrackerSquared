@@ -52,6 +52,7 @@ import { BonusConversionSection } from "./definitions/BonusConversionSection";
 import { Button, IconButton } from "../ui/Button";
 import { CheckIcon, PencilIcon, PlusIcon, SearchIcon, SpinnerIcon } from "../ui/icons";
 import { Alert } from "../ui/Alert";
+import { Card } from "../ui/Card";
 
 const REQUIRED_METRICS: StandardMetricKey[] = ["upload", "download"];
 
@@ -799,7 +800,7 @@ export function DefinitionsSettingsPanel() {
 
             {/* EDITOR VIEW */}
             {isEditorOpen ? (
-                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden space-y-6 p-6 animate-in fade-in duration-150">
+                <Card className="overflow-hidden space-y-6 p-6 animate-in fade-in duration-150">
                     {/* Editor Navigation Bar */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
                         <div className="flex items-center gap-3">
@@ -1050,7 +1051,7 @@ export function DefinitionsSettingsPanel() {
                             {isCreatingNew ? "Create Definition" : "Save Changes"}
                         </Button>
                     </div>
-                </div>
+                </Card>
             ) : (
                 /* DEFINITIONS DIRECTORY / LIST VIEW */
                 <div className="space-y-4">
@@ -1076,18 +1077,18 @@ export function DefinitionsSettingsPanel() {
                             <span>Loading definitions directory...</span>
                         </div>
                     ) : filteredDefs.length === 0 ? (
-                        <div className="p-12 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 space-y-2">
+                        <Card className="p-12 text-center text-xs text-slate-500 dark:text-slate-400 space-y-2">
                             <p className="font-semibold text-slate-700 dark:text-slate-300">No Definitions Match Your Query</p>
                             <p className="text-slate-400 dark:text-slate-500">Try refining your search term or click "Create Definition" above.</p>
-                        </div>
+                        </Card>
                     ) : (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             {filteredDefs.map((def) => {
                                 const urls = def.default_urls || [];
                                 return (
-                                    <div
+                                    <Card
                                         key={def.slug}
-                                        className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs flex flex-col justify-between hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
+                                        className="p-5 flex flex-col justify-between hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
                                     >
                                         <div className="space-y-3">
                                             <div className="flex items-start justify-between gap-3">
@@ -1191,7 +1192,7 @@ export function DefinitionsSettingsPanel() {
                                                 </Button>
                                             </div>
                                         </div>
-                                    </div>
+                                    </Card>
                                 );
                             })}
                         </div>

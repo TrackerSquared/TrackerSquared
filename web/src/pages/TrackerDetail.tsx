@@ -55,6 +55,7 @@ import { oneOfParam, parseFlags, storageKey } from "../utils/viewState"
 import { Button } from "../components/ui/Button"
 import { buttonClass } from "../components/ui/buttonStyles"
 import { Alert } from "../components/ui/Alert"
+import { Card } from "../components/ui/Card"
 
 const GRAPH_RANGE_OPTIONS: { label: string; value: QueryRange; title: string }[] = [
     { label: "1h", value: "1h", title: "Last 1 Hour" },
@@ -407,7 +408,7 @@ function TrackerDetailView({ id }: { id: number }) {
     if (!tracker) {
         return (
             <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 sm:p-10 text-center shadow-sm max-w-lg mx-auto">
+                <Card className="p-8 sm:p-10 text-center max-w-lg mx-auto">
                     <div className="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 flex items-center justify-center mx-auto mb-5 text-xl font-bold">
                         ?
                     </div>
@@ -418,7 +419,7 @@ function TrackerDetailView({ id }: { id: number }) {
                     <BackLink className={buttonClass("primary")}>
                         {(label) => `Back to ${label}`}
                     </BackLink>
-                </div>
+                </Card>
             </div>
         )
     }
@@ -1089,7 +1090,7 @@ function TrackerDetailView({ id }: { id: number }) {
             </div>
 
             {/* Header Hero Card */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-7 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
+            <Card className="p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
                 <div className="flex items-start gap-4 min-w-0">
                     {/* Brand / Logo Avatar matching TrackerCard */}
                     <TrackerAvatar slug={tracker.slug} label={tracker.definition?.abbr} name={tracker.name} size="lg" variant="blue" />
@@ -1167,7 +1168,7 @@ function TrackerDetailView({ id }: { id: number }) {
                     )}
                     <RefreshButton onClick={handleRefresh} busy={isRefreshingAll} what="this tracker's data" />
                 </div>
-            </div>
+            </Card>
 
 
             {/* No Data Yet: explains why the page is empty and offers the next step */}
@@ -1252,7 +1253,7 @@ function TrackerDetailView({ id }: { id: number }) {
                 {/* 1. Key Performance Metrics (Always 4-wide on desktop, prominent Hero cards) */}
                 <div className={`grid grid-cols-2 lg:grid-cols-4 gap-4 transition-opacity duration-150 ${isLoading ? "opacity-60" : "opacity-100"}`}>
                     {/* 1. Upload */}
-                    <div className="relative overflow-hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-5 pt-5.5 shadow-xs hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700 transition-all duration-200 flex flex-col justify-between space-y-3">
+                    <Card className="relative overflow-hidden p-5 pt-5.5 hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700 transition-all duration-200 flex flex-col justify-between space-y-3">
                         <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-400" />
                         <div className="flex items-center justify-between">
                             <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
@@ -1288,10 +1289,10 @@ function TrackerDetailView({ id }: { id: number }) {
                                 </span>
                             </div>
                         </div>
-                    </div>
+                    </Card>
 
                     {/* 2. Download */}
-                    <div className="relative overflow-hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-5 pt-5.5 shadow-xs hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700 transition-all duration-200 flex flex-col justify-between space-y-3">
+                    <Card className="relative overflow-hidden p-5 pt-5.5 hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700 transition-all duration-200 flex flex-col justify-between space-y-3">
                         <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-indigo-500 to-blue-500" />
                         <div className="flex items-center justify-between">
                             <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
@@ -1327,10 +1328,10 @@ function TrackerDetailView({ id }: { id: number }) {
                                 </span>
                             </div>
                         </div>
-                    </div>
+                    </Card>
 
                     {/* 3. Buffer */}
-                    <div className="relative overflow-hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-5 pt-5.5 shadow-xs hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700 transition-all duration-200 flex flex-col justify-between space-y-3">
+                    <Card className="relative overflow-hidden p-5 pt-5.5 hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700 transition-all duration-200 flex flex-col justify-between space-y-3">
                         <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-sky-500 to-cyan-400" />
                         <div className="flex items-center justify-between">
                             <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate" title="Buffer">
@@ -1380,10 +1381,10 @@ function TrackerDetailView({ id }: { id: number }) {
                                 </span>
                             </div>
                         </div>
-                    </div>
+                    </Card>
 
                     {/* 4. Ratio */}
-                    <div className="relative overflow-hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-5 pt-5.5 shadow-xs hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700 transition-all duration-200 flex flex-col justify-between space-y-3">
+                    <Card className="relative overflow-hidden p-5 pt-5.5 hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700 transition-all duration-200 flex flex-col justify-between space-y-3">
                         <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-purple-500 to-pink-500" />
                         <div className="flex items-center justify-between">
                             <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
@@ -1432,7 +1433,7 @@ function TrackerDetailView({ id }: { id: number }) {
                                 </span>
                             </div>
                         </div>
-                    </div>
+                    </Card>
                 </div>
 
                 {/* 2. Additional / Secondary Metrics (Balanced, 2-Line Mini Cards) */}
@@ -1955,7 +1956,7 @@ function TrackerDetailSkeleton() {
             <div className="h-4 w-32 bg-slate-200 dark:bg-slate-800 rounded"></div>
 
             {/* Header Skeleton */}
-            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <Card className="p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div className="flex items-center gap-4">
                     <div className="w-12 h-12 rounded-xl bg-slate-200 dark:bg-slate-800 shrink-0"></div>
                     <div className="space-y-2">
@@ -1970,12 +1971,12 @@ function TrackerDetailSkeleton() {
                     <div className="h-8 w-24 bg-slate-100 dark:bg-slate-800/60 rounded-lg"></div>
                     <div className="h-8 w-28 bg-slate-100 dark:bg-slate-800/60 rounded-lg"></div>
                 </div>
-            </div>
+            </Card>
 
             {/* Stats Grid Skeleton */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                 {[1, 2, 3, 4, 5].map((i) => (
-                    <div key={i} className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-3">
+                    <Card key={i} className="p-5 space-y-3">
                         <div className="flex justify-between items-center">
                             <div className="h-3 w-16 bg-slate-200 dark:bg-slate-800 rounded"></div>
                             <div className="w-5 h-5 bg-slate-100 dark:bg-slate-800/60 rounded-full"></div>
@@ -1983,19 +1984,19 @@ function TrackerDetailSkeleton() {
                         <div className="h-7 w-28 bg-slate-200 dark:bg-slate-800 rounded-md"></div>
                         <div className="h-5 w-20 bg-slate-100 dark:bg-slate-800/60 rounded-md"></div>
                         <div className="h-3 w-24 bg-slate-100 dark:bg-slate-800/60 rounded"></div>
-                    </div>
+                    </Card>
                 ))}
             </div>
 
             {/* Info Card Skeleton */}
-            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-4">
+            <Card className="p-6 space-y-4">
                 <div className="h-4 w-36 bg-slate-200 dark:bg-slate-800 rounded"></div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {[1, 2].map((i) => (
                         <div key={i} className="h-16 bg-slate-50 dark:bg-slate-800 rounded-lg border border-slate-100 dark:border-slate-800"></div>
                     ))}
                 </div>
-            </div>
+            </Card>
         </div>
     )
 }

@@ -24,6 +24,7 @@ import { trackerPath } from "../../utils/trackers";
 import { Button, IconButton } from "../ui/Button";
 import { buttonClass } from "../ui/buttonStyles";
 import { SearchIcon, XIcon } from "../ui/icons";
+import { Card } from "../ui/Card";
 
 const USERSCRIPT_INFO_BANNER_KEY = storageKey("userscripts", "hide_banner");
 
@@ -337,7 +338,7 @@ export function UserscriptsSettingsPanel() {
             )}
 
             {/* Userscript Defaults Section */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4">
+            <Card className="p-5 sm:p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
                     <div>
                         <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
@@ -377,7 +378,7 @@ export function UserscriptsSettingsPanel() {
                         </div>
                     ))}
                 </div>
-            </div>
+            </Card>
 
             {/* Controls Row: Filter Mode Selector + Search Bar */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
@@ -457,12 +458,12 @@ export function UserscriptsSettingsPanel() {
 
             {/* Userscript Listing Table */}
             {isLoading ? (
-                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-12 text-center text-slate-500 dark:text-slate-400 text-xs shadow-xs space-y-2">
+                <Card className="p-12 text-center text-slate-500 dark:text-slate-400 text-xs space-y-2">
                     <div className="inline-block w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
                     <div>Loading userscript information...</div>
-                </div>
+                </Card>
             ) : displayedScripts.length === 0 ? (
-                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-12 text-center shadow-xs space-y-3">
+                <Card className="p-12 text-center space-y-3">
                     {searchQuery ? (
                         <>
                             <div className="w-12 h-12 mx-auto rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 dark:text-slate-500 text-xl">
@@ -531,9 +532,9 @@ export function UserscriptsSettingsPanel() {
                             <p className="text-xs text-slate-500 dark:text-slate-400">No userscript files found on the server.</p>
                         </>
                     )}
-                </div>
+                </Card>
             ) : (
-                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+                <Card className="overflow-hidden">
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs border-collapse">
                             <thead>
@@ -771,7 +772,7 @@ export function UserscriptsSettingsPanel() {
                             </tbody>
                         </table>
                     </div>
-                </div>
+                </Card>
             )}
 
             <UserscriptDrawer

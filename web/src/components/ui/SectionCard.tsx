@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import { Card } from "./Card"
 
 interface SectionCardProps {
     title: ReactNode
@@ -19,7 +20,7 @@ interface SectionCardProps {
 // same padding and border, and a divider between the header and the content.
 export function SectionCard({ title, icon, iconClassName = "text-blue-600 dark:text-blue-400", badge, subtitle, actions, children, className = "" }: SectionCardProps) {
     return (
-        <section className={`bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-7 shadow-xs space-y-4 ${className}`}>
+        <Card as="section" className={`p-6 sm:p-7 space-y-4 ${className}`}>
             <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
                 <div className="min-w-0">
                     <div className="flex items-center gap-2">
@@ -36,7 +37,7 @@ export function SectionCard({ title, icon, iconClassName = "text-blue-600 dark:t
                 {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
             </div>
             {children}
-        </section>
+        </Card>
     )
 }
 

@@ -17,6 +17,7 @@ import { useElementSize } from "../../hooks/useElementSize";
 import { orderTrackers, parseRailOptions } from "./railOptions";
 import { PriorityList } from "./PriorityList";
 import type { WidgetOptionsEditorProps, WidgetProps } from "./types";
+import { Card } from "../ui/Card";
 
 // Full class names so Tailwind can find them.
 const HEALTH_DOT: Record<TrackerHealth, string> = {
@@ -117,14 +118,14 @@ function TrackerStrip({ entries }: { entries: Entry[] }) {
     <div ref={ref} className="h-full w-full">
       {strip && strip.shown > 0 && (
         // border and divide widths are railLayout's STRIP_BORDER_PX and STRIP_DIVIDER_PX.
-        <nav
+        <Card as="nav"
           aria-label="Trackers"
-          className="flex w-fit overflow-hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs divide-x divide-slate-100 dark:divide-slate-800"
+          className="flex w-fit overflow-hidden divide-x divide-slate-100 dark:divide-slate-800"
         >
           {entries.slice(0, strip.shown).map((entry) => (
             <StripCell key={entry.tracker.id} entry={entry} cellPx={strip.cellPx} />
           ))}
-        </nav>
+        </Card>
       )}
     </div>
   );

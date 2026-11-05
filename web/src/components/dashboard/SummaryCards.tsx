@@ -9,6 +9,7 @@ import type { WidgetOptionsEditorProps, WidgetProps } from "./types";
 import { PriorityList } from "./PriorityList";
 import { TileMessage } from "./TileStates";
 import { parseSummaryOptions, shownMetrics, type SummaryMetric } from "./summaryOptions";
+import { Card } from "../ui/Card";
 
 type Delta = ReturnType<typeof formatDeltaBytes>;
 type Tone = "emerald" | "indigo" | "sky" | "amber" | "rose" | "violet" | "teal" | "slate" | "cyan";
@@ -202,7 +203,7 @@ function SummaryCard({ card, label }: { card: CardSpec; label: string }) {
     : NEUTRAL_CHIP;
 
   return (
-    <div className="@container min-w-0 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs hover:border-slate-300 dark:hover:border-slate-700 transition-colors flex flex-col justify-between gap-2">
+    <Card className="@container min-w-0 p-4 hover:border-slate-300 dark:hover:border-slate-700 transition-colors flex flex-col justify-between gap-2">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">
           {card.label}
@@ -227,7 +228,7 @@ function SummaryCard({ card, label }: { card: CardSpec; label: string }) {
           {card.aside && <span className="hidden @[14rem]:inline text-[11px] text-slate-400 dark:text-slate-500 truncate">{card.aside}</span>}
         </div>
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -270,9 +271,9 @@ export function SummaryCards({ trackersWithStats, range, size, options }: Widget
 
   if (shown.length === 0) {
     return (
-      <div className="h-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+      <Card className="h-full">
         <TileMessage>No metrics chosen. Use Customise to pick some.</TileMessage>
-      </div>
+      </Card>
     );
   }
 

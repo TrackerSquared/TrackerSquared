@@ -6,6 +6,7 @@ import { DatapointsTableRow } from "./DatapointsTableRow";
 import { DatapointRowDrawer } from "./DatapointRowDrawer";
 import { datapointKey } from "../../utils/sources";
 import { SelectCheckbox } from "../common/SelectCheckbox";
+import { Card } from "../ui/Card";
 
 interface DatapointsTableProps {
   datapoints: TrackerDataPoint[];
@@ -81,7 +82,7 @@ export function DatapointsTable({
 
   if (datapoints.length === 0) {
     return (
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-12 text-center shadow-xs">
+      <Card className="p-12 text-center">
         <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 flex items-center justify-center mx-auto mb-3 text-lg font-bold">
           📊
         </div>
@@ -100,7 +101,7 @@ export function DatapointsTable({
             Reset Filter
           </button>
         )}
-      </div>
+      </Card>
     );
   }
 
@@ -176,7 +177,7 @@ export function DatapointsTable({
 
 function TableFrame({ selectAll, children }: { selectAll: ReactNode; children: ReactNode }) {
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+    <Card className="overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
@@ -201,7 +202,7 @@ function TableFrame({ selectAll, children }: { selectAll: ReactNode; children: R
           {children}
         </table>
       </div>
-    </div>
+    </Card>
   );
 }
 

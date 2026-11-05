@@ -1,4 +1,5 @@
 import { ClockIcon } from "../ui/icons"
+import { Card } from "../ui/Card"
 export function LogsSettingsPanel() {
   return (
     <div className="space-y-6">
@@ -12,7 +13,7 @@ export function LogsSettingsPanel() {
       </div>
 
       {/* Coming Soon Card */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs p-12 sm:p-16 text-center space-y-4">
+      <Card className="p-12 sm:p-16 text-center space-y-4">
         <div className="w-16 h-16 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/50 flex items-center justify-center mx-auto text-blue-600 dark:text-blue-400 shadow-inner">
           <ClockIcon className="w-8 h-8" strokeWidth={1.8} />
         </div>
@@ -24,7 +25,7 @@ export function LogsSettingsPanel() {
             Real-time log streaming and diagnostic telemetry are currently under active development on the backend.
           </p>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

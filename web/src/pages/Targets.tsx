@@ -22,6 +22,7 @@ import { intParam, oneOfParam, storageKey, stringParam } from "../utils/viewStat
 import { Button } from "../components/ui/Button";
 import { PlusIcon, SearchIcon, TrashIcon } from "../components/ui/icons";
 import { ErrorBanner } from "../components/ui/ErrorBanner";
+import { Card } from "../components/ui/Card";
 
 type StatusTab = "active" | "completed";
 type SortOption = "progress_desc" | "progress_asc" | "tracker_asc" | "date_desc";
@@ -308,7 +309,7 @@ export function Targets() {
       {/* KPI Summary Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
         {/* Card 1: Active Targets */}
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs space-y-1">
+        <Card className="p-4 space-y-1">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
             Active Targets
           </span>
@@ -318,10 +319,10 @@ export function Targets() {
           <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate">
             {activeTargets.length === 1 ? "1 in progress" : `${activeTargets.length} in progress`}
           </p>
-        </div>
+        </Card>
 
         {/* Card 2: Completed Targets */}
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs space-y-1">
+        <Card className="p-4 space-y-1">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
             Completed
           </span>
@@ -331,10 +332,10 @@ export function Targets() {
           <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate">
             Goals achieved
           </p>
-        </div>
+        </Card>
 
         {/* Card 3: Average Progress */}
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs space-y-1">
+        <Card className="p-4 space-y-1">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
             Average Progress
           </span>
@@ -344,10 +345,10 @@ export function Targets() {
           <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate">
             across {activeTargets.length} active goals
           </p>
-        </div>
+        </Card>
 
         {/* Card 4: Closest Target */}
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs space-y-1">
+        <Card className="p-4 space-y-1">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
             Next Up
           </span>
@@ -379,7 +380,7 @@ export function Targets() {
               "No active goals"
             )}
           </p>
-        </div>
+        </Card>
       </div>
 
       {/* Main Section Controls: Status Tabs & Filter Toolbar */}
@@ -527,9 +528,9 @@ export function Targets() {
       {isLoading ? (
         <div className="space-y-2.5">
           {[1, 2, 3, 4, 5].map((i) => (
-            <div
+            <Card
               key={i}
-              className="h-16 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 px-5 flex items-center justify-between gap-4 animate-pulse"
+              className="h-16 px-5 flex items-center justify-between gap-4 animate-pulse"
             >
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-lg bg-slate-200 dark:bg-slate-800" />
@@ -543,14 +544,14 @@ export function Targets() {
                 <div className="h-5 w-16 bg-slate-200 dark:bg-slate-800 rounded" />
               </div>
               <div className="h-3 w-24 bg-slate-200 dark:bg-slate-800 rounded" />
-            </div>
+            </Card>
           ))}
         </div>
       ) : error ? (
         <ErrorBanner message={error} onAction={() => loadData(true)} />
       ) : displayedTargets.length === 0 ? (
         /* Empty State */
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-12 text-center space-y-4">
+        <Card className="p-12 text-center space-y-4">
           <div className="w-14 h-14 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/50 flex items-center justify-center mx-auto text-blue-600 dark:text-blue-400">
             <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" strokeWidth="1.8" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
@@ -575,7 +576,7 @@ export function Targets() {
               Set Your First Target
             </Button>
           )}
-        </div>
+        </Card>
       ) : (
         /* Target Rows Stack */
         <div className="space-y-2.5">

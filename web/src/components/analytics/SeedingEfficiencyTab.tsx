@@ -8,6 +8,7 @@ import { useSettings } from "../../context/SettingsContext";
 import { trackerLabel } from "../../utils/trackers";
 import { useUrlState } from "../../hooks/useUrlState";
 import { oneOfParam, storageKey, stringParam } from "../../utils/viewState";
+import { Card } from "../ui/Card";
 
 interface SeedingEfficiencyTabProps {
     trackersWithStats: TrackerWithStats[];
@@ -190,7 +191,7 @@ export function SeedingEfficiencyTab({
     return (
         <div className="space-y-6">
             {/* Header Info Banner */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-2">
+            <Card className="p-6 space-y-2">
                 <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
@@ -204,12 +205,12 @@ export function SeedingEfficiencyTab({
                     Evaluates how effectively your allocated disk space produces upload traffic and bonus points over the selected time window ({durationDays} days).
                     Trackers earn through two distinct engines: network transfer traffic (swarm demand) and bonus point velocity.
                 </p>
-            </div>
+            </Card>
 
             {/* Advisor Insights Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 {/* 1. Top Buffer Producer */}
-                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-4.5 shadow-xs flex flex-col justify-between space-y-2.5">
+                <Card className="p-4.5 flex flex-col justify-between space-y-2.5">
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
                             Top Buffer Producer
@@ -261,10 +262,10 @@ export function SeedingEfficiencyTab({
                     ) : (
                         <div className="text-xs text-slate-400">No data available</div>
                     )}
-                </div>
+                </Card>
 
                 {/* 2. Top Bonus Harvester */}
-                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-4.5 shadow-xs flex flex-col justify-between space-y-2.5">
+                <Card className="p-4.5 flex flex-col justify-between space-y-2.5">
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
                             Top Bonus Harvester
@@ -326,10 +327,10 @@ export function SeedingEfficiencyTab({
                     ) : (
                         <div className="text-xs text-slate-400">No bonus points data available</div>
                     )}
-                </div>
+                </Card>
 
                 {/* 3. Cold Storage Footprint */}
-                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-4.5 shadow-xs flex flex-col justify-between space-y-2.5">
+                <Card className="p-4.5 flex flex-col justify-between space-y-2.5">
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
                             Cold Storage Footprint
@@ -348,11 +349,11 @@ export function SeedingEfficiencyTab({
                                 : "No cold archive storage detected; all trackers are actively generating yields."}
                         </p>
                     </div>
-                </div>
+                </Card>
             </div>
 
             {/* Dual-Engine Quadrants Matrix */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-4">
+            <Card className="p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800/80 pb-3">
                     <div>
                         <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
@@ -544,10 +545,10 @@ export function SeedingEfficiencyTab({
                         </div>
                     </button>
                 </div>
-            </div>
+            </Card>
 
             {/* Interactive Ranked Table */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-4">
+            <Card className="p-6 space-y-4">
                 {/* Table Controls */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800/80 pb-3">
                     {/* Category Filter Pills */}
@@ -804,7 +805,7 @@ export function SeedingEfficiencyTab({
                         </p>
                     </div>
                 )}
-            </div>
+            </Card>
         </div>
     );
 }

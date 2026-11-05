@@ -6,6 +6,7 @@ import { RangePills } from "../common/RangePills";
 import { RefreshButton } from "../common/RefreshButton";
 import { Button } from "../ui/Button";
 import { PlusIcon } from "../ui/icons";
+import { Card } from "../ui/Card";
 
 interface TrackersHeaderProps {
   totalCount: number;
@@ -70,7 +71,7 @@ export function TrackersHeader({
 
       {/* KPI Metric Summary Ribbon */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3 shadow-2xs">
+        <Card className="p-3">
           <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">
             Total Trackers
           </span>
@@ -78,9 +79,9 @@ export function TrackersHeader({
             <span className="text-lg font-bold text-slate-900 dark:text-slate-100">{totalCount}</span>
             <span className="text-xs text-slate-500 dark:text-slate-400">configured</span>
           </div>
-        </div>
+        </Card>
 
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3 shadow-2xs">
+        <Card className="p-3">
           <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">
             Active
           </span>
@@ -88,9 +89,9 @@ export function TrackersHeader({
             <span className="text-lg font-bold text-emerald-600 dark:text-emerald-400">{activeCount}</span>
             <span className="text-xs text-slate-500 dark:text-slate-400">active</span>
           </div>
-        </div>
+        </Card>
 
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3 shadow-2xs">
+        <Card className="p-3">
           <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">
             Paused
           </span>
@@ -100,9 +101,9 @@ export function TrackersHeader({
             </span>
             <span className="text-xs text-slate-500 dark:text-slate-400">disabled</span>
           </div>
-        </div>
+        </Card>
 
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3 shadow-2xs">
+        <Card className="p-3">
           <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">
             Prowlarr
           </span>
@@ -110,9 +111,9 @@ export function TrackersHeader({
             <span className="text-lg font-bold text-indigo-600 dark:text-indigo-400">{prowlarrLinkedCount}</span>
             <span className="text-xs text-slate-500 dark:text-slate-400">linked</span>
           </div>
-        </div>
+        </Card>
 
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3 shadow-2xs">
+        <Card className="p-3">
           <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">
             Total Buffer
           </span>
@@ -126,9 +127,9 @@ export function TrackersHeader({
               {formattedBuffer}
             </span>
           </div>
-        </div>
+        </Card>
 
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3 shadow-2xs">
+        <Card className="p-3">
           <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">
             Total Seeding
           </span>
@@ -138,7 +139,7 @@ export function TrackersHeader({
             </span>
             <span className="text-xs text-slate-500 dark:text-slate-400">torrents</span>
           </div>
-        </div>
+        </Card>
       </div>
     </div>
   );

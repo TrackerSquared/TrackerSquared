@@ -20,6 +20,7 @@ import { oneOfParam, stringParam } from "../utils/viewState"
 import { Button } from "../components/ui/Button"
 import { PlusIcon, SearchIcon } from "../components/ui/icons"
 import { ErrorBanner } from "../components/ui/ErrorBanner"
+import { Card } from "../components/ui/Card"
 
 const STATUS_PARAM = oneOfParam(["all", "active", "paused"])
 const TYPE_PARAM = oneOfParam(["all", "conditional", "repeating"])
@@ -176,7 +177,7 @@ export function Automations() {
             {/* KPI Summary Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
                 {/* Card 1: Total Automations */}
-                <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs space-y-1">
+                <Card className="p-4 space-y-1">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                         Total Automations
                     </span>
@@ -186,10 +187,10 @@ export function Automations() {
                     <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate">
                         {automations.length === 1 ? "1 rule configured" : `${automations.length} rules configured`}
                     </p>
-                </div>
+                </Card>
 
                 {/* Card 2: Active Rules */}
-                <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs space-y-1">
+                <Card className="p-4 space-y-1">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                         Active
                     </span>
@@ -199,10 +200,10 @@ export function Automations() {
                     <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate">
                         Running triggers
                     </p>
-                </div>
+                </Card>
 
                 {/* Card 3: Paused Rules */}
-                <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs space-y-1">
+                <Card className="p-4 space-y-1">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                         Paused
                     </span>
@@ -212,10 +213,10 @@ export function Automations() {
                     <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate">
                         Temporarily disabled
                     </p>
-                </div>
+                </Card>
 
                 {/* Card 4: Repeating / Scheduled */}
-                <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs space-y-1">
+                <Card className="p-4 space-y-1">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                         Repeating
                     </span>
@@ -225,7 +226,7 @@ export function Automations() {
                     <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate">
                         Scheduled intervals
                     </p>
-                </div>
+                </Card>
             </div>
 
             {/* Filter & Search Toolbar: Expanding Search + Compact Custom Dropdowns */}
@@ -319,7 +320,7 @@ export function Automations() {
                 </div>
             ) : filteredAutomations.length === 0 ? (
                 /* Empty state */
-                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-10 text-center shadow-2xs max-w-md mx-auto space-y-4">
+                <Card className="p-10 text-center max-w-md mx-auto space-y-4">
                     <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/50 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto shadow-2xs">
                         <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" strokeWidth="1.8" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z" />
@@ -346,7 +347,7 @@ export function Automations() {
                             Create First Automation
                         </Button>
                     )}
-                </div>
+                </Card>
             ) : (
                 /* Flow-Centric Responsive Cards Grid */
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">

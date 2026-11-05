@@ -14,6 +14,7 @@ import { SOURCE_FILL_CLASSES, SOURCE_LABELS } from "../../utils/sources";
 import { calculateReserveBuffer } from "../../utils/bonusConversion";
 import { trackerLabel } from "../../utils/trackers";
 import { rangeLabel as formatRangeLabel } from "../../utils/ranges";
+import { Card } from "../ui/Card";
 
 interface FleetSummaryDeckProps {
     trackersWithStats: TrackerWithStats[];
@@ -30,7 +31,7 @@ interface DeckCardProps {
 
 function DeckCard({ title, actionOrBadge, children }: DeckCardProps) {
     return (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs flex flex-col justify-between space-y-3">
+        <Card className="p-5 flex flex-col justify-between space-y-3">
             <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
                     {title}
@@ -38,7 +39,7 @@ function DeckCard({ title, actionOrBadge, children }: DeckCardProps) {
                 {actionOrBadge}
             </div>
             <div>{children}</div>
-        </div>
+        </Card>
     );
 }
 

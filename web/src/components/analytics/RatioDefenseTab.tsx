@@ -11,6 +11,7 @@ import { trackerLabel, trackerPath } from "../../utils/trackers";
 import { useUrlState } from "../../hooks/useUrlState";
 import { oneOfParam, stringParam } from "../../utils/viewState";
 import { ChevronRightIcon, SearchIcon } from "../ui/icons";
+import { Card } from "../ui/Card";
 
 const TIER_PARAM = oneOfParam<RatioRiskTier | "all">(["all", "critical", "watch", "fortified"]);
 
@@ -62,7 +63,7 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
     return (
         <div className="space-y-6">
             {/* Header / Intro Banner */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-2">
+            <Card className="p-6 space-y-2">
                 <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
@@ -79,7 +80,7 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
                     </code>
                     . Also monitors account inactivity so you never risk pruning on dormant trackers.
                 </p>
-            </div>
+            </Card>
 
             {/* Top Tier Metrics Grid */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -150,7 +151,7 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
                 </button>
 
                 {/* Inactive / Stale Alert */}
-                <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
+                <Card className="p-4">
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">Sync Health</span>
                         <span className={`w-2.5 h-2.5 rounded-full ${counts.stale > 0 ? "bg-amber-500 animate-pulse" : "bg-emerald-500"}`} />
@@ -163,11 +164,11 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
                             ? `${counts.stale} tracker(s) not synced in 14+ days`
                             : "All trackers synced recently"}
                     </p>
-                </div>
+                </Card>
             </div>
 
             {/* Filter Bar & Search */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+            <Card className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-4">
                 <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
                     <button
                         type="button"
@@ -225,7 +226,7 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
                         className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                     />
                 </div>
-            </div>
+            </Card>
 
             {/* Defense Cards Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -475,9 +476,9 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
             </div>
 
             {filteredStatuses.length === 0 && (
-                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-12 text-center text-slate-400 dark:text-slate-500">
+                <Card className="p-12 text-center text-slate-400 dark:text-slate-500">
                     No trackers match the selected risk tier and search criteria.
-                </div>
+                </Card>
             )}
         </div>
     );

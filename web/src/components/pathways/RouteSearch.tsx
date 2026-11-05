@@ -12,6 +12,7 @@ import { RouteCard } from "./RouteCard";
 import { RouteFiltersBar } from "./RouteFiltersBar";
 import { buttonClass } from "../ui/buttonStyles";
 import { Button } from "../ui/Button";
+import { Card } from "../ui/Card";
 
 // "Find a route": pick a destination, see the best route from each tracker
 // you're in, cheapest first.
@@ -46,7 +47,7 @@ export function RouteSearch() {
 
     return (
         <div className="space-y-4">
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs space-y-2">
+            <Card className="p-4 sm:p-5 space-y-2">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">Where do you want to go?</label>
                 <DestinationPicker
                     value={to ?? ""}
@@ -55,7 +56,7 @@ export function RouteSearch() {
                     links={links}
                     disabled={isDirectoryLoading && trackers.length === 0}
                 />
-            </div>
+            </Card>
 
             <RouteFiltersBar filters={filters} onChange={setFilters} onClear={clearFilters} trackers={trackers} links={links} />
 

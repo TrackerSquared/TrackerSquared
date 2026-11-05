@@ -17,6 +17,7 @@ const METRIC_PARAM = oneOfParam<ShareMetric>([
 ]);
 import { useSettings } from "../../context/SettingsContext";
 import { bytesToString } from "../../utils/format";
+import { Card } from "../ui/Card";
 
 interface PortfolioDistributionTabProps {
     trackersWithStats: TrackerWithStats[];
@@ -114,7 +115,7 @@ export function PortfolioDistributionTab({
             {/* Main Visual Section: Donut + Breakdown List */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 {/* Donut Chart Card */}
-                <div className="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs flex flex-col items-center justify-center min-h-85">
+                <Card className="lg:col-span-5 p-6 flex flex-col items-center justify-center min-h-85">
                     <div className="text-center mb-2">
                         <span className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                             {metricOptions.find((m) => m.id === activeMetric)?.label} Distribution
@@ -187,12 +188,12 @@ export function PortfolioDistributionTab({
                             <span className="font-semibold">Not reported by:</span> {shareData.unreportedTrackers.join(", ")}
                         </div>
                     )}
-                </div>
+                </Card>
 
                 {/* Right Side: Detailed Share Breakdown Table & Source Ingestion */}
                 <div className="lg:col-span-7 space-y-6">
                     {/* Share Breakdown Cards */}
-                    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-4">
+                    <Card className="p-6 space-y-4">
                         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
                             <span className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                                 Portfolio Share Breakdown
@@ -240,7 +241,7 @@ export function PortfolioDistributionTab({
                                 </div>
                             ))}
                         </div>
-                    </div>
+                    </Card>
                 </div>
             </div>
         </div>

@@ -5,6 +5,7 @@ import type { Tracker } from "../../../types/tracker";
 import { getTrackerColor } from "../../../utils/theme";
 import { Button } from "../../ui/Button";
 import { ChevronDownIcon, ChevronUpIcon } from "../../ui/icons";
+import { Card } from "../../ui/Card";
 
 interface TimelineFilterBarProps {
   trackers: Tracker[];
@@ -99,7 +100,7 @@ export const TimelineFilterBar: FC<TimelineFilterBarProps> = ({
   const isFiltered = selectedTrackerId !== "all" || selectedCategory !== "all";
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3 shadow-xs select-none">
+    <Card className="flex flex-wrap items-center justify-between gap-3 p-3 select-none">
       {/* Left: Custom Dropdown Filters */}
       <div className="flex flex-wrap items-center gap-2.5">
         <CustomSelect
@@ -141,6 +142,6 @@ export const TimelineFilterBar: FC<TimelineFilterBarProps> = ({
           </Button>
         )}
       </div>
-    </div>
+    </Card>
   );
 };

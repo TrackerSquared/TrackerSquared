@@ -8,6 +8,7 @@ import type {
 import { bytesToString, formatTimestamp } from "../../utils/format";
 import { DataFreshnessSettings } from "./DataFreshnessSettings";
 import { CheckIcon } from "../ui/icons";
+import { Card } from "../ui/Card";
 
 export function GeneralSettingsPanel() {
     const { settings, updateSetting } = useSettings();
@@ -54,7 +55,7 @@ export function GeneralSettingsPanel() {
             <DataFreshnessSettings />
 
             {/* Default Dashboard Range */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-4">
+            <Card className="p-6 space-y-4">
                 <div>
                     <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">Default Dashboard Time Range</h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">The query duration selected by default when loading dashboard overview graphs and tracker summaries.</p>
@@ -89,10 +90,10 @@ export function GeneralSettingsPanel() {
                         </button>
                     ))}
                 </div>
-            </div>
+            </Card>
 
             {/* Unit System */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-4">
+            <Card className="p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                         <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">Unit Standard</h3>
@@ -155,10 +156,10 @@ export function GeneralSettingsPanel() {
                         </div>
                     </button>
                 </div>
-            </div>
+            </Card>
 
             {/* Timestamp presentation */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-4">
+            <Card className="p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                         <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">Timestamp Display</h3>
@@ -221,10 +222,10 @@ export function GeneralSettingsPanel() {
                         </div>
                     </button>
                 </div>
-            </div>
+            </Card>
 
             {/* Theme */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-4">
+            <Card className="p-6 space-y-4">
                 <div>
                     <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">Appearance Theme</h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Interface color scheme.</p>
@@ -257,10 +258,10 @@ export function GeneralSettingsPanel() {
                         </button>
                     ))}
                 </div>
-            </div>
+            </Card>
 
             {/* Bonus Points & Buffer Display */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-4">
+            <Card className="p-6 space-y-4">
                 <div>
                     <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">Bonus Points & Buffer Display</h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Control whether bonus point conversions are combined into your buffer across dashboards and charts.</p>
@@ -314,7 +315,7 @@ export function GeneralSettingsPanel() {
                         </p>
                     </button>
                 </div>
-            </div>
+            </Card>
         </div>
     );
 }

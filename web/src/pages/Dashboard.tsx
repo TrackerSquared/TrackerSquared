@@ -17,6 +17,7 @@ import { presetRangeParam, rangeFromSetting, rangePresetsWithDefault } from "../
 import { useUrlState } from "../hooks/useUrlState";
 import { buttonClass } from "../components/ui/buttonStyles";
 import { Button } from "../components/ui/Button";
+import { Card } from "../components/ui/Card";
 
 export function Dashboard() {
   const { settings, updateSetting } = useSettings();
@@ -111,14 +112,14 @@ export function Dashboard() {
       </div>
 
       {isEmpty ? (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-12 text-center shadow-xs">
+        <Card className="p-12 text-center">
           <h3 className="text-base font-semibold text-slate-800 dark:text-slate-100">No trackers yet</h3>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Connect your first tracker to fill the dashboard.</p>
           <Link to="/trackers/new" className={`${buttonClass("primary")} mt-4`}>
             <PlusIcon />
             Add Tracker
           </Link>
-        </div>
+        </Card>
       ) : (
         <DashboardGrid
           layout={settings.dashboardLayout}

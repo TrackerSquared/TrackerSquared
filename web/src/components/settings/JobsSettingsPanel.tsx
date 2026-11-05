@@ -11,6 +11,7 @@ import { trackerPath } from "../../utils/trackers";
 import { RefreshButton } from "../common/RefreshButton";
 import { SpinnerIcon } from "../ui/icons";
 import { Alert } from "../ui/Alert";
+import { Card } from "../ui/Card";
 
 function formatSeconds(secs: number): string {
     if (!secs) return "—";
@@ -130,7 +131,7 @@ export function JobsSettingsPanel() {
                 <Alert tone="error">{error}</Alert>
             )}
 
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+            <Card className="overflow-hidden">
                 <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
                     <div>
                         <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">Active Scheduled Tasks</h3>
@@ -269,7 +270,7 @@ export function JobsSettingsPanel() {
                         </table>
                     </div>
                 )}
-            </div>
+            </Card>
         </div>
     );
 }

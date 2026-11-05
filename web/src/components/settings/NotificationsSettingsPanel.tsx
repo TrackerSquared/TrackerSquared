@@ -7,6 +7,7 @@ import { Button } from "../ui/Button";
 import { ConfirmIconButton } from "../common/ConfirmIconButton";
 import { PlusIcon, TrashIcon, XIcon } from "../ui/icons";
 import { Alert } from "../ui/Alert"
+import { Card } from "../ui/Card";
 
 export function NotificationsSettingsPanel() {
     const [webhooks, setWebhooks] = useState<WebhookDTO[]>([]);
@@ -226,14 +227,14 @@ export function NotificationsSettingsPanel() {
 
                 {/* Loading state */}
                 {loading && (
-                    <div className="p-8 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 animate-pulse">
+                    <Card className="p-8 text-center text-xs text-slate-500 dark:text-slate-400 animate-pulse">
                         Loading notification endpoints...
-                    </div>
+                    </Card>
                 )}
 
                 {/* Empty State */}
                 {!loading && webhooks.length === 0 && (
-                    <div className="p-8 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs space-y-3">
+                    <Card className="p-8 text-center space-y-3">
                         <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center text-xl mx-auto">
                             🔔
                         </div>
@@ -248,7 +249,7 @@ export function NotificationsSettingsPanel() {
                                 Add First Webhook
                             </Button>
                         )}
-                    </div>
+                    </Card>
                 )}
 
                 {/* Webhooks Card List */}
@@ -260,9 +261,9 @@ export function NotificationsSettingsPanel() {
                             const testResult = testResults[w.name];
 
                             return (
-                                <div
+                                <Card
                                     key={w.name}
-                                    className="p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs space-y-2.5 hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
+                                    className="p-4 space-y-2.5 hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
                                 >
                                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                         <div className="flex items-center gap-3 min-w-0">
@@ -319,7 +320,7 @@ export function NotificationsSettingsPanel() {
                                     {testResult && (
                                         <Alert tone={testResult.success ? "success" : "error"}>{testResult.message}</Alert>
                                     )}
-                                </div>
+                                </Card>
                             );
                         })}
                     </div>
@@ -327,7 +328,7 @@ export function NotificationsSettingsPanel() {
             </div>
 
             {/* Event Subscription Toggles (Upcoming) */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-4">
+            <Card className="p-6 space-y-4">
                 <div>
                     <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">Event Subscriptions</h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Automated events that trigger notification dispatches across your configured webhooks.</p>
@@ -356,7 +357,7 @@ export function NotificationsSettingsPanel() {
                         </div>
                     ))}
                 </div>
-            </div>
+            </Card>
         </div>
     );
 }

@@ -10,6 +10,7 @@ import { JobsSettingsPanel } from "../components/settings/JobsSettingsPanel";
 import { LogsSettingsPanel } from "../components/settings/LogsSettingsPanel";
 import { AboutSettingsPanel } from "../components/settings/AboutSettingsPanel";
 import { ClockIcon, LinkIcon } from "../components/ui/icons";
+import { Card } from "../components/ui/Card";
 
 type SettingsTab = "general" | "definitions" | "userscripts" | "integrations" | "notifications" | "jobs" | "logs" | "about";
 
@@ -152,7 +153,7 @@ export function Settings() {
             {/* Desktop Two-Column Layout */}
             <div className="flex flex-col lg:flex-row gap-8 items-start">
                 {/* Left Sidebar */}
-                <aside className="hidden lg:block w-64 shrink-0 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-2 shadow-xs space-y-1">
+                <Card as="aside" className="hidden lg:block w-64 shrink-0 p-2 space-y-1">
                     {TABS.map((tab) => {
                         const isActive = activeTab === tab.id;
                         return (
@@ -176,7 +177,7 @@ export function Settings() {
                             </button>
                         );
                     })}
-                </aside>
+                </Card>
 
                 {/* Right Panel Content */}
                 <main className="flex-1 min-w-0 w-full">

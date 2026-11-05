@@ -10,6 +10,7 @@ import { RefreshButton } from "../common/RefreshButton";
 import { ChevronDownIcon } from "../ui/icons";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
+import { Card } from "../ui/Card";
 
 export function IntegrationsSettingsPanel() {
     // Prowlarr State
@@ -129,7 +130,7 @@ export function IntegrationsSettingsPanel() {
             </div>
 
             {/* Prowlarr Card */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs hover:border-slate-300 dark:hover:border-slate-700 transition-all overflow-hidden">
+            <Card className="hover:border-slate-300 dark:hover:border-slate-700 transition-all overflow-hidden">
                 {/* Card Top Banner / Toggle Trigger */}
                 <div
                     onClick={() => setIsProwlarrDrawerOpen((prev) => !prev)}
@@ -250,10 +251,10 @@ export function IntegrationsSettingsPanel() {
                         />
                     </div>
                 </div>
-            </div>
+            </Card>
 
             {/* qui Card */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs hover:border-slate-300 dark:hover:border-slate-700 transition-all overflow-hidden">
+            <Card className="hover:border-slate-300 dark:hover:border-slate-700 transition-all overflow-hidden">
                 {/* Card Top Banner / Toggle Trigger */}
                 <div
                     onClick={() => setIsQuiDrawerOpen((prev) => !prev)}
@@ -373,7 +374,7 @@ export function IntegrationsSettingsPanel() {
                         />
                     </div>
                 </div>
-            </div>
+            </Card>
         </div>
     );
 }

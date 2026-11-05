@@ -29,6 +29,7 @@ import { calculateReserveBuffer } from "../../utils/bonusConversion";
 import { trackerLabel } from "../../utils/trackers";
 import { Button } from "../ui/Button";
 import { RefreshIcon } from "../ui/icons";
+import { Card } from "../ui/Card";
 
 interface HistoricalTrendsTabProps {
     trackersWithStats: TrackerWithStats[];
@@ -599,7 +600,7 @@ export function HistoricalTrendsTab({
     return (
         <div className="space-y-6">
             {/* Header / Metric & View Controls */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-4">
+            <Card className="p-6 space-y-4">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800/80 pb-4">
                     <div>
                         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
@@ -755,10 +756,10 @@ export function HistoricalTrendsTab({
                         </div>
                     </div>
                 )}
-            </div>
+            </Card>
 
             {/* Chart Canvas Card */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-4">
+            <Card className="p-6 space-y-4">
                 {isLoading ? (
                     <div className="h-96 flex flex-col items-center justify-center gap-3">
                         <div className="w-8 h-8 border-3 border-blue-600 dark:border-blue-500 border-t-transparent rounded-full animate-spin" />
@@ -925,7 +926,7 @@ export function HistoricalTrendsTab({
                         </ResponsiveContainer>
                     </div>
                 )}
-            </div>
+            </Card>
         </div>
     );
 }

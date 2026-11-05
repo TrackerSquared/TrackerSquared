@@ -1,5 +1,6 @@
 import { useVersion } from "../../hooks/useVersion";
 import { formatVersion, formatCommit } from "../../utils/version";
+import { Card } from "../ui/Card"
 
 export function AboutSettingsPanel() {
     const { version, isLoading, error } = useVersion();
@@ -17,7 +18,7 @@ export function AboutSettingsPanel() {
             </div>
 
             {/* Software Information Card */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-4">
+            <Card className="p-6 space-y-4">
                 <div className="flex items-center gap-3.5">
                     <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center font-black text-lg shadow-sm">
                         T²
@@ -60,10 +61,10 @@ export function AboutSettingsPanel() {
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Vite SPA</p>
                     </div>
                 </div>
-            </div>
+            </Card>
 
             {/* Credential Encryption & Security */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-4">
+            <Card className="p-6 space-y-4">
                 <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3">
                         <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 flex items-center justify-center shrink-0">
@@ -90,7 +91,7 @@ export function AboutSettingsPanel() {
                         environment variable. Ensure this key is safely backed up to retain access to stored credentials across deployments.
                     </p>
                 </div>
-            </div>
+            </Card>
         </div>
     );
 }

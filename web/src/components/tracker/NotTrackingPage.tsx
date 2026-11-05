@@ -6,6 +6,7 @@ import { TrackerAvatar } from "../ui/TrackerAvatar"
 import { NotFound } from "../../pages/NotFound"
 import { BackLink } from "../common/BackLink"
 import { buttonClass } from "../ui/buttonStyles"
+import { Card } from "../ui/Card"
 
 // /trackers/<slug> for a tracker the user hasn't added. If the slug is a known
 // definition, say so and point at its pathways page and the add wizard;
@@ -29,7 +30,7 @@ export function NotTrackingPage({ slug }: { slug: string }) {
             <div>
                 <BackLink />
             </div>
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 sm:p-10 text-center shadow-sm max-w-lg mx-auto">
+            <Card className="p-8 sm:p-10 text-center max-w-lg mx-auto">
                 <div className="flex justify-center mb-5">
                     <TrackerAvatar slug={definition.slug} label={definition.abbr} name={definition.name} size="lg" variant="blue" />
                 </div>
@@ -57,7 +58,7 @@ export function NotTrackingPage({ slug }: { slug: string }) {
                         </Link>
                     )}
                 </div>
-            </div>
+            </Card>
         </div>
     )
 }

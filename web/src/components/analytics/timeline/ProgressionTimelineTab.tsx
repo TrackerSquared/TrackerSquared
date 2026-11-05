@@ -19,6 +19,7 @@ import { trackerLabel } from "../../../utils/trackers";
 import { Button } from "../../ui/Button";
 import { ClockIcon } from "../../ui/icons";
 import { ErrorBanner } from "../../ui/ErrorBanner";
+import { Card } from "../../ui/Card";
 
 interface ProgressionTimelineTabProps {
   trackersWithStats: TrackerWithStats[];
@@ -372,7 +373,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
   return (
     <div className="space-y-6">
       {/* 1. Header & Navigation Helper Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+      <Card className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5">
         <div>
           <div className="flex items-center gap-2.5">
             <span className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400">
@@ -402,11 +403,11 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
             {groupEvents.length}
           </span>
         </button>
-      </div>
+      </Card>
 
       {/* 2. KPI Summary Bar across Full Career History */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-        <div className="rounded-xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <Card className="p-4">
           <div className="flex items-center justify-between text-slate-400 dark:text-slate-500 text-xs font-medium mb-1">
             <span>Career Events</span>
             <span className="w-2 h-2 rounded-full bg-blue-500" />
@@ -417,9 +418,9 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
           <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
             Total recorded milestones
           </div>
-        </div>
+        </Card>
 
-        <div className="rounded-xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <Card className="p-4">
           <div className="flex items-center justify-between text-slate-400 dark:text-slate-500 text-xs font-medium mb-1">
             <span>Promotions</span>
             <span className="w-2 h-2 rounded-full bg-emerald-500" />
@@ -430,9 +431,9 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
           <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
             Tier & group rank upgrades
           </div>
-        </div>
+        </Card>
 
-        <div className="rounded-xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <Card className="p-4">
           <div className="flex items-center justify-between text-slate-400 dark:text-slate-500 text-xs font-medium mb-1">
             <span>Milestones Reached</span>
             <span className="w-2 h-2 rounded-full bg-purple-500" />
@@ -443,9 +444,9 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
           <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
             Fleet targets achieved
           </div>
-        </div>
+        </Card>
 
-        <div className="rounded-xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <Card className="p-4">
           <div className="flex items-center justify-between text-slate-400 dark:text-slate-500 text-xs font-medium mb-1">
             <span>Trackers Joined</span>
             <span className="w-2 h-2 rounded-full bg-sky-500" />
@@ -456,7 +457,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
           <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
             Total fleet memberships
           </div>
-        </div>
+        </Card>
       </div>
 
       {/* 3. Filter Bar (Categories & Trackers with Custom Dropdowns) */}
@@ -472,12 +473,12 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
 
       {/* 4. Continuous Canvas or Loading / Empty State */}
       {isLoading ? (
-        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-16 text-center space-y-3 shadow-sm">
+        <Card className="p-16 text-center space-y-3">
           <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto" />
           <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
             Loading timeline events...
           </p>
-        </div>
+        </Card>
       ) : error ? (
         <ErrorBanner message={error} onAction={() => loadTimelineData(true)} />
       ) : filteredEvents.length === 0 ? (
@@ -486,7 +487,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
           initial={{ opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={springTransition}
-          className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-12 text-center space-y-4 shadow-sm"
+          className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-12 text-center space-y-4 shadow-xs"
         >
           <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto text-slate-400">
             <ClockIcon className="w-6 h-6" strokeWidth={1.5} />

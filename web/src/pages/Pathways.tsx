@@ -15,6 +15,7 @@ import { findRoutePath, legacyPathwaysPath, topJoinable, topRecruiters } from ".
 import { DEFAULT_ROUTE_FILTERS, describeRouteFilters } from "../utils/pathwayFilters";
 import { formatDate } from "../utils/format";
 import { buttonClass } from "../components/ui/buttonStyles";
+import { Card } from "../components/ui/Card";
 
 const TOP = 3;
 
@@ -89,7 +90,7 @@ function PathwaysDashboard() {
                 </p>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs space-y-2">
+            <Card className="p-4 sm:p-5 space-y-2">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">Where do you want to go?</label>
                 <DestinationPicker
                     value=""
@@ -98,7 +99,7 @@ function PathwaysDashboard() {
                     links={links}
                     disabled={isLoading}
                 />
-            </div>
+            </Card>
 
             <div className="grid gap-4 sm:grid-cols-3">
                 <PathwaysNavCard

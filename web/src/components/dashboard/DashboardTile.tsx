@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { Card } from "../ui/Card"
 
 interface DashboardTileProps {
   title: ReactNode;
@@ -21,7 +22,7 @@ interface DashboardTileProps {
 // header in place and scrolls the body if it doesn't fit the tile's height.
 export function DashboardTile({ title, icon, iconClassName = "text-blue-600 dark:text-blue-400", badge, actions, link, children, flush = false }: DashboardTileProps) {
   return (
-    <section className="@container h-full min-h-0 flex flex-col bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+    <Card as="section" className="@container h-full min-h-0 flex flex-col overflow-hidden">
       <header className="shrink-0 flex items-center justify-between gap-2 px-4 pt-3.5 pb-2.5 border-b border-slate-100 dark:border-slate-800">
         <div className="flex items-center gap-2 min-w-0">
           {icon && <span className={`shrink-0 flex items-center ${iconClassName} [&>svg]:w-4 [&>svg]:h-4`}>{icon}</span>}
@@ -38,6 +39,6 @@ export function DashboardTile({ title, icon, iconClassName = "text-blue-600 dark
         </div>
       </header>
       <div className={`flex-1 min-h-0 overflow-y-auto [scrollbar-width:thin] [scrollbar-color:var(--color-slate-300)_transparent] dark:[scrollbar-color:var(--color-slate-700)_transparent] ${flush ? "" : "px-4 py-3"}`}>{children}</div>
-    </section>
+    </Card>
   );
 }

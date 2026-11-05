@@ -6,6 +6,7 @@ import { TrackersTableRow } from "./TrackersTableRow";
 import { TrackersRowDrawer } from "./TrackersRowDrawer";
 import { Button } from "../ui/Button";
 import { PlusIcon } from "../ui/icons";
+import { Card } from "../ui/Card";
 
 interface TrackersTableProps {
   trackersWithStats: TrackerWithStats[];
@@ -105,7 +106,7 @@ export function TrackersTable({
 
   if (totalTrackersCount === 0) {
     return (
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-12 text-center shadow-xs">
+      <Card className="p-12 text-center">
         <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3 text-lg font-bold">
           ⌗
         </div>
@@ -118,13 +119,13 @@ export function TrackersTable({
         <Button variant="primary" icon={<PlusIcon />} onClick={onAddTracker} className="mt-4">
           Add First Tracker
         </Button>
-      </div>
+      </Card>
     );
   }
 
   if (trackersWithStats.length === 0) {
     return (
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-12 text-center shadow-xs">
+      <Card className="p-12 text-center">
         <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3 text-sm font-bold">
           🔍
         </div>
@@ -141,12 +142,12 @@ export function TrackersTable({
         >
           Reset Filters
         </button>
-      </div>
+      </Card>
     );
   }
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs overflow-hidden">
+    <Card className="overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
@@ -410,6 +411,6 @@ export function TrackersTable({
           </tbody>
         </table>
       </div>
-    </div>
+    </Card>
   );
 }

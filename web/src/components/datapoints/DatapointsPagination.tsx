@@ -1,4 +1,5 @@
 import { ChevronRightIcon } from "../ui/icons"
+import { Card } from "../ui/Card"
 interface DatapointsPaginationProps {
   page: number;
   pageSize: number;
@@ -32,7 +33,7 @@ export function DatapointsPagination({
     totalPages !== null ? page < totalPages : currentCount === pageSize;
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 px-4 py-3 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <Card className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       {/* Bottom Left: Page X of Y & Records info */}
       <div className="text-xs text-slate-600 dark:text-slate-400 font-medium">
         <span>
@@ -140,6 +141,6 @@ export function DatapointsPagination({
           </svg>
         </button>
       </div>
-    </div>
+    </Card>
   );
 }

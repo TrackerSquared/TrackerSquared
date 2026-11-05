@@ -4,6 +4,7 @@ import { TrackerSelect } from "../common/TrackerSelect";
 import { CustomSelect } from "../common/CustomSelect";
 import { FieldPresenceFilter } from "./FieldPresenceFilter";
 import { RefreshButton } from "../common/RefreshButton";
+import { Card } from "../ui/Card";
 
 interface DatapointsToolbarProps {
   trackers: Tracker[];
@@ -43,7 +44,7 @@ export function DatapointsToolbar({
     missingFields.length > 0;
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+    <Card className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
       {/* Left: Filters */}
       <div className="flex items-center gap-3 flex-wrap">
         {/* 1. Tracker Filter */}
@@ -129,6 +130,6 @@ export function DatapointsToolbar({
 
         <RefreshButton onClick={onRefresh} busy={isLoading} what="datapoints" />
       </div>
-    </div>
+    </Card>
   );
 }

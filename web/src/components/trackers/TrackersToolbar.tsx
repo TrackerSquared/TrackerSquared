@@ -29,6 +29,7 @@ import {
   getTrackerSortDirectionTooltip,
 } from "./sort";
 import { SearchIcon } from "../ui/icons";
+import { Card } from "../ui/Card";
 
 export type { TableSortOption, TableSortField, TableSortDirection };
 
@@ -129,7 +130,7 @@ export function TrackersToolbar({
     searchQuery.trim().length > 0 || activeFilterCount > 0;
 
   return (
-    <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3 shadow-2xs">
+    <Card className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 p-3">
       {/* Search Input Box */}
       <div className="relative flex-1 min-w-[220px]">
         <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -523,6 +524,6 @@ export function TrackersToolbar({
           </span>
         )}
       </div>
-    </div>
+    </Card>
   );
 }
