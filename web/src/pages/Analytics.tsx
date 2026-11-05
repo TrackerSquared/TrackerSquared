@@ -1,5 +1,4 @@
 import { getTrackersWithStats } from "../api/tracker";
-import { BackLink } from "../components/common/BackLink";
 import queryCache from "../utils/cache";
 import type { QueryRange, TrackerWithStats } from "../types/tracker";
 import type { AnalyticsTab, SourceBreakdown } from "../types/analytics";
@@ -22,6 +21,7 @@ import { dateTimeParam, oneOfParam, optionalParam } from "../utils/viewState";
 import { ANALYTICS_TAB_PARAMS } from "../components/analytics/tabParams";
 import { ErrorBanner } from "../components/ui/ErrorBanner"
 import { Card } from "../components/ui/Card";
+import { PageShell } from "../components/ui/PageShell";
 
 const TAB_PARAM = oneOfParam<AnalyticsTab>(["portfolio", "comparative", "efficiency", "defense", "trends", "timeline"]);
 // A custom range has no end until one is chosen; null leaves it out.
@@ -97,9 +97,7 @@ export function Analytics() {
     };
 
     return (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-            {/* Only after an in-app link here, not from the navbar */}
-            <BackLink />
+        <PageShell>
             {/* Header & Preset Switcher */}
             <AnalyticsHeader
                 range={range}
@@ -226,7 +224,7 @@ export function Analytics() {
                     </WidgetErrorBoundary>
                 </div>
             )}
-        </div>
+        </PageShell>
     );
 }
 export default Analytics;

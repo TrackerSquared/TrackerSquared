@@ -1,5 +1,4 @@
 import { useUrlState } from "../hooks/useUrlState";
-import { BackLink } from "../components/common/BackLink";
 import { oneOfParam } from "../utils/viewState";
 import { GeneralSettingsPanel } from "../components/settings/GeneralSettingsPanel";
 import { DefinitionsSettingsPanel } from "../components/settings/DefinitionsSettingsPanel";
@@ -11,6 +10,8 @@ import { LogsSettingsPanel } from "../components/settings/LogsSettingsPanel";
 import { AboutSettingsPanel } from "../components/settings/AboutSettingsPanel";
 import { ClockIcon, LinkIcon } from "../components/ui/icons";
 import { Card } from "../components/ui/Card";
+import { PageHeader } from "../components/ui/PageHeader";
+import { PageShell } from "../components/ui/PageShell";
 
 type SettingsTab = "general" | "definitions" | "userscripts" | "integrations" | "notifications" | "jobs" | "logs" | "about";
 
@@ -113,21 +114,15 @@ export function Settings() {
     };
 
     return (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            {/* Header */}
-            <div className="mb-8 space-y-6">
-                {/* Only after an in-app link here, not from the navbar */}
-                <BackLink />
-                <div>
-                    <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">Settings</h1>
-                    <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                        Manage tracker scrapers, external service integrations, background schedules, and system preferences.
-                    </p>
-                </div>
-            </div>
+        <PageShell>
+            <PageHeader
+                back
+                title="Settings"
+                subtitle="Manage tracker scrapers, external service integrations, background schedules, and system preferences."
+            />
 
             {/* Mobile Tab Navigation */}
-            <div className="block lg:hidden mb-6 -mx-4 px-4 overflow-x-auto no-scrollbar">
+            <div className="block lg:hidden -mx-4 px-4 overflow-x-auto no-scrollbar">
                 <div className="flex gap-2 min-w-max pb-2">
                     {TABS.map((tab) => {
                         const isActive = activeTab === tab.id;
@@ -180,7 +175,7 @@ export function Settings() {
                 </Card>
 
                 {/* Right Panel Content */}
-                <main className="flex-1 min-w-0 w-full">
+                <div className="flex-1 min-w-0 w-full">
                     {activeTab === "general" && <GeneralSettingsPanel />}
                     {activeTab === "definitions" && <DefinitionsSettingsPanel />}
                     {activeTab === "userscripts" && <UserscriptsSettingsPanel />}
@@ -189,9 +184,9 @@ export function Settings() {
                     {activeTab === "jobs" && <JobsSettingsPanel />}
                     {activeTab === "logs" && <LogsSettingsPanel />}
                     {activeTab === "about" && <AboutSettingsPanel />}
-                </main>
+                </div>
             </div>
-        </div>
+        </PageShell>
     );
 }
 

@@ -18,6 +18,8 @@ import { useUrlState } from "../hooks/useUrlState";
 import { buttonClass } from "../components/ui/buttonStyles";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
+import { PageHeader } from "../components/ui/PageHeader";
+import { PageShell } from "../components/ui/PageShell";
 
 export function Dashboard() {
   const { settings, updateSetting } = useSettings();
@@ -63,53 +65,50 @@ export function Dashboard() {
   const isEmpty = !isLoading && trackersWithStats.length === 0;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">Dashboard</h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            What needs attention, and what's changed across your trackers
-          </p>
-        </div>
+    <PageShell>
+      <PageHeader
+        title="Dashboard"
+        subtitle="What needs attention, and what's changed across your trackers"
+        actions={
+          <>
+            <RangePills presets={rangePresetsWithDefault(settings.defaultDashboardRange)} value={range} onChange={(r) => setRange(r)} />
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <RangePills presets={rangePresetsWithDefault(settings.defaultDashboardRange)} value={range} onChange={(r) => setRange(r)} />
-
-          {editing ? (
-            <>
-              <Button
-                onClick={() => updateSetting("dashboardLayout", reconcileLayout(undefined))}
-                title="Put every widget back where it started"
-              >
-                Reset layout
-              </Button>
-              <Button variant="primary" onClick={() => setEditing(false)}>
-                Done
-              </Button>
-            </>
-          ) : (
-            <>
-              {!stacked && (
+            {editing ? (
+              <>
                 <Button
-                  onClick={() => setEditing(true)}
-                  disabled={isEmpty}
-                  title="Choose which widgets show, where, and how big"
+                  onClick={() => updateSetting("dashboardLayout", reconcileLayout(undefined))}
+                  title="Put every widget back where it started"
                 >
-                  <span className="text-slate-500 dark:text-slate-400"><PencilIcon /></span>
-                  Customise
+                  Reset layout
                 </Button>
-              )}
+                <Button variant="primary" onClick={() => setEditing(false)}>
+                  Done
+                </Button>
+              </>
+            ) : (
+              <>
+                {!stacked && (
+                  <Button
+                    onClick={() => setEditing(true)}
+                    disabled={isEmpty}
+                    title="Choose which widgets show, where, and how big"
+                  >
+                    <span className="text-slate-500 dark:text-slate-400"><PencilIcon /></span>
+                    Customise
+                  </Button>
+                )}
 
-              <RefreshButton onClick={handleRefresh} busy={isUpdating} what="tracker stats and history" />
+                <RefreshButton onClick={handleRefresh} busy={isUpdating} what="tracker stats and history" />
 
-              <Link to="/trackers/new" className={buttonClass("primary")}>
-                <PlusIcon />
-                Add Tracker
-              </Link>
-            </>
-          )}
-        </div>
-      </div>
+                <Link to="/trackers/new" className={buttonClass("primary")}>
+                  <PlusIcon />
+                  Add Tracker
+                </Link>
+              </>
+            )}
+          </>
+        }
+      />
 
       {isEmpty ? (
         <Card className="p-12 text-center">
@@ -149,6 +148,6 @@ export function Dashboard() {
           }}
         />
       )}
-    </div>
+    </PageShell>
   );
 }

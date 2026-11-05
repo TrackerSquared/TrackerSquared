@@ -37,6 +37,8 @@ import type { AddTrackerStep } from "../ui/add-tracker/steps"
 import { trackerPath } from "../utils/trackers"
 import { Alert } from "../components/ui/Alert"
 import { Card } from "../components/ui/Card"
+import { PageHeader } from "../components/ui/PageHeader"
+import { PageShell } from "../components/ui/PageShell"
 
 const STEP_TEXT: Record<AddTrackerStep, { label: string; title: string; description: string }> = {
     details: {
@@ -237,14 +239,9 @@ export function AddTracker() {
     const text = STEP_TEXT[step]
 
     return (
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        <PageShell width="5xl">
             <div className="space-y-4">
-                <div>
-                    <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">Add Tracker</h1>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        Leaving this page before finishing discards the tracker.
-                    </p>
-                </div>
+                <PageHeader title="Add Tracker" subtitle="Leaving this page before finishing discards the tracker." />
                 <StepIndicator steps={steps} current={step} onSelect={goTo} />
             </div>
 
@@ -443,6 +440,6 @@ export function AddTracker() {
                     )}
                 </div>
             </div>
-        </div>
+        </PageShell>
     )
 }

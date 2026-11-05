@@ -1,5 +1,4 @@
 import { useState, useMemo, useCallback } from "react";
-import { BackLink } from "../components/common/BackLink";
 import type { TargetProgression, TrackerWithStats } from "../types/tracker";
 import { getAllTargets, deleteTargetById, clearCompletedTargets } from "../api/progression";
 import { getTrackersWithStats, trackersWithStatsKey } from "../api/tracker";
@@ -24,6 +23,8 @@ import { PlusIcon, SearchIcon, TrashIcon } from "../components/ui/icons";
 import { ErrorBanner } from "../components/ui/ErrorBanner";
 import { Card } from "../components/ui/Card";
 import { inputClass } from "../components/ui/formStyles";
+import { PageHeader } from "../components/ui/PageHeader";
+import { PageShell } from "../components/ui/PageShell";
 
 type StatusTab = "active" | "completed";
 type SortOption = "progress_desc" | "progress_asc" | "tracker_asc" | "date_desc";
@@ -276,36 +277,28 @@ export function Targets() {
   ]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      {/* Only after an in-app link here, not from the navbar */}
-      <BackLink />
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-            Targets
-          </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Track user group promotions, milestones, and unlock perks across your entire tracker fleet
-          </p>
-        </div>
-
-        {/* Header Action: Refresh & Add Target */}
-        <div className="flex items-center gap-2">
-          <RefreshButton
-            onClick={() => loadData(true)}
-            busy={isTargetsUpdating || isTrackersUpdating}
-            what="targets"
-          />
-          <Button
-            variant="primary"
-            icon={<PlusIcon />}
-            onClick={() => setIsAddModalOpen(true)}
-          >
-            Add Target
-          </Button>
-        </div>
-      </div>
+    <PageShell>
+      <PageHeader
+        back
+        title="Targets"
+        subtitle="Track user group promotions, milestones, and unlock perks across your entire tracker fleet"
+        actions={
+          <>
+            <RefreshButton
+              onClick={() => loadData(true)}
+              busy={isTargetsUpdating || isTrackersUpdating}
+              what="targets"
+            />
+            <Button
+              variant="primary"
+              icon={<PlusIcon />}
+              onClick={() => setIsAddModalOpen(true)}
+            >
+              Add Target
+            </Button>
+          </>
+        }
+      />
 
       {/* KPI Summary Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
@@ -606,6 +599,6 @@ export function Targets() {
         existingTargets={targets}
         onTargetCreated={handleTargetCreated}
       />
-    </div>
+    </PageShell>
   );
 }

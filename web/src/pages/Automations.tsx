@@ -1,5 +1,4 @@
 import { useState, useMemo } from "react"
-import { BackLink } from "../components/common/BackLink"
 import type { Automation, CreateAutomationInput } from "../types/automation"
 import { useAutomations } from "../hooks/useAutomations"
 import { AutomationCard } from "../ui/automations/AutomationCard"
@@ -22,6 +21,8 @@ import { PlusIcon, SearchIcon } from "../components/ui/icons"
 import { ErrorBanner } from "../components/ui/ErrorBanner"
 import { Card } from "../components/ui/Card"
 import { inputClass } from "../components/ui/formStyles"
+import { PageHeader } from "../components/ui/PageHeader"
+import { PageShell } from "../components/ui/PageShell"
 
 const STATUS_PARAM = oneOfParam(["all", "active", "paused"])
 const TYPE_PARAM = oneOfParam(["all", "conditional", "repeating"])
@@ -134,46 +135,38 @@ export function Automations() {
     const repeatingCount = automations.filter((a) => a.trigger?.operator === "TRUE").length
 
     return (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-            {/* Only after an in-app link here, not from the navbar */}
-            <BackLink />
-            {/* Page Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-                        Automations
-                    </h1>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        Configure automated ratio triggers, notifications, and Prowlarr indexer actions
-                    </p>
-                </div>
-
-                {/* Header Action: Refresh & New Automation */}
-                <div className="flex items-center gap-2">
-                    <RefreshButton
-                        what="automations"
-                        busy={isRefreshing}
-                        onClick={async () => {
-                            try {
-                                await refetch(true)
-                            } catch {
-                                addToast({
-                                    type: "error",
-                                    title: "Refresh Failed",
-                                    message: "Failed to reload automations",
-                                })
-                            }
-                        }}
-                    />
-                    <Button
-                        variant="primary"
-                        icon={<PlusIcon />}
-                        onClick={() => setIsCreateModalOpen(true)}
-                    >
-                        New Automation
-                    </Button>
-                </div>
-            </div>
+        <PageShell>
+            <PageHeader
+                back
+                title="Automations"
+                subtitle="Configure automated ratio triggers, notifications, and Prowlarr indexer actions"
+                actions={
+                    <>
+                        <RefreshButton
+                            what="automations"
+                            busy={isRefreshing}
+                            onClick={async () => {
+                                try {
+                                    await refetch(true)
+                                } catch {
+                                    addToast({
+                                        type: "error",
+                                        title: "Refresh Failed",
+                                        message: "Failed to reload automations",
+                                    })
+                                }
+                            }}
+                        />
+                        <Button
+                            variant="primary"
+                            icon={<PlusIcon />}
+                            onClick={() => setIsCreateModalOpen(true)}
+                        >
+                            New Automation
+                        </Button>
+                    </>
+                }
+            />
 
             {/* KPI Summary Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
@@ -405,6 +398,6 @@ export function Automations() {
                     })
                 }}
             />
-        </div>
+        </PageShell>
     )
 }

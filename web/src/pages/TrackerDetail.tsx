@@ -56,6 +56,7 @@ import { Button } from "../components/ui/Button"
 import { buttonClass } from "../components/ui/buttonStyles"
 import { Alert } from "../components/ui/Alert"
 import { Card } from "../components/ui/Card"
+import { PageShell } from "../components/ui/PageShell"
 
 const GRAPH_RANGE_OPTIONS: { label: string; value: QueryRange; title: string }[] = [
     { label: "1h", value: "1h", title: "Last 1 Hour" },
@@ -407,7 +408,7 @@ function TrackerDetailView({ id }: { id: number }) {
     // 404 / Not Found State
     if (!tracker) {
         return (
-            <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <PageShell width="5xl">
                 <Card className="p-8 sm:p-10 text-center max-w-lg mx-auto">
                     <div className="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 flex items-center justify-center mx-auto mb-5 text-xl font-bold">
                         ?
@@ -420,7 +421,7 @@ function TrackerDetailView({ id }: { id: number }) {
                         {(label) => `Back to ${label}`}
                     </BackLink>
                 </Card>
-            </div>
+            </PageShell>
         )
     }
 
@@ -1084,7 +1085,7 @@ function TrackerDetailView({ id }: { id: number }) {
     const hasActivityData = hasSeeding || hasUploads || hasSnatched || hasTokens
 
     return (
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        <PageShell width="5xl">
             <div>
                 <BackLink />
             </div>
@@ -1100,7 +1101,7 @@ function TrackerDetailView({ id }: { id: number }) {
                         {/* Baseline alignment sits the icon on the same line as the letters, which holds
                             for any font; centring depends on where the font places glyphs in the line box. */}
                         <div className="flex items-baseline gap-2 min-w-0">
-                            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight truncate">
+                            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight truncate">
                                 {tracker.name}
                             </h1>
                             <TrackerWarningButton
@@ -1944,7 +1945,7 @@ function TrackerDetailView({ id }: { id: number }) {
 
             {/* Userscript Modal */}
             <UserscriptDrawer {...userscript.drawerProps} />
-        </div>
+        </PageShell>
     )
 }
 
@@ -1952,7 +1953,7 @@ function TrackerDetailView({ id }: { id: number }) {
 
 function TrackerDetailSkeleton() {
     return (
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 animate-pulse">
+        <PageShell width="5xl" className="animate-pulse">
             <div className="h-4 w-32 bg-slate-200 dark:bg-slate-800 rounded"></div>
 
             {/* Header Skeleton */}
@@ -1997,13 +1998,13 @@ function TrackerDetailSkeleton() {
                     ))}
                 </div>
             </Card>
-        </div>
+        </PageShell>
     )
 }
 
 function TrackerLoadError({ message, onRetry }: { message?: string; onRetry: () => void }) {
     return (
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <PageShell width="5xl">
             <div className="bg-white dark:bg-slate-900 rounded-2xl border border-rose-100 dark:border-rose-900/40 p-8 sm:p-10 text-center shadow-sm max-w-lg mx-auto">
                 <div className="w-14 h-14 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-100 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto mb-5 shadow-2xs">
                     <WarningIcon className="w-7 h-7" />
@@ -2021,6 +2022,6 @@ function TrackerLoadError({ message, onRetry }: { message?: string; onRetry: () 
                     </BackLink>
                 </div>
             </div>
-        </div>
+        </PageShell>
     )
 }

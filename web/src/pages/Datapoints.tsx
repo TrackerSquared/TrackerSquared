@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { BackLink } from "../components/common/BackLink";
 import { useSearchParams } from "react-router-dom";
 import { useUpdateSearch, useUrlState } from "../hooks/useUrlState";
 import { intParam, rememberParam, storageKey } from "../utils/viewState";
@@ -33,6 +32,8 @@ import { formatDate } from "../utils/format";
 import queryCache from "../utils/cache";
 import { datapointKey, isDataSource, isSameDatapoint } from "../utils/sources";
 import { isStandardMetricKey } from "../utils/metricKeys";
+import { PageHeader } from "../components/ui/PageHeader";
+import { PageShell } from "../components/ui/PageShell";
 
 // Reads a comma-separated field list from the URL, dropping names the server
 // would reject.
@@ -506,30 +507,22 @@ export function Datapoints() {
   };
 
   return (
-    <div className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 ${BATCH_BAR_SPACE_CLASS} space-y-6`}>
-      {/* Only after an in-app link here, not from the navbar */}
-      <BackLink />
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-            Datapoints
-          </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            History of recorded tracker snapshots, ratio changes, and upload/download events
-          </p>
-        </div>
-
-        {totalCount !== null && (
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-slate-100/80 dark:bg-slate-800/80 rounded-xl border border-slate-200/60 dark:border-slate-700/60 text-xs font-semibold text-slate-700 dark:text-slate-300 self-start sm:self-auto shadow-2xs">
-            <span className="w-2 h-2 rounded-full bg-blue-600" />
-            <span>
-              {totalCount.toLocaleString()} total{" "}
-              {totalCount === 1 ? "record" : "records"}
-            </span>
-          </div>
-        )}
-      </div>
+    <PageShell className={BATCH_BAR_SPACE_CLASS}>
+      <PageHeader
+        back
+        title="Datapoints"
+        subtitle="History of recorded tracker snapshots, ratio changes, and upload/download events"
+        actions={
+          totalCount !== null && (
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-slate-100/80 dark:bg-slate-800/80 rounded-xl border border-slate-200/60 dark:border-slate-700/60 text-xs font-semibold text-slate-700 dark:text-slate-300 shadow-2xs">
+              <span className="w-2 h-2 rounded-full bg-blue-600" />
+              <span>
+                {totalCount.toLocaleString()} total {totalCount === 1 ? "record" : "records"}
+              </span>
+            </div>
+          )
+        }
+      />
 
       {/* Toolbar Controls */}
       <DatapointsToolbar
@@ -616,6 +609,6 @@ export function Datapoints() {
           onCancel={() => setDeletingDatapoint(null)}
         />
       )}
-    </div>
+    </PageShell>
   );
 }

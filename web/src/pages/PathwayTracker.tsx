@@ -18,8 +18,8 @@ import { findRoutePath } from "../utils/pathwayDirectory";
 import { parseTypes, routeStatus } from "../utils/pathwayRequirements";
 import { trackerPath } from "../utils/trackers";
 import { buttonClass } from "../components/ui/buttonStyles";
+import { PageShell } from "../components/ui/PageShell";
 
-const PAGE_CLASS = "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6";
 // Descriptions longer than this are cut to two lines until expanded.
 const LONG_DESCRIPTION = 180;
 
@@ -135,7 +135,7 @@ export function PathwayTracker() {
 
     if (notFound) {
         return (
-            <div className={PAGE_CLASS}>
+            <PageShell>
                 <BackLink />
                 <NoticeCard as="h1" title={`${name} isn't in the pathways data`}>
                     <p className="text-sm text-slate-500 dark:text-slate-400">Tracker names must match the dataset exactly.</p>
@@ -143,31 +143,31 @@ export function PathwayTracker() {
                         Browse trackers
                     </Link>
                 </NoticeCard>
-            </div>
+            </PageShell>
         );
     }
 
     if (error && !detail) {
         return (
-            <div className={PAGE_CLASS}>
+            <PageShell>
                 <BackLink />
                 <ErrorBanner message={`Couldn't load ${name}: ${error.message}`} onAction={() => refetch(true)} />
-            </div>
+            </PageShell>
         );
     }
 
     if (isLoading || !detail) {
         return (
-            <div className={PAGE_CLASS}>
+            <PageShell>
                 <BackLink />
                 <SectionSkeleton />
                 <SectionSkeleton />
-            </div>
+            </PageShell>
         );
     }
 
     return (
-        <div className={PAGE_CLASS}>
+        <PageShell>
             <BackLink />
             <Header detail={detail} links={links} />
 
@@ -183,6 +183,6 @@ export function PathwayTracker() {
                     <RecruitedFrom detail={detail} />
                 </>
             )}
-        </div>
+        </PageShell>
     );
 }

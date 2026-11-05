@@ -7,6 +7,7 @@ import { RefreshButton } from "../common/RefreshButton";
 import { Button } from "../ui/Button";
 import { PlusIcon } from "../ui/icons";
 import { Card } from "../ui/Card";
+import { PageHeader } from "../ui/PageHeader";
 
 interface TrackersHeaderProps {
   totalCount: number;
@@ -46,28 +47,23 @@ export function TrackersHeader({
 
   return (
     <div className="space-y-4">
-      {/* Top Title & Actions Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-            Trackers
-          </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Manage indexers, monitor ratio health, configure Prowlarr, and run actions
-          </p>
-        </div>
+      <PageHeader
+        back
+        title="Trackers"
+        subtitle="Manage indexers, monitor ratio health, configure Prowlarr, and run actions"
+        actions={
+          <>
+            <RangePills presets={rangeOptions} value={range} onChange={onRangeChange} />
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <RangePills presets={rangeOptions} value={range} onChange={onRangeChange} />
+            <RefreshButton onClick={onRefresh} busy={isRefreshing} what="trackers" />
 
-          <RefreshButton onClick={onRefresh} busy={isRefreshing} what="trackers" />
-
-          {/* Add Tracker Button */}
-          <Button variant="primary" icon={<PlusIcon />} onClick={onAddTracker}>
-            Add Tracker
-          </Button>
-        </div>
-      </div>
+            {/* Add Tracker Button */}
+            <Button variant="primary" icon={<PlusIcon />} onClick={onAddTracker}>
+              Add Tracker
+            </Button>
+          </>
+        }
+      />
 
       {/* KPI Metric Summary Ribbon */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">

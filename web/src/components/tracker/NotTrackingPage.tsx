@@ -7,6 +7,7 @@ import { NotFound } from "../../pages/NotFound"
 import { BackLink } from "../common/BackLink"
 import { buttonClass } from "../ui/buttonStyles"
 import { Card } from "../ui/Card"
+import { PageShell } from "../ui/PageShell"
 
 // /trackers/<slug> for a tracker the user hasn't added. If the slug is a known
 // definition, say so and point at its pathways page and the add wizard;
@@ -26,7 +27,7 @@ export function NotTrackingPage({ slug }: { slug: string }) {
     const pathwaysEntry = findByName(definition.name)
 
     return (
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        <PageShell width="5xl">
             <div>
                 <BackLink />
             </div>
@@ -59,6 +60,6 @@ export function NotTrackingPage({ slug }: { slug: string }) {
                     )}
                 </div>
             </Card>
-        </div>
+        </PageShell>
     )
 }

@@ -1,5 +1,4 @@
 import { useMemo, type ReactNode } from "react";
-import { BackLink } from "../components/common/BackLink";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { DestinationPicker } from "../components/pathways/DestinationPicker";
 import { PathwaysNavCard } from "../components/pathways/PathwaysNavCard";
@@ -16,6 +15,8 @@ import { DEFAULT_ROUTE_FILTERS, describeRouteFilters } from "../utils/pathwayFil
 import { formatDate } from "../utils/format";
 import { buttonClass } from "../components/ui/buttonStyles";
 import { Card } from "../components/ui/Card";
+import { PageHeader } from "../components/ui/PageHeader";
+import { PageShell } from "../components/ui/PageShell";
 
 const TOP = 3;
 
@@ -79,16 +80,17 @@ function PathwaysDashboard() {
     ];
 
     return (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-            {/* Only after an in-app link here, not from the navbar */}
-            <BackLink />
-            <div>
-                <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">Pathways</h1>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Find the fastest way into a tracker through official invite threads, using your progress on the trackers you're in.
-                    {status && <> Data from trackerpathways, generated {formatDate(status.generated_at)}.</>}
-                </p>
-            </div>
+        <PageShell>
+            <PageHeader
+                back
+                title="Pathways"
+                subtitle={
+                    <>
+                        Find the fastest way into a tracker through official invite threads, using your progress on the trackers you're in.
+                        {status && <> Data from trackerpathways, generated {formatDate(status.generated_at)}.</>}
+                    </>
+                }
+            />
 
             <Card className="p-4 sm:p-5 space-y-2">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">Where do you want to go?</label>
@@ -203,6 +205,6 @@ function PathwaysDashboard() {
                     )}
                 </SectionCard>
             </div>
-        </div>
+        </PageShell>
     );
 }

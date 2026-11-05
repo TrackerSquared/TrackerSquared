@@ -1,5 +1,4 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
-import { BackLink } from "../components/common/BackLink";
 import { useNavigate } from "react-router-dom";
 import {
   getTrackersWithStats,
@@ -49,6 +48,7 @@ import { presetRangeParam, rangeFromSetting } from "../utils/ranges";
 import { useUrlState } from "../hooks/useUrlState";
 import { oneOfParam, storageKey, stringParam } from "../utils/viewState";
 import queryCache from "../utils/cache";
+import { PageShell } from "../components/ui/PageShell";
 
 interface ProwlarrInfo {
   count: number;
@@ -677,16 +677,14 @@ export function Trackers() {
 
   if (isLoading && trackersWithStats.length === 0) {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <PageShell>
         <TrackersSkeleton />
-      </div>
+      </PageShell>
     );
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      {/* Only after an in-app link here, not from the navbar */}
-      <BackLink />
+    <PageShell>
       {/* Header & KPI Summary Ribbon */}
       <TrackersHeader
         totalCount={trackersWithStats.length}
@@ -811,6 +809,6 @@ export function Trackers() {
           onCancel={() => setDeletingTrackers(null)}
         />
       )}
-    </div>
+    </PageShell>
   );
 }
