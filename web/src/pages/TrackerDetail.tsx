@@ -16,7 +16,8 @@ import { useTracker } from "../hooks/useTracker"
 import { useTrackerData } from "../hooks/useTrackerData"
 import { getTrackers } from "../api/tracker"
 import { GraphContainer } from "../components/ui/GraphContainer"
-import { SectionCard } from "../components/ui/SectionCard"
+import { CountBadge, SectionCard } from "../components/ui/SectionCard"
+import { StatSectionHeading } from "../components/tracker/StatSectionHeading"
 import { TrackerAvatar } from "../components/ui/TrackerAvatar"
 
 import { LineChart } from "../components/charts/LineChart"
@@ -57,6 +58,22 @@ import { buttonClass } from "../components/ui/buttonStyles"
 import { Alert } from "../components/ui/Alert"
 import { Card } from "../components/ui/Card"
 import { PageShell } from "../components/ui/PageShell"
+
+// Heading icons for the stats sections, sized by StatSectionHeading.
+function PerformanceIcon() {
+    return (
+        <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 18 9 11.25l4.306 4.306a11.95 11.95 0 0 1 5.814-5.518l2.74-1.22m0 0-5.94-2.281m5.94 2.28-2.28 5.941" />
+        </svg>
+    )
+}
+function AdditionalMetricsIcon() {
+    return (
+        <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
+        </svg>
+    )
+}
 
 const GRAPH_RANGE_OPTIONS: { label: string; value: QueryRange; title: string }[] = [
     { label: "1h", value: "1h", title: "Last 1 Hour" },
@@ -1212,39 +1229,32 @@ function TrackerDetailView({ id }: { id: number }) {
 
             {/* Performance Stats Section */}
             <div className="space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-1">
-                    <div className="flex items-center gap-2">
-                        <h2 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                            Performance Metrics
-                        </h2>
-                        {hasData && stats.start && stats.end && (
-                            <span className="text-xs text-slate-400 dark:text-slate-500 hidden md:inline">
-                                ({formatDate(stats.start)} – {formatDate(stats.end)})
-                            </span>
-                        )}
-                    </div>
-
-                    {/* Overview Stats Range Pill Selector */}
-                    <div className="inline-flex items-center p-1 bg-slate-100/90 dark:bg-slate-800/90 rounded-xl border border-slate-200/60 dark:border-slate-700/60 shadow-2xs self-start sm:self-auto">
-                        {overviewRangeOptions.map((opt) => {
-                            const isActive = overviewRange === opt.value
-                            return (
-                                <button
-                                    key={opt.value}
-                                    type="button"
-                                    onClick={() => handleOverviewRangeChange(opt.value)}
-                                    title={opt.title}
-                                    className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${isActive
-                                            ? "bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs ring-1 ring-slate-950/5 dark:ring-slate-700"
-                                            : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/50 dark:hover:bg-slate-700/50"
-                                        }`}
-                                >
-                                    {opt.label}
-                                </button>
-                            )
-                        })}
-                    </div>
-                </div>
+                <StatSectionHeading
+                    title="Performance Metrics"
+                    icon={<PerformanceIcon />}
+                    note={hasData && stats.start && stats.end && <>{formatDate(stats.start)} – {formatDate(stats.end)}</>}
+                    trailing={
+                        <div className="inline-flex items-center p-1 bg-slate-100/90 dark:bg-slate-800/90 rounded-xl border border-slate-200/60 dark:border-slate-700/60 shadow-2xs">
+                            {overviewRangeOptions.map((opt) => {
+                                const isActive = overviewRange === opt.value
+                                return (
+                                    <button
+                                        key={opt.value}
+                                        type="button"
+                                        onClick={() => handleOverviewRangeChange(opt.value)}
+                                        title={opt.title}
+                                        className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${isActive
+                                                ? "bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs ring-1 ring-slate-950/5 dark:ring-slate-700"
+                                                : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/50 dark:hover:bg-slate-700/50"
+                                            }`}
+                                    >
+                                        {opt.label}
+                                    </button>
+                                )
+                            })}
+                        </div>
+                    }
+                />
 
                 {/* 1. Key Performance Metrics (Always 4-wide on desktop, prominent Hero cards) */}
                 <div className={`grid grid-cols-2 lg:grid-cols-4 gap-4 transition-opacity duration-150 ${isLoading ? "opacity-60" : "opacity-100"}`}>
@@ -1435,15 +1445,13 @@ function TrackerDetailView({ id }: { id: number }) {
                 {/* 2. Additional / Secondary Metrics (Balanced, 2-Line Mini Cards) */}
                 {secondaryCards.length > 0 && (
                     <div className="space-y-2 pt-1">
-                        <div className="flex items-center gap-2 px-0.5">
-                            <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-                                Additional Tracker Metrics
-                            </span>
-                            <div className="h-px bg-slate-200/80 dark:bg-slate-800 flex-1" />
-                            <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">
-                                {secondaryCards.length} {secondaryCards.length === 1 ? "metric" : "metrics"}
-                            </span>
-                        </div>
+                        <StatSectionHeading
+                            as="h3"
+                            title="Additional Tracker Metrics"
+                            icon={<AdditionalMetricsIcon />}
+                            tone="slate"
+                            trailing={<CountBadge count={secondaryCards.length} noun="metric" />}
+                        />
 
                         <div className={`space-y-2.5 transition-opacity duration-150 ${isLoading ? "opacity-60" : "opacity-100"}`}>
                             {secondaryRows.map((rowCards, rIdx) => (

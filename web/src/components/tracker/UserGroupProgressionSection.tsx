@@ -8,6 +8,7 @@ import { getGroupTypeInfo } from "../../utils/groupUtils";
 import { ProgressionRoadmapDrawer } from "./ProgressionRoadmapDrawer";
 import { MetricIcon, UnlockIcon } from "./ProgressionIcons";
 import { UnlockPill } from "./UnlockPill";
+import { StatSectionHeading } from "./StatSectionHeading";
 import { ChevronDownIcon } from "../ui/icons";
 
 export interface UserGroupProgressionSectionProps {
@@ -234,24 +235,14 @@ export function UserGroupProgressionSection({
 
   return (
     <section className="space-y-3 pt-2">
-      {/* Section Header */}
-      <div className="flex items-center justify-between px-1">
-        <div className="flex items-center gap-2">
-          <div className="w-5 h-5 rounded-md bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold text-xs border border-blue-100/80 dark:border-blue-900/40 shadow-2xs">
-            <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 3v11.25A2.25 2.25 0 0 0 6 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0 1 18 16.5h-2.25m-7.5 0h7.5m-7.5 0-1 3m8.5-3 1 3m0 0 .5 1.5m-.5-1.5h-9.5m0 0-.5 1.5m.75-9 3-3 2.143 2.143L15.75 6" />
-            </svg>
-          </div>
-          <h2 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-            User Group Progression
-          </h2>
-        </div>
-        {currentGroupName && (
-          <span className="text-[11px] font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded-full ring-1 ring-blue-600/20 dark:ring-blue-500/30">
-            {currentGroupName}
-          </span>
-        )}
-      </div>
+      <StatSectionHeading
+        title="User Group Progression"
+        icon={
+          <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 3v11.25A2.25 2.25 0 0 0 6 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0 1 18 16.5h-2.25m-7.5 0h7.5m-7.5 0-1 3m8.5-3 1 3m0 0 .5 1.5m-.5-1.5h-9.5m0 0-.5 1.5m.75-9 3-3 2.143 2.143L15.75 6" />
+          </svg>
+        }
+      />
 
       {/* Main Container Card */}
       <div

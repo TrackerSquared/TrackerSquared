@@ -10,6 +10,7 @@ import {
   getNextTierProgress,
 } from "../../utils/bonusConversion";
 import { BonusTierDrawerCard } from "./BonusTierDrawerCard";
+import { StatSectionHeading } from "./StatSectionHeading";
 
 export interface BonusPointsSectionProps {
   tracker: Tracker;
@@ -144,21 +145,15 @@ export function BonusPointsSection({
 
   return (
     <section className="space-y-3 pt-2">
-      <div className="flex items-center justify-between px-1">
-        <div className="flex items-center gap-2">
-          <div className="w-5 h-5 rounded-md bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold text-xs border border-amber-100/80 dark:border-amber-900/40 shadow-2xs">
-            <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
-            </svg>
-          </div>
-          <h2 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-            Bonus Point Economics
-          </h2>
-        </div>
-        <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-full ring-1 ring-amber-600/20 dark:ring-amber-500/30">
-          {uploadConversion ? "Upload Exchange Active" : "Token Exchange Active"}
-        </span>
-      </div>
+      <StatSectionHeading
+        title="Bonus Point Economics"
+        tone="amber"
+        icon={
+          <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+          </svg>
+        }
+      />
 
       {/* Upload Conversion Grid */}
       {uploadConversion && uploadData && (
