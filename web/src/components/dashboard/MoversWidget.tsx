@@ -14,12 +14,22 @@ import type { WidgetProps } from "./types";
 
 const SHOWN = 5;
 
-const METRICS: { value: MoverMetric; label: string; title: string }[] = [
-  { value: "upload", label: "Up", title: "Upload" },
-  { value: "buffer", label: "Buf", title: "Buffer" },
-  { value: "bonus", label: "BP", title: "Bonus points" },
-  { value: "ratio", label: "Ratio", title: "Ratio" },
-];
+// What the toggle offers. "buffer" includes converted bonus points when the
+// combine-bonus-and-buffer setting is on, like the summary's Buffer card.
+type Choice = Exclude<MoverMetric, "effectiveBuffer">;
+
+function choices(combine: boolean): { value: Choice; label: string; title: string }[] {
+  return [
+    { value: "upload", label: "Up", title: "Upload" },
+    {
+      value: "buffer",
+      label: "Buf",
+      title: combine ? "Buffer, including bonus points converted to upload" : "Buffer: upload minus download",
+    },
+    { value: "bonus", label: "BP", title: "Bonus points" },
+    { value: "ratio", label: "Ratio", title: "Ratio" },
+  ];
+}
 
 const CHART_ICON = (
   <svg fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
@@ -37,7 +47,8 @@ function formatChange(metric: MoverMetric, change: number, unitSystem: UnitSyste
 // with bars scaled to the biggest change.
 export function MoversWidget({ trackersWithStats, range }: WidgetProps) {
   const { settings } = useSettings();
-  const [metric, setMetric] = useState<MoverMetric>("upload");
+  const [choice, setChoice] = useState<Choice>("buffer");
+  const metric: MoverMetric = choice === "buffer" && settings.combineBonusAndBuffer ? "effectiveBuffer" : choice;
   const movers = useMemo(() => rankMovers(trackersWithStats, metric, SHOWN), [trackersWithStats, metric]);
   const biggest = Math.abs(movers[0]?.change ?? 0);
 
@@ -47,7 +58,7 @@ export function MoversWidget({ trackersWithStats, range }: WidgetProps) {
       icon={CHART_ICON}
       iconClassName="text-emerald-600 dark:text-emerald-400"
       badge={<span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">{rangeLabel(range)}</span>}
-      actions={<MetricToggle options={METRICS} value={metric} onChange={setMetric} />}
+      actions={<MetricToggle options={choices(settings.combineBonusAndBuffer)} value={choice} onChange={setChoice} />}
     >
       {movers.length === 0 ? (
         <TileMessage>Nothing changed in this range.</TileMessage>

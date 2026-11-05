@@ -1,6 +1,9 @@
-import type { Stats, TrackerDataPoint } from "../types/tracker";
+import type { BonusConversionTarget, Stats, TrackerDataPoint } from "../types/tracker";
+import { calculateEffectiveBuffer } from "./bonusConversion.ts";
 
-export type FleetMetric = "buffer" | "upload" | "bonus";
+// "effectiveBuffer" is buffer plus bonus points converted to upload at each
+// tracker's best rate, as the summary shows it when the two are combined.
+export type FleetMetric = "buffer" | "effectiveBuffer" | "upload" | "bonus";
 
 export interface FleetPoint {
   timestamp: number;
@@ -13,7 +16,7 @@ interface Known {
   bonus: number | null;
 }
 
-function valueOf(known: Known, metric: FleetMetric): number | null {
+function valueOf(known: Known, metric: FleetMetric, target: BonusConversionTarget | undefined): number | null {
   switch (metric) {
     case "upload":
       return known.upload;
@@ -21,14 +24,20 @@ function valueOf(known: Known, metric: FleetMetric): number | null {
       return known.bonus;
     case "buffer":
       return known.upload == null || known.download == null ? null : known.upload - known.download;
+    case "effectiveBuffer":
+      if (known.upload == null || known.download == null) return null;
+      return calculateEffectiveBuffer(known.upload - known.download, known.bonus, target, {
+        upload: known.upload,
+        download: known.download,
+      });
   }
 }
 
-function sum(state: Map<number, Known>, metric: FleetMetric): number | null {
+function sum(state: Map<number, Known>, metric: FleetMetric, targets: Map<number, BonusConversionTarget>): number | null {
   let total = 0;
   let any = false;
-  for (const known of state.values()) {
-    const v = valueOf(known, metric);
+  for (const [id, known] of state) {
+    const v = valueOf(known, metric, targets.get(id));
     if (v == null) continue;
     total += v;
     any = true;
@@ -46,12 +55,16 @@ function sum(state: Map<number, Known>, metric: FleetMetric): number | null {
 //
 // Buckets are `bucketMs` wide, counted from the Unix epoch, matching how the
 // server downsamples. A bucket's point sits at its newest datapoint's time.
+//
+// `targets` holds each tracker's bonus-to-upload conversion, used only for
+// "effectiveBuffer"; a tracker without one counts its plain buffer.
 export function fleetSeries(
   points: TrackerDataPoint[],
   metric: FleetMetric,
   bucketMs: number,
   from: number,
-  baseline: Map<number, Partial<Stats>>
+  baseline: Map<number, Partial<Stats>>,
+  targets: Map<number, BonusConversionTarget> = new Map()
 ): FleetPoint[] {
   const state = new Map<number, Known>();
   for (const [id, b] of baseline) {
@@ -59,7 +72,7 @@ export function fleetSeries(
   }
 
   const series: FleetPoint[] = [];
-  const start = sum(state, metric);
+  const start = sum(state, metric, targets);
   if (start != null) series.push({ timestamp: from, value: start });
 
   const sorted = [...points].sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
@@ -78,7 +91,7 @@ export function fleetSeries(
       });
       newest = p.timestamp.getTime();
     }
-    const total = sum(state, metric);
+    const total = sum(state, metric, targets);
     if (total != null) series.push({ timestamp: Math.max(newest, from), value: total });
   }
   return series;

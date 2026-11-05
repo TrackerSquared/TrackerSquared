@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { fleetSeries } from "./fleetSeries.ts";
-import type { Stats, TrackerDataPoint } from "../types/tracker";
+import type { BonusConversionTarget, Stats, TrackerDataPoint } from "../types/tracker";
 
 const HOUR = 3600_000;
 const FROM = Date.parse("2026-11-01T00:00:00Z");
@@ -101,5 +101,23 @@ describe("fleetSeries", () => {
       noBaseline
     );
     assert.deepEqual(values(series), [10, 20]);
+  });
+
+  it("adds converted bonus points to buffer, per tracker, for effectiveBuffer", () => {
+    // 1 point buys 10 bytes on tracker 1; tracker 2 has no conversion.
+    const targets = new Map<number, BonusConversionTarget>([[1, { tiers: [{ points: 10, value: 100 }] }]]);
+    const series = fleetSeries(
+      [
+        dp(1, 0, { upload: 300, download: 100, bonus_points: 5 }),
+        dp(2, 0, { upload: 50, download: 10, bonus_points: 1000 }),
+        dp(1, 1, { bonus_points: 20 }),
+      ],
+      "effectiveBuffer",
+      HOUR,
+      FROM,
+      noBaseline,
+      targets
+    );
+    assert.deepEqual(values(series), [200 + 50 + 40, 200 + 200 + 40]);
   });
 });

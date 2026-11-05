@@ -3,7 +3,7 @@ import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip } from "rec
 import { listDataPoints } from "../../api/datapoints";
 import { useQuery } from "../../hooks/useQuery";
 import { useSettings } from "../../context/SettingsContext";
-import type { QueryRange, Resolution, Stats, TrackerDataPoint } from "../../types/tracker";
+import type { BonusConversionTarget, QueryRange, Resolution, Stats, TrackerDataPoint } from "../../types/tracker";
 import type { UnitSystemOption } from "../../types/settings";
 import { bytesToString, formatBuffer, formatDate, formatDeltaBytes, formatDeltaNumber } from "../../utils/format";
 import { fleetSeries, type FleetMetric } from "../../utils/fleetSeries";
@@ -22,14 +22,24 @@ const SAMPLING: Partial<Record<QueryRange, { resolution: Resolution; bucketMs: n
   "1M": { resolution: "1d", bucketMs: 24 * HOUR },
 };
 
-const METRICS: { value: FleetMetric; label: string; title: string }[] = [
-  { value: "buffer", label: "Buf", title: "Buffer" },
-  { value: "upload", label: "Up", title: "Upload" },
-  { value: "bonus", label: "BP", title: "Bonus points" },
-];
+// What the toggle offers. "buffer" includes converted bonus points when the
+// combine-bonus-and-buffer setting is on, like the summary's Buffer card.
+type Choice = Exclude<FleetMetric, "effectiveBuffer">;
 
-// Full class names and colours per metric.
-const COLORS: Record<FleetMetric, { stroke: string; text: string }> = {
+function choices(combine: boolean): { value: Choice; label: string; title: string }[] {
+  return [
+    {
+      value: "buffer",
+      label: "Buf",
+      title: combine ? "Buffer, including bonus points converted to upload" : "Buffer: upload minus download",
+    },
+    { value: "upload", label: "Up", title: "Upload" },
+    { value: "bonus", label: "BP", title: "Bonus points" },
+  ];
+}
+
+// Full class names and colours per choice.
+const COLORS: Record<Choice, { stroke: string; text: string }> = {
   buffer: { stroke: "#0ea5e9", text: "text-sky-600 dark:text-sky-400" },
   upload: { stroke: "#10b981", text: "text-emerald-600 dark:text-emerald-400" },
   bonus: { stroke: "#f59e0b", text: "text-amber-600 dark:text-amber-400" },
@@ -43,7 +53,7 @@ const PULSE_ICON = (
 
 function formatValue(metric: FleetMetric, value: number, unitSystem: UnitSystemOption): string {
   if (metric === "bonus") return Math.round(value).toLocaleString();
-  if (metric === "buffer") return formatBuffer(value, unitSystem);
+  if (metric === "buffer" || metric === "effectiveBuffer") return formatBuffer(value, unitSystem);
   return bytesToString(value, unitSystem);
 }
 
@@ -55,7 +65,8 @@ function formatChange(metric: FleetMetric, change: number, unitSystem: UnitSyste
 // how much it moved, and a sparkline of the way there.
 export function FleetHistoryWidget({ trackersWithStats, range }: WidgetProps) {
   const { settings } = useSettings();
-  const [metric, setMetric] = useState<FleetMetric>("buffer");
+  const [choice, setChoice] = useState<Choice>("buffer");
+  const metric: FleetMetric = choice === "buffer" && settings.combineBonusAndBuffer ? "effectiveBuffer" : choice;
   const span = SAMPLING[normalizeQueryRange(range)];
 
   // Start where the server's stats for this range start, so the sparkline and
@@ -69,23 +80,26 @@ export function FleetHistoryWidget({ trackersWithStats, range }: WidgetProps) {
 
   // Each tracker's values when the range began, from the same stats the rest
   // of the dashboard uses, so the change here matches the summary.
-  const baseline = useMemo(() => {
-    const map = new Map<number, Partial<Stats>>();
+  const { baseline, targets } = useMemo(() => {
+    const baseline = new Map<number, Partial<Stats>>();
+    const targets = new Map<number, BonusConversionTarget>();
     for (const { tracker, stats } of trackersWithStats) {
-      if (stats) map.set(tracker.id, stats.previous);
+      if (stats) baseline.set(tracker.id, stats.previous);
+      const target = tracker.definition?.bonus_conversion?.upload;
+      if (target) targets.set(tracker.id, target);
     }
-    return map;
+    return { baseline, targets };
   }, [trackersWithStats]);
 
   const series = useMemo(
-    () => (span && from != null && data ? fleetSeries(data, metric, span.bucketMs, from, baseline) : []),
-    [data, metric, span, from, baseline]
+    () => (span && from != null && data ? fleetSeries(data, metric, span.bucketMs, from, baseline, targets) : []),
+    [data, metric, span, from, baseline, targets]
   );
 
   const latest = series.at(-1)?.value;
   const change = latest != null && series.length > 1 ? latest - series[0].value : null;
   const delta = change == null ? null : formatChange(metric, change, settings.unitSystem);
-  const color = COLORS[metric];
+  const color = COLORS[choice];
 
   return (
     <DashboardTile
@@ -93,7 +107,7 @@ export function FleetHistoryWidget({ trackersWithStats, range }: WidgetProps) {
       icon={PULSE_ICON}
       iconClassName={color.text}
       badge={<span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">{rangeLabel(range)}</span>}
-      actions={<MetricToggle options={METRICS} value={metric} onChange={setMetric} />}
+      actions={<MetricToggle options={choices(settings.combineBonusAndBuffer)} value={choice} onChange={setChoice} />}
     >
       {!span || from == null ? (
         <TileMessage>No history for this range.</TileMessage>

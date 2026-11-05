@@ -71,4 +71,27 @@ describe("rankMovers", () => {
     assert.deepEqual(names(movers), ["Up"]);
     assert.equal(movers[0].change, 2);
   });
+
+  it("measures buffer plus converted bonus with the tracker's own conversion", () => {
+    const withTiers = (t: TrackerWithStats): TrackerWithStats => ({
+      ...t,
+      tracker: { ...t.tracker, definition: { bonus_conversion: { upload: { tiers: [{ points: 1, value: 10 }] } } } as never },
+    });
+    const list = [
+      // Buffer +20, bonus +5 points at 10 bytes each: +70.
+      withTiers(tws("Converts", { upload: 100, download: 50, bonus_points: 10 }, { upload: 120, download: 50, bonus_points: 15 })),
+      // No conversion, so only the buffer counts: +30.
+      tws("Plain", { upload: 100, download: 50, bonus_points: 10 }, { upload: 130, download: 50, bonus_points: 500 }),
+    ];
+    const movers = rankMovers(list, "effectiveBuffer", 5);
+    assert.deepEqual(names(movers), ["Converts", "Plain"]);
+    assert.deepEqual(movers.map((m) => m.change), [70, 30]);
+  });
+
+  it("treats a missing starting bonus as unchanged for buffer plus bonus", () => {
+    const t = tws("NoStartBonus", { upload: 100, download: 50, bonus_points: null }, { upload: 110, download: 50, bonus_points: 15 });
+    t.tracker.definition = { bonus_conversion: { upload: { tiers: [{ points: 1, value: 10 }] } } } as never;
+    // Only the +10 of buffer counts; the 15 points are on both sides.
+    assert.equal(rankMovers([t], "effectiveBuffer", 5)[0].change, 10);
+  });
 });
