@@ -24,6 +24,7 @@ import { storageKey } from "../../utils/viewState"
 import { Button } from "../../components/ui/Button"
 import { RefreshIcon } from "../../components/ui/icons"
 import { Alert } from "../../components/ui/Alert"
+import { inputClass } from "../../components/ui/formStyles"
 
 const DRAFT_KEY = storageKey("automations", "draft")
 
@@ -501,7 +502,7 @@ export function AutomationEditor({
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                             placeholder="e.g. Daily Ratio Sync or Auto-Freeleech"
-                            className="w-full px-3 py-2 text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-slate-400 dark:placeholder-slate-500"
+                            className={`${inputClass("md")} w-full`}
                         />
                     </div>
 
@@ -627,7 +628,7 @@ export function AutomationEditor({
                                     placeholder=""
                                     value={customCooldown}
                                     onChange={(e) => handleCustomCooldown(e.target.value)}
-                                    className="w-28 px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    className={`${inputClass("sm")} w-28`}
                                 />
                                 <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">seconds</span>
                             </div>
@@ -680,7 +681,7 @@ export function AutomationEditor({
                                 placeholder="Amount"
                                 value={customFrequencyValue}
                                 onChange={(e) => handleCustomFrequencyChange(e.target.value, customFrequencyUnit)}
-                                className="w-24 px-2.5 py-1.5 text-xs font-bold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-2xs focus:outline-none focus:ring-2 focus:ring-amber-500"
+                                className={`${inputClass("sm")} w-24 font-bold`}
                             />
                             <CustomSelect<FrequencyUnit>
                                 value={customFrequencyUnit}
@@ -812,7 +813,7 @@ export function AutomationEditor({
                                 placeholder="Search trackers..."
                                 value={trackerSearch}
                                 onChange={(e) => setTrackerSearch(e.target.value)}
-                                className="w-full px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-2xs placeholder-slate-400 dark:placeholder-slate-500"
+                                className={`${inputClass("sm")} w-full`}
                             />
                         )}
 

@@ -17,6 +17,7 @@ import { IntegrationLogo } from "../../components/ui/IntegrationLogo"
 import { Button } from "../../components/ui/Button";
 import { LinkIcon, SearchIcon, SpinnerIcon } from "../../components/ui/icons";
 import { Alert } from "../../components/ui/Alert";
+import { inputClass } from "../../components/ui/formStyles";
 
 function matchesTrackerUrl(indexer: ProwlarrIndexer, trackerUrl?: string): boolean {
     if (!trackerUrl) return false
@@ -221,7 +222,7 @@ function LinkIndexersContent({
                                 placeholder="Search indexers by name or URL..."
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
-                                className="w-full px-3 py-1.5 pl-8 text-xs text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xs placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+                                className={`${inputClass("sm")} w-full pl-8`}
                             />
                             <SearchIcon className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
                         </div>

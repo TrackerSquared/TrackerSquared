@@ -21,6 +21,7 @@ import { IntegrationLogo } from "../../components/ui/IntegrationLogo";
 import { Button, IconButton } from "../../components/ui/Button";
 import { PlusIcon, XIcon } from "../../components/ui/icons";
 import { Alert } from "../../components/ui/Alert";
+import { inputClass } from "../../components/ui/formStyles";
 
 const ALL_SYNC_METRICS: { key: QuiSyncMetric; label: string }[] = [
     { key: "seedsize", label: "Seed Size" },
@@ -327,7 +328,7 @@ function LinkQuiContent({
                                     value={customUrlInput}
                                     onChange={(e) => setCustomUrlInput(e.target.value)}
                                     placeholder="e.g. tracker.torrentleech.org"
-                                    className="flex-1 px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                                    className={`${inputClass("md")} flex-1 font-mono`}
                                 />
                                 <Button
                                     size="sm"

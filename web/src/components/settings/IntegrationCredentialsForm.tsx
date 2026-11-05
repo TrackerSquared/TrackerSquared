@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Button } from "../ui/Button";
 import { Alert } from "../ui/Alert"
+import { inputClass } from "../ui/formStyles"
 
 export interface IntegrationCredentialsFormProps {
     serviceName: string;
@@ -94,7 +95,7 @@ export function IntegrationCredentialsForm({
                             value={url}
                             onChange={(e) => onUrlChange(e.target.value)}
                             placeholder={placeholderUrl}
-                            className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 shadow-2xs"
+                            className={`${inputClass("md")} w-full font-mono`}
                         />
                     </div>
 
@@ -118,7 +119,7 @@ export function IntegrationCredentialsForm({
                                         ? "Leave blank to keep existing key"
                                         : apiKeyHint || `Paste ${serviceName} API key`
                                 }
-                                className="w-full px-3.5 py-2 pr-14 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 shadow-2xs"
+                                className={`${inputClass("md")} w-full pr-14 font-mono`}
                             />
                             <button
                                 type="button"

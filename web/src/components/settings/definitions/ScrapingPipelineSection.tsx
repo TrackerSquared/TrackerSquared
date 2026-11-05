@@ -7,6 +7,7 @@ import type { FieldExtractor } from "../../../types/tracker";
 import { CustomSelect } from "../../common/CustomSelect";
 import { Button, IconButton } from "../../ui/Button";
 import { PlusIcon, TrashIcon } from "../../ui/icons";
+import { inputClass } from "../../ui/formStyles";
 
 const METHOD_OPTIONS = [
     { value: "GET", label: "GET" },
@@ -203,7 +204,7 @@ export function ScrapingPipelineSection({
                                         value={currentStep.name}
                                         onChange={(e) => updateCurrentStep({ name: e.target.value })}
                                         placeholder="e.g. index, user_stats, or default"
-                                        className="w-full px-3 py-1.5 text-xs border border-slate-200 dark:border-slate-700 rounded-lg font-mono bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                                        className={`${inputClass("sm")} w-full font-mono`}
                                     />
                                 </div>
                                 {steps.length > 1 && (
@@ -233,7 +234,7 @@ export function ScrapingPipelineSection({
                                             value={currentStep.reqPath}
                                             onChange={(e) => updateCurrentStep({ reqPath: e.target.value })}
                                             placeholder="e.g. /ajax.php?action=index or /api/user"
-                                            className="w-full px-3 py-2 text-xs border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-mono focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                                            className={`${inputClass("md")} w-full font-mono`}
                                         />
                                     </div>
 
@@ -275,7 +276,7 @@ export function ScrapingPipelineSection({
                                                     updateCurrentStep({ reqHeaders: copy });
                                                 }}
                                                 placeholder="Header (e.g. Authorization)"
-                                                className="flex-1 px-3 py-1.5 text-xs border border-slate-200 dark:border-slate-700 rounded-lg font-mono bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                                                className={`${inputClass("sm")} flex-1 font-mono`}
                                             />
                                             <input
                                                 type="text"
@@ -286,7 +287,7 @@ export function ScrapingPipelineSection({
                                                     updateCurrentStep({ reqHeaders: copy });
                                                 }}
                                                 placeholder="Value (e.g. Bearer {{ .APIKey }})"
-                                                className="flex-1 px-3 py-1.5 text-xs border border-slate-200 dark:border-slate-700 rounded-lg font-mono bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                                                className={`${inputClass("sm")} flex-1 font-mono`}
                                             />
                                             <button
                                                 type="button"
@@ -331,7 +332,7 @@ export function ScrapingPipelineSection({
                                                     updateCurrentStep({ reqQueryParams: copy });
                                                 }}
                                                 placeholder="Param Key (e.g. action, id)"
-                                                className="flex-1 px-3 py-1.5 text-xs border border-slate-200 dark:border-slate-700 rounded-lg font-mono bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                                                className={`${inputClass("sm")} flex-1 font-mono`}
                                             />
                                             <input
                                                 type="text"
@@ -342,7 +343,7 @@ export function ScrapingPipelineSection({
                                                     updateCurrentStep({ reqQueryParams: copy });
                                                 }}
                                                 placeholder="Value (e.g. user, {{ .Vars.userId }})"
-                                                className="flex-1 px-3 py-1.5 text-xs border border-slate-200 dark:border-slate-700 rounded-lg font-mono bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                                                className={`${inputClass("sm")} flex-1 font-mono`}
                                             />
                                             <button
                                                 type="button"
@@ -397,7 +398,7 @@ export function ScrapingPipelineSection({
                                                         updateCurrentStep({ exports: copy });
                                                     }}
                                                     placeholder="Variable Name (e.g. userId)"
-                                                    className="flex-1 px-3 py-1.5 text-xs border border-slate-200 dark:border-slate-700 rounded-lg font-mono bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                                                    className={`${inputClass("sm")} flex-1 font-mono`}
                                                 />
                                                 <span className="text-xs text-slate-400 dark:text-slate-500">=</span>
                                                 <input
@@ -409,7 +410,7 @@ export function ScrapingPipelineSection({
                                                         updateCurrentStep({ exports: copy });
                                                     }}
                                                     placeholder="JSON Path (e.g. response.id)"
-                                                    className="flex-1 px-3 py-1.5 text-xs border border-slate-200 dark:border-slate-700 rounded-lg font-mono bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                                                    className={`${inputClass("sm")} flex-1 font-mono`}
                                                 />
                                                 <button
                                                     type="button"
@@ -462,7 +463,7 @@ export function ScrapingPipelineSection({
                                                         value={String(fieldState.path || "")}
                                                         onChange={(e) => updateStepResponseField(field.key, { path: e.target.value })}
                                                         placeholder="JSON path (e.g. response.userstats.uploaded)"
-                                                        className="flex-1 px-2.5 py-1.5 text-xs border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-mono focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                                                        className={`${inputClass("sm")} flex-1 font-mono`}
                                                     />
                                                     <CustomSelect
                                                         value={fieldState.type || field.defaultType}
@@ -522,7 +523,7 @@ export function ScrapingPipelineSection({
                                                         value={cm.key}
                                                         onChange={(e) => handleUpdateCustomMetric(cm.id, { key: e.target.value })}
                                                         placeholder="e.g. hnr_count"
-                                                        className="w-full px-2.5 py-1.5 text-xs border border-slate-200 dark:border-slate-700 rounded-lg font-mono bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-purple-600/20 focus:border-purple-600 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                                                        className={`${inputClass("sm")} w-full font-mono`}
                                                     />
                                                 </div>
                                                 <div className="sm:col-span-3">
@@ -539,7 +540,7 @@ export function ScrapingPipelineSection({
                                                         value={cm.path}
                                                         onChange={(e) => handleUpdateCustomMetric(cm.id, { path: e.target.value })}
                                                         placeholder="e.g. response.hnr_count"
-                                                        className="w-full px-2.5 py-1.5 text-xs border border-slate-200 dark:border-slate-700 rounded-lg font-mono bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-purple-600/20 focus:border-purple-600 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                                                        className={`${inputClass("sm")} w-full font-mono`}
                                                     />
                                                 </div>
                                                 <div className="sm:col-span-1 flex justify-end">

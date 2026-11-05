@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { CheckIcon, SearchIcon } from "../ui/icons";
+import { inputClass } from "../ui/formStyles"
 
 // Small filter controls shared by the Pathways tabs, styled to sit beside the
 // toolbar selects.
@@ -13,7 +14,7 @@ export function SearchBox({ value, onChange, placeholder }: { value: string; onC
                 onChange={(e) => onChange(e.target.value)}
                 placeholder={placeholder}
                 aria-label={placeholder}
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-2xs"
+                className={`${inputClass("md")} w-full pl-9 font-semibold`}
             />
             <SearchIcon className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
         </div>

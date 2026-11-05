@@ -53,6 +53,7 @@ import { Button, IconButton } from "../ui/Button";
 import { CheckIcon, PencilIcon, PlusIcon, SearchIcon, SpinnerIcon } from "../ui/icons";
 import { Alert } from "../ui/Alert";
 import { Card } from "../ui/Card";
+import { inputClass } from "../ui/formStyles";
 
 const REQUIRED_METRICS: StandardMetricKey[] = ["upload", "download"];
 
@@ -916,7 +917,7 @@ export function DefinitionsSettingsPanel() {
                                     Loading YAML source...
                                 </div>
                             ) : (
-                                <div className="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xs focus-within:ring-2 focus-within:ring-blue-600/20 focus-within:border-blue-600">
+                                <div className="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xs focus-within:ring-2 focus-within:ring-blue-500">
                                     <textarea
                                         rows={22}
                                         value={yamlCode}
@@ -1063,7 +1064,7 @@ export function DefinitionsSettingsPanel() {
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                             placeholder="Search definitions by ID, name, or domain..."
-                            className="w-full pl-10 pr-4 py-2.5 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 rounded-xl shadow-xs focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                            className={`${inputClass("md")} w-full pl-10 pr-4`}
                         />
                     </div>
 

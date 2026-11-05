@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { BonusConversionFormState, BonusTierFormItem } from "./definitionTypes";
 import { Button } from "../../ui/Button";
 import { PlusIcon } from "../../ui/icons";
+import { inputClass } from "../../ui/formStyles";
 
 interface BonusConversionSectionProps {
     bonusConversion: BonusConversionFormState;
@@ -169,7 +170,7 @@ export function BonusConversionSection({
                             value={currentTarget.note}
                             onChange={(e) => handleUpdateNote(e.target.value)}
                             placeholder="e.g. Includes 10% VIP discount, 5 purchases/day limit"
-                            className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 placeholder:text-slate-400"
+                            className={`${inputClass("md")} w-full`}
                         />
                     </div>
 
@@ -253,7 +254,7 @@ export function BonusConversionSection({
                                                             })
                                                         }
                                                         placeholder="e.g. 500"
-                                                        className="w-full max-w-[200px] px-2.5 py-1 text-xs font-mono rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 outline-none focus:ring-1 focus:ring-blue-600"
+                                                        className={`${inputClass("sm")} w-full max-w-[200px] font-mono`}
                                                     />
                                                 </td>
                                                 <td className="py-2 px-3">
@@ -267,7 +268,7 @@ export function BonusConversionSection({
                                                             })
                                                         }
                                                         placeholder={activeTab === "upload" ? "e.g. 10GiB" : "e.g. 5"}
-                                                        className="w-full max-w-[200px] px-2.5 py-1 text-xs font-mono rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 outline-none focus:ring-1 focus:ring-blue-600"
+                                                        className={`${inputClass("sm")} w-full max-w-[200px] font-mono`}
                                                     />
                                                 </td>
                                                 <td className="py-2 px-3 text-right">
@@ -304,7 +305,7 @@ export function BonusConversionSection({
                                     value={currentTarget.limits.ratio_above}
                                     onChange={(e) => handleUpdateLimits("ratio_above", e.target.value)}
                                     placeholder="e.g. 1.0"
-                                    className="w-full px-3 py-1.5 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                                    className={`${inputClass("sm")} w-full font-mono`}
                                 />
                             </div>
 
@@ -317,7 +318,7 @@ export function BonusConversionSection({
                                     value={currentTarget.limits.upload_above}
                                     onChange={(e) => handleUpdateLimits("upload_above", e.target.value)}
                                     placeholder="e.g. 50GiB"
-                                    className="w-full px-3 py-1.5 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                                    className={`${inputClass("sm")} w-full font-mono`}
                                 />
                             </div>
 
@@ -330,7 +331,7 @@ export function BonusConversionSection({
                                     value={currentTarget.limits.max_buffer}
                                     onChange={(e) => handleUpdateLimits("max_buffer", e.target.value)}
                                     placeholder="e.g. 1TiB"
-                                    className="w-full px-3 py-1.5 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                                    className={`${inputClass("sm")} w-full font-mono`}
                                 />
                             </div>
                         </div>

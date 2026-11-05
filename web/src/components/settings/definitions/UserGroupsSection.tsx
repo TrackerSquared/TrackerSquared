@@ -4,6 +4,7 @@ import { UNLOCK_PRESETS } from "./definitionTypes";
 import { CustomSelect } from "../../common/CustomSelect";
 import { Button } from "../../ui/Button";
 import { PlusIcon } from "../../ui/icons";
+import { inputClass } from "../../ui/formStyles";
 
 interface UserGroupsSectionProps {
     groups: UserGroupFormState[];
@@ -194,7 +195,7 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
                                                         tier: parseInt(e.target.value, 10) || 0,
                                                     })
                                                 }
-                                                className="w-12 px-1.5 py-1 text-center font-mono font-bold text-xs rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-1 focus:ring-blue-600 outline-none"
+                                                className={`${inputClass("sm")} w-12 text-center font-mono font-bold`}
                                             />
                                         </td>
 
@@ -204,7 +205,7 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
                                                 type="text"
                                                 value={group.name}
                                                 onChange={(e) => handleUpdateGroup(idx, { name: e.target.value })}
-                                                className="w-full px-2.5 py-1 text-xs font-semibold rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-1 focus:ring-blue-600 outline-none"
+                                                className={`${inputClass("sm")} w-full font-semibold`}
                                             />
                                         </td>
 
@@ -214,7 +215,7 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
                                                 type="text"
                                                 value={group.track}
                                                 onChange={(e) => handleUpdateGroup(idx, { track: e.target.value })}
-                                                className="w-full px-2 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:ring-1 focus:ring-blue-600 outline-none"
+                                                className={`${inputClass("sm")} w-full`}
                                             />
                                         </td>
 
@@ -226,7 +227,7 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
                                                 onChange={(e) =>
                                                     handleUpdateRequirements(idx, { upload: e.target.value })
                                                 }
-                                                className="w-full px-2 py-1 text-xs font-mono rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-1 focus:ring-blue-600 outline-none"
+                                                className={`${inputClass("sm")} w-full font-mono`}
                                             />
                                         </td>
 
@@ -238,7 +239,7 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
                                                 onChange={(e) =>
                                                     handleUpdateRequirements(idx, { ratio: e.target.value })
                                                 }
-                                                className="w-full px-2 py-1 text-xs font-mono rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-1 focus:ring-blue-600 outline-none"
+                                                className={`${inputClass("sm")} w-full font-mono`}
                                             />
                                         </td>
 
@@ -250,7 +251,7 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
                                                 onChange={(e) =>
                                                     handleUpdateRequirements(idx, { seedsize: e.target.value })
                                                 }
-                                                className="w-full px-2 py-1 text-xs font-mono rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-1 focus:ring-blue-600 outline-none"
+                                                className={`${inputClass("sm")} w-full font-mono`}
                                             />
                                         </td>
 
@@ -262,7 +263,7 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
                                                 onChange={(e) =>
                                                     handleUpdateRequirements(idx, { account_age: e.target.value })
                                                 }
-                                                className="w-full px-2 py-1 text-xs font-mono rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-1 focus:ring-blue-600 outline-none"
+                                                className={`${inputClass("sm")} w-full font-mono`}
                                             />
                                         </td>
 
@@ -421,7 +422,7 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
                                                     })
                                                 }
                                                 placeholder="Custom perk identifier"
-                                                className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-mono outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                                className={`${inputClass("sm")} w-full font-mono`}
                                             />
                                         )}
 
@@ -440,7 +441,7 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
                                                         })
                                                     }
                                                     placeholder="e.g. 2"
-                                                    className="w-16 px-2 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                                    className={`${inputClass("sm")} w-16`}
                                                 />
                                             </div>
 
@@ -514,7 +515,7 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
                                         })
                                     }
                                     placeholder="e.g. 1.0 (demoted if ratio drops below/to 1.0)"
-                                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-mono outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                                    className={`${inputClass("md")} w-full font-mono`}
                                 />
                             </div>
 
@@ -531,7 +532,7 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
                                         })
                                     }
                                     placeholder="e.g. 10GiB"
-                                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-mono outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                                    className={`${inputClass("md")} w-full font-mono`}
                                 />
                             </div>
                         </div>

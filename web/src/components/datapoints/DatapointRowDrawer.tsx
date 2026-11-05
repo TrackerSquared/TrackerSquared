@@ -13,6 +13,7 @@ import { trackerPath } from "../../utils/trackers";
 import { Button } from "../ui/Button";
 import { TrashIcon, XIcon } from "../ui/icons";
 import { Alert } from "../ui/Alert";
+import { inputClass } from "../ui/formStyles";
 
 interface DatapointRowDrawerProps {
   datapoint: TrackerDataPoint;
@@ -224,7 +225,7 @@ export function DatapointRowDrawer({
                   const val = e.target.value.trim();
                   setUpload(val === "" ? null : Math.max(0, parseInt(val, 10) || 0));
                 }}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 disabled:bg-slate-100 dark:disabled:bg-slate-900 disabled:text-slate-400 dark:disabled:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                className={`${inputClass("md")} w-full font-mono`}
               />
             </div>
 
@@ -259,7 +260,7 @@ export function DatapointRowDrawer({
                   const val = e.target.value.trim();
                   setDownload(val === "" ? null : Math.max(0, parseInt(val, 10) || 0));
                 }}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 disabled:bg-slate-100 dark:disabled:bg-slate-900 disabled:text-slate-400 dark:disabled:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                className={`${inputClass("md")} w-full font-mono`}
               />
             </div>
           </div>
@@ -297,7 +298,7 @@ export function DatapointRowDrawer({
                 onChange={(e) =>
                   setSeeding(e.target.value === "" ? null : parseInt(e.target.value, 10) || 0)
                 }
-                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 disabled:bg-slate-100 dark:disabled:bg-slate-900 disabled:text-slate-400 dark:disabled:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                className={`${inputClass("md")} w-full font-mono`}
               />
             </div>
 
@@ -324,7 +325,7 @@ export function DatapointRowDrawer({
                 onChange={(e) =>
                   setSeedsize(e.target.value === "" ? null : parseInt(e.target.value, 10) || 0)
                 }
-                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 disabled:bg-slate-100 dark:disabled:bg-slate-900 disabled:text-slate-400 dark:disabled:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                className={`${inputClass("md")} w-full font-mono`}
               />
               {seedsize !== null && (
                 <span className="text-[10px] text-slate-400 dark:text-slate-500 block truncate">
@@ -356,7 +357,7 @@ export function DatapointRowDrawer({
                 onChange={(e) =>
                   setUploads(e.target.value === "" ? null : parseInt(e.target.value, 10) || 0)
                 }
-                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 disabled:bg-slate-100 dark:disabled:bg-slate-900 disabled:text-slate-400 dark:disabled:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                className={`${inputClass("md")} w-full font-mono`}
               />
             </div>
 
@@ -383,7 +384,7 @@ export function DatapointRowDrawer({
                 onChange={(e) =>
                   setSnatched(e.target.value === "" ? null : parseInt(e.target.value, 10) || 0)
                 }
-                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 disabled:bg-slate-100 dark:disabled:bg-slate-900 disabled:text-slate-400 dark:disabled:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                className={`${inputClass("md")} w-full font-mono`}
               />
             </div>
 
@@ -410,7 +411,7 @@ export function DatapointRowDrawer({
                 onChange={(e) =>
                   setAvgSeedtime(e.target.value === "" ? null : parseInt(e.target.value, 10) || 0)
                 }
-                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 disabled:bg-slate-100 dark:disabled:bg-slate-900 disabled:text-slate-400 dark:disabled:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                className={`${inputClass("md")} w-full font-mono`}
               />
               {avgSeedtime !== null && (
                 <span className="text-[10px] text-slate-400 dark:text-slate-500 block truncate">
@@ -453,7 +454,7 @@ export function DatapointRowDrawer({
                 onChange={(e) =>
                   setBonusPoints(e.target.value === "" ? null : parseFloat(e.target.value) || 0)
                 }
-                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 disabled:bg-slate-100 dark:disabled:bg-slate-900 disabled:text-slate-400 dark:disabled:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                className={`${inputClass("md")} w-full font-mono`}
               />
             </div>
 
@@ -480,7 +481,7 @@ export function DatapointRowDrawer({
                 onChange={(e) =>
                   setTokens(e.target.value === "" ? null : parseInt(e.target.value, 10) || 0)
                 }
-                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 disabled:bg-slate-100 dark:disabled:bg-slate-900 disabled:text-slate-400 dark:disabled:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                className={`${inputClass("md")} w-full font-mono`}
               />
             </div>
 
@@ -508,7 +509,7 @@ export function DatapointRowDrawer({
                 onChange={(e) =>
                   setRequiredRatio(e.target.value === "" ? null : parseFloat(e.target.value) || 0)
                 }
-                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 disabled:bg-slate-100 dark:disabled:bg-slate-900 disabled:text-slate-400 dark:disabled:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                className={`${inputClass("md")} w-full font-mono`}
               />
             </div>
           </div>

@@ -5,6 +5,7 @@ import { METRIC_REGISTRY } from "../../../utils/metricRegistry";
 import type { StepFormState } from "./definitionTypes";
 import { Button } from "../../ui/Button";
 import { CheckIcon, SpinnerIcon, TrashIcon } from "../../ui/icons";
+import { inputClass } from "../../ui/formStyles";
 
 const AVAILABLE_METRICS: StandardMetricKey[] = [
     "upload",
@@ -118,7 +119,7 @@ export function GeneralInfoSection({
                         onChange={(e) => setFormSlug(e.target.value)}
                         placeholder="e.g. hd-torrents"
                         aria-describedby="definition-slug-help"
-                        className="w-full px-3 py-2 text-xs border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-mono disabled:bg-slate-100 dark:disabled:bg-slate-900 disabled:text-slate-500 dark:disabled:text-slate-400 focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                        className={`${inputClass("md")} w-full font-mono`}
                     />
                     <p id="definition-slug-help" className="mt-1 text-[10px] text-slate-400 dark:text-slate-500">
                         {isCreatingNew
@@ -136,7 +137,7 @@ export function GeneralInfoSection({
                         value={formName}
                         onChange={(e) => setFormName(e.target.value)}
                         placeholder="e.g. Anthelion, MyAnonamouse"
-                        className="w-full px-3 py-2 text-xs border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                        className={`${inputClass("md")} w-full`}
                     />
                 </div>
 
@@ -149,7 +150,7 @@ export function GeneralInfoSection({
                         value={formAbbr}
                         onChange={(e) => setFormAbbr(e.target.value)}
                         placeholder="e.g. HDT"
-                        className="w-full px-3 py-2 text-xs border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-mono focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                        className={`${inputClass("md")} w-full font-mono`}
                     />
                     <p className="mt-1 text-[10px] text-slate-400 dark:text-slate-500">Short label shown on badges. Doesn't need to be unique.</p>
                 </div>
@@ -256,7 +257,7 @@ export function GeneralInfoSection({
                                         setFormUrls(copy);
                                     }}
                                     placeholder="https://tracker.example.com"
-                                    className="flex-1 px-3 py-1.5 text-xs border border-slate-200 dark:border-slate-700 rounded-lg font-mono bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                                    className={`${inputClass("sm")} flex-1 font-mono`}
                                 />
                                 <button
                                     type="button"

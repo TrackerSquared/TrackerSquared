@@ -33,7 +33,7 @@ export function FilterPopover({ summary, prefix, active, heading, onReset, child
                 onClick={toggle}
                 aria-haspopup="dialog"
                 aria-expanded={isOpen}
-                className={`flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs rounded-xl border transition-all text-left select-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 ${
+                className={`flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs rounded-xl border transition-all text-left select-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                     isOpen
                         ? "border-blue-500 ring-2 ring-blue-500/20 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
                         : active

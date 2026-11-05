@@ -5,6 +5,7 @@ import { DurationInput } from "../common/DurationInput";
 import type { GeneralSettings, GeneralSettingKey } from "../../types/settings";
 import { formatCooldown } from "../../utils/binaryUnits";
 import { Card } from "../ui/Card";
+import { inputClass } from "../ui/formStyles";
 
 type FieldState = { kind: "saving" | "saved" | "error"; message?: string };
 
@@ -162,7 +163,7 @@ export function DataFreshnessSettings() {
                                     setState("failure_count_before_warning", undefined);
                                 }}
                                 onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-                                className="w-20 px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                className={`${inputClass("sm")} w-20`}
                             />
                         </div>
                     </SettingRow>

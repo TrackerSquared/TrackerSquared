@@ -4,6 +4,7 @@ import type { UpdateGroupEventInput } from "../../../api/progression";
 import { CustomSelect } from "../../common/CustomSelect";
 import { Button } from "../../ui/Button";
 import { PencilIcon } from "../../ui/icons";
+import { inputClass } from "../../ui/formStyles";
 
 interface GroupEventEditFormProps {
   event: GroupEvent;
@@ -145,7 +146,7 @@ export const GroupEventEditForm: FC<GroupEventEditFormProps> = ({
             value={timestampStr}
             onChange={(e) => setTimestampStr(e.target.value)}
             required
-            className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/50"
+            className={`${inputClass("sm")} w-full`}
           />
         </div>
 
@@ -190,7 +191,7 @@ export const GroupEventEditForm: FC<GroupEventEditFormProps> = ({
               placeholder="e.g. User, Power User, or empty for None"
               value={fromGroup}
               onChange={(e) => handleFromChange(e.target.value)}
-              className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500/50"
+              className={`${inputClass("sm")} w-full`}
             />
           ) : (
             <CustomSelect
@@ -227,7 +228,7 @@ export const GroupEventEditForm: FC<GroupEventEditFormProps> = ({
               value={toGroup}
               onChange={(e) => handleToChange(e.target.value)}
               required
-              className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500/50"
+              className={`${inputClass("sm")} w-full`}
             />
           ) : (
             <CustomSelect

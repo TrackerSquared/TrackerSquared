@@ -26,7 +26,7 @@ import {
     validateDetails,
     type TrackerDetailsValue,
 } from "../ui/tracker-settings/trackerDetails"
-import { HELP_CLASS } from "../ui/tracker-settings/formStyles"
+import { HELP_CLASS } from "../components/ui/formStyles"
 import { Button } from "../components/ui/Button"
 import { TrackerQuiSection } from "../ui/qui/TrackerQuiSection"
 import { TrackerProwlarrSection } from "../ui/prowlarr/TrackerProwlarrSection"

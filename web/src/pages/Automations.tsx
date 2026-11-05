@@ -21,6 +21,7 @@ import { Button } from "../components/ui/Button"
 import { PlusIcon, SearchIcon } from "../components/ui/icons"
 import { ErrorBanner } from "../components/ui/ErrorBanner"
 import { Card } from "../components/ui/Card"
+import { inputClass } from "../components/ui/formStyles"
 
 const STATUS_PARAM = oneOfParam(["all", "active", "paused"])
 const TYPE_PARAM = oneOfParam(["all", "conditional", "repeating"])
@@ -238,7 +239,7 @@ export function Automations() {
                         placeholder="Search automations or trackers..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full pl-9 pr-8 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-2xs transition-colors"
+                        className={`${inputClass("md")} w-full pl-9 pr-8 font-semibold transition-colors`}
                     />
                     <SearchIcon className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                     {searchQuery && (

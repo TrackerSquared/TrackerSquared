@@ -19,6 +19,7 @@ import { useUrlState } from "../../hooks/useUrlState";
 import { intParam, oneOfParam, storageKey, stringParam } from "../../utils/viewState";
 import { SearchIcon } from "../ui/icons";
 import { Card } from "../ui/Card";
+import { inputClass } from "../ui/formStyles";
 
 type TableViewPreset = "overview" | "bandwidth" | "storage" | "health";
 type SortField =
@@ -253,7 +254,7 @@ export function ComparativeLeaderboardTab({
                             placeholder="Filter by name or abbreviation..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 pl-8 text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                            className={`${inputClass("sm")} w-full pl-8`}
                         />
                         <SearchIcon className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-2.5 top-2" />
                     </div>

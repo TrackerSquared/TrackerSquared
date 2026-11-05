@@ -31,7 +31,7 @@ export function Switch({ checked, onChange, label, "aria-label": ariaLabel, titl
                     onChange={(e) => onChange(e.target.checked)}
                 />
                 <span
-                    className={`${styles.track} bg-slate-200 dark:bg-slate-700 peer-checked:bg-blue-600 peer-disabled:opacity-50 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500/40 rounded-full transition-colors duration-200`}
+                    className={`${styles.track} bg-slate-200 dark:bg-slate-700 peer-checked:bg-blue-600 peer-disabled:opacity-50 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500 rounded-full transition-colors duration-200`}
                 />
                 <span className={`absolute ${styles.knob} bg-white rounded-full shadow-sm transition-transform duration-200 ${styles.on}`} />
             </span>

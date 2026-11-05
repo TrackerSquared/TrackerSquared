@@ -25,6 +25,7 @@ import { Button, IconButton } from "../ui/Button";
 import { buttonClass } from "../ui/buttonStyles";
 import { SearchIcon, XIcon } from "../ui/icons";
 import { Card } from "../ui/Card";
+import { inputClass } from "../ui/formStyles";
 
 const USERSCRIPT_INFO_BANNER_KEY = storageKey("userscripts", "hide_banner");
 
@@ -372,7 +373,7 @@ export function UserscriptsSettingsPanel() {
                                 value={settings[field.defaultKey]}
                                 onCommit={(val) => updateSetting(field.defaultKey, val)}
                                 unit={field.unit}
-                                className="w-28 px-3 py-1.5 text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                                className={`${inputClass("sm")} w-28`}
                             />
                             <p className="text-[11px] text-slate-500 dark:text-slate-400">{field.help}</p>
                         </div>
@@ -439,7 +440,7 @@ export function UserscriptsSettingsPanel() {
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Search userscripts..."
-                        className="w-full pl-8.5 pr-8 py-1.5 text-xs bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-all focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                        className={`${inputClass("sm")} w-full pl-8.5 pr-8`}
                     />
                     {searchQuery && (
                         <button
@@ -740,7 +741,7 @@ export function UserscriptsSettingsPanel() {
                                                                             value={effectiveParams[field.param]}
                                                                             onCommit={(val) => updateTrackerOverride(script.slug, field.overrideKey, val)}
                                                                             unit={field.unit}
-                                                                            className="w-24 px-2.5 py-1 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                                                                            className={`${inputClass("sm")} w-24`}
                                                                         />
                                                                         <p className="text-[10px] text-slate-400 dark:text-slate-500">{field.help}</p>
                                                                     </div>

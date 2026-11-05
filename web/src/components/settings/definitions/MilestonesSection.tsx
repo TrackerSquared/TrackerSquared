@@ -4,6 +4,7 @@ import { UNLOCK_PRESETS } from "./definitionTypes";
 import { CustomSelect } from "../../common/CustomSelect";
 import { Button } from "../../ui/Button";
 import { PlusIcon } from "../../ui/icons";
+import { inputClass } from "../../ui/formStyles";
 
 interface MilestonesSectionProps {
     milestones: MilestoneFormState[];
@@ -144,7 +145,7 @@ export function MilestonesSection({ milestones, setMilestones }: MilestonesSecti
                                                 type="text"
                                                 value={ms.name}
                                                 onChange={(e) => handleUpdateMilestone(idx, { name: e.target.value })}
-                                                className="w-full px-2.5 py-1 text-xs font-semibold rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-1 focus:ring-blue-600 outline-none"
+                                                className={`${inputClass("sm")} w-full font-semibold`}
                                             />
                                         </td>
 
@@ -156,7 +157,7 @@ export function MilestonesSection({ milestones, setMilestones }: MilestonesSecti
                                                 onChange={(e) =>
                                                     handleUpdateRequirements(idx, { upload: e.target.value })
                                                 }
-                                                className="w-full px-2 py-1 text-xs font-mono rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-1 focus:ring-blue-600 outline-none"
+                                                className={`${inputClass("sm")} w-full font-mono`}
                                             />
                                         </td>
 
@@ -168,7 +169,7 @@ export function MilestonesSection({ milestones, setMilestones }: MilestonesSecti
                                                 onChange={(e) =>
                                                     handleUpdateRequirements(idx, { ratio: e.target.value })
                                                 }
-                                                className="w-full px-2 py-1 text-xs font-mono rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-1 focus:ring-blue-600 outline-none"
+                                                className={`${inputClass("sm")} w-full font-mono`}
                                             />
                                         </td>
 
@@ -180,7 +181,7 @@ export function MilestonesSection({ milestones, setMilestones }: MilestonesSecti
                                                 onChange={(e) =>
                                                     handleUpdateRequirements(idx, { seedsize: e.target.value })
                                                 }
-                                                className="w-full px-2 py-1 text-xs font-mono rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-1 focus:ring-blue-600 outline-none"
+                                                className={`${inputClass("sm")} w-full font-mono`}
                                             />
                                         </td>
 
@@ -192,7 +193,7 @@ export function MilestonesSection({ milestones, setMilestones }: MilestonesSecti
                                                 onChange={(e) =>
                                                     handleUpdateRequirements(idx, { account_age: e.target.value })
                                                 }
-                                                className="w-full px-2 py-1 text-xs font-mono rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-1 focus:ring-blue-600 outline-none"
+                                                className={`${inputClass("sm")} w-full font-mono`}
                                             />
                                         </td>
 
@@ -308,7 +309,7 @@ export function MilestonesSection({ milestones, setMilestones }: MilestonesSecti
                                                     })
                                                 }
                                                 placeholder="Custom perk identifier"
-                                                className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-mono outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                                className={`${inputClass("sm")} w-full font-mono`}
                                             />
                                         )}
 
@@ -327,7 +328,7 @@ export function MilestonesSection({ milestones, setMilestones }: MilestonesSecti
                                                         })
                                                     }
                                                     placeholder="e.g. 1"
-                                                    className="w-16 px-2 py-1 text-xs rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                                    className={`${inputClass("sm")} w-16`}
                                                 />
                                             </div>
 

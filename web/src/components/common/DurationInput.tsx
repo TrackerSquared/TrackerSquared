@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { CustomSelect } from "./CustomSelect";
+import { inputClass } from "../ui/formStyles";
 
 type DurationUnit = "minutes" | "hours" | "days";
 
@@ -57,7 +58,7 @@ export function DurationInput({ value, onChange, disabled, id, className = "" }:
                     setAmount(e.target.value);
                     emit(e.target.value, unit);
                 }}
-                className="w-20 px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+                className={`${inputClass("sm")} w-20`}
             />
             <CustomSelect
                 value={unit}

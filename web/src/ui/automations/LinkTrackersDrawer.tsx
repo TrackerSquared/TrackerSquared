@@ -12,6 +12,7 @@ import {
 import { Button } from "../../components/ui/Button"
 import { LinkIcon, SpinnerIcon } from "../../components/ui/icons"
 import { Alert } from "../../components/ui/Alert"
+import { inputClass } from "../../components/ui/formStyles"
 
 interface LinkTrackersDrawerProps {
     isOpen: boolean
@@ -175,7 +176,7 @@ function LinkTrackersContent({
                         placeholder="Filter..."
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        className="w-full px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className={`${inputClass("sm")} w-full`}
                     />
                 </div>
 

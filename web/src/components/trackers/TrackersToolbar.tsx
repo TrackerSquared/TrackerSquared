@@ -30,6 +30,7 @@ import {
 } from "./sort";
 import { SearchIcon } from "../ui/icons";
 import { Card } from "../ui/Card";
+import { inputClass } from "../ui/formStyles";
 
 export type { TableSortOption, TableSortField, TableSortDirection };
 
@@ -142,7 +143,7 @@ export function TrackersToolbar({
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Search trackers by name, abbreviation, or URL..."
-          className="w-full pl-9.5 pr-9 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 hover:bg-slate-100/80 dark:hover:bg-slate-800/80 focus:bg-white dark:focus:bg-slate-900 border border-slate-200/80 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-all focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+          className={`${inputClass("md")} w-full pl-9.5 pr-9`}
         />
 
         {searchQuery && (

@@ -2,14 +2,16 @@
 // - primary: the main action. secondary: everything else.
 // - danger: deletes or breaks something. ghost: quiet actions in a toolbar or list.
 // - success: only for showing an action just worked (see StatusButton).
+import { FOCUS_VISIBLE_RING } from "./formStyles";
+
 export type ButtonVariant = "primary" | "secondary" | "danger" | "ghost" | "success";
 // md for headers, footers and forms; sm for rows, chips and tight toolbars.
 export type ButtonSize = "sm" | "md";
 
 // Every variant has a border (transparent on the solid ones) so a primary and a
-// secondary button side by side are the same height.
-const BASE =
-    "inline-flex items-center justify-center text-xs border transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed";
+// secondary button side by side are the same height. The focus ring sits a
+// little outside the button so it shows on the solid colours too.
+const BASE = `inline-flex items-center justify-center text-xs border transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${FOCUS_VISIBLE_RING} focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-slate-900`;
 
 const VARIANTS: Record<ButtonVariant, string> = {
     primary: "font-bold text-white bg-blue-600 border-transparent hover:bg-blue-700 active:bg-blue-800 shadow-xs",

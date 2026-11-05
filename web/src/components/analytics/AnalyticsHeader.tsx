@@ -4,6 +4,7 @@ import { toLocalDatetimeInput } from "../../utils/format";
 import { RANGE_PRESETS, ALL_TIME_PRESET } from "../../utils/ranges";
 import { RefreshButton } from "../common/RefreshButton";
 import { Button } from "../ui/Button";
+import { inputClass } from "../ui/formStyles";
 
 interface AnalyticsHeaderProps {
     range: QueryRange;
@@ -119,7 +120,7 @@ export function AnalyticsHeader({
                             value={fromInput}
                             onChange={(e) => setFromInput(e.target.value)}
                             required
-                            className="text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                            className={inputClass("sm")}
                         />
                     </div>
 
@@ -129,7 +130,7 @@ export function AnalyticsHeader({
                             type="datetime-local"
                             value={toInput}
                             onChange={(e) => setToInput(e.target.value)}
-                            className="text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                            className={inputClass("sm")}
                         />
                     </div>
 

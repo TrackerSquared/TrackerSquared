@@ -9,6 +9,7 @@ import { trackerLabel } from "../../utils/trackers";
 import { useUrlState } from "../../hooks/useUrlState";
 import { oneOfParam, storageKey, stringParam } from "../../utils/viewState";
 import { Card } from "../ui/Card";
+import { inputClass } from "../ui/formStyles";
 
 interface SeedingEfficiencyTabProps {
     trackersWithStats: TrackerWithStats[];
@@ -582,7 +583,7 @@ export function SeedingEfficiencyTab({
                             placeholder="Filter by tracker..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-hidden focus:ring-1 focus:ring-blue-500"
+                            className={`${inputClass("sm")} w-full`}
                         />
                     </div>
                 </div>

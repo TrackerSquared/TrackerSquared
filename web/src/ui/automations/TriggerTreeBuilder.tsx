@@ -27,6 +27,7 @@ import {
     parseUtcBackendDateTime,
 } from "../../utils/format"
 import { CustomSelect, type CustomSelectOption } from "../../components/common/CustomSelect"
+import { inputClass } from "../../components/ui/formStyles"
 
 // Metrics that can be compared directly, and the ones that can be watched for change.
 const METRIC_OPTIONS: CustomSelectOption<MetricType>[] = [
@@ -467,7 +468,7 @@ function ChangeNode({
                                 placeholder="e.g. 12h, 2d"
                                 value={customDuration}
                                 onChange={(e) => handleCustomDurationChange(e.target.value)}
-                                className="w-24 px-2.5 py-1 text-xs font-bold font-mono text-emerald-950 dark:text-emerald-200 bg-white dark:bg-slate-800 border border-emerald-300 dark:border-emerald-700 rounded-lg shadow-2xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                                className="w-24 px-2.5 py-1 text-xs font-bold font-mono text-emerald-950 dark:text-emerald-200 bg-white dark:bg-slate-800 border border-emerald-300 dark:border-emerald-700 rounded-lg shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500"
                             />
                         )}
                     </div>
@@ -743,7 +744,7 @@ function LeafNode({ leaf, onChange, onDelete, isChangeContext = false }: LeafNod
                                     onChange({ ...leaf, amount: toBackendDateTime(val) })
                                 }
                             }}
-                            className="px-2.5 py-1 text-xs font-bold text-indigo-950 dark:text-indigo-200 bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-800 rounded-lg shadow-2xs focus:outline-none focus:ring-2 focus:ring-indigo-500 font-sans cursor-pointer"
+                            className="px-2.5 py-1 text-xs font-bold text-indigo-950 dark:text-indigo-200 bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-800 rounded-lg shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500 font-sans cursor-pointer"
                         />
                         <div className="flex items-center gap-1">
                             <button
@@ -789,7 +790,7 @@ function LeafNode({ leaf, onChange, onDelete, isChangeContext = false }: LeafNod
                             value={numValue}
                             onChange={(e) => handleValueChange(e.target.value)}
                             placeholder="Value"
-                            className="w-24 px-2.5 py-1.5 text-xs font-bold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                            className={`${inputClass("sm")} w-24 font-bold font-mono`}
                         />
 
                         {/* Pure Binary Unit Selector if Buffer */}

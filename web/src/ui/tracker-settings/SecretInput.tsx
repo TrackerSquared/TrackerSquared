@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent } from "react";
-import { INPUT_CLASS } from "./formStyles";
+import { INPUT_CLASS } from "../../components/ui/formStyles";
 
 interface SecretInputProps {
     id: string;

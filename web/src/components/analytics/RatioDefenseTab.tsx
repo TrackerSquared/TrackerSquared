@@ -12,6 +12,7 @@ import { useUrlState } from "../../hooks/useUrlState";
 import { oneOfParam, stringParam } from "../../utils/viewState";
 import { ChevronRightIcon, SearchIcon } from "../ui/icons";
 import { Card } from "../ui/Card";
+import { inputClass } from "../ui/formStyles";
 
 const TIER_PARAM = oneOfParam<RatioRiskTier | "all">(["all", "critical", "watch", "fortified"]);
 
@@ -223,7 +224,7 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
                         placeholder="Search trackers..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                        className={`${inputClass("sm")} w-full pl-9 pr-3`}
                     />
                 </div>
             </Card>

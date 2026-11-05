@@ -1,6 +1,6 @@
 import { TrackerSelect } from "../../components/common/TrackerSelect";
 import type { Definition } from "../../types/tracker";
-import { HELP_CLASS, INPUT_CLASS, LABEL_CLASS } from "./formStyles";
+import { HELP_CLASS, INPUT_CLASS, LABEL_CLASS } from "../../components/ui/formStyles";
 import type { TrackerDetailsValue } from "./trackerDetails";
 
 interface TrackerDetailsFieldsProps {

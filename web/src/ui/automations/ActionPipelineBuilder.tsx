@@ -9,6 +9,7 @@ import { TrackerSelect } from "../../components/common/TrackerSelect"
 import { Button } from "../../components/ui/Button"
 import { PlusIcon, SpinnerIcon } from "../../components/ui/icons"
 import { Alert } from "../../components/ui/Alert"
+import { inputClass } from "../../components/ui/formStyles"
 
 interface ActionPipelineBuilderProps {
     actions: AutomationAction[]
@@ -224,7 +225,7 @@ function ActionRow({
                                     })
                                 }
                                 placeholder="e.g. Ratio Warning"
-                                className="w-full px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                className={`${inputClass("sm")} w-full`}
                             />
                         </div>
                         <div>
@@ -262,7 +263,7 @@ function ActionRow({
                                 })
                             }
                             placeholder="e.g. Warning: Ratio threshold reached on tracker!"
-                            className="w-full px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            className={`${inputClass("sm")} w-full`}
                         />
                     </div>
                 </div>
