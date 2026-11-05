@@ -1,21 +1,15 @@
 import { useState, useMemo } from "react"
-import type { Automation, CreateAutomationInput } from "../types/automation"
+import type { Automation } from "../types/automation"
 import { useAutomations } from "../hooks/useAutomations"
-import { AutomationCard } from "../ui/automations/AutomationCard"
-import { AutomationEditDrawer } from "../ui/automations/AutomationEditDrawer"
+import { AutomationRow } from "../ui/automations/AutomationRow"
 import { AutomationDrawer } from "../ui/automations/AutomationDrawer"
-import { LinkTrackersDrawer } from "../ui/automations/LinkTrackersDrawer"
-import {
-    updateAutomation,
-    replaceAutomationTrackers,
-} from "../api/automation"
 import { useToast } from "../context/ToastContext"
 import { CustomSelect } from "../components/common/CustomSelect"
 import { TrackerSelect } from "../components/common/TrackerSelect"
 import { trackerLabel } from "../utils/trackers"
 import { RefreshButton } from "../components/common/RefreshButton"
 import { useUrlState } from "../hooks/useUrlState"
-import { oneOfParam, stringParam } from "../utils/viewState"
+import { intParam, oneOfParam, stringParam } from "../utils/viewState"
 import { Button } from "../components/ui/Button"
 import { PlusIcon, SearchIcon } from "../components/ui/icons"
 import { ErrorBanner } from "../components/ui/ErrorBanner"
@@ -29,6 +23,7 @@ import { automationStats, recentFirings } from "../components/dashboard/automati
 
 const STATUS_PARAM = oneOfParam(["all", "active", "paused"])
 const TYPE_PARAM = oneOfParam(["all", "conditional", "repeating"])
+const AUTOMATION_PARAM = intParam({ min: 1 })
 
 export function Automations() {
     const {
@@ -37,11 +32,8 @@ export function Automations() {
         isLoading,
         isRefreshing,
         error,
-        runningActionId,
         refetch,
-        toggleEnabled,
         removeAutomation,
-        runTest,
     } = useAutomations()
 
     // Search and Filters
@@ -51,10 +43,14 @@ export function Automations() {
     const [filterType, setFilterType] = useUrlState("type", TYPE_PARAM, "all")
     const [filterTrackerId, setFilterTrackerId] = useUrlState("tracker", stringParam, "all")
 
-    // Drawer & Modal State
-    const [selectedAutomation, setSelectedAutomation] = useState<Automation | null>(null)
+    // ?automation=<id> opens that automation's editor, so a link (e.g. from
+    // the dashboard) opens it and Back closes it.
+    const [editingId, setEditingId] = useUrlState("automation", AUTOMATION_PARAM, 0, { history: "push" })
+    const editing = editingId ? automations.find((a) => a.id === editingId) ?? null : null
+    // The last one opened, so the drawer keeps its title while it slides out.
+    const [shownEditing, setShownEditing] = useState<Automation | null>(null)
+    if (editing && editing !== shownEditing) setShownEditing(editing)
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
-    const [linkingAutomation, setLinkingAutomation] = useState<Automation | null>(null)
 
     const toast = useToast()
 
@@ -105,32 +101,16 @@ export function Automations() {
             }
 
             return true
-        })
+        }).sort((a, b) => a.name.localeCompare(b.name))
     }, [automations, filterStatus, filterType, filterTrackerId, searchQuery, trackersMap])
 
-    const handleEditClick = (auto: Automation) => {
-        setSelectedAutomation(auto)
-    }
+    const isFiltered = Boolean(searchQuery) || filterStatus !== "all" || filterType !== "all" || filterTrackerId !== "all"
 
-    const handleSaveInspector = async (data: CreateAutomationInput) => {
-        if (!selectedAutomation) return
-        await updateAutomation(selectedAutomation.id, {
-            name: data.name,
-            is_enabled: data.is_enabled,
-            cooldown_seconds: data.cooldown_seconds,
-            trigger: data.trigger,
-            actions: data.actions,
-        })
-        if (data.tracker_ids) {
-            await replaceAutomationTrackers(selectedAutomation.id, data.tracker_ids)
+    const handleDelete = async (auto: Automation) => {
+        const result = await removeAutomation(auto.id)
+        if (!result.success) {
+            addToast({ type: "error", title: "Delete Failed", message: result.message || `Couldn't delete "${auto.name}"` })
         }
-        addToast({
-            type: "success",
-            title: "Automation Updated",
-            message: `Successfully saved changes to "${data.name}".`,
-        })
-        await refetch()
-        setSelectedAutomation(null)
     }
 
     // Ticks so cooldowns count down while the page is open.
@@ -257,7 +237,7 @@ export function Automations() {
                     />
 
                     {/* Reset button if any filter is active */}
-                    {(searchQuery || filterStatus !== "all" || filterType !== "all" || filterTrackerId !== "all") && (
+                    {isFiltered && (
                         <Button
                             size="sm"
                             onClick={() => {
@@ -275,34 +255,46 @@ export function Automations() {
                 <ErrorBanner message={`Failed to load automations: ${error.message}`} onAction={() => refetch(true)} />
             )}
 
-            {/* Main Content Area: Hybrid A + C Layout */}
             {isLoading && automations.length === 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 animate-pulse">
-                    {[1, 2, 3].map((i) => (
-                        <div key={i} className="h-56 bg-slate-100 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-800" />
+                <div className="space-y-2.5">
+                    {[1, 2, 3, 4].map((i) => (
+                        <Card key={i} className="h-16 px-5 flex items-center justify-between gap-4 animate-pulse">
+                            <div className="flex items-center gap-3">
+                                <div className="w-6 h-6 rounded-lg bg-slate-200 dark:bg-slate-800" />
+                                <div className="space-y-1.5">
+                                    <div className="h-3 w-40 bg-slate-200 dark:bg-slate-800 rounded" />
+                                    <div className="h-2.5 w-20 bg-slate-200 dark:bg-slate-800 rounded" />
+                                </div>
+                            </div>
+                            <div className="hidden sm:flex gap-1.5">
+                                <div className="h-5 w-24 bg-slate-200 dark:bg-slate-800 rounded" />
+                                <div className="h-5 w-16 bg-slate-200 dark:bg-slate-800 rounded" />
+                            </div>
+                            <div className="h-3 w-16 bg-slate-200 dark:bg-slate-800 rounded" />
+                        </Card>
                     ))}
                 </div>
             ) : filteredAutomations.length === 0 ? (
                 /* Empty state */
-                <Card className="p-10 text-center max-w-md mx-auto space-y-4">
-                    <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/50 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto shadow-2xs">
-                        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" strokeWidth="1.8" stroke="currentColor">
+                <Card className="p-12 text-center space-y-4">
+                    <div className="w-14 h-14 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/50 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto">
+                        <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" strokeWidth="1.8" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z" />
                         </svg>
                     </div>
-                    <div className="space-y-1">
+                    <div className="max-w-sm mx-auto space-y-1">
                         <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                            {searchQuery || filterStatus !== "all" || filterType !== "all" || filterTrackerId !== "all"
+                            {isFiltered
                                 ? "No matching automations found"
                                 : "No automations yet"}
                         </h2>
                         <p className="text-xs text-slate-500 dark:text-slate-400">
-                            {searchQuery || filterStatus !== "all" || filterType !== "all" || filterTrackerId !== "all"
+                            {isFiltered
                                 ? "Try adjusting your search terms or filters."
                                 : "Create your first automation rule to monitor your tracker stats and automate actions."}
                         </p>
                     </div>
-                    {!(searchQuery || filterStatus !== "all" || filterType !== "all" || filterTrackerId !== "all") && (
+                    {!isFiltered && (
                         <Button
                             variant="primary"
                             icon={<PlusIcon />}
@@ -313,31 +305,28 @@ export function Automations() {
                     )}
                 </Card>
             ) : (
-                /* Flow-Centric Responsive Cards Grid */
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <div className="space-y-2.5">
                     {filteredAutomations.map((auto) => (
-                        <AutomationCard
+                        <AutomationRow
                             key={auto.id}
                             automation={auto}
                             trackersMap={trackersMap}
-                            runningActionId={runningActionId}
-                            onToggleEnabled={toggleEnabled}
-                            onTestRun={runTest}
-                            onDelete={removeAutomation}
-                            onEdit={handleEditClick}
-                            onOpenLinkModal={(a) => setLinkingAutomation(a)}
-                            isSelected={selectedAutomation?.id === auto.id}
+                            onOpen={(a) => setEditingId(a.id)}
+                            onDelete={handleDelete}
                         />
                     ))}
                 </div>
             )}
 
-            {/* Edit Automation Slide-Over Drawer */}
-            <AutomationEditDrawer
-                isOpen={Boolean(selectedAutomation)}
-                automation={selectedAutomation}
-                onClose={() => setSelectedAutomation(null)}
-                onSave={handleSaveInspector}
+            {/* Edit */}
+            <AutomationDrawer
+                isOpen={editing !== null}
+                automation={shownEditing}
+                onClose={() => setEditingId(0, { history: "replace" })}
+                onSuccess={() => {
+                    refetch()
+                    addToast({ type: "success", title: "Automation Updated", message: "Changes saved." })
+                }}
             />
 
             {/* Create New Automation */}
@@ -354,20 +343,6 @@ export function Automations() {
                 }}
             />
 
-            {/* Link Trackers */}
-            <LinkTrackersDrawer
-                isOpen={linkingAutomation !== null}
-                automation={linkingAutomation}
-                onClose={() => setLinkingAutomation(null)}
-                onSuccess={() => {
-                    refetch()
-                    addToast({
-                        type: "success",
-                        title: "Trackers Linked",
-                        message: "Tracker links updated successfully.",
-                    })
-                }}
-            />
         </PageShell>
     )
 }

@@ -1,5 +1,6 @@
 import React, { type ReactNode } from "react"
 import type { AutomationAction } from "../../types/automation"
+import type { ActionGroup } from "./automationSummary"
 
 import type { TrackerAction } from "../../types/tracker"
 import { IntegrationLogo } from "../../components/ui/IntegrationLogo"
@@ -16,6 +17,15 @@ const BOLT_ICON = (
         <path strokeLinecap="round" strokeLinejoin="round" d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z" />
     </svg>
 )
+
+// One colour per kind of action, shared by the full badges and the compact
+// count chips.
+const TYPE_COLOR: Record<string, string> = {
+    notification: "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200/80 dark:border-blue-800/60",
+    prowlarr: "bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 border-orange-200/80 dark:border-orange-800/60",
+    tracker: "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/60",
+}
+const OTHER_COLOR = "bg-slate-50 dark:bg-slate-800/40 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700"
 
 interface ActionSummaryBadgeProps {
     action: AutomationAction
@@ -35,7 +45,7 @@ function formatActionLabel(
                 icon: BELL_ICON,
                 title: "Notification",
                 subtitle: msg.length > 30 ? `${msg.slice(0, 30)}...` : msg,
-                color: "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200/80 dark:border-blue-800/60",
+                color: TYPE_COLOR.notification,
             }
         }
         case "prowlarr": {
@@ -49,7 +59,7 @@ function formatActionLabel(
                     icon: <IntegrationLogo name="prowlarr" size="xs" />,
                     title: "Prowlarr",
                     subtitle: `${isActive ? "Enable" : "Disable"} for ${trackerLabel}`,
-                    color: "bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 border-orange-200/80 dark:border-orange-800/60",
+                    color: TYPE_COLOR.prowlarr,
                 }
             }
             if (action.action_target === "set_indexer_active") {
@@ -60,7 +70,7 @@ function formatActionLabel(
                     icon: <IntegrationLogo name="prowlarr" size="xs" />,
                     title: "Prowlarr Indexer",
                     subtitle: `${isActive ? "Enable" : "Disable"} ${idxName || `#${idxId}`}`,
-                    color: "bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 border-orange-200/80 dark:border-orange-800/60",
+                    color: TYPE_COLOR.prowlarr,
                 }
             }
             if (action.action_target === "set_sync_profile") {
@@ -71,14 +81,14 @@ function formatActionLabel(
                     icon: <IntegrationLogo name="prowlarr" size="xs" />,
                     title: "Prowlarr Profile",
                     subtitle: `Set profile #${profileId} on ${idxName || `#${idxId}`}`,
-                    color: "bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 border-orange-200/80 dark:border-orange-800/60",
+                    color: TYPE_COLOR.prowlarr,
                 }
             }
             return {
                 icon: <IntegrationLogo name="prowlarr" size="xs" />,
                 title: "Prowlarr",
                 subtitle: String(action.action_target),
-                color: "bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 border-orange-200/80 dark:border-orange-800/60",
+                color: TYPE_COLOR.prowlarr,
             }
         }
         case "tracker": {
@@ -88,7 +98,7 @@ function formatActionLabel(
                 icon: BOLT_ICON,
                 title: "Tracker Action",
                 subtitle: displayName,
-                color: "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/60",
+                color: TYPE_COLOR.tracker,
             }
         }
         default: {
@@ -96,7 +106,7 @@ function formatActionLabel(
                 icon: "▶",
                 title: String(action.action_type),
                 subtitle: String(action.action_target),
-                color: "bg-slate-50 dark:bg-slate-800/40 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700",
+                color: OTHER_COLOR,
             }
         }
     }
@@ -154,5 +164,27 @@ export function ActionSummaryList({
                 />
             ))}
         </div>
+    )
+}
+
+const TYPE_LABEL: Record<string, { icon: ReactNode; label: string }> = {
+    notification: { icon: BELL_ICON, label: "Notification" },
+    prowlarr: { icon: <IntegrationLogo name="prowlarr" size="xs" />, label: "Prowlarr" },
+    tracker: { icon: BOLT_ICON, label: "Tracker Action" },
+}
+
+// A compact chip for one kind of action, e.g. "2× Notification", for lists
+// where the details would be noise.
+export function ActionCountChip({ group }: { group: ActionGroup }): React.ReactElement {
+    const { icon, label } = TYPE_LABEL[group.type] ?? { icon: "▶", label: group.type }
+    const text = group.count > 1 ? `${group.count}× ${label}` : label
+    return (
+        <span
+            className={`inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold px-2 py-0.5 rounded-md border ${TYPE_COLOR[group.type] ?? OTHER_COLOR}`}
+            title={text}
+        >
+            <span className="flex items-center">{icon}</span>
+            {text}
+        </span>
     )
 }
