@@ -7,7 +7,7 @@ import { useSettings } from "../../context/SettingsContext";
 import type { Automation } from "../../types/automation";
 import type { Tracker } from "../../types/tracker";
 import { formatTimestamp, getTimestampTooltip } from "../../utils/format";
-import { trackerLabel, trackerPath } from "../../utils/trackers";
+import { trackerLabel } from "../../utils/trackers";
 import { TrackerAvatar } from "../ui/TrackerAvatar";
 import { DashboardTile } from "./DashboardTile";
 import { FittedList } from "./FittedList";
@@ -17,6 +17,11 @@ import { compactAge } from "./attention";
 import { automationStats, cooldownLeft, recentFirings, type Firing } from "./automationFirings";
 import { showsStatCards } from "./widgetSize";
 import type { WidgetProps } from "./types";
+
+// Opens the automation's editor on the Automations page.
+function automationPath(id: number): string {
+  return `/automations?automation=${id}`;
+}
 
 const BOLT_ICON = (
   <svg fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
@@ -62,12 +67,14 @@ function FiringLine({ firing, tracker, now }: { firing: Firing; tracker?: Tracke
       <CooldownChip firing={firing} now={now} />
     </>
   );
-  return tracker ? (
-    <Link to={trackerPath(tracker)} className="flex items-center gap-3 min-w-0 w-full h-full overflow-hidden -mx-3.5 px-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors">
+  return (
+    <Link
+      to={automationPath(automation.id)}
+      title={`Open ${automation.name}`}
+      className="flex items-center gap-3 min-w-0 w-full h-full overflow-hidden -mx-3.5 px-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
+    >
       {body}
     </Link>
-  ) : (
-    <div className="flex items-center gap-3 w-full">{body}</div>
   );
 }
 
@@ -96,7 +103,7 @@ export function AutomationsWidget({ trackersWithStats, size }: WidgetProps) {
             label: "Latest",
             value: `${compactAge(now - latest.at.getTime())} ago`,
             detail: `${latest.automation.name}${latestTracker ? ` · ${trackerLabel(latestTracker)}` : ""}`,
-            to: latestTracker ? trackerPath(latestTracker) : undefined,
+            to: automationPath(latest.automation.id),
           },
         ]
       : []),
