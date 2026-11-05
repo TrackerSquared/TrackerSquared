@@ -162,6 +162,7 @@ export async function updateProwlarrCredentials(creds: ProwlarrCredentials): Pro
         await api.put("/prowlarr/credentials", creds)
         syncProfilesCache = null
         queryCache.invalidate("prowlarr");
+        queryCache.invalidate("prowlarr_indexers");
     } catch (err) {
         console.error("Failed to update Prowlarr credentials", err)
         throw err
@@ -173,6 +174,7 @@ export async function deleteProwlarrCredentials(): Promise<void> {
         await api.delete("/prowlarr/credentials")
         syncProfilesCache = null
         queryCache.invalidate("prowlarr");
+        queryCache.invalidate("prowlarr_indexers");
     } catch (err) {
         console.error("Failed to delete Prowlarr credentials", err)
         throw err

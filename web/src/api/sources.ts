@@ -20,6 +20,7 @@ export function parseSource(dto: SourceDTO): Source {
 
 function invalidateTrackerCaches(trackerId: number) {
     queryCache.invalidate("trackers");
+    queryCache.invalidate("trackers_with_stats");
     queryCache.invalidate(`tracker:${trackerId}`);
     queryCache.invalidate(`tracker_stats:${trackerId}`);
     queryCache.invalidate(`tracker_sources:${trackerId}`);
@@ -86,6 +87,7 @@ export async function syncSource(trackerId: number, source: DataSource): Promise
         queryCache.invalidate(`tracker_targets:${trackerId}`);
         queryCache.invalidate(`tracker_progression:${trackerId}`);
         queryCache.invalidate("datapoints");
+        queryCache.invalidate("datapoints_count");
         queryCache.invalidate("analytics");
     }
 }
@@ -205,11 +207,13 @@ export async function syncTrackers(
     } finally {
         reader.releaseLock();
         queryCache.invalidate("trackers");
+        queryCache.invalidate("trackers_with_stats");
         queryCache.invalidate("tracker:");
         queryCache.invalidate("tracker_stats");
         queryCache.invalidate("tracker_sources");
         queryCache.invalidate("tracker_data");
         queryCache.invalidate("datapoints");
+        queryCache.invalidate("datapoints_count");
         queryCache.invalidate("analytics");
     }
     return { completed };

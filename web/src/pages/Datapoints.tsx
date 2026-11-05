@@ -238,6 +238,7 @@ export function Datapoints() {
       queryCache.invalidatePrefix("datapoints:");
       queryCache.invalidatePrefix("datapoints_count:");
       queryCache.invalidatePrefix("trackers");
+      queryCache.invalidatePrefix("trackers_with_stats");
 
       await Promise.all([
         refetchTrackers(true),

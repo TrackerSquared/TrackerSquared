@@ -205,6 +205,7 @@ export function Analytics() {
     const handleRefresh = async () => {
         setIsUpdating(true);
         queryCache.invalidate("trackers");
+        queryCache.invalidate("trackers_with_stats");
         queryCache.invalidate("analytics");
         await executeFetchAnalytics(range, customFrom, customTo, true);
     };

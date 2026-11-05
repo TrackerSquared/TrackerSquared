@@ -105,6 +105,7 @@ export function Dashboard() {
 
   const handleRefresh = useCallback(async () => {
     queryCache.invalidate("trackers");
+    queryCache.invalidate("trackers_with_stats");
     await refetch(true);
   }, [refetch]);
 

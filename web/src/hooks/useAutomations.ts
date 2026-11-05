@@ -30,6 +30,7 @@ export function useAutomations() {
             setIsRefreshing(true)
             queryCache.invalidatePrefix("automations:")
             queryCache.invalidatePrefix("trackers")
+            queryCache.invalidatePrefix("trackers_with_stats")
         } else if (!queryCache.has("automations:all")) {
             setIsLoading(true)
         }

@@ -191,6 +191,7 @@ export async function addTracker(trackerRequest: CreateTrackerInput): Promise<Tr
         }
         const { data } = await api.post<TrackerDTO>(`/trackers`, payload)
         queryCache.invalidate("trackers");
+        queryCache.invalidate("trackers_with_stats");
         return parseTracker(data)
     } catch (error) {
         console.error("failed to add tracker", error)
@@ -213,6 +214,7 @@ export async function updateTracker(id: number, trackerRequest: UpdateTrackerInp
         }
         await api.patch(`/trackers/${id}`, payload)
         queryCache.invalidate("trackers");
+        queryCache.invalidate("trackers_with_stats");
         queryCache.invalidate(`tracker:${id}`);
         queryCache.invalidate(`tracker_stats:${id}`);
         queryCache.invalidate(`tracker_data:${id}`);
@@ -229,6 +231,7 @@ export async function deleteTracker(id: number): Promise<void> {
     try {
         await api.delete(`/trackers/${id}`)
         queryCache.invalidate("trackers");
+        queryCache.invalidate("trackers_with_stats");
         queryCache.invalidate(`tracker:${id}`);
         queryCache.invalidate(`tracker_stats:${id}`);
         queryCache.invalidate(`tracker_data:${id}`);
@@ -236,6 +239,7 @@ export async function deleteTracker(id: number): Promise<void> {
         queryCache.invalidate(`tracker_targets:${id}`);
         queryCache.invalidate(`tracker_progression:${id}`);
         queryCache.invalidate("datapoints");
+        queryCache.invalidate("datapoints_count");
     } catch (error) {
         console.error("failed to delete tracker", error)
         throw error
@@ -356,6 +360,7 @@ export async function performTrackerAction(id: number, actionId: string): Promis
         queryCache.invalidate(`tracker_stats:${id}`);
         queryCache.invalidate(`tracker_data:${id}`);
         queryCache.invalidate("trackers");
+        queryCache.invalidate("trackers_with_stats");
     } catch (error) {
         console.error("failed to perform tracker action", error)
         throw error

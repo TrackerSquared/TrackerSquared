@@ -16,6 +16,18 @@ interface FetchOptions {
 export const DEFAULT_STALE_TIME = 180_000; // 3 minutes
 export const DEFAULT_MAX_AGE = 900_000;    // 15 minutes
 
+/**
+ * Keys are ":"-separated segments, e.g. "tracker_stats:1:1w". A string pattern
+ * matches the key itself and every key nested under it, so "tracker_stats:1"
+ * matches "tracker_stats:1:1w" but not "tracker_stats:10:1w", and "trackers"
+ * does not match "trackers_with_stats:...". A pattern ending in ":" matches
+ * only the nested keys.
+ */
+export function keyMatches(key: string, pattern: string): boolean {
+    if (key === pattern) return true;
+    return key.startsWith(pattern.endsWith(":") ? pattern : `${pattern}:`);
+}
+
 class InMemoryCache {
     private cache = new Map<string, CacheEntry<unknown>>();
     private inFlight = new Map<string, Promise<unknown>>();
@@ -138,7 +150,7 @@ class InMemoryCache {
     }
 
     /**
-     * Invalidate one or more keys matching a string prefix or RegExp.
+     * Invalidate one or more keys matching a string pattern (see keyMatches) or RegExp.
      * If no pattern is provided, invalidates the entire cache.
      */
     invalidate(pattern?: string | RegExp): void {
@@ -150,7 +162,7 @@ class InMemoryCache {
 
         for (const key of Array.from(this.cache.keys())) {
             if (typeof pattern === "string") {
-                if (key === pattern || key.startsWith(pattern) || key.includes(pattern)) {
+                if (keyMatches(key, pattern)) {
                     this.cache.delete(key);
                 }
             } else if (pattern.test(key)) {
@@ -161,7 +173,7 @@ class InMemoryCache {
     }
 
     /**
-     * Invalidate all keys starting with a prefix.
+     * Invalidate a key and every key nested under it (see keyMatches).
      */
     invalidatePrefix(prefix: string): void {
         this.invalidate(prefix);
@@ -194,7 +206,7 @@ class InMemoryCache {
             } else if (typeof pattern === "string") {
                 if (
                     typeof changedKeyOrPattern === "string" &&
-                    (changedKeyOrPattern.startsWith(pattern) || pattern.startsWith(changedKeyOrPattern))
+                    (keyMatches(changedKeyOrPattern, pattern) || keyMatches(pattern, changedKeyOrPattern))
                 ) {
                     callback();
                 } else if (changedKeyOrPattern instanceof RegExp && changedKeyOrPattern.test(pattern)) {
