@@ -11,7 +11,7 @@ import type {
 import { bytesToString, formatBuffer, formatDeltaBytes, formatDeltaNumber, formatRatio } from "./format";
 import { getTrackerColor } from "./theme";
 import { DATA_SOURCES } from "./sources";
-import { calculateReserveBuffer, calculateRedeemableBonus, checkExchangeLimits } from "./bonusConversion";
+import { calculateEffectiveBuffer, calculateReserveBuffer, calculateRedeemableBonus, checkExchangeLimits } from "./bonusConversion";
 import { trackerLabel } from "./trackers";
 
 // Share metrics that measure a change over the range rather than a level.
@@ -457,8 +457,9 @@ export function calculateHeadToHead(
 
     const bpA = statsA?.bonus_points ?? null;
     const bpB = statsB?.bonus_points ?? null;
-    const effBufferA = calculateReserveBuffer(bpA, a.tracker.definition?.bonus_conversion?.upload) + bufferA;
-    const effBufferB = calculateReserveBuffer(bpB, b.tracker.definition?.bonus_conversion?.upload) + bufferB;
+    // Same rule as the leaderboard table, so both show the same figure.
+    const effBufferA = calculateEffectiveBuffer(bufferA, bpA, a.tracker.definition?.bonus_conversion?.upload, { upload: upA, download: downA }) ?? bufferA;
+    const effBufferB = calculateEffectiveBuffer(bufferB, bpB, b.tracker.definition?.bonus_conversion?.upload, { upload: upB, download: downB }) ?? bufferB;
 
     const metrics: Array<{
         key: string;
@@ -480,7 +481,7 @@ export function calculateHeadToHead(
         },
         {
             key: "buffer",
-            label: "Net Buffer",
+            label: "Buffer",
             valA: bufferA,
             valB: bufferB,
             textA: formatBuffer(bufferA, unitSystem),
@@ -489,7 +490,7 @@ export function calculateHeadToHead(
         },
         {
             key: "ratio",
-            label: "Current Ratio",
+            label: "Ratio",
             valA: ratioA,
             valB: ratioB,
             textA: formatRatio(upA, downA).text,
@@ -498,7 +499,7 @@ export function calculateHeadToHead(
         },
         {
             key: "upload",
-            label: "Total Upload",
+            label: "Upload",
             valA: statsA?.upload ?? null,
             valB: statsB?.upload ?? null,
             textA: statsA?.upload != null ? bytesToString(statsA.upload, unitSystem) : "—",
@@ -507,11 +508,11 @@ export function calculateHeadToHead(
         },
         {
             key: "velocity",
-            label: "Upload Velocity (Period)",
+            label: "Upload over range",
             valA: deltaA?.upload ?? null,
             valB: deltaB?.upload ?? null,
-            textA: deltaA?.upload != null ? `+${bytesToString(deltaA.upload, unitSystem)}` : "—",
-            textB: deltaB?.upload != null ? `+${bytesToString(deltaB.upload, unitSystem)}` : "—",
+            textA: formatDeltaBytes(deltaA?.upload, unitSystem).text,
+            textB: formatDeltaBytes(deltaB?.upload, unitSystem).text,
             higherIsBetter: true,
         },
         {
@@ -525,7 +526,7 @@ export function calculateHeadToHead(
         },
         {
             key: "seeding",
-            label: "Active Torrents",
+            label: "Torrents",
             valA: statsA?.seeding ?? null,
             valB: statsB?.seeding ?? null,
             textA: statsA?.seeding != null ? statsA.seeding.toLocaleString() : "—",
@@ -534,7 +535,7 @@ export function calculateHeadToHead(
         },
         {
             key: "bonus_points",
-            label: "Bonus Points Vault",
+            label: "Bonus Points",
             valA: statsA?.bonus_points ?? null,
             valB: statsB?.bonus_points ?? null,
             textA: statsA?.bonus_points != null ? Math.round(statsA.bonus_points).toLocaleString() : "—",
@@ -543,7 +544,7 @@ export function calculateHeadToHead(
         },
         {
             key: "tokens",
-            label: "Freeleech Tokens",
+            label: "Tokens",
             valA: statsA?.tokens ?? null,
             valB: statsB?.tokens ?? null,
             textA: statsA?.tokens != null ? statsA.tokens.toLocaleString() : "—",
