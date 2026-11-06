@@ -25,6 +25,8 @@ export interface NotificationContextValue {
   dismissPopup: (popupId: string) => void;
   executeAction: (action: Action, notificationId?: number) => Promise<void>;
   markAllAsRead: () => Promise<void>;
+  // Deletes every read notification.
+  clearRead: () => Promise<void>;
   refetch: () => Promise<void>;
   
   // Toast compatibility API

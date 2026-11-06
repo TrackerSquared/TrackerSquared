@@ -136,12 +136,28 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     [enqueuePopup]
   );
 
-  // Mark all unread notifications as read
+  // Mark all unread notifications as read. There's no bulk endpoint, so it's
+  // one request each; only the ones that succeeded change here.
   const markAllAsRead = useCallback(async () => {
     const unread = notifications.filter((n) => !n.is_read);
-    await Promise.allSettled(unread.map((n) => setNotificationIsRead(n.id, true)));
-    setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
-    setActivePopups((prev) => prev.filter((p) => !p.notificationId));
+    const results = await Promise.allSettled(unread.map((n) => setNotificationIsRead(n.id, true)));
+    const done = new Set(unread.filter((_, i) => results[i].status === "fulfilled").map((n) => n.id));
+    if (done.size < unread.length) {
+      console.error(`Failed to mark ${unread.length - done.size} notification(s) as read`);
+    }
+    setNotifications((prev) => prev.map((n) => (done.has(n.id) ? { ...n, is_read: true } : n)));
+    setActivePopups((prev) => prev.filter((p) => !p.notificationId || !done.has(p.notificationId)));
+  }, [notifications]);
+
+  // Delete every read notification, one request each like markAllAsRead.
+  const clearRead = useCallback(async () => {
+    const read = notifications.filter((n) => n.is_read);
+    const results = await Promise.allSettled(read.map((n) => apiDeleteNotification(n.id)));
+    const done = new Set(read.filter((_, i) => results[i].status === "fulfilled").map((n) => n.id));
+    if (done.size < read.length) {
+      console.error(`Failed to delete ${read.length - done.size} notification(s)`);
+    }
+    setNotifications((prev) => prev.filter((n) => !done.has(n.id)));
   }, [notifications]);
 
   // Backward-compatible Toast helpers
@@ -276,6 +292,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         dismissPopup,
         executeAction,
         markAllAsRead,
+        clearRead,
         refetch: loadNotifications,
         showToast,
         success,
