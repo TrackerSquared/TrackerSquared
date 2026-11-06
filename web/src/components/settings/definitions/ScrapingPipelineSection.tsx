@@ -1,3 +1,4 @@
+import { CHIP_CLASS, NEUTRAL_CHIP_COLORS } from "../../ui/chipStyles";
 import {
     type StepFormState,
     type CustomMetricFormItem,
@@ -100,12 +101,8 @@ export function ScrapingPipelineSection({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                     <div className="flex items-center gap-2">
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                            steps.length === 0
-                                ? "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800/60"
-                                : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
-                        }`}>
-                            {steps.length === 0 ? "Manual (0 Steps)" : `${steps.length} ${steps.length === 1 ? "Step" : "Steps"}`}
+                        <span className={`${CHIP_CLASS} ${NEUTRAL_CHIP_COLORS}`}>
+                            {steps.length === 0 ? "Manual (no steps)" : `${steps.length} ${steps.length === 1 ? "step" : "steps"}`}
                         </span>
                     </div>
                 </div>
@@ -485,8 +482,8 @@ export function ScrapingPipelineSection({
                                         <h5 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
                                             Custom Metrics Extractions
                                         </h5>
-                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-400 border border-purple-200 dark:border-purple-800/60">
-                                            {(currentStep.response.custom || []).length} Custom Fields
+                                        <span className={`${CHIP_CLASS} ${NEUTRAL_CHIP_COLORS}`}>
+                                            {(currentStep.response.custom || []).length} custom
                                         </span>
                                     </div>
                                     <Button
@@ -501,7 +498,7 @@ export function ScrapingPipelineSection({
 
                                 {(currentStep.response.custom || []).length === 0 ? (
                                     <div className="p-4 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 text-center text-xs text-slate-400 dark:text-slate-500">
-                                        No custom metrics defined for this step. Click <span className="font-semibold text-purple-600 dark:text-purple-400">+ Add Custom Metric</span> to configure one.
+                                        No custom metrics for this step yet.
                                     </div>
                                 ) : (
                                     <div className="space-y-2">

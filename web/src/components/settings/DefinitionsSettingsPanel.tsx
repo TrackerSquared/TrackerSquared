@@ -1,7 +1,11 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useQuery } from "../../hooks/useQuery";
 import { useStoredState } from "../../hooks/useStoredState";
-import { storageKey } from "../../utils/viewState";
+import { oneOfParam, storageKey, stringParam } from "../../utils/viewState";
+import { useUrlState } from "../../hooks/useUrlState";
+import { getTrackers } from "../../api/tracker";
+import type { Tracker } from "../../types/tracker";
+import { DefinitionList, type DefinitionFilter } from "./definitions/DefinitionList";
 import { useSearchParams } from "react-router-dom";
 import {
     getDefinitions,
@@ -11,7 +15,6 @@ import {
     uploadDefinitionIcon,
     deleteDefinitionIcon,
 } from "../../api/definitions";
-import { TrackerAvatar } from "../ui/TrackerAvatar";
 import { useUserscripts } from "../../hooks/useUserscripts";
 import { UserscriptDrawer } from "../../ui/UserscriptDrawer";
 import { useUserscriptInstall } from "../../hooks/useUserscriptInstall";
@@ -23,11 +26,9 @@ import type {
     StepDef,
     TrackerAction,
     StandardMetricKey,
-    MetricKey,
     UserGroup,
     Milestone,
 } from "../../types/tracker";
-import { METRIC_REGISTRY } from "../../utils/metricRegistry";
 
 import {
     type StepFormState,
@@ -51,11 +52,13 @@ import { UserGroupsSection } from "./definitions/UserGroupsSection";
 import { MilestonesSection } from "./definitions/MilestonesSection";
 import { BonusConversionSection } from "./definitions/BonusConversionSection";
 import { Button, IconButton } from "../ui/Button";
-import { CheckIcon, PencilIcon, PlusIcon, SearchIcon, SpinnerIcon } from "../ui/icons";
+import { CheckIcon, PlusIcon, SpinnerIcon } from "../ui/icons";
 import { Alert } from "../ui/Alert";
 import { Card } from "../ui/Card";
-import { inputClass } from "../ui/formStyles";
+import { SettingsPanelHeader } from "./SettingsPanelHeader";
 import { Tabs } from "../common/Tabs";
+
+const FILTER_PARAM = oneOfParam<DefinitionFilter>(["in_use", "all"]);
 
 const REQUIRED_METRICS: StandardMetricKey[] = ["upload", "download"];
 
@@ -104,7 +107,11 @@ export function DefinitionsSettingsPanel() {
     const definitions = useMemo(() => definitionsQuery.data ?? [], [definitionsQuery.data]);
     const loadingList = definitionsQuery.isLoading;
     const listError = definitionsQuery.error ? getApiErrorMessage(definitionsQuery.error, "Failed to load definitions") : null;
-    const [searchTerm, setSearchTerm] = useState("");
+    const [searchTerm, setSearchTerm] = useUrlState("q", stringParam, "");
+    const [listFilter, setListFilter] = useUrlState("filter", FILTER_PARAM, "in_use");
+    // Only marks which definitions are in use; if it fails, nothing is marked.
+    const { data: trackers } = useQuery<Tracker[]>("trackers:all", () => getTrackers());
+    const inUseSlugs = useMemo(() => new Set((trackers ?? []).map((t) => t.slug)), [trackers]);
 
     // Editor state
     const [selectedDefSlug, setSelectedDefSlug] = useState<string | null>(null);
@@ -639,22 +646,6 @@ export function DefinitionsSettingsPanel() {
         }
     };
 
-    // Filtered definition list
-    const filteredDefs = definitions.filter((d) => {
-        const query = searchTerm.toLowerCase();
-        return (
-            d.slug.includes(query) ||
-            d.abbr?.toLowerCase().includes(query) ||
-            d.name?.toLowerCase().includes(query) ||
-            d.default_urls?.some((u) => u.toLowerCase().includes(query)) ||
-            d.metrics?.some(
-                (m) =>
-                    m.toLowerCase().includes(query) ||
-                    METRIC_REGISTRY[m as MetricKey]?.label.toLowerCase().includes(query)
-            )
-        );
-    });
-
     const isEditorOpen = isCreatingNew || selectedDefSlug !== null;
 
     // Editor tabs definition
@@ -762,21 +753,17 @@ export function DefinitionsSettingsPanel() {
 
     return (
         <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
-                <div>
-                    <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">Tracker Definitions</h2>
-                </div>
-                {!isEditorOpen && (
-                    <Button
-                        variant="primary"
-                        icon={<PlusIcon />}
-                        className="shrink-0"
-                        onClick={openCreateNew}
-                    >
-                        Create Definition
-                    </Button>
-                )}
-            </div>
+            <SettingsPanelHeader
+                title="Tracker definitions"
+                subtitle="How each tracker's stats are read."
+                actions={
+                    !isEditorOpen && (
+                        <Button variant="primary" icon={<PlusIcon />} onClick={openCreateNew}>
+                            Create definition
+                        </Button>
+                    )
+                }
+            />
 
             {/* EDITOR VIEW */}
             {isEditorOpen ? (
@@ -1015,150 +1002,20 @@ export function DefinitionsSettingsPanel() {
                     </div>
                 </Card>
             ) : (
-                /* DEFINITIONS DIRECTORY / LIST VIEW */
                 <div className="space-y-4">
-                    {/* Search Bar */}
-                    <div className="relative">
-                        <SearchIcon className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                        <input
-                            type="text"
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            placeholder="Search definitions by ID, name, or domain..."
-                            className={`${inputClass("md")} w-full pl-10 pr-4`}
-                        />
-                    </div>
-
-                    {listError && (
-                        <Alert tone="error">Failed to load definitions: {listError}</Alert>
-                    )}
-
-                    {loadingList ? (
-                        <div className="p-16 text-center text-xs text-slate-400 dark:text-slate-500 flex flex-col items-center justify-center gap-2">
-                            <SpinnerIcon className="w-5 h-5 text-blue-600" />
-                            <span>Loading definitions directory...</span>
-                        </div>
-                    ) : filteredDefs.length === 0 ? (
-                        <Card className="p-12 text-center text-xs text-slate-500 dark:text-slate-400 space-y-2">
-                            <p className="font-semibold text-slate-700 dark:text-slate-300">No Definitions Match Your Query</p>
-                            <p className="text-slate-400 dark:text-slate-500">Try refining your search term or click "Create Definition" above.</p>
-                        </Card>
-                    ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {filteredDefs.map((def) => {
-                                const urls = def.default_urls || [];
-                                return (
-                                    <Card
-                                        key={def.slug}
-                                        className="p-5 flex flex-col justify-between hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
-                                    >
-                                        <div className="space-y-3">
-                                            <div className="flex items-start justify-between gap-3">
-                                                <div className="flex items-center gap-2.5 min-w-0">
-                                                    <TrackerAvatar slug={def.slug} label={def.abbr} name={def.name} size="sm" variant="blue" iconKey={iconKey} />
-                                                    <div className="flex items-center gap-2 min-w-0">
-                                                        <span className="px-2.5 py-1 rounded-lg text-xs font-mono font-black bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800/60 shrink-0">
-                                                            {def.abbr || def.slug}
-                                                        </span>
-                                                        <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">{def.name || def.slug}</h3>
-                                                    </div>
-                                                </div>
-
-                                                <div className="flex items-center gap-1.5 shrink-0">
-                                                    {hasUserscript(def.slug) && (
-                                                        <button
-                                                            type="button"
-                                                            onClick={(e) => {
-                                                                e.stopPropagation();
-                                                                handleOpenUserscript(def.slug, def.name || def.slug);
-                                                            }}
-                                                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 hover:text-emerald-800 transition-colors cursor-pointer shrink-0"
-                                                            title="Open browser userscript"
-                                                        >
-                                                            <span>Userscript Available</span>
-                                                            <span className="text-[9px]">↗</span>
-                                                        </button>
-                                                    )}
-                                                    {def.steps && def.steps.length > 1 ? (
-                                                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800/60 shrink-0">
-                                                            {def.steps.length} Steps
-                                                        </span>
-                                                    ) : (!def.steps || def.steps.length === 0) && (!def.request || (!def.request.path && Object.keys(def.request.headers || {}).length === 0)) ? (
-                                                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/60 shrink-0">
-                                                            Manual
-                                                        </span>
-                                                    ) : null}
-                                                </div>
-                                            </div>
-
-                                            {/* Default URLs */}
-                                            {urls.length > 0 && (
-                                                <div className="flex flex-wrap gap-1.5">
-                                                    {urls.map((url, i) => (
-                                                        <span
-                                                            key={i}
-                                                            className="text-[11px] font-mono text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2 py-0.5 rounded-md truncate max-w-full"
-                                                        >
-                                                            {url}
-                                                        </span>
-                                                    ))}
-                                                </div>
-                                            )}
-
-                                            {/* Supported Metrics */}
-                                            <div className="space-y-1 pt-0.5">
-                                                <div className="flex items-center gap-1.5 flex-wrap">
-                                                    {def.metrics && def.metrics.length > 0 ? (
-                                                        def.metrics.map((m) => {
-                                                            const config = METRIC_REGISTRY[m as MetricKey];
-                                                            const displayLabel =
-                                                                m === "upload"
-                                                                    ? "Upload"
-                                                                    : m === "download"
-                                                                    ? "Download"
-                                                                    : config?.shortLabel || config?.label || m;
-                                                            return (
-                                                                <span
-                                                                    key={m}
-                                                                    className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
-                                                                        config?.badgeColor || "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700"
-                                                                    }`}
-                                                                    title={config?.description || m}
-                                                                >
-                                                                    {displayLabel}
-                                                                </span>
-                                                            );
-                                                        })
-                                                    ) : (
-                                                        <span className="text-[10px] text-slate-400 dark:text-slate-500 italic">
-                                                            No metrics configured
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div className="pt-4 mt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                                            <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium truncate max-w-[55%]">
-                                                {def.steps && def.steps.length > 0
-                                                    ? `${def.steps.length} Steps (${def.steps.map((s) => s.name).join(" → ")})`
-                                                    : def.request?.path || "Manual (no scrape steps)"}
-                                            </span>
-                                            <div className="flex items-center gap-1.5 shrink-0">
-                                                <Button
-                                                    size="sm"
-                                                    icon={<PencilIcon />}
-                                                    onClick={() => openEditDefinition(def)}
-                                                >
-                                                    View / Edit
-                                                </Button>
-                                            </div>
-                                        </div>
-                                    </Card>
-                                );
-                            })}
-                        </div>
-                    )}
+                    {listError && <Alert tone="error">Couldn't load definitions: {listError}</Alert>}
+                    <DefinitionList
+                        definitions={definitions}
+                        isLoading={loadingList}
+                        inUse={inUseSlugs}
+                        hasUserscript={hasUserscript}
+                        filter={listFilter}
+                        onFilterChange={setListFilter}
+                        search={searchTerm}
+                        onSearchChange={setSearchTerm}
+                        iconKey={iconKey}
+                        onOpen={openEditDefinition}
+                    />
                 </div>
             )}
 
