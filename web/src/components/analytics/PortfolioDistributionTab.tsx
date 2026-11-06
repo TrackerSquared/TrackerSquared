@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from "recharts";
-import type { TrackerWithStats } from "../../types/tracker";
+import type { QueryRange, TrackerWithStats } from "../../types/tracker";
 import { calculatePortfolioShares, formatShareValue } from "../../api/analytics";
 import type { PortfolioShareItem, ShareMetric } from "../../types/analytics";
 import { useUrlState } from "../../hooks/useUrlState";
@@ -19,6 +19,7 @@ const METRIC_PARAM = oneOfParam<ShareMetric>([
 
 interface PortfolioDistributionTabProps {
     trackersWithStats: TrackerWithStats[];
+    range: QueryRange;
 }
 
 interface MetricOption {
@@ -41,22 +42,25 @@ function TrackerName({ name, abbr }: { name: string; abbr: string }) {
     );
 }
 
-export function PortfolioDistributionTab({ trackersWithStats }: PortfolioDistributionTabProps) {
+export function PortfolioDistributionTab({ trackersWithStats, range }: PortfolioDistributionTabProps) {
     const { settings } = useSettings();
     const navigate = useNavigate();
     const [selectedMetric, setSelectedMetric] = useUrlState("metric", METRIC_PARAM, "upload");
 
+    // Change metrics cover the selected range. Current has no range, so
+    // they cover everything recorded since tracking began.
+    const span = range === "all" ? "since tracking began" : "over the selected range";
     const metricOptions: MetricOption[] = useMemo(() => [
-        { value: "upload", label: "Upload", title: "Uploaded over the selected range" },
-        { value: "download", label: "Download", title: "Downloaded over the selected range" },
+        { value: "upload", label: "Upload", title: `Uploaded ${span}` },
+        { value: "download", label: "Download", title: `Downloaded ${span}` },
         settings.combineBonusAndBuffer
-            ? { value: "bonus_points_buffer", label: "Bonus Buffer", title: "Bonus points earned over the selected range, as upload buffer" }
-            : { value: "bonus_points", label: "Bonus Points", title: "Bonus points earned over the selected range" },
+            ? { value: "bonus_points_buffer", label: "Bonus Buffer", title: `Bonus points earned ${span}, as upload buffer` }
+            : { value: "bonus_points", label: "Bonus Points", title: `Bonus points earned ${span}` },
         { value: "seedsize", label: "Seed Size", title: "Seed size now" },
-        { value: "seedsize_delta", label: "Seed Size Change", title: "Change in seed size over the selected range" },
+        { value: "seedsize_delta", label: "Seed Size Change", title: `Change in seed size ${span}` },
         { value: "seeding", label: "Torrents", title: "Torrents seeding now" },
-        { value: "seeding_delta", label: "Torrents Change", title: "Change in torrents seeding over the selected range" },
-    ], [settings.combineBonusAndBuffer]);
+        { value: "seeding_delta", label: "Torrents Change", title: `Change in torrents seeding ${span}` },
+    ], [settings.combineBonusAndBuffer, span]);
 
     // Bonus Points and Bonus Buffer are one slot; follow the setting if the
     // URL names the other one.

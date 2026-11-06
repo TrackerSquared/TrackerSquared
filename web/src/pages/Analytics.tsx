@@ -193,6 +193,7 @@ export function Analytics() {
                             {activeTab === "portfolio" && (
                                 <PortfolioDistributionTab
                                     trackersWithStats={trackersWithStats}
+                                    range={range}
                                 />
                             )}
 
