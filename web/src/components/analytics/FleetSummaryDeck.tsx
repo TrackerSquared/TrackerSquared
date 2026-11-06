@@ -8,7 +8,6 @@ import {
     formatRatio,
 } from "../../utils/format";
 import { useSettings } from "../../context/SettingsContext";
-import { calculateSourceBreakdown } from "../../api/analytics";
 import type { SourceBreakdown } from "../../types/analytics";
 import { SOURCE_FILL_CLASSES, SOURCE_LABELS } from "../../utils/sources";
 import { calculateReserveBuffer } from "../../utils/bonusConversion";
@@ -20,7 +19,7 @@ interface FleetSummaryDeckProps {
     trackersWithStats: TrackerWithStats[];
     trackersWith7dStats?: TrackerWithStats[];
     range?: QueryRange;
-    sourceBreakdown?: SourceBreakdown | null;
+    sourceBreakdown: SourceBreakdown;
 }
 
 interface DeckCardProps {
@@ -278,7 +277,6 @@ export function FleetSummaryDeck({
 
     if (trackersWithStats.length === 0) return null;
 
-    const effectiveSourceBreakdown = sourceBreakdown ?? calculateSourceBreakdown({});
     const week = sevenDaySummary;
     const weekCaption = week ? "over 7d" : undefined;
     const buffer = settings.combineBonusAndBuffer ? summary.totalCombinedBuffer : summary.totalBuffer;
@@ -555,18 +553,18 @@ export function FleetSummaryDeck({
                     </div>
                 }
             >
-                {effectiveSourceBreakdown.total === 0 ? (
+                {sourceBreakdown.total === 0 ? (
                     <DeckValue value="0" tone={NEUTRAL} label={summary.rangeLabel} caption="No data points in this range" />
                 ) : (
                     <>
                         <div className="text-xl sm:text-2xl font-black tracking-tight truncate flex items-baseline gap-2">
-                            <span className={NEUTRAL}>{effectiveSourceBreakdown.total.toLocaleString()}</span>
+                            <span className={NEUTRAL}>{sourceBreakdown.total.toLocaleString()}</span>
                             <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 font-normal">
                                 ({summary.rangeLabel})
                             </span>
                         </div>
                         <div className="mt-2 w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden flex">
-                            {effectiveSourceBreakdown.sources.map(({ source, count, percentage }) => (
+                            {sourceBreakdown.sources.map(({ source, count, percentage }) => (
                                 <div
                                     key={source}
                                     className={`h-full transition-all ${SOURCE_FILL_CLASSES[source]}`}
@@ -576,7 +574,7 @@ export function FleetSummaryDeck({
                             ))}
                         </div>
                         <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                            {effectiveSourceBreakdown.sources.map(({ source, count, percentage }) => (
+                            {sourceBreakdown.sources.map(({ source, count, percentage }) => (
                                 <span
                                     key={source}
                                     title={`${count.toLocaleString()} data points`}

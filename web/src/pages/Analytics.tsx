@@ -149,7 +149,7 @@ export function Analytics() {
                         <div className="h-72 bg-slate-100 dark:bg-slate-800/60 rounded-xl" />
                     </Card>
                 </div>
-            ) : trackersWithStats.length === 0 ? (
+            ) : !data ? null /* Failed load: the error banner above says why. */ : trackersWithStats.length === 0 ? (
                 /* Empty State */
                 <Card className="p-12 text-center space-y-3">
                     <svg className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor">
@@ -167,9 +167,9 @@ export function Analytics() {
                     <WidgetErrorBoundary widgetName="Fleet KPI Deck">
                         <FleetSummaryDeck
                             trackersWithStats={trackersWithStats}
-                            trackersWith7dStats={data?.stats7d}
+                            trackersWith7dStats={data.stats7d}
                             range={range}
-                            sourceBreakdown={data?.sources}
+                            sourceBreakdown={data.sources}
                         />
                     </WidgetErrorBoundary>
 

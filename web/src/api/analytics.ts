@@ -39,20 +39,16 @@ export async function fetchAllDataPoints(params: { from?: Date; to?: Date; resol
     }
 }
 
+// A failed count rejects rather than reading as zero, so the page shows the
+// error instead of a confident "0 data points".
 export async function fetchSourceDataPointCounts(
     from?: Date,
     to?: Date
 ): Promise<SourceBreakdown> {
-    try {
-        const counts = await Promise.all(
-            DATA_SOURCES.map((source) => getDataPointsCount({ source, from, to }))
-        );
-        const result = calculateSourceBreakdown(
-            Object.fromEntries(DATA_SOURCES.map((source, i) => [source, counts[i]]))
-        );
-        return result;
-    } catch (err) {
-        console.error("Failed to fetch source datapoint counts", err);
-        return calculateSourceBreakdown({});
-    }
+    const counts = await Promise.all(
+        DATA_SOURCES.map((source) => getDataPointsCount({ source, from, to }))
+    );
+    return calculateSourceBreakdown(
+        Object.fromEntries(DATA_SOURCES.map((source, i) => [source, counts[i]]))
+    );
 }
