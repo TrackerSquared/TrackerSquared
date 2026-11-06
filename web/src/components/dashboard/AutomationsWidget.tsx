@@ -83,7 +83,7 @@ function FiringLine({ firing, tracker, now }: { firing: Firing; tracker?: Tracke
 //
 // Short tiles show the key figures instead: runs in the last day, the latest
 // run, pairs cooling down, and how many automations are on.
-export function AutomationsWidget({ trackersWithStats, size }: WidgetProps) {
+export function AutomationsWidget({ trackersWithStats, loading, size }: WidgetProps) {
   const { data, isLoading, error } = useQuery(queries.automations.list());
   const firings = useMemo(() => recentFirings(data ?? []), [data]);
   // Ticks so cooldowns count down while the page is open.
@@ -118,8 +118,9 @@ export function AutomationsWidget({ trackersWithStats, size }: WidgetProps) {
       link={{ to: "/automations", label: "All" }}
       flush
     >
-      {isLoading && !data ? (
-        <TileSkeleton />
+      {/* Waits for the trackers too, to name each run's tracker. */}
+      {(isLoading && !data) || loading ? (
+        <TileSkeleton size={size} />
       ) : error ? (
         <TileMessage tone="error">Couldn't load automations.</TileMessage>
       ) : (data ?? []).length === 0 ? (

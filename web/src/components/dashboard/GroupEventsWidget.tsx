@@ -90,7 +90,7 @@ function ChangeLine({ change: { event, heldMs }, tracker, wide }: { change: Grou
 //
 // Short tiles show the key figures instead: the latest change, the last 30
 // days' promotions and demotions, and the tracker longest in its group.
-export function GroupEventsWidget({ trackersWithStats, size }: WidgetProps) {
+export function GroupEventsWidget({ trackersWithStats, loading, size }: WidgetProps) {
   const { data, isLoading, error } = useQuery(queries.groupEvents.list());
   const trackers = useMemo(() => new Map(trackersWithStats.map(({ tracker }) => [tracker.id, tracker])), [trackersWithStats]);
   const changes = useMemo(() => groupChanges(data ?? []), [data]);
@@ -140,8 +140,9 @@ export function GroupEventsWidget({ trackersWithStats, size }: WidgetProps) {
       link={{ to: "/analytics?tab=timeline", label: "Timeline" }}
       flush
     >
-      {isLoading && !data ? (
-        <TileSkeleton />
+      {/* Waits for the trackers too, to name each change's tracker. */}
+      {(isLoading && !data) || loading ? (
+        <TileSkeleton size={size} />
       ) : error ? (
         <TileMessage tone="error">Couldn't load group changes.</TileMessage>
       ) : changes.length === 0 ? (

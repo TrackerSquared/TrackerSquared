@@ -18,6 +18,7 @@ import { orderTrackers, parseRailOptions } from "./railOptions";
 import { PriorityList } from "./PriorityList";
 import type { WidgetOptionsEditorProps, WidgetProps } from "./types";
 import { Card } from "../ui/Card";
+import { Skeleton } from "../ui/Skeleton";
 
 // Full class names so Tailwind can find them.
 const HEALTH_DOT: Record<TrackerHealth, string> = {
@@ -141,12 +142,13 @@ function TrackerStrip({ entries }: { entries: Entry[] }) {
 // - otherwise: a grid of cards that show more as they get taller
 //   (cardDetail). If they don't all fit, arrows slide it along one column of
 //   cards at a time, round and round.
-export function TrackerRail({ trackersWithStats, range, size, options }: WidgetProps) {
+export function TrackerRail({ trackersWithStats, loading, range, size, options }: WidgetProps) {
   const { settings } = useSettings();
   const entries = useMemo(() => toEntries(trackersWithStats, options), [trackersWithStats, options]);
   const slider = useSlider();
   const shape = railShape(size);
 
+  if (loading) return <TrackerRailSkeleton size={size} />;
   if (shape === "strip") return <TrackerStrip entries={entries} />;
 
   const grid = railGrid(size, entries.length);
@@ -199,6 +201,35 @@ export function TrackerRail({ trackersWithStats, range, size, options }: WidgetP
           ))}
         </ul>
       )}
+    </DashboardTile>
+  );
+}
+
+// The rail before the trackers arrive. How many there are isn't known yet,
+// so the grid fills the tile with cards, and the strip is one bar.
+function TrackerRailSkeleton({ size }: { size: WidgetProps["size"] }) {
+  if (railShape(size) === "strip") return <Skeleton className="h-full w-full rounded-2xl" />;
+  const grid = railGrid(size, Infinity);
+  return (
+    <DashboardTile title="Trackers" link={{ to: "/trackers", label: "Manage" }} flush>
+      <ul
+        aria-hidden
+        className="grid h-full gap-2 px-4 py-3"
+        style={{
+          gridTemplateColumns: `repeat(${grid.cols}, minmax(0, 1fr))`,
+          gridTemplateRows: `repeat(${grid.rows}, minmax(0, 1fr))`,
+        }}
+      >
+        {Array.from({ length: grid.perPage }, (_, i) => (
+          <li
+            key={i}
+            className={`min-h-0 flex items-center gap-2.5 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 ${cardDetail(grid.cardPx) === "compact" ? "px-2 py-1" : "p-2.5"}`}
+          >
+            <Skeleton className="w-7 h-7 shrink-0 rounded-lg" />
+            <Skeleton className="h-3 w-2/3" />
+          </li>
+        ))}
+      </ul>
     </DashboardTile>
   );
 }

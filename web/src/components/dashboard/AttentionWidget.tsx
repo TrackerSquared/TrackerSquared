@@ -7,7 +7,7 @@ import { PROBLEM_ACCENT } from "../ui/chipStyles";
 import { DashboardTile } from "./DashboardTile";
 import { FittedList } from "./FittedList";
 import { StatCards, type Stat } from "./StatCards";
-import { TileMessage } from "./TileStates";
+import { TileMessage, TileSkeleton } from "./TileStates";
 import { ageFraction, compactAge, syncRows, syncStats, type SourceSync, type SyncRow } from "./attention";
 import { showsStatCards } from "./widgetSize";
 import type { WidgetProps } from "./types";
@@ -96,7 +96,7 @@ function SourceLegend() {
 //
 // Short tiles show the key figures instead: trackers out of date, synced in
 // the last hour, userscripts heard from in the last day, and the stalest.
-export function AttentionWidget({ trackersWithStats, size }: WidgetProps) {
+export function AttentionWidget({ trackersWithStats, loading, size }: WidgetProps) {
   const rows = useMemo(() => syncRows(trackersWithStats), [trackersWithStats]);
   const stats = useMemo(() => syncStats(rows), [rows]);
   // Every bar is measured against the oldest data on the dashboard.
@@ -162,7 +162,7 @@ export function AttentionWidget({ trackersWithStats, size }: WidgetProps) {
       link={{ to: "/datapoints", label: "Datapoints" }}
       flush
     >
-      {short ? <StatCards stats={figures} w={size.w} /> : syncList}
+      {loading ? <TileSkeleton size={size} /> : short ? <StatCards stats={figures} w={size.w} /> : syncList}
     </DashboardTile>
   );
 }

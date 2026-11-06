@@ -7,7 +7,7 @@ import { rangeLabel } from "../../utils/ranges";
 import { trackerLabel, trackerPath } from "../../utils/trackers";
 import { TrackerAvatar } from "../ui/TrackerAvatar";
 import { DashboardTile } from "./DashboardTile";
-import { TileMessage } from "./TileStates";
+import { TileMessage, TileSkeleton } from "./TileStates";
 import { FittedList } from "./FittedList";
 import { StatCards, type Stat } from "./StatCards";
 import { atLeast, showsStatCards } from "./widgetSize";
@@ -104,7 +104,7 @@ function MoverLine({ mover, metric, biggest, detailed }: { mover: Mover; metric:
 //
 // Short tiles show the key figures instead: the top riser and faller, and
 // how many trackers went each way.
-export function MoversWidget({ trackersWithStats, range, size, options, onOptionsChange }: WidgetProps) {
+export function MoversWidget({ trackersWithStats, loading, range, size, options, onOptionsChange }: WidgetProps) {
   const { settings } = useSettings();
   // The chosen metric is kept in the widget's options, with the layout.
   const choice = parseChoice(options);
@@ -145,7 +145,9 @@ export function MoversWidget({ trackersWithStats, range, size, options, onOption
       actions={<MetricToggle options={choices(settings.combineBonusAndBuffer)} value={choice} onChange={setChoice} />}
       flush
     >
-      {movers.length === 0 ? (
+      {loading ? (
+        <TileSkeleton size={size} />
+      ) : movers.length === 0 ? (
         <TileMessage>Nothing changed in this range.</TileMessage>
       ) : showsStatCards(size) ? (
         <StatCards stats={figures} w={size.w} />

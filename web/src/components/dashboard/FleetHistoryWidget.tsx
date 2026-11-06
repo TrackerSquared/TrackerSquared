@@ -96,7 +96,7 @@ function Tip({ children }: { children: ReactNode }) {
 //
 // Short tiles show the key figures instead: the total now, the change, and
 // the range's high and low.
-export function FleetHistoryWidget({ trackersWithStats, range, size, options, onOptionsChange }: WidgetProps) {
+export function FleetHistoryWidget({ trackersWithStats, loading, range, size, options, onOptionsChange }: WidgetProps) {
   const { settings } = useSettings();
   // The chosen metric is kept in the widget's options, with the layout.
   const choice = parseChoice(options);
@@ -175,10 +175,11 @@ export function FleetHistoryWidget({ trackersWithStats, range, size, options, on
       actions={<MetricToggle options={choices(settings.combineBonusAndBuffer)} value={choice} onChange={setChoice} />}
       flush={short}
     >
-      {!span || from == null ? (
+      {/* Until the stats arrive there's no start to fetch from. */}
+      {loading || (isLoading && !data) ? (
+        <TileSkeleton size={size} shape="chart" />
+      ) : !span || from == null ? (
         <TileMessage>No history for this range.</TileMessage>
-      ) : isLoading && !data ? (
-        <TileSkeleton rows={2} />
       ) : error ? (
         <TileMessage tone="error">Couldn't load history.</TileMessage>
       ) : series.length === 0 ? (

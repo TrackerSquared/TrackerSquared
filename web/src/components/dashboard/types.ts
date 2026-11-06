@@ -5,6 +5,9 @@ import type { GridSize } from "./layout";
 // themselves, so a hidden widget costs nothing.
 export interface WidgetProps {
   trackersWithStats: TrackerWithStats[];
+  // True until trackersWithStats first loads; it's empty until then. Widgets
+  // show their own placeholder (TileSkeleton) meanwhile, not "nothing here".
+  loading: boolean;
   range: QueryRange;
   // The tile's size in grid units, for choosing how much to show.
   size: GridSize;

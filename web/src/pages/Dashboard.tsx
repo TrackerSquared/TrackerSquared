@@ -126,12 +126,13 @@ export function Dashboard() {
           className={previousDataDim}
           renderWidget={(placement, size) => {
             const { title, Component } = WIDGETS[placement.id];
-            return isFirstLoad ? (
-              <div className="h-full min-h-24 rounded-2xl bg-slate-200/60 dark:bg-slate-800/60 animate-skeleton" />
-            ) : (
+            // Widgets draw straight away, each with its own placeholder until
+            // the stats arrive, so there's one loading stage, not two.
+            return (
               <WidgetErrorBoundary widgetName={title}>
                 <Component
                   trackersWithStats={trackersWithStats}
+                  loading={isFirstLoad}
                   range={range}
                   size={size}
                   options={placement.options}

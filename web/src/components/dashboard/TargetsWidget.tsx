@@ -144,7 +144,7 @@ export function TargetsWidget({ size }: WidgetProps) {
       flush
     >
       {isLoading ? (
-        <TileSkeleton />
+        <TileSkeleton size={size} />
       ) : error ? (
         <TileMessage tone="error">Couldn't load targets.</TileMessage>
       ) : rows.length === 0 ? (

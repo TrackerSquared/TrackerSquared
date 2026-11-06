@@ -10,6 +10,7 @@ import { PriorityList } from "./PriorityList";
 import { TileMessage } from "./TileStates";
 import { parseSummaryOptions, shownMetrics, type SummaryMetric } from "./summaryOptions";
 import { Card } from "../ui/Card";
+import { Skeleton } from "../ui/Skeleton";
 
 type Delta = ReturnType<typeof formatDeltaBytes>;
 type Tone = "emerald" | "indigo" | "sky" | "amber" | "rose" | "violet" | "teal" | "slate" | "cyan";
@@ -193,9 +194,11 @@ function buildCards(t: FleetTotals, combine: boolean, unitSystem: UnitSystemOpti
   ];
 }
 
-function SummaryCard({ card, label }: { card: CardSpec; label: string }) {
+// While loading, the card keeps its label and icon (they don't depend on the
+// data) and shows placeholders for the value and change.
+function SummaryCard({ card, label, loading = false }: { card: CardSpec; label: string; loading?: boolean }) {
   const tone = TONES[card.tone];
-  const face = card.alarm ? TONES.rose : tone;
+  const face = card.alarm && !loading ? TONES.rose : tone;
   const chip = card.delta.isPositive
     ? tone.chip
     : card.delta.isNegative && card.fallIsBad
@@ -215,18 +218,27 @@ function SummaryCard({ card, label }: { card: CardSpec; label: string }) {
         </span>
       </div>
       <div className="min-w-0">
-        <div className={`text-xl @[15rem]:text-2xl font-black tracking-tight truncate ${face.value}`}>{card.value}</div>
-        <div className="mt-2 flex items-center justify-between gap-1.5 text-xs">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-semibold whitespace-nowrap ${chip}`}>
-              {card.delta.isPositive && "↑"}
-              {card.delta.isNegative && "↓"}
-              {card.delta.text}
-            </span>
-            <span className="text-slate-400 dark:text-slate-500">({label})</span>
-          </div>
-          {card.aside && <span className="hidden @[14rem]:inline text-[11px] text-slate-400 dark:text-slate-500 truncate">{card.aside}</span>}
-        </div>
+        {loading ? (
+          <>
+            <Skeleton className="h-7 @[15rem]:h-8 w-24" />
+            <Skeleton className="mt-2 h-5 w-16 rounded-md" />
+          </>
+        ) : (
+          <>
+            <div className={`text-xl @[15rem]:text-2xl font-black tracking-tight truncate ${face.value}`}>{card.value}</div>
+            <div className="mt-2 flex items-center justify-between gap-1.5 text-xs">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-semibold whitespace-nowrap ${chip}`}>
+                  {card.delta.isPositive && "↑"}
+                  {card.delta.isNegative && "↓"}
+                  {card.delta.text}
+                </span>
+                <span className="text-slate-400 dark:text-slate-500">({label})</span>
+              </div>
+              {card.aside && <span className="hidden @[14rem]:inline text-[11px] text-slate-400 dark:text-slate-500 truncate">{card.aside}</span>}
+            </div>
+          </>
+        )}
       </div>
     </Card>
   );
@@ -258,7 +270,7 @@ const METRIC_NAMES: Record<SummaryMetric, string> = {
 // Fleet totals with their change over the range. The tile shows as many cards
 // as fit, taking the chosen metrics in order (by default: buffer, upload,
 // download, bonus, ratio, seed size, seeding, average seedtime).
-export function SummaryCards({ trackersWithStats, range, size, options }: WidgetProps) {
+export function SummaryCards({ trackersWithStats, loading, range, size, options }: WidgetProps) {
   const { settings } = useSettings();
   const cards = useMemo(() => {
     const all = buildCards(sumFleet(trackersWithStats), settings.combineBonusAndBuffer, settings.unitSystem);
@@ -288,7 +300,7 @@ export function SummaryCards({ trackersWithStats, range, size, options }: Widget
       }}
     >
       {shown.map((card) => (
-        <SummaryCard key={card.key} card={card} label={label} />
+        <SummaryCard key={card.key} card={card} label={label} loading={loading} />
       ))}
     </div>
   );
