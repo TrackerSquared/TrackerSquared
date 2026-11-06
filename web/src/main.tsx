@@ -4,6 +4,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import './index.css'
 import App from './App.tsx'
 import { queryClient } from './lib/queryClient.ts'
+import { startCachePersistence } from './lib/persistence.ts'
 import { migrateStorage } from './utils/storageMigrations.ts'
 
 migrateStorage()
@@ -15,15 +16,22 @@ const ReactQueryDevtools = import.meta.env.DEV
     )
   : null
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <App />
-      {ReactQueryDevtools && (
-        <Suspense fallback={null}>
-          <ReactQueryDevtools initialIsOpen={false} />
-        </Suspense>
-      )}
-    </QueryClientProvider>
-  </StrictMode>,
-)
+function render() {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <App />
+        {ReactQueryDevtools && (
+          <Suspense fallback={null}>
+            <ReactQueryDevtools initialIsOpen={false} />
+          </Suspense>
+        )}
+      </QueryClientProvider>
+    </StrictMode>,
+  )
+}
+
+// Rendering waits for the saved cache, so the first paint shows the last known
+// data rather than skeletons. Reading localStorage takes a few milliseconds,
+// and a failed restore is discarded, so this never holds the page up.
+startCachePersistence(queryClient).then(render, render)
