@@ -11,6 +11,8 @@ const TONE_VALUE = {
 
 export interface StatCardProps {
   label: string;
+  // A small icon before the label, e.g. to match a key used further down.
+  icon?: ReactNode;
   value: ReactNode;
   // A line under the value; left out when there's nothing worth saying.
   detail?: ReactNode;
@@ -23,11 +25,12 @@ export interface StatCardProps {
 
 // A key figure at the top of a page: label, value and an optional detail
 // line. With onClick it becomes a toggle, e.g. a filter on the list below.
-export function StatCard({ label, value, detail, tone = "default", title, onClick, isPressed }: StatCardProps) {
+export function StatCard({ label, icon, value, detail, tone = "default", title, onClick, isPressed }: StatCardProps) {
   const body = (
     <>
-      <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 truncate">
-        {label}
+      <span className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 min-w-0">
+        {icon && <span className="shrink-0 flex [&>svg]:w-3.5 [&>svg]:h-3.5">{icon}</span>}
+        <span className="truncate">{label}</span>
       </span>
       <span className={`block mt-0.5 text-xl font-black tracking-tight tabular-nums truncate ${TONE_VALUE[tone]}`}>
         {value}

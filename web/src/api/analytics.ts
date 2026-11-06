@@ -11,7 +11,6 @@ export { TRACKER_PALETTE, getTrackerColor } from "../utils/theme";
 export {
     calculatePortfolioShares,
     formatShareValue,
-    calculateEfficiencyMetrics,
     calculateRatioSafety,
     calculateHeadToHead,
     calculateSourceBreakdown,

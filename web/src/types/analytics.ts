@@ -60,41 +60,6 @@ export type ShareMetric =
     | "seeding"
     | "seeding_delta";
 
-export type EfficiencyCategory =
-    | "star_performer"
-    | "bonus_harvester"
-    | "swarm_mover"
-    | "cold_archive"
-    | "high_yield"
-    | "steady"
-    | "untracked";
-
-export interface EfficiencyMetric {
-    tracker: Tracker;
-    seedsize: number | null;
-    seedingCount?: number | null;
-    uploadDelta: number | null;
-    downloadDelta?: number | null;
-    realBufferDelta?: number | null;
-    bpDelta: number | null;
-    bpBufferDelta?: number | null;
-    uploadYieldMBPerGB: number | null; // MB uploaded per GB seeded in period
-    bonusBufferYieldMBPerGB?: number | null; // MB bonus buffer earned per GB seeded
-    bpYieldPerGBDay: number | null;     // BP earned per GB seeded per day
-    effectiveBufferDelta: number | null;
-    effectiveYieldMBPerGB: number | null; // MB effective buffer gained per GB seeded
-    dailyBufferPerTB?: number | null;     // bytes gained per TB seeded per day
-    trafficDailyPerTB?: number | null;    // upload bytes gained per TB seeded per day
-    bonusDailyPerTB?: number | null;      // bonus buffer bytes gained per TB seeded per day
-    totalDailyPerTB?: number | null;      // total buffer bytes gained per TB seeded per day
-    trafficPeriodPerTB?: number | null;   // upload bytes gained per TB seeded over selected period
-    bonusPeriodPerTB?: number | null;     // bonus buffer bytes gained per TB seeded over selected period
-    totalPeriodPerTB?: number | null;     // total buffer bytes gained per TB seeded over selected period
-    efficiencyGrade?: "A+" | "A" | "B" | "C" | "F";
-    category: EfficiencyCategory;
-    categoryLabel: string;
-}
-
 export type RatioRiskTier = "fortified" | "watch" | "critical";
 
 export interface RatioSafetyStatus {

@@ -57,6 +57,24 @@ export function SearchIcon(p: IconProps) {
     return <Outline {...p} d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />;
 }
 
+// Arrow up: upload. The same drawing as the upload stat cards.
+export function UploadArrowIcon(p: IconProps) {
+    return <Outline {...p} d="M4.5 10.5 12 3m0 0 7.5 7.5M12 3v18" />;
+}
+// Stacked discs: buffer, as on the tracker page and dashboard.
+export function BufferIcon(p: IconProps) {
+    return <Outline {...p} d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 5.625c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125" />;
+}
+// A stack of coins: bonus points. A filled drawing (MingCute coin-2-line),
+// so strokeWidth doesn't apply.
+export function CoinIcon({ className = "w-4 h-4" }: Pick<IconProps, "className">) {
+    return (
+        <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+            <path d="M3 7.5h1l-.995-.102c.043-.42.023-.49.195-.909c.623-1.514 2.427-2.351 3.89-2.804c3.148-.976 7.311-.946 10.411.2c1.292.477 2.745 1.259 3.299 2.604c.172.419.152.489.195.909L20 7.5h1v10.051a2.85 2.85 0 0 1-.435 1.411c-.783 1.253-2.299 1.933-3.655 2.353c-3.376 1.046-8.308.983-11.49-.672c-.768-.4-1.519-.935-1.985-1.681A2.85 2.85 0 0 1 3 17.551Zm2 7.905v2.044a.9.9 0 0 0 .137.45c.78 1.251 3.524 1.823 4.856 1.983c2.381.287 5.496.113 7.664-1.015c.445-.231.933-.531 1.206-.968a.9.9 0 0 0 .137-.45v-2.044c-3.793 2.147-10.207 2.147-14 0m0-5v2.044a.9.9 0 0 0 .137.45c.78 1.251 3.524 1.823 4.856 1.983c2.381.287 5.496.113 7.664-1.015c.445-.231.933-.531 1.206-.968a.9.9 0 0 0 .137-.45v-2.044c-3.793 2.147-10.207 2.147-14 0m6.311-5.391a14.8 14.8 0 0 0-3.1.433c-.96.246-2.017.6-2.761 1.288c-1.014.938-.021 1.656.893 2.132c.427.223.88.395 1.339.537c2.617.811 6.019.811 8.636 0c.769-.238 2.296-.823 2.625-1.657c.284-.721-.786-1.354-1.286-1.614c-1.85-.963-4.294-1.2-6.346-1.119" />
+        </svg>
+    );
+}
+
 // The loading spinner. Spins by itself; colour follows the text.
 export function SpinnerIcon({ className = "w-4 h-4" }: Pick<IconProps, "className">) {
     return (
