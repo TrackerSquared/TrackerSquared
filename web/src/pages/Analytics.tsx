@@ -22,6 +22,10 @@ import { ANALYTICS_TAB_PARAMS } from "../components/analytics/tabParams";
 import { ErrorBanner } from "../components/ui/ErrorBanner"
 import { Card } from "../components/ui/Card";
 import { PageShell } from "../components/ui/PageShell";
+import { NoticeCard } from "../components/ui/NoticeCard";
+import { PlusIcon } from "../components/ui/icons";
+import { buttonClass } from "../components/ui/buttonStyles";
+import { Link } from "react-router-dom";
 
 const TAB_PARAM = oneOfParam<AnalyticsTab>(["portfolio", "comparative", "efficiency", "defense", "trends", "timeline"]);
 // A custom range has no end until one is chosen; null leaves it out.
@@ -148,16 +152,22 @@ export function Analytics() {
                     </Card>
                 </div>
             ) : !data ? null /* Failed load: the error banner above says why. */ : trackersWithStats.length === 0 ? (
-                /* Empty State */
-                <Card className="p-12 text-center space-y-3">
-                    <svg className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 3v11.25A2.25 2.25 0 006 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0118 16.5h-2.25m-7.5 0h7.5m-7.5 0l-1 3m8.5-3l1 3m0 0l.5 1.5m-.5-1.5h-9.5m0 0l-.5 1.5m.75-9l3-3 2.25 2.25L15 6" />
-                    </svg>
-                    <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">No trackers found</h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
-                        You haven't configured any trackers yet. Add your trackers from the Dashboard to start tracking cross-tracker fleet analytics.
+                <NoticeCard title="No trackers yet">
+                    <p className="text-sm text-slate-500 dark:text-slate-400">Add a tracker and its analytics will show up here.</p>
+                    <Link to="/trackers/new" className={buttonClass("primary")}>
+                        <PlusIcon />
+                        Add Tracker
+                    </Link>
+                </NoticeCard>
+            ) : !trackersWithStats.some((t) => t.tracker.is_active) ? (
+                <NoticeCard title="No active trackers">
+                    <p className="text-sm text-slate-500 dark:text-slate-400">
+                        Analytics covers active trackers only. Turn one back on to see it here.
                     </p>
-                </Card>
+                    <Link to="/trackers" className={buttonClass("secondary")}>
+                        Go to Trackers
+                    </Link>
+                </NoticeCard>
             ) : (
                 /* Main Analytics Content */
                 <div className="space-y-8">
