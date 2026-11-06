@@ -18,6 +18,8 @@ export interface UserscriptField {
     unit: string;
     // Appended to values in "Browser: 30m"-style badges.
     suffix: string;
+    // Follows the value in the one-line summary, e.g. "30m between syncs".
+    summary: string;
     help: string;
 }
 
@@ -26,19 +28,21 @@ export const USERSCRIPT_FIELDS: UserscriptField[] = [
         defaultKey: "defaultUserscriptCooldownMinutes",
         overrideKey: "cooldownMinutes",
         param: "cooldown",
-        label: "Execution Cooldown",
+        label: "Time between syncs",
         unit: "minutes",
         suffix: "m",
-        help: "Minimum time between automated stat scrapes.",
+        summary: "between syncs",
+        help: "The shortest gap between two syncs from the same browser.",
     },
     {
         defaultKey: "defaultUserscriptNotificationCooldownMinutes",
         overrideKey: "cooldownNotifs",
         param: "notifs",
-        label: "Notification Cooldown",
+        label: "Time between notices",
         unit: "minutes",
         suffix: "m",
-        help: "Minimum time between on-page skip / rate-limit notices.",
+        summary: "between notices",
+        help: "The shortest gap between the small notices the script shows on the tracker's page.",
     },
     {
         defaultKey: "defaultUserscriptRetryCount",
@@ -47,7 +51,8 @@ export const USERSCRIPT_FIELDS: UserscriptField[] = [
         label: "Retries",
         unit: "attempts",
         suffix: "",
-        help: "Failed scrapes in a row before the script backs off.",
+        summary: "retries",
+        help: "Failed syncs in a row before the script waits longer.",
     },
     {
         defaultKey: "defaultUserscriptBackoffMinutes",
@@ -56,6 +61,7 @@ export const USERSCRIPT_FIELDS: UserscriptField[] = [
         label: "Backoff",
         unit: "minutes",
         suffix: "m",
+        summary: "backoff",
         help: "How long to wait after too many failures before trying again.",
     },
 ];
