@@ -250,7 +250,7 @@ function LinkQuiContent({
                         </label>
 
                         {isLoading ? (
-                            <div className="h-20 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800 animate-pulse" />
+                            <div className="h-20 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800 animate-skeleton" />
                         ) : presetKeys.length > 0 ? (
                             <div className="space-y-3">
                                 {/* Preset Selector Dropdown */}

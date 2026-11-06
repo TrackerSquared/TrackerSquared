@@ -117,7 +117,7 @@ function HistoryIcon() {
 function ChartPlaceholder({ children, loading = false }: { children: React.ReactNode; loading?: boolean }) {
     return (
         <div
-            className={`w-full h-[300px] rounded-xl bg-slate-50/50 dark:bg-slate-950/40 flex flex-col items-center justify-center text-center p-6 border border-dashed border-slate-200 dark:border-slate-800 gap-3 ${loading ? "animate-pulse" : ""}`}
+            className={`w-full h-[300px] rounded-xl bg-slate-50/50 dark:bg-slate-950/40 flex flex-col items-center justify-center text-center p-6 border border-dashed border-slate-200 dark:border-slate-800 gap-3 ${loading ? "animate-skeleton" : ""}`}
         >
             {loading && <div className="w-8 h-8 rounded-full border-2 border-slate-300 dark:border-slate-700 border-t-blue-600 dark:border-t-blue-500 animate-spin" />}
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400 max-w-sm">{children}</p>
@@ -928,7 +928,7 @@ function TrackerDetailView({ id }: { id: number }) {
 
 function TrackerDetailSkeleton() {
     return (
-        <PageShell className="animate-pulse">
+        <PageShell className="animate-skeleton">
             <div className="h-4 w-32 bg-slate-200 dark:bg-slate-800 rounded"></div>
 
             {/* Header Skeleton: banner, overlapping avatar, name, sources */}

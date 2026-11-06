@@ -518,7 +518,7 @@ export function Targets() {
           {[1, 2, 3, 4, 5].map((i) => (
             <Card
               key={i}
-              className="h-16 px-5 flex items-center justify-between gap-4 animate-pulse"
+              className="h-16 px-5 flex items-center justify-between gap-4 animate-skeleton"
             >
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-lg bg-slate-200 dark:bg-slate-800" />

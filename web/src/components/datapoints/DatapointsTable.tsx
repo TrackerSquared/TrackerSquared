@@ -71,7 +71,7 @@ export function DatapointsTable({
   if (isLoading && datapoints.length === 0) {
     return (
       <TableFrame selectAll={<SelectCheckbox checked={false} onToggle={() => {}} label="Select all on this page" disabled />}>
-        <tbody aria-busy className="divide-y divide-slate-100 dark:divide-slate-800/60 animate-pulse">
+        <tbody aria-busy className="divide-y divide-slate-100 dark:divide-slate-800/60 animate-skeleton">
           {Array.from({ length: skeletonRows }, (_, i) => (
             <SkeletonRow key={i} />
           ))}

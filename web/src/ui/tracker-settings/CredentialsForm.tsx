@@ -137,7 +137,7 @@ export function CredentialsForm({ tracker, onSaved, onSavedSecretChange, hideAct
 
     if (isLoading) {
         return (
-            <div className="space-y-4 animate-pulse">
+            <div className="space-y-4 animate-skeleton">
                 <div className="h-4 bg-slate-200 dark:bg-slate-800 rounded w-1/3"></div>
                 <div className="h-10 bg-slate-100 dark:bg-slate-800/60 rounded-lg"></div>
                 <div className="h-4 bg-slate-200 dark:bg-slate-800 rounded w-1/4"></div>

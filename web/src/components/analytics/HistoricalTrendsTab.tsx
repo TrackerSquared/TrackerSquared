@@ -553,7 +553,7 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                 {error ? (
                     <ErrorBanner message={error.message || "Failed to load history"} actionLabel="Retry" onAction={() => refetch()} />
                 ) : isLoading ? (
-                    <div className="h-80 rounded-xl bg-slate-50 dark:bg-slate-800/50 animate-pulse" />
+                    <div className="h-80 rounded-xl bg-slate-50 dark:bg-slate-800/50 animate-skeleton" />
                 ) : !hasData ? (
                     <SectionEmpty message="No data recorded in this range yet. Trends fill in as your trackers sync." />
                 ) : (

@@ -54,7 +54,7 @@ export function SectionEmpty({ message, action }: { message: ReactNode; action?:
 
 // Placeholder body while a card's content loads.
 export function SectionSkeleton() {
-    return <div className="h-16 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 animate-pulse" />
+    return <div className="h-16 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 animate-skeleton" />
 }
 
 // A small grey count pill for the badge slot.

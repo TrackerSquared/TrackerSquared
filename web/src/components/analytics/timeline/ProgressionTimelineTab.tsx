@@ -391,7 +391,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
       >
       {/* 4. Continuous Canvas or Loading / Empty State */}
       {isLoading ? (
-        <div className="h-96 rounded-2xl bg-slate-50 dark:bg-slate-800/50 animate-pulse" />
+        <div className="h-96 rounded-2xl bg-slate-50 dark:bg-slate-800/50 animate-skeleton" />
       ) : error ? (
         <ErrorBanner message={error} onAction={retryLoad} />
       ) : filteredEvents.length === 0 ? (

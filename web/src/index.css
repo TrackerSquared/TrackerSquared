@@ -4,6 +4,17 @@
 @theme {
   --color-slate-750: #253347;
   --color-slate-850: #172033;
+
+  /* For loading placeholders (use instead of animate-pulse). The placeholder
+     keeps its space but stays invisible for the first 150ms, so a fast load
+     never flashes it. After that it pulses like animate-pulse. */
+  --animate-skeleton: skeleton-wait 150ms, skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) 150ms infinite;
+  @keyframes skeleton-wait {
+    from, to { visibility: hidden; }
+  }
+  @keyframes skeleton-pulse {
+    50% { opacity: 0.5; }
+  }
 }
 
 

@@ -127,7 +127,7 @@ export function Dashboard() {
           renderWidget={(placement, size) => {
             const { title, Component } = WIDGETS[placement.id];
             return isFirstLoad ? (
-              <div className="h-full min-h-24 rounded-2xl bg-slate-200/60 dark:bg-slate-800/60 animate-pulse" />
+              <div className="h-full min-h-24 rounded-2xl bg-slate-200/60 dark:bg-slate-800/60 animate-skeleton" />
             ) : (
               <WidgetErrorBoundary widgetName={title}>
                 <Component

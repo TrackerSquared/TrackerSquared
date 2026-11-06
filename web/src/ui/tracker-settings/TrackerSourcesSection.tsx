@@ -30,7 +30,7 @@ export function TrackerSourcesSection({ tracker, onSaved }: TrackerSourcesSectio
     // Wait for the userscript list too, so its card doesn't pop in afterwards.
     if (!sources || scriptsLoading) {
         return (
-            <div className="space-y-3 animate-pulse">
+            <div className="space-y-3 animate-skeleton">
                 {DATA_SOURCES.map((s) => (
                     <div key={s} className="h-20 bg-slate-100 dark:bg-slate-800/60 rounded-xl" />
                 ))}

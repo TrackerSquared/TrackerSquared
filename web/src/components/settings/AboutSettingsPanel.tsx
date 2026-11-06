@@ -31,8 +31,8 @@ export function AboutSettingsPanel() {
                     <div>
                         {isLoading ? (
                             <div className="space-y-1.5">
-                                <div className="h-5 w-20 bg-slate-200 dark:bg-slate-800 rounded animate-pulse" />
-                                <div className="h-3 w-28 bg-slate-200 dark:bg-slate-800 rounded animate-pulse" />
+                                <div className="h-5 w-20 bg-slate-200 dark:bg-slate-800 rounded animate-skeleton" />
+                                <div className="h-3 w-28 bg-slate-200 dark:bg-slate-800 rounded animate-skeleton" />
                             </div>
                         ) : error ? (
                             <p className="text-sm text-slate-500 dark:text-slate-400">Couldn't load the version.</p>
