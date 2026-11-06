@@ -34,11 +34,20 @@ export interface PortfolioShareItem {
     trackerId: number;
     name: string;
     abbr: string;
+    slug: string;
     value: number;
     percentage: number;
     formattedValue: string;
     color: string;
     sublabel?: string;
+}
+
+// An active tracker with no value for the chosen share metric.
+export interface PortfolioUnreportedTracker {
+    trackerId: number;
+    name: string;
+    abbr: string;
+    slug: string;
 }
 
 export type ShareMetric =

@@ -1,17 +1,43 @@
 import type { DataSource, TrackerWithStats } from "../types/tracker";
 import type {
     PortfolioShareItem,
+    PortfolioUnreportedTracker,
     EfficiencyMetric,
     RatioSafetyStatus,
     HeadToHeadMetricWinner,
     SourceBreakdown,
     ShareMetric,
 } from "../types/analytics";
-import { bytesToString, formatBuffer, formatRatio } from "./format";
+import { bytesToString, formatBuffer, formatDeltaBytes, formatDeltaNumber, formatRatio } from "./format";
 import { getTrackerColor } from "./theme";
 import { DATA_SOURCES } from "./sources";
 import { calculateReserveBuffer, calculateRedeemableBonus, checkExchangeLimits } from "./bonusConversion";
 import { trackerLabel } from "./trackers";
+
+// Share metrics that measure a change over the range rather than a level.
+const DELTA_SHARE_METRICS: ReadonlySet<ShareMetric> = new Set([
+    "upload", "download", "bonus_points", "bonus_points_buffer", "seedsize_delta", "seeding_delta",
+]);
+
+// One portfolio value as shown in the list, tooltip and total: changes are
+// signed ("+1.2 TiB"), levels are not ("4.8 TiB").
+export function formatShareValue(value: number, metric: ShareMetric, unitSystem?: "binary" | "decimal"): string {
+    const isDelta = DELTA_SHARE_METRICS.has(metric);
+    switch (metric) {
+        case "upload":
+        case "download":
+        case "bonus_points_buffer":
+        case "seedsize_delta":
+        case "seedsize":
+            return isDelta ? formatDeltaBytes(value, unitSystem).text : bytesToString(value, unitSystem);
+        case "seeding":
+            return `${value.toLocaleString()} torrents`;
+        case "seeding_delta":
+            return `${formatDeltaNumber(value).text} torrents`;
+        case "bonus_points":
+            return `${formatDeltaNumber(Math.round(value)).text} BP`;
+    }
+}
 
 export function calculatePortfolioShares(
     trackersWithStats: TrackerWithStats[],
@@ -22,18 +48,20 @@ export function calculatePortfolioShares(
     total: number;
     reportingCount: number;
     totalTrackersCount: number;
-    unreportedTrackers: string[];
+    unreportedTrackers: PortfolioUnreportedTracker[];
 } {
     const active = trackersWithStats.filter((t) => t.tracker.is_active);
     const totalTrackersCount = active.length;
     const items: PortfolioShareItem[] = [];
-    const unreportedTrackers: string[] = [];
+    const unreportedTrackers: PortfolioUnreportedTracker[] = [];
+    const unreported = (tracker: TrackerWithStats["tracker"]) =>
+        unreportedTrackers.push({ trackerId: tracker.id, name: tracker.name, abbr: trackerLabel(tracker), slug: tracker.slug });
 
     let total = 0;
 
     active.forEach(({ tracker, stats }, index) => {
         if (!stats) {
-            unreportedTrackers.push(trackerLabel(tracker));
+            unreported(tracker);
             return;
         }
 
@@ -90,7 +118,7 @@ export function calculatePortfolioShares(
         }
 
         if (!isSupported || rawVal == null) {
-            unreportedTrackers.push(trackerLabel(tracker));
+            unreported(tracker);
             return;
         }
 
@@ -102,6 +130,7 @@ export function calculatePortfolioShares(
             trackerId: tracker.id,
             name: tracker.name,
             abbr: trackerLabel(tracker),
+            slug: tracker.slug,
             value: displayVal,
             percentage: 0,
             formattedValue: "",
@@ -113,40 +142,7 @@ export function calculatePortfolioShares(
         .map((item) => {
             const shareVal = Math.max(0, item.value);
             const percentage = total > 0 ? (shareVal / total) * 100 : 0;
-            let formattedValue = "";
-            if (
-                metric === "seedsize" ||
-                metric === "seedsize_delta" ||
-                metric === "upload" ||
-                metric === "download" ||
-                metric === "bonus_points_buffer"
-            ) {
-                if (metric === "upload" || metric === "download" || metric === "seedsize_delta" || metric === "bonus_points_buffer") {
-                    formattedValue = item.value === 0
-                        ? "0 B"
-                        : item.value > 0
-                        ? `+${bytesToString(item.value, unitSystem)}`
-                        : `-${bytesToString(Math.abs(item.value), unitSystem)}`;
-                } else {
-                    formattedValue = bytesToString(item.value, unitSystem);
-                }
-            } else if (metric === "seeding" || metric === "seeding_delta") {
-                if (metric === "seeding_delta") {
-                    formattedValue = item.value === 0
-                        ? "0 swarms"
-                        : item.value > 0
-                        ? `+${item.value.toLocaleString()} swarms`
-                        : `${item.value.toLocaleString()} swarms`;
-                } else {
-                    formattedValue = `${item.value.toLocaleString()} swarms`;
-                }
-            } else if (metric === "bonus_points") {
-                formattedValue = item.value === 0
-                    ? "0 BP"
-                    : item.value > 0
-                    ? `+${Math.round(item.value).toLocaleString()} BP`
-                    : `${Math.round(item.value).toLocaleString()} BP`;
-            }
+            const formattedValue = formatShareValue(item.value, metric, unitSystem);
 
             return {
                 ...item,
@@ -160,6 +156,7 @@ export function calculatePortfolioShares(
             }
             return a.name.localeCompare(b.name);
         });
+    unreportedTrackers.sort((a, b) => a.name.localeCompare(b.name));
 
     return {
         items: finalItems,

@@ -10,6 +10,7 @@ export { TRACKER_PALETTE, getTrackerColor } from "../utils/theme";
 // Re-export calculation engine models from analyticsEngine utility
 export {
     calculatePortfolioShares,
+    formatShareValue,
     calculateEfficiencyMetrics,
     calculateRatioSafety,
     calculateHeadToHead,
