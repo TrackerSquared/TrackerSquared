@@ -1,7 +1,7 @@
 import { useState, useMemo, type FC } from "react";
 import type { GroupEvent, GroupEventType, Tracker } from "../../../types/tracker";
 import { updateGroupEvent, deleteGroupEvent, type UpdateGroupEventInput } from "../../../api/progression";
-import { getTrackerColor } from "../../../utils/theme";
+import { trackerColors } from "../../../utils/theme";
 import { Drawer } from "../../common/Drawer";
 import { TrackerSelect } from "../../common/TrackerSelect";
 import { CustomSelect } from "../../common/CustomSelect";
@@ -36,12 +36,11 @@ export const GroupEventHistoryDrawer: FC<GroupEventHistoryDrawerProps> = ({
 
   // Lookup tracker map by id
   const trackerMap = useMemo(() => {
-    const map = new Map<number, { tracker: Tracker; index: number }>();
-    trackers.forEach((tracker, index) => {
-      map.set(tracker.id, { tracker, index });
-    });
+    const map = new Map<number, { tracker: Tracker }>();
+    trackers.forEach((tracker) => map.set(tracker.id, { tracker }));
     return map;
   }, [trackers]);
+  const colors = useMemo(() => trackerColors(trackers), [trackers]);
 
   // Filtered & sorted events list (newest first)
   const filteredEvents = useMemo(() => {
@@ -193,7 +192,7 @@ export const GroupEventHistoryDrawer: FC<GroupEventHistoryDrawerProps> = ({
             const trackerInfo = trackerMap.get(ev.tracker_id);
             const trackerName = trackerInfo?.tracker.name || `Tracker #${ev.tracker_id}`;
             const trackerAbbr = trackerInfo ? trackerLabel(trackerInfo.tracker) : trackerName;
-            const color = trackerInfo ? getTrackerColor(trackerInfo.index) : "#64748b";
+            const color = colors.get(ev.tracker_id) ?? "#64748b";
             const badge = getEventBadgeInfo(ev.event_type);
             const isEditing = editingEventId === ev.id;
             const eventDate = new Date(ev.timestamp);

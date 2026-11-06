@@ -1,4 +1,4 @@
-import { useRef, useState, useMemo, useEffect, type FC } from "react";
+import { useRef, useState, useMemo, useEffect, useCallback, type FC } from "react";
 import { motion } from "motion/react";
 import type { TimelineEvent } from "../../../types/analytics";
 import { TimelineEventCard } from "./TimelineEventCard";
@@ -17,6 +17,9 @@ interface HorizontalTimelineCanvasProps {
   startDate: Date;
   endDate: Date;
   onDeleteEvent?: (eventId: number) => Promise<void>;
+  // Events that don't match are dimmed rather than removed, so the layout
+  // stays put while a filter card is selected.
+  isHighlighted?: (event: TimelineEvent) => boolean;
 }
 
 interface LaneState {
@@ -31,6 +34,7 @@ export const HorizontalTimelineCanvas: FC<HorizontalTimelineCanvasProps> = ({
   startDate,
   endDate,
   onDeleteEvent,
+  isHighlighted,
 }) => {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [expandedEventId, setExpandedEventId] = useState<string | null>(null);
@@ -69,19 +73,81 @@ export const HorizontalTimelineCanvas: FC<HorizontalTimelineCanvasProps> = ({
     return Math.max(6, years * 12 + months + 1);
   }, [startDate, endDate]);
 
-  // Proportional continuous canvas width (generous spacing for cards, less reactive to event count)
-  const canvasWidth = useMemo(() => {
-    const monthBased = totalMonths * 120;
-    const eventBased = events.length * 60;
-    return Math.max(1500, Math.max(monthBased, eventBased));
-  }, [totalMonths, events.length]);
+  // Room per month before any widening for crowding.
+  const baseWidth = Math.max(1500, totalMonths * 120, events.length * 60);
+
+  // Space kept clear at each end so a card centred on the first or last
+  // event still fits. Events, month lines and Today all map time into the
+  // span between, so a card always sits on its date rather than being
+  // pushed inwards at the edges.
+  const EDGE_PAD = 104;
+  const xFraction = useCallback(
+    (time: number, width: number) => (EDGE_PAD + ((time - startTime) / totalDuration) * (width - 2 * EDGE_PAD)) / width,
+    [startTime, totalDuration]
+  );
+
+  // Collision-free packing: each card takes the nearest free lane, above or
+  // below the rail, up to four levels out. If any card still has to overlap
+  // another, the canvas is widened and packed again, so busy stretches get
+  // more room instead of stacking cards on top of each other. Events on the
+  // same day can't be pulled apart by width, so widening stops at 4x.
+  const { canvasWidth, positionedEvents } = useMemo(() => {
+    const sorted = [...events].sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+    const CARD_HALF_WIDTH = 88; // ~176px wide compact card
+    const MIN_HORIZONTAL_GAP = 14;
+    const STEMS = [26, 82, 138, 194];
+
+    const pack = (width: number) => {
+      const lanes: LaneState[] = STEMS.flatMap((stemHeight, i) => [
+        { side: "above" as const, level: i + 1, stemHeight, lastRightPixel: -9999 },
+        { side: "below" as const, level: i + 1, stemHeight, lastRightPixel: -9999 },
+      ]);
+      let lastSidePreference: "above" | "below" = "below";
+      let overlaps = 0;
+      const result: Array<{ event: TimelineEvent; percent: number; position: "above" | "below"; stemHeight: number }> = [];
+
+      for (const event of sorted) {
+        const pixelX = xFraction(event.timestamp.getTime(), width) * width;
+        const cardLeft = pixelX - CARD_HALF_WIDTH;
+
+        let chosenLane: LaneState | null = null;
+        for (let lvl = 1; lvl <= STEMS.length && !chosenLane; lvl++) {
+          const free = lanes.filter((l) => l.level === lvl && cardLeft >= l.lastRightPixel + MIN_HORIZONTAL_GAP);
+          if (free.length === 2) {
+            const preferred: "above" | "below" = lastSidePreference === "above" ? "below" : "above";
+            chosenLane = free.find((l) => l.side === preferred) ?? free[0];
+          } else if (free.length === 1) {
+            chosenLane = free[0];
+          }
+        }
+        if (!chosenLane) {
+          // Nowhere free: overlap the lane that frees up soonest.
+          overlaps++;
+          chosenLane = lanes.reduce((best, l) => (l.lastRightPixel < best.lastRightPixel ? l : best));
+        }
+
+        chosenLane.lastRightPixel = pixelX + CARD_HALF_WIDTH;
+        lastSidePreference = chosenLane.side;
+        result.push({ event, percent: (pixelX / width) * 100, position: chosenLane.side, stemHeight: chosenLane.stemHeight });
+      }
+      return { result, overlaps };
+    };
+
+    let width = baseWidth;
+    let packed = pack(width);
+    while (packed.overlaps > 0 && width < baseWidth * 4) {
+      width = Math.round(width * 1.25);
+      packed = pack(width);
+    }
+    return { canvasWidth: width, positionedEvents: packed.result };
+  }, [events, baseWidth, xFraction]);
 
   const [nowTime] = useState(() => Date.now());
   const isNowInRange = nowTime >= startTime && nowTime <= endTime;
   const nowPercent = useMemo(() => {
     if (!isNowInRange) return null;
-    return Math.max(2, Math.min(98, ((nowTime - startTime) / totalDuration) * 100));
-  }, [isNowInRange, nowTime, startTime, totalDuration]);
+    return xFraction(nowTime, canvasWidth) * 100;
+  }, [isNowInRange, nowTime, xFraction, canvasWidth]);
 
   // Generate continuous month markers
   const monthTicks = useMemo(() => {
@@ -100,107 +166,21 @@ export const HorizontalTimelineCanvas: FC<HorizontalTimelineCanvasProps> = ({
 
     while (current.getTime() <= endTime) {
       if (current.getTime() >= startTime) {
-        const pct = ((current.getTime() - startTime) / totalDuration) * 100;
-        if (pct >= 0 && pct <= 100) {
-          const currentYear = current.getFullYear();
-          const isNewYear = currentYear !== lastYear || current.getMonth() === 0;
-          ticks.push({
-            date: new Date(current),
-            percent: pct,
-            label: current.toLocaleString(undefined, { month: "short" }),
-            year: isNewYear ? currentYear.toString() : undefined,
-          });
-          lastYear = currentYear;
-        }
+        const currentYear = current.getFullYear();
+        const isNewYear = currentYear !== lastYear || current.getMonth() === 0;
+        ticks.push({
+          date: new Date(current),
+          percent: xFraction(current.getTime(), canvasWidth) * 100,
+          label: current.toLocaleString(undefined, { month: "short" }),
+          year: isNewYear ? currentYear.toString() : undefined,
+        });
+        lastYear = currentYear;
       }
       current.setMonth(current.getMonth() + 1);
     }
     return ticks;
-  }, [startDate, startTime, endTime, totalDuration]);
+  }, [startDate, startTime, endTime, xFraction, canvasWidth]);
 
-  // Smart Collision-Free Interval Packing for Lowkey Cards:
-  // Level 1: stemHeight = 26px (card occupies 26px to 68px)
-  // Level 2: stemHeight = 82px (card occupies 82px to 124px - 14px vertical clearance)
-  // Level 3: stemHeight = 138px (card occupies 138px to 180px - 14px vertical clearance)
-  const positionedEvents = useMemo(() => {
-    const sorted = [...events].sort(
-      (a, b) => a.timestamp.getTime() - b.timestamp.getTime()
-    );
-
-    const CARD_HALF_WIDTH = 88; // ~176px width for lowkey compact card
-    const MIN_HORIZONTAL_GAP = 14;
-    const minPixelX = CARD_HALF_WIDTH + 16;
-    const maxPixelX = canvasWidth - CARD_HALF_WIDTH - 16;
-
-    const lanes: LaneState[] = [
-      { side: "above", level: 1, stemHeight: 26, lastRightPixel: -9999 },
-      { side: "below", level: 1, stemHeight: 26, lastRightPixel: -9999 },
-      { side: "above", level: 2, stemHeight: 82, lastRightPixel: -9999 },
-      { side: "below", level: 2, stemHeight: 82, lastRightPixel: -9999 },
-      { side: "above", level: 3, stemHeight: 138, lastRightPixel: -9999 },
-      { side: "below", level: 3, stemHeight: 138, lastRightPixel: -9999 },
-    ];
-
-    let lastSidePreference: "above" | "below" = "below";
-    const result: Array<{
-      event: TimelineEvent;
-      percent: number;
-      position: "above" | "below";
-      stemHeight: number;
-    }> = [];
-
-    for (const event of sorted) {
-      const rawPct = ((event.timestamp.getTime() - startTime) / totalDuration) * 100;
-      const rawPixelX = (rawPct / 100) * canvasWidth;
-      const pixelX = Math.max(minPixelX, Math.min(maxPixelX, rawPixelX));
-      const clampedPct = (pixelX / canvasWidth) * 100;
-      const cardLeft = pixelX - CARD_HALF_WIDTH;
-      const cardRight = pixelX + CARD_HALF_WIDTH;
-
-      // Smart lane selection
-      let chosenLane: LaneState | null = null;
-
-      for (const lvl of [1, 2, 3]) {
-        const freeLanes = lanes.filter(
-          (l) => l.level === lvl && cardLeft >= l.lastRightPixel + MIN_HORIZONTAL_GAP
-        );
-
-        if (freeLanes.length === 2) {
-          const preferredSide: "above" | "below" =
-            lastSidePreference === "above" ? "below" : "above";
-          chosenLane = freeLanes.find((l) => l.side === preferredSide) || freeLanes[0];
-          break;
-        } else if (freeLanes.length === 1) {
-          chosenLane = freeLanes[0];
-          break;
-        }
-      }
-
-      if (!chosenLane) {
-        let maxClearance = -Infinity;
-        for (const l of lanes) {
-          const clearance = cardLeft - l.lastRightPixel;
-          if (clearance > maxClearance) {
-            maxClearance = clearance;
-            chosenLane = l;
-          }
-        }
-        if (!chosenLane) chosenLane = lanes[0];
-      }
-
-      chosenLane.lastRightPixel = cardRight;
-      lastSidePreference = chosenLane.side;
-
-      result.push({
-        event,
-        percent: clampedPct,
-        position: chosenLane.side,
-        stemHeight: chosenLane.stemHeight,
-      });
-    }
-
-    return result;
-  }, [events, startTime, totalDuration, canvasWidth]);
 
   // Auto-scroll to "Today" strictly once on initial mount
   useEffect(() => {
@@ -300,6 +280,7 @@ export const HorizontalTimelineCanvas: FC<HorizontalTimelineCanvasProps> = ({
       >
         {/* Continuous Canvas Track */}
         <div
+          data-timeline-track
           className="relative h-[620px]"
           style={{ width: `${canvasWidth}px` }}
         >
@@ -315,9 +296,12 @@ export const HorizontalTimelineCanvas: FC<HorizontalTimelineCanvasProps> = ({
                 key={i}
                 variants={tickItemVariants}
                 className="absolute top-0 bottom-0 flex flex-col justify-between items-center"
+                // Centred with Motion's own x: a CSS transform here would be
+                // replaced by the entrance animation's y, leaving each month
+                // line half its label's width to the right of its date.
                 style={{
                   left: `${tick.percent}%`,
-                  transform: "translateX(-50%)",
+                  x: "-50%",
                 }}
               >
                 {/* Top Month & Year Label */}
@@ -387,7 +371,9 @@ export const HorizontalTimelineCanvas: FC<HorizontalTimelineCanvasProps> = ({
               return (
                 <div
                   key={`stem-${item.event.id}`}
-                  className="absolute pointer-events-auto"
+                  className={`absolute pointer-events-auto transition-opacity ${
+                    isHighlighted && !isHighlighted(item.event) ? "opacity-25" : ""
+                  }`}
                   style={{
                     left: `${item.percent}%`,
                     top: "50%",
@@ -442,7 +428,11 @@ export const HorizontalTimelineCanvas: FC<HorizontalTimelineCanvasProps> = ({
             {positionedEvents.map((item) => (
               <div
                 key={`card-wrap-${item.event.id}`}
-                className="absolute"
+                className={`absolute transition-opacity ${
+                  isHighlighted && !isHighlighted(item.event) && expandedEventId !== item.event.id
+                    ? "opacity-25 hover:opacity-100"
+                    : ""
+                }`}
                 style={{
                   left: `${item.percent}%`,
                   top: "50%",

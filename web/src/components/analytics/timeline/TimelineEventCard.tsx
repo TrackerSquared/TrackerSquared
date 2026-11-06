@@ -1,9 +1,10 @@
-import { useRef, useState, useEffect, type FC } from "react";
+import { useRef, useState, useEffect, useLayoutEffect, type FC } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Link } from "react-router-dom";
 import type { TimelineEvent } from "../../../types/analytics";
 import { springTransition, getEventBadgeInfo } from "./timelineVariants";
-import { UnlockIcon, PerkUnlockIcon } from "../../tracker/ProgressionIcons";
+import { PerkUnlockIcon } from "../../tracker/ProgressionIcons";
+import { UnlockPill } from "../../tracker/UnlockPill";
 import { trackerPath } from "../../../utils/trackers";
 import { IconButton } from "../../ui/Button";
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon, TrashIcon, XIcon } from "../../ui/icons";
@@ -52,6 +53,27 @@ export const TimelineEventCard: FC<TimelineEventCardProps> = ({
   }, [isExpanded, onToggleExpand]);
 
   const badgeInfo = getEventBadgeInfo(event.type);
+
+  // The open card grows away from the rail, so one high above it (or far
+  // below) can run past the edge of the timeline. Once it's open, measure it
+  // against the timeline's box and slide it back inside.
+  const expandedRef = useRef<HTMLDivElement>(null);
+  const [yShift, setYShift] = useState(0);
+  useLayoutEffect(() => {
+    const anchor = cardRef.current;
+    const card = expandedRef.current;
+    const track = anchor?.closest("[data-timeline-track]");
+    if (!isExpanded || !anchor || !card || !track) return;
+    const MARGIN = 8;
+    const anchorY = anchor.getBoundingClientRect().top;
+    const bounds = track.getBoundingClientRect();
+    const height = card.offsetHeight;
+    const shift =
+      position === "above"
+        ? Math.max(0, bounds.top + MARGIN - (anchorY - height))
+        : -Math.max(0, anchorY + height - (bounds.bottom - MARGIN));
+    setYShift(shift);
+  }, [isExpanded, position]);
 
   const getEventIcon = () => {
     switch (event.type) {
@@ -213,8 +235,9 @@ export const TimelineEventCard: FC<TimelineEventCardProps> = ({
           /* --- EXPANDED CARD IN-PLACE ON TIMELINE --- */
           <motion.div
             key="expanded"
-            initial={{ opacity: 0, scale: 0.92, x: expandedXOffset }}
-            animate={{ opacity: 1, scale: 1, x: expandedXOffset }}
+            ref={expandedRef}
+            initial={{ opacity: 0, scale: 0.92, x: expandedXOffset, y: 0 }}
+            animate={{ opacity: 1, scale: 1, x: expandedXOffset, y: yShift }}
             exit={{
               opacity: 0,
               scale: 0.92,
@@ -317,20 +340,12 @@ export const TimelineEventCard: FC<TimelineEventCardProps> = ({
                 <div className="space-y-1 pt-0.5">
                   <div className="flex items-center gap-1 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
                     <PerkUnlockIcon className="w-3 h-3 text-amber-500" />
-                    <span>Perks Unlocked:</span>
+                    <span>Perks unlocked</span>
                   </div>
+                  {/* The shared perk pill: Invite Forums links to the tracker's Pathways page. */}
                   <div className="flex flex-wrap gap-1">
                     {event.perks.map((perk, pIdx) => (
-                      <span
-                        key={pIdx}
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-medium bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 border border-amber-200/50 dark:border-amber-800/40"
-                      >
-                        <UnlockIcon unlockType={perk.type} className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" />
-                        <span>
-                          {perk.title}
-                          {perk.count ? ` (${perk.count})` : ""}
-                        </span>
-                      </span>
+                      <UnlockPill key={pIdx} unlock={perk} definitionName={event.definitionName} />
                     ))}
                   </div>
                 </div>

@@ -19,3 +19,10 @@ export const TRACKER_PALETTE = [
 export function getTrackerColor(index: number): string {
     return TRACKER_PALETTE[Math.abs(index) % TRACKER_PALETTE.length];
 }
+
+// Each tracker's chart colour, the same on every Analytics tab: active
+// trackers in list order take the palette first, inactive ones follow.
+export function trackerColors(trackers: readonly { id: number; is_active: boolean }[]): Map<number, string> {
+    const ordered = [...trackers.filter((t) => t.is_active), ...trackers.filter((t) => !t.is_active)];
+    return new Map(ordered.map((t, i) => [t.id, getTrackerColor(i)]));
+}

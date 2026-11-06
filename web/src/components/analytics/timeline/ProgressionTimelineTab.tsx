@@ -9,17 +9,18 @@ import type {
   TimelineCategoryFilter,
 } from "../../../types/analytics";
 import { getAllGroupEvents, getAllTargets, deleteGroupEvent } from "../../../api/progression";
-import { getTrackerColor } from "../../../utils/theme";
+import { trackerColors } from "../../../utils/theme";
 import { HorizontalTimelineCanvas } from "./HorizontalTimelineCanvas";
-import { TimelineFilterBar } from "./TimelineFilterBar";
 import { GroupEventHistoryDrawer } from "./GroupEventHistoryDrawer";
+import { TrackerSelect } from "../../common/TrackerSelect";
 import { springTransition } from "./timelineVariants";
 import { useQuery } from "../../../hooks/useQuery";
 import { trackerLabel } from "../../../utils/trackers";
 import { Button } from "../../ui/Button";
 import { ClockIcon } from "../../ui/icons";
 import { ErrorBanner } from "../../ui/ErrorBanner";
-import { Card } from "../../ui/Card";
+import { CountBadge, SectionCard } from "../../ui/SectionCard";
+import { StatCard } from "../../ui/StatCard";
 
 interface ProgressionTimelineTabProps {
   trackersWithStats: TrackerWithStats[];
@@ -61,12 +62,12 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
 
   // Quick tracker map lookup
   const trackerMap = useMemo(() => {
-    const map = new Map<number, { tracker: TrackerWithStats["tracker"]; index: number }>();
-    trackersWithStats.forEach((tws, index) => {
-      map.set(tws.tracker.id, { tracker: tws.tracker, index });
-    });
+    const map = new Map<number, { tracker: TrackerWithStats["tracker"] }>();
+    trackersWithStats.forEach((tws) => map.set(tws.tracker.id, { tracker: tws.tracker }));
     return map;
   }, [trackersWithStats]);
+  // The same tracker colours as the other Analytics tabs.
+  const colors = useMemo(() => trackerColors(trackersWithStats.map((t) => t.tracker)), [trackersWithStats]);
 
   const trackers = useMemo(
     () => trackersWithStats.map((tws) => tws.tracker),
@@ -137,7 +138,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
     const list: TimelineEvent[] = [];
 
     // 1. Tracker Join Dates
-    trackersWithStats.forEach(({ tracker }, idx) => {
+    trackersWithStats.forEach(({ tracker }) => {
       if (tracker.join_date) {
         const joinTime = new Date(tracker.join_date);
         if (!isNaN(joinTime.getTime())) {
@@ -151,7 +152,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
             timestamp: joinTime,
             title: `Joined ${tracker.name}`,
             subtitle: tracker.platform ? `Platform: ${tracker.platform}` : "Tracker account created",
-            color: getTrackerColor(idx),
+            color: colors.get(tracker.id) ?? "#64748b",
           });
         }
       }
@@ -164,7 +165,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
       const trackerInfo = trackerMap.get(ev.tracker_id);
       const trackerName = trackerInfo?.tracker.name || `Tracker #${ev.tracker_id}`;
       const trackerAbbr = trackerInfo ? trackerLabel(trackerInfo.tracker) : trackerName;
-      const color = trackerInfo ? getTrackerColor(trackerInfo.index) : "#64748b";
+      const color = colors.get(ev.tracker_id) ?? "#64748b";
 
       // Look up target user group in tracker definition for perks/tier
       const targetGroupDef = trackerInfo?.tracker.definition?.user_groups?.find(
@@ -178,14 +179,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
         title = `Demoted to ${ev.to_group}`;
       }
 
-      const perks = targetGroupDef?.unlocks?.map((u) => ({
-        type: u.type,
-        title: u.type
-          .replace(/([A-Z])/g, " $1")
-          .replace(/^./, (s) => s.toUpperCase()),
-        count: u.count,
-        one_time: u.one_time,
-      }));
+      const perks = targetGroupDef?.unlocks;
 
       list.push({
         id: `ge-${ev.id}`,
@@ -202,6 +196,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
         toGroup: ev.to_group,
         tier: targetGroupDef?.tier,
         perks,
+        definitionName: trackerInfo?.tracker.definition?.name,
         color,
         isManual: true,
       });
@@ -215,21 +210,14 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
           const trackerInfo = trackerMap.get(target.tracker_id);
           const trackerName = trackerInfo?.tracker.name || `Tracker #${target.tracker_id}`;
           const trackerAbbr = trackerInfo ? trackerLabel(trackerInfo.tracker) : trackerName;
-          const color = trackerInfo ? getTrackerColor(trackerInfo.index) : "#64748b";
+          const color = colors.get(target.tracker_id) ?? "#64748b";
 
           // If milestone target, find perks in definition
           const milestoneDef = trackerInfo?.tracker.definition?.milestones?.find(
             (m) => m.name.toLowerCase() === target.target_ref.toLowerCase()
           );
 
-          const perks = milestoneDef?.unlocks?.map((u) => ({
-            type: u.type,
-            title: u.type
-              .replace(/([A-Z])/g, " $1")
-              .replace(/^./, (s) => s.toUpperCase()),
-            count: u.count,
-            one_time: u.one_time,
-          }));
+          const perks = milestoneDef?.unlocks;
 
           list.push({
             id: `target-${target.id}`,
@@ -245,6 +233,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
                 : `Target Achieved: ${target.target_ref}`,
             subtitle: target.target_value ? `Requirement met (${target.target_value})` : "Goal achieved",
             perks,
+            definitionName: trackerInfo?.tracker.definition?.name,
             color,
           });
         }
@@ -252,7 +241,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
     });
 
     return list;
-  }, [trackersWithStats, groupEvents, targets, trackerMap]);
+  }, [trackersWithStats, groupEvents, targets, trackerMap, colors]);
 
   // Delete event handler
   const handleDeleteGroupEvent = async (id: number) => {
@@ -291,138 +280,117 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
     return map;
   }, [allTimelineEvents]);
 
-  // Filtered timeline events to display on the canvas
-  const filteredEvents = useMemo(() => {
-    return allTimelineEvents.filter((ev) => {
-      // 1. Tracker Filter
-      if (selectedTrackerId !== "all" && ev.trackerId !== selectedTrackerId) {
-        return false;
+  // The tracker filter takes other trackers off the canvas, which also
+  // thins out a crowded timeline. A type card only highlights its events
+  // and dims the rest, so the cards stay where they are.
+  const filteredEvents = useMemo(
+    () => allTimelineEvents.filter((ev) => selectedTrackerId === "all" || ev.trackerId === selectedTrackerId),
+    [allTimelineEvents, selectedTrackerId]
+  );
+  const matchesCategory = useCallback(
+    (ev: TimelineEvent) => {
+      switch (selectedCategory) {
+        case "promotions":
+          return ev.type === "promotion" || ev.type === "initial";
+        case "demotions":
+          return ev.type === "demotion";
+        case "milestones":
+          return ev.type === "milestone";
+        case "joins":
+          return ev.type === "join";
+        default:
+          return true;
       }
-
-      // 2. Category Filter
-      if (selectedCategory === "all") return true;
-      if (selectedCategory === "promotions") return ev.type === "promotion" || ev.type === "initial";
-      if (selectedCategory === "demotions") return ev.type === "demotion";
-      if (selectedCategory === "milestones") return ev.type === "milestone";
-      if (selectedCategory === "joins") return ev.type === "join";
-      return true;
-    });
-  }, [allTimelineEvents, selectedTrackerId, selectedCategory]);
+    },
+    [selectedCategory]
+  );
+  const toggleCategory = (c: TimelineCategoryFilter) => setSelectedCategory(selectedCategory === c ? "all" : c);
+  const isFiltered = selectedTrackerId !== "all" || selectedCategory !== "all";
 
   const timelineSubtitle = useMemo(() => {
     const sMonth = startDate.toLocaleString(undefined, { month: "short", year: "numeric" });
-    return `Continuous career history • ${sMonth} to Present`;
+    return `Promotions, demotions, milestones and join dates, ${sMonth} to today`;
   }, [startDate]);
 
   return (
     <div className="space-y-6">
-      {/* 1. Header & Navigation Helper Bar */}
-      <Card className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <span className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400">
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M3 3v1.5M3 21v-6m0 0 2.77-.693a9 9 0 0 1 6.208.682l.108.054a9 9 0 0 0 6.086.71l3.114-.732a48.524 48.524 0 0 1-.005-10.499l-3.11.732a9 9 0 0 1-6.085-.711l-.108-.054a9 9 0 0 0-6.208-.682L3 4.5M3 15V4.5" />
-              </svg>
-            </span>
-            <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                Timeline
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                {timelineSubtitle}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setIsHistoryDrawerOpen(true)}
-          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 shadow-2xs hover:shadow-xs transition-all cursor-pointer self-start sm:self-auto"
-        >
-          <ClockIcon className="w-4 h-4 text-blue-500" />
-          <span>Event History</span>
-          <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 font-bold">
-            {groupEvents.length}
-          </span>
-        </button>
-      </Card>
-
-      {/* 2. KPI Summary Bar across Full Career History */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-        <Card className="p-4">
-          <div className="flex items-center justify-between text-slate-400 dark:text-slate-500 text-xs font-medium mb-1">
-            <span>Career Events</span>
-            <span className="w-2 h-2 rounded-full bg-blue-500" />
-          </div>
-          <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100">
-            {counts.all}
-          </div>
-          <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
-            Total recorded milestones
-          </div>
-        </Card>
-
-        <Card className="p-4">
-          <div className="flex items-center justify-between text-slate-400 dark:text-slate-500 text-xs font-medium mb-1">
-            <span>Promotions</span>
-            <span className="w-2 h-2 rounded-full bg-emerald-500" />
-          </div>
-          <div className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400">
-            {counts.promotions}
-          </div>
-          <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
-            Tier & group rank upgrades
-          </div>
-        </Card>
-
-        <Card className="p-4">
-          <div className="flex items-center justify-between text-slate-400 dark:text-slate-500 text-xs font-medium mb-1">
-            <span>Milestones Reached</span>
-            <span className="w-2 h-2 rounded-full bg-purple-500" />
-          </div>
-          <div className="text-xl sm:text-2xl font-black text-purple-600 dark:text-purple-400">
-            {counts.milestones}
-          </div>
-          <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
-            Fleet targets achieved
-          </div>
-        </Card>
-
-        <Card className="p-4">
-          <div className="flex items-center justify-between text-slate-400 dark:text-slate-500 text-xs font-medium mb-1">
-            <span>Trackers Joined</span>
-            <span className="w-2 h-2 rounded-full bg-sky-500" />
-          </div>
-          <div className="text-xl sm:text-2xl font-black text-sky-600 dark:text-sky-400">
-            {counts.joins}
-          </div>
-          <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
-            Total fleet memberships
-          </div>
-        </Card>
+      {/* Each card highlights its events on the timeline; clicking it again clears it. */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          label="Promotions"
+          value={counts.promotions}
+          tone="good"
+          detail="Moves up a user group"
+          onClick={() => toggleCategory("promotions")}
+          isPressed={selectedCategory === "promotions"}
+        />
+        <StatCard
+          label="Demotions"
+          value={counts.demotions}
+          tone={counts.demotions > 0 ? "bad" : "default"}
+          detail="Moves down a user group"
+          onClick={() => toggleCategory("demotions")}
+          isPressed={selectedCategory === "demotions"}
+        />
+        <StatCard
+          label="Milestones"
+          value={counts.milestones}
+          detail="Targets and milestones reached"
+          onClick={() => toggleCategory("milestones")}
+          isPressed={selectedCategory === "milestones"}
+        />
+        <StatCard
+          label="Trackers joined"
+          value={counts.joins}
+          detail="Accounts with a join date"
+          onClick={() => toggleCategory("joins")}
+          isPressed={selectedCategory === "joins"}
+        />
       </div>
 
-      {/* 3. Filter Bar (Categories & Trackers with Custom Dropdowns) */}
-      <TimelineFilterBar
-        trackers={trackers}
-        selectedTrackerId={selectedTrackerId}
-        onSelectTracker={setSelectedTrackerId}
-        selectedCategory={selectedCategory}
-        onSelectCategory={(c) => setSelectedCategory(c)}
-        counts={counts}
-        trackerEventCounts={trackerEventCounts}
-      />
-
+      <SectionCard
+        title="Timeline"
+        badge={<CountBadge count={counts.all} noun="event" />}
+        subtitle={timelineSubtitle}
+        actions={
+          <>
+            <TrackerSelect
+              value={selectedTrackerId === "all" ? 0 : selectedTrackerId}
+              onChange={(v) => setSelectedTrackerId(Number(v) || "all")}
+              allOption={{ value: 0, label: "All trackers" }}
+              items={trackers.map((t) => ({
+                value: t.id,
+                name: t.name,
+                slug: t.slug,
+                label: t.definition?.abbr,
+                meta: trackerEventCounts[t.id] || 0,
+              }))}
+              highlighted={selectedTrackerId !== "all"}
+              size="sm"
+              aria-label="Filter by tracker"
+            />
+            {isFiltered && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setSelectedTrackerId("all");
+                  setSelectedCategory("all");
+                }}
+              >
+                Clear filters
+              </Button>
+            )}
+            <Button size="sm" icon={<ClockIcon className="w-4 h-4" />} onClick={() => setIsHistoryDrawerOpen(true)}>
+              Event history
+              <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500">{groupEvents.length}</span>
+            </Button>
+          </>
+        }
+      >
       {/* 4. Continuous Canvas or Loading / Empty State */}
       {isLoading ? (
-        <Card className="p-16 text-center space-y-3">
-          <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-            Loading timeline events...
-          </p>
-        </Card>
+        <div className="h-96 rounded-2xl bg-slate-50 dark:bg-slate-800/50 animate-pulse" />
       ) : error ? (
         <ErrorBanner message={error} onAction={retryLoad} />
       ) : filteredEvents.length === 0 ? (
@@ -431,7 +399,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
           initial={{ opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={springTransition}
-          className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-12 text-center space-y-4 shadow-xs"
+          className="rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 p-12 text-center space-y-4"
         >
           <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto text-slate-400">
             <ClockIcon className="w-6 h-6" strokeWidth={1.5} />
@@ -441,13 +409,13 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
               No progression events recorded yet
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              {selectedTrackerId !== "all" || selectedCategory !== "all"
-                ? "No events matched the selected filter criteria. Try clearing your filters or switching to another category."
+              {selectedTrackerId !== "all"
+                ? "This tracker has no events yet. Clear the filter to see every tracker."
                 : "Promotions, demotions, target achievements, and tracker join dates will automatically plot along the continuous timeline as your trackers progress."}
             </p>
           </div>
 
-          {(selectedTrackerId !== "all" || selectedCategory !== "all") && (
+          {selectedTrackerId !== "all" && (
             <div className="flex items-center justify-center gap-2 pt-2">
               <Button
                 size="sm"
@@ -468,8 +436,10 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
           startDate={startDate}
           endDate={endDate}
           onDeleteEvent={handleDeleteGroupEvent}
+          isHighlighted={selectedCategory === "all" ? undefined : matchesCategory}
         />
       )}
+      </SectionCard>
 
       {/* Slide-over Group Event History & Edit Drawer */}
       <GroupEventHistoryDrawer

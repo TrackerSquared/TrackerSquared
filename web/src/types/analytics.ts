@@ -1,4 +1,4 @@
-import type { DataSource, Source, Tracker } from "./tracker";
+import type { DataSource, Source, Tracker, Unlock } from "./tracker";
 
 export type AnalyticsTab = "portfolio" | "comparative" | "efficiency" | "defense" | "trends" | "timeline";
 
@@ -19,7 +19,10 @@ export interface TimelineEvent {
     fromGroup?: string | null;
     toGroup?: string;
     tier?: number;
-    perks?: Array<{ type: string; title: string; count?: number; one_time?: boolean }>;
+    // What the new group or milestone unlocks, as the definition lists it.
+    perks?: Unlock[];
+    // The tracker's definition name, so Invite Forums can link to Pathways.
+    definitionName?: string;
     requirements?: Record<string, unknown>;
     color?: string;
     rawEventId?: number;

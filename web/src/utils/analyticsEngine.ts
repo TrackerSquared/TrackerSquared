@@ -8,7 +8,7 @@ import type {
     ShareMetric,
 } from "../types/analytics";
 import { bytesToString, formatBuffer, formatDeltaBytes, formatDeltaNumber, formatRatio } from "./format";
-import { getTrackerColor } from "./theme";
+import { trackerColors } from "./theme";
 import { DATA_SOURCES } from "./sources";
 import { calculateEffectiveBuffer, calculateReserveBuffer, calculateRedeemableBonus, checkExchangeLimits } from "./bonusConversion";
 import { trackerLabel } from "./trackers";
@@ -58,7 +58,8 @@ export function calculatePortfolioShares(
 
     let total = 0;
 
-    active.forEach(({ tracker, stats }, index) => {
+    const colors = trackerColors(trackersWithStats.map((t) => t.tracker));
+    active.forEach(({ tracker, stats }) => {
         if (!stats) {
             unreported(tracker);
             return;
@@ -133,7 +134,7 @@ export function calculatePortfolioShares(
             value: displayVal,
             percentage: 0,
             formattedValue: "",
-            color: getTrackerColor(index),
+            color: colors.get(tracker.id)!,
         });
     });
 

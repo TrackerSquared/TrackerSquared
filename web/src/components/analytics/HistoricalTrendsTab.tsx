@@ -21,7 +21,8 @@ import { useStoredState } from "../../hooks/useStoredState";
 import { useQuery } from "../../hooks/useQuery";
 import { boolParam, oneOfParam, storageKey } from "../../utils/viewState";
 import { useSettings } from "../../context/SettingsContext";
-import { fetchAllDataPoints, getTrackerColor } from "../../api/analytics";
+import { fetchAllDataPoints } from "../../api/analytics";
+import { trackerColors } from "../../utils/theme";
 import { formatDate } from "../../utils/format";
 import { formatUnitTick, formatUnitValue } from "../../utils/metricFormat";
 import { trackerLabel, trackerPath } from "../../utils/trackers";
@@ -120,7 +121,7 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
     );
 
     const activeTrackers = useMemo(() => trackersWithStats.filter((t) => t.tracker.is_active), [trackersWithStats]);
-    const colorOf = useMemo(() => new Map(activeTrackers.map((t, i) => [t.tracker.id, getTrackerColor(i)])), [activeTrackers]);
+    const colorOf = useMemo(() => trackerColors(trackersWithStats.map((t) => t.tracker)), [trackersWithStats]);
     const visible = activeTrackers.filter((t) => !hidden.has(t.tracker.id));
 
     // The range being charted. Presets end now; Current has no start.
