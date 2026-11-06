@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { QueryRange } from "../../types/tracker";
 import { toLocalDatetimeInput } from "../../utils/format";
 import { RANGE_PRESETS, CURRENT_RANGE_PRESET } from "../../utils/ranges";
@@ -37,6 +37,8 @@ export function AnalyticsHeader({
     const [toInput, setToInput] = useState(
         customTo ? toLocalDatetimeInput(customTo) : ""
     );
+    const [customError, setCustomError] = useState<string | null>(null);
+    const fieldId = useId();
 
     const rangePresets = [...RANGE_PRESETS, CURRENT_RANGE_PRESET];
 
@@ -44,10 +46,22 @@ export function AnalyticsHeader({
 
     const handleApplyCustom = (e: React.FormEvent) => {
         e.preventDefault();
-        if (!fromInput) return;
         const fromDate = new Date(fromInput);
+        // A blank "To" means up to now.
         const toDate = toInput ? new Date(toInput) : new Date();
-        if (isNaN(fromDate.getTime()) || isNaN(toDate.getTime())) return;
+        if (!fromInput || isNaN(fromDate.getTime())) {
+            setCustomError("Enter a start date and time.");
+            return;
+        }
+        if (isNaN(toDate.getTime())) {
+            setCustomError("The end date isn't a valid date and time.");
+            return;
+        }
+        if (fromDate >= toDate) {
+            setCustomError(toInput ? "The start must be before the end." : "The start must be in the past.");
+            return;
+        }
+        setCustomError(null);
         onCustomRangeApply(fromDate, toDate);
     };
 
@@ -91,25 +105,39 @@ export function AnalyticsHeader({
             {showCustomPicker && (
                 <form
                     onSubmit={handleApplyCustom}
+                    noValidate
                     className="p-4 bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl flex flex-wrap items-center gap-3 animate-fadeIn"
                 >
                     <div className="flex items-center gap-2">
-                        <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">From:</label>
+                        <label htmlFor={`${fieldId}-from`} className="text-xs font-semibold text-slate-500 dark:text-slate-400">From:</label>
                         <input
+                            id={`${fieldId}-from`}
                             type="datetime-local"
                             value={fromInput}
-                            onChange={(e) => setFromInput(e.target.value)}
+                            onChange={(e) => {
+                                setFromInput(e.target.value);
+                                setCustomError(null);
+                            }}
                             required
+                            aria-invalid={customError != null}
+                            aria-describedby={customError ? `${fieldId}-error` : undefined}
                             className={inputClass("sm")}
                         />
                     </div>
 
                     <div className="flex items-center gap-2">
-                        <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">To:</label>
+                        <label htmlFor={`${fieldId}-to`} className="text-xs font-semibold text-slate-500 dark:text-slate-400">To:</label>
                         <input
+                            id={`${fieldId}-to`}
                             type="datetime-local"
                             value={toInput}
-                            onChange={(e) => setToInput(e.target.value)}
+                            onChange={(e) => {
+                                setToInput(e.target.value);
+                                setCustomError(null);
+                            }}
+                            title="Leave empty to go up to now"
+                            aria-invalid={customError != null}
+                            aria-describedby={customError ? `${fieldId}-error` : undefined}
                             className={inputClass("sm")}
                         />
                     </div>
@@ -118,9 +146,22 @@ export function AnalyticsHeader({
                         Apply Filter
                     </Button>
 
-                    <Button variant="ghost" size="sm" onClick={() => setShowCustomPicker(false)}>
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                            setShowCustomPicker(false);
+                            setCustomError(null);
+                        }}
+                    >
                         Cancel
                     </Button>
+
+                    {customError && (
+                        <p id={`${fieldId}-error`} role="alert" className="basis-full text-xs font-medium text-rose-600 dark:text-rose-400">
+                            {customError}
+                        </p>
+                    )}
 
                     {lastUpdated && (
                         <span className="text-[11px] text-slate-400 dark:text-slate-500 ml-auto hidden md:inline">
