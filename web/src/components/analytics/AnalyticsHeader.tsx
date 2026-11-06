@@ -86,7 +86,7 @@ export function AnalyticsHeader({
             <PageHeader
                 back
                 title="Analytics"
-                subtitle="Cross-tracker macro performance, storage footprint, and ratio health"
+                subtitle="How your trackers compare, and how they've changed"
                 actions={
                     <>
                         <RangePills
