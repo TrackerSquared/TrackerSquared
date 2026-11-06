@@ -6,16 +6,15 @@ import { UserscriptsSettingsPanel } from "../components/settings/UserscriptsSett
 import { IntegrationsSettingsPanel } from "../components/settings/IntegrationsSettingsPanel";
 import { NotificationsSettingsPanel } from "../components/settings/NotificationsSettingsPanel";
 import { JobsSettingsPanel } from "../components/settings/JobsSettingsPanel";
-import { LogsSettingsPanel } from "../components/settings/LogsSettingsPanel";
 import { AboutSettingsPanel } from "../components/settings/AboutSettingsPanel";
 import { ClockIcon, LinkIcon } from "../components/ui/icons";
 import { Card } from "../components/ui/Card";
 import { PageHeader } from "../components/ui/PageHeader";
 import { PageShell } from "../components/ui/PageShell";
 
-type SettingsTab = "general" | "definitions" | "userscripts" | "integrations" | "notifications" | "jobs" | "logs" | "about";
+type SettingsTab = "general" | "definitions" | "userscripts" | "integrations" | "notifications" | "jobs" | "about";
 
-const TAB_PARAM = oneOfParam<SettingsTab>(["general", "definitions", "userscripts", "integrations", "notifications", "jobs", "logs", "about"]);
+const TAB_PARAM = oneOfParam<SettingsTab>(["general", "definitions", "userscripts", "integrations", "notifications", "jobs", "about"]);
 const PANEL_PARAMS = ["def", "filter", "q"];
 
 interface TabItem {
@@ -29,7 +28,7 @@ const TABS: TabItem[] = [
     {
         id: "general",
         label: "General",
-        description: "Display, units & layout",
+        description: "Display and data freshness",
         icon: () => (
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75" />
@@ -39,7 +38,7 @@ const TABS: TabItem[] = [
     {
         id: "definitions",
         label: "Tracker Definitions",
-        description: "Scrapers & field mappings",
+        description: "How each tracker is read",
         icon: () => (
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M17.25 6.75 22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3-4.5 16.5" />
@@ -49,7 +48,7 @@ const TABS: TabItem[] = [
     {
         id: "userscripts",
         label: "Userscripts",
-        description: "Browser scrapers & status",
+        description: "Install and set up scripts",
         icon: () => (
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M14.25 9.75 16.5 12l-2.25 2.25m-4.5 0L7.5 12l2.25-2.25M6 20.25h12A2.25 2.25 0 0 0 20.25 18V6A2.25 2.25 0 0 0 18 3.75H6A2.25 2.25 0 0 0 3.75 6v12A2.25 2.25 0 0 0 6 20.25Z" />
@@ -59,7 +58,7 @@ const TABS: TabItem[] = [
     {
         id: "integrations",
         label: "Integrations",
-        description: "Prowlarr & indexer sync",
+        description: "Prowlarr and qui",
         icon: () => (
             <LinkIcon className="w-4 h-4" />
         ),
@@ -67,7 +66,7 @@ const TABS: TabItem[] = [
     {
         id: "notifications",
         label: "Notifications",
-        description: "Webhooks & alerts",
+        description: "Where alerts are sent",
         icon: () => (
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" />
@@ -76,26 +75,16 @@ const TABS: TabItem[] = [
     },
     {
         id: "jobs",
-        label: "Jobs & Scheduler",
-        description: "Background sync schedule",
+        label: "Jobs",
+        description: "What runs and when",
         icon: () => (
             <ClockIcon className="w-4 h-4" />
         ),
     },
     {
-        id: "logs",
-        label: "System Logs",
-        description: "Diagnostics & server events",
-        icon: () => (
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
-            </svg>
-        ),
-    },
-    {
         id: "about",
-        label: "About & System",
-        description: "Versions & security key",
+        label: "About",
+        description: "Version and updates",
         icon: () => (
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z" />
@@ -118,7 +107,7 @@ export function Settings() {
             <PageHeader
                 back
                 title="Settings"
-                subtitle="Manage tracker scrapers, external service integrations, background schedules, and system preferences."
+                subtitle="Preferences, tracker definitions, integrations and background jobs."
             />
 
             {/* Mobile Tab Navigation */}
@@ -182,7 +171,6 @@ export function Settings() {
                     {activeTab === "integrations" && <IntegrationsSettingsPanel />}
                     {activeTab === "notifications" && <NotificationsSettingsPanel />}
                     {activeTab === "jobs" && <JobsSettingsPanel />}
-                    {activeTab === "logs" && <LogsSettingsPanel />}
                     {activeTab === "about" && <AboutSettingsPanel />}
                 </div>
             </div>

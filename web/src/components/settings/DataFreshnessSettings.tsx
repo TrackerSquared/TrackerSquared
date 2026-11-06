@@ -5,7 +5,8 @@ import { getApiErrorMessage } from "../../api/client";
 import { DurationInput } from "../common/DurationInput";
 import type { GeneralSettings, GeneralSettingKey } from "../../types/settings";
 import { formatCooldown } from "../../utils/binaryUnits";
-import { Card } from "../ui/Card";
+import { SectionCard, SectionSkeleton } from "../ui/SectionCard";
+import { SettingRow, SettingRows } from "./SettingRow";
 import { inputClass } from "../ui/formStyles";
 
 type FieldState = { kind: "saving" | "saved" | "error"; message?: string };
@@ -99,23 +100,15 @@ export function DataFreshnessSettings() {
     };
 
     return (
-        <Card className="p-6 space-y-5">
-            <div>
-                <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">Data Freshness</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    When a source counts as stale. Stored on the server, so they apply on every device and are saved
-                    as soon as you leave a field.
-                </p>
-            </div>
-
+        <SectionCard title="Data freshness" subtitle="When a source counts as stale. Saved on the server when you leave a field.">
             {loadError && <p className="text-xs text-rose-600 dark:text-rose-400">{loadError}</p>}
-            {!values && !loadError && <div className="h-24 bg-slate-100 dark:bg-slate-800/60 rounded-xl animate-pulse" />}
+            {!values && !loadError && <SectionSkeleton />}
 
             {values && (
-                <>
-                    <SettingRow
+                <SettingRows>
+                    <FreshnessRow
                         label="Userscript stale after"
-                        help="How long a userscript source can go without sending data before it's marked stale."
+                        help="How long a userscript can go without sending data."
                         state={fieldState.userscript_warning_time}
                         isDefault={defaults ? values.userscript_warning_time === defaults.userscript_warning_time : undefined}
                         defaultLabel={defaults ? formatCooldown(defaults.userscript_warning_time) : undefined}
@@ -131,11 +124,11 @@ export function DataFreshnessSettings() {
                                 }}
                             />
                         </div>
-                    </SettingRow>
+                    </FreshnessRow>
 
-                    <SettingRow
-                        label="API/qui missed syncs before stale"
-                        help={`An API or qui source is stale after this many of its sync intervals pass without data. For example, a source syncing every hour is stale after ${formatCooldown(
+                    <FreshnessRow
+                        label="Missed syncs before API and qui go stale"
+                        help={`How many syncs can be missed. A source syncing hourly would be stale after ${formatCooldown(
                             Math.max(0, values.failure_count_before_warning) * 3600
                         )}.`}
                         state={fieldState.failure_count_before_warning}
@@ -156,14 +149,14 @@ export function DataFreshnessSettings() {
                                 className={`${inputClass("sm")} w-20`}
                             />
                         </div>
-                    </SettingRow>
-                </>
+                    </FreshnessRow>
+                </SettingRows>
             )}
-        </Card>
+        </SectionCard>
     );
 }
 
-interface SettingRowProps {
+interface FreshnessRowProps {
     label: string;
     help: string;
     state?: FieldState;
@@ -174,37 +167,33 @@ interface SettingRowProps {
     children: ReactNode;
 }
 
-function SettingRow({ label, help, state, isDefault, defaultLabel, onReset, children }: SettingRowProps) {
+// A SettingRow with its save state and a Reset link.
+function FreshnessRow({ label, help, state, isDefault, defaultLabel, onReset, children }: FreshnessRowProps) {
     return (
-        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3">
-            <div className="min-w-0 sm:max-w-md">
-                <div className="text-sm font-semibold text-slate-800 dark:text-slate-200">{label}</div>
-                <p className="text-xs text-slate-500 dark:text-slate-400">{help}</p>
-            </div>
-            <div className="flex items-center gap-3 shrink-0">
-                {children}
-                <span className="w-24 text-[11px] font-semibold">
+        <SettingRow
+            label={label}
+            help={help}
+            error={state?.kind === "error" ? state.message : undefined}
+            status={
+                <span className="flex items-center gap-3 text-[11px] font-semibold">
                     {state?.kind === "saving" && <span className="text-slate-400">Saving...</span>}
-                    {state?.kind === "saved" && (
-                        <span className="text-emerald-600 dark:text-emerald-400">{state.message ?? "Saved"}</span>
-                    )}
+                    {state?.kind === "saved" && <span className="text-emerald-600 dark:text-emerald-400">{state.message ?? "Saved"}</span>}
                     {!state && isDefault && <span className="text-slate-400 dark:text-slate-500 font-medium">Default</span>}
+                    {isDefault !== true && (
+                        <button
+                            type="button"
+                            onClick={onReset}
+                            disabled={state?.kind === "saving"}
+                            className="text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                            title="Go back to the server's default"
+                        >
+                            Reset{defaultLabel ? ` to ${defaultLabel}` : ""}
+                        </button>
+                    )}
                 </span>
-                {isDefault !== true && (
-                    <button
-                        type="button"
-                        onClick={onReset}
-                        disabled={state?.kind === "saving"}
-                        className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer disabled:opacity-50 whitespace-nowrap"
-                        title="Go back to the server's default"
-                    >
-                        Reset{defaultLabel ? ` (default: ${defaultLabel})` : ""}
-                    </button>
-                )}
-            </div>
-            {state?.kind === "error" && (
-                <p className="sm:basis-full text-[11px] font-semibold text-rose-600 dark:text-rose-400">{state.message}</p>
-            )}
-        </div>
+            }
+        >
+            {children}
+        </SettingRow>
     );
 }
