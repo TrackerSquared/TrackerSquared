@@ -133,7 +133,7 @@ export function Automations() {
                             busy={isRefreshing}
                             onClick={async () => {
                                 try {
-                                    await refetch(true)
+                                    await refetch()
                                 } catch {
                                     addToast({
                                         type: "error",
@@ -253,7 +253,7 @@ export function Automations() {
             </div>
 
             {error && (
-                <ErrorBanner message={`Failed to load automations: ${error.message}`} onAction={() => refetch(true)} />
+                <ErrorBanner message={`Failed to load automations: ${error.message}`} onAction={() => refetch()} />
             )}
 
             {isLoading && automations.length === 0 ? (

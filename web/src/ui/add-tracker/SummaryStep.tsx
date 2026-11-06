@@ -1,9 +1,7 @@
-import { queryKeys } from "../../api/queryKeys";
+import { queries } from "../../api/queries";
 import { type ReactNode } from "react";
-import { getTrackerIndexers } from "../../api/prowlarr";
-import { useQuery } from "../../hooks/useQuery";
+import { useQuery } from "@tanstack/react-query";
 import { useTrackerQui } from "../../hooks/useTrackerQui";
-import type { ProwlarrIndexer } from "../../types/prowlarr";
 import type { Definition, Source, Tracker } from "../../types/tracker";
 import { formatCooldown } from "../../utils/binaryUnits";
 import { TrackerAvatar } from "../../components/ui/TrackerAvatar";
@@ -74,9 +72,7 @@ export function SummaryStep({ tracker, details, definition, sources, hasCredenti
     // Shared with the integration components that edit these, so changes made
     // there show here.
     const qui = useTrackerQui(tracker.id);
-    const indexersQuery = useQuery<ProwlarrIndexer[]>(queryKeys.tracker.prowlarrIndexers(tracker.id), () =>
-        getTrackerIndexers(tracker.id)
-    );
+    const indexersQuery = useQuery(queries.tracker.prowlarrIndexers(tracker.id));
     const quiDomains = qui.isLoading ? null : qui.quiTracker?.tracker_urls?.length ?? 0;
     const indexerCount = indexersQuery.data?.length ?? null;
 

@@ -1,15 +1,12 @@
-import { queryKeys } from "../../api/queryKeys";
+import { queries } from "../../api/queries";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { useQuery } from "../../hooks/useQuery";
+import { useQuery } from "@tanstack/react-query";
 import { useStoredState } from "../../hooks/useStoredState";
 import { oneOfParam, storageKey, stringParam } from "../../utils/viewState";
 import { useUrlState } from "../../hooks/useUrlState";
-import { getTrackers } from "../../api/tracker";
-import type { Tracker } from "../../types/tracker";
 import { DefinitionList, type DefinitionFilter } from "./definitions/DefinitionList";
 import { useSearchParams } from "react-router-dom";
 import {
-    getDefinitions,
     getDefinitionYaml,
     createDefinition,
     updateDefinition,
@@ -104,14 +101,14 @@ const parseEditorMode = (v: unknown): EditorMode | undefined => (v === "ui" || v
 
 export function DefinitionsSettingsPanel() {
     const [searchParams, setSearchParams] = useSearchParams();
-    const definitionsQuery = useQuery<DefinitionDTO[]>(queryKeys.definitions.list(), () => getDefinitions());
+    const definitionsQuery = useQuery(queries.definitions.list());
     const definitions = useMemo(() => definitionsQuery.data ?? [], [definitionsQuery.data]);
     const loadingList = definitionsQuery.isLoading;
     const listError = definitionsQuery.error ? getApiErrorMessage(definitionsQuery.error, "Failed to load definitions") : null;
     const [searchTerm, setSearchTerm] = useUrlState("q", stringParam, "");
     const [listFilter, setListFilter] = useUrlState("filter", FILTER_PARAM, "in_use");
     // Only marks which definitions are in use; if it fails, nothing is marked.
-    const { data: trackers } = useQuery<Tracker[]>(queryKeys.trackers.list(), () => getTrackers());
+    const { data: trackers } = useQuery(queries.trackers.list());
     const inUseSlugs = useMemo(() => new Set((trackers ?? []).map((t) => t.slug)), [trackers]);
 
     // Editor state

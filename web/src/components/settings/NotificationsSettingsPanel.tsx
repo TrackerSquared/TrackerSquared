@@ -1,9 +1,9 @@
-import { queryKeys } from "../../api/queryKeys";
+import { queries } from "../../api/queries";
 import { useEffect, useRef, useState } from "react";
-import { useQuery } from "../../hooks/useQuery";
-import { getWebhooks, deleteWebhook, testWebhook } from "../../api/settings";
+import { useQuery } from "@tanstack/react-query";
+import { deleteWebhook, testWebhook } from "../../api/settings";
 import { getApiErrorMessage } from "../../api/client";
-import type { WebhookDTO, WebhookServiceType } from "../../types/webhook";
+import type { WebhookServiceType } from "../../types/webhook";
 import { detectWebhookService } from "../../types/webhook";
 import { AddWebhookForm } from "./AddWebhookForm";
 import { SettingsPanelHeader } from "./SettingsPanelHeader";
@@ -37,7 +37,7 @@ function maskUrl(raw: string): string {
 type Feedback = { ok: boolean; message: string };
 
 export function NotificationsSettingsPanel() {
-    const webhooksQuery = useQuery<WebhookDTO[]>(queryKeys.webhooks.list(), () => getWebhooks());
+    const webhooksQuery = useQuery(queries.webhooks.list());
     const webhooks = webhooksQuery.data ?? [];
     const [isAdding, setIsAdding] = useState(false);
     const [testing, setTesting] = useState<string | null>(null);

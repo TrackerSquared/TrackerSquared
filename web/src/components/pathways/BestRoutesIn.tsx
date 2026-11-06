@@ -41,7 +41,7 @@ export function BestRoutesIn({ name }: { name: string }) {
             }
         >
             {error && routes.length === 0 ? (
-                <ErrorBanner message={`Couldn't find routes: ${getApiErrorMessage(error)}`} onAction={() => refetch(true)} />
+                <ErrorBanner message={`Couldn't find routes: ${getApiErrorMessage(error)}`} onAction={() => refetch()} />
             ) : isLoading ? (
                 <SectionSkeleton />
             ) : routes.length === 0 ? (

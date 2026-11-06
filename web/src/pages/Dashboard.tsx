@@ -1,10 +1,8 @@
 import { refreshAll } from "../api/invalidation";
-import { queryKeys } from "../api/queryKeys";
+import { queries } from "../api/queries";
 import { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { getTrackersWithStats } from "../api/tracker";
-import { useQuery } from "../hooks/useQuery";
-import type { TrackerWithStats } from "../types/tracker";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useSettings } from "../context/SettingsContext";
 import { WidgetErrorBoundary } from "../components/common/WidgetErrorBoundary";
 import { RangePills } from "../components/common/RangePills";
@@ -43,12 +41,8 @@ export function Dashboard() {
   const {
     data: trackersWithStats = [],
     isLoading,
-    isUpdating,
-  } = useQuery<TrackerWithStats[]>(
-    queryKeys.trackers.withStats({ range }),
-    () => getTrackersWithStats({ range }),
-    { staleTimeMs: 180_000, keepPreviousData: true }
-  );
+    isRefetching: isUpdating,
+  } = useQuery({ ...queries.trackers.withStats({ range }), placeholderData: keepPreviousData });
 
   // Refreshes everything on screen, widgets included.
   const handleRefresh = useCallback(() => refreshAll(), []);

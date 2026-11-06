@@ -119,7 +119,7 @@ export function TrackerDirectory() {
                 <SectionEmpty
                     message="Couldn't load the tracker directory."
                     action={
-                        <Button onClick={() => refetch(true)}>
+                        <Button onClick={() => refetch()}>
                             Try again
                         </Button>
                     }

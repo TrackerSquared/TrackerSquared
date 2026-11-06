@@ -28,7 +28,7 @@ export function RouteSearch() {
 
     // The backend says whether the destination exists (404) and whether you're
     // already in it (409).
-    const { routes, isLoading, isUpdating, isPlaceholderData, error, refetch } = useRoutesTo(to, filters);
+    const { routes, isLoading, isRefetching: isUpdating, isPlaceholderData, error, refetch } = useRoutesTo(to, filters);
     const errorStatus = isAxiosError(error) ? error.response?.status : undefined;
     const joinableCount = useJoinableNow({ activeOnly: filters.activeOnly, inviteForumsOnly: filters.inviteForumsOnly }, !to).ready.length;
 
@@ -90,7 +90,7 @@ export function RouteSearch() {
                             : `Couldn't find routes: ${getApiErrorMessage(error)}`
                     }
                     actionLabel={isBadFilter ? "Clear filters" : "Try again"}
-                    onAction={isBadFilter ? clearFilters : () => refetch(true)}
+                    onAction={isBadFilter ? clearFilters : () => refetch()}
                 />
             ) : isLoading ? (
                 <div className="space-y-3">

@@ -1,5 +1,5 @@
 import { refreshAll } from "../api/invalidation";
-import { queryKeys } from "../api/queryKeys";
+import { queries } from "../api/queries";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useUpdateSearch, useUrlState } from "../hooks/useUrlState";
@@ -10,9 +10,7 @@ import type {
   UpdateDataPointInput,
 } from "../types/datapoints";
 import { useToast } from "../context/ToastContext";
-import { getTrackers } from "../api/tracker";
 import {
-  listDataPoints,
   listAllDataPoints,
   getDataPointsCount,
   getSingleDataPoint,
@@ -25,7 +23,7 @@ import { DatapointsPagination } from "../components/datapoints/DatapointsPaginat
 import { DeleteDatapointDialog } from "../components/datapoints/DeleteDatapointDialog";
 import { DatapointsBatchBar } from "../components/datapoints/DatapointsBatchBar";
 import { BATCH_BAR_SPACE_CLASS } from "../components/common/BatchBar";
-import { useQuery } from "../hooks/useQuery";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDelayedFlag } from "../hooks/useDelayedFlag";
 import { useSelection } from "../hooks/useSelection";
 import { useDatapointBulkActions } from "../hooks/useDatapointBulkActions";
@@ -86,9 +84,7 @@ export function Datapoints() {
   // Trackers Query
   const {
     data: trackers = [],
-  } = useQuery<Tracker[]>(queryKeys.trackers.list(), () => getTrackers(), {
-    staleTimeMs: 300_000,
-  });
+  } = useQuery(queries.trackers.list());
 
   const trackerMap = useMemo(() => {
     const map = new Map<number, Tracker>();
@@ -108,7 +104,6 @@ export function Datapoints() {
     }),
     [pageSize, offset, selectedTrackerId, selectedSource, containsFields, missingFields]
   );
-  const currentCacheKey = queryKeys.datapoints.list(currentParams);
 
   const countParams = useMemo(
     () => ({
@@ -119,28 +114,24 @@ export function Datapoints() {
     }),
     [selectedTrackerId, selectedSource, containsFields, missingFields]
   );
-  const currentCountKey = queryKeys.datapoints.count(countParams);
 
   const {
     data: datapoints = [],
     isLoading: isPointsLoading,
     isPlaceholderData: isPointsPlaceholder,
-    setData: setDatapoints,
-  } = useQuery<TrackerDataPoint[]>(
-    currentCacheKey,
-    () => listDataPoints(currentParams),
-    { keepPreviousData: true }
+  } = useQuery({ ...queries.datapoints.list(currentParams), placeholderData: keepPreviousData });
+  const queryClient = useQueryClient();
+  const setDatapoints = useCallback(
+    (update: (prev: TrackerDataPoint[] | undefined) => TrackerDataPoint[]) =>
+      queryClient.setQueryData(queries.datapoints.list(currentParams).queryKey, update),
+    [queryClient, currentParams]
   );
 
   const {
     data: totalCount = null,
     isPlaceholderData: isCountPlaceholder,
     refetch: refetchCount,
-  } = useQuery<number | null>(
-    currentCountKey,
-    () => getDataPointsCount(countParams).catch(() => null),
-    { keepPreviousData: true }
-  );
+  } = useQuery({ ...queries.datapoints.count(countParams), placeholderData: keepPreviousData });
 
   // Only the Refresh button dims the table. Background refetches after an
   // edit or delete swap the rows in quietly.
@@ -483,7 +474,7 @@ export function Datapoints() {
       });
 
       // Refetch count
-      refetchCount(true);
+      refetchCount();
     } catch (err) {
       console.error("Failed to delete datapoint", err);
       addToast({

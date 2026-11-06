@@ -1,8 +1,7 @@
-import { queryKeys } from "../api/queryKeys"
 import { useCallback } from "react"
-import { getTrackerWithStats } from "../api/tracker"
-import type { QueryRange, Source, Tracker, TrackerStats, TrackerWithStats } from "../types/tracker"
-import { useQuery } from "./useQuery"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
+import { queries } from "../api/queries"
+import type { QueryRange, Source, Tracker, TrackerStats } from "../types/tracker"
 
 export interface UseTrackerResult {
     tracker: Tracker | null
@@ -12,7 +11,7 @@ export interface UseTrackerResult {
     isLoading: boolean
     isRefreshing: boolean
     error: Error | null
-    refetch: (forceRefresh?: boolean) => Promise<void>
+    refetch: () => Promise<void>
 }
 
 // The tracker, its stats and its sources now come from one request
@@ -21,27 +20,23 @@ export const useTracker = (id: number, queryRange: QueryRange = "1w"): UseTracke
     const {
         data: queryData,
         isLoading,
-        isUpdating: isRefreshing,
+        isRefetching: isRefreshing,
         error,
         refetch: refetchQuery,
-    } = useQuery<TrackerWithStats>(
-        queryKeys.tracker.stats(id, queryRange),
-        () => getTrackerWithStats(id, { range: queryRange }),
-        // Saving or syncing invalidates this entry. Keep showing the last data
-        // until the refetch lands, or the page (and any open drawer) unmounts.
-        { enabled: !isNaN(id) && id > 0, keepPreviousData: true }
-    )
+    } = useQuery({
+        ...queries.tracker.stats(id, queryRange),
+        enabled: !isNaN(id) && id > 0,
+        // A range change keeps showing the last data until the new range lands.
+        placeholderData: keepPreviousData,
+    })
 
     // Kept data from a different tracker (navigating between tracker pages)
     // isn't shown; only data for this id, e.g. across a range change or refetch.
     const data = queryData?.tracker.id === id ? queryData : undefined
 
-    const refetch = useCallback(
-        async (forceRefresh = false) => {
-            await refetchQuery(forceRefresh)
-        },
-        [refetchQuery]
-    )
+    const refetch = useCallback(async () => {
+        await refetchQuery()
+    }, [refetchQuery])
 
     return {
         tracker: data?.tracker ?? null,

@@ -1,13 +1,12 @@
 import { refreshAll } from "../api/invalidation";
-import { queryKeys } from "../api/queryKeys";
+import { queries } from "../api/queries";
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  getTrackersWithStats,
   updateTracker,
   deleteTracker,
 } from "../api/tracker";
-import { useQuery } from "../hooks/useQuery";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { describeSyncError, syncTrackerSources } from "../api/sources";
 import { describeBulkSync, useBulkSync } from "../hooks/useBulkSync";
 import { DATA_SOURCES, SOURCE_LABELS, TRACKER_HEALTH_VALUES, healthSeverity, matchesHealth, trackerHealth } from "../utils/sources";
@@ -66,28 +65,18 @@ export function Trackers() {
   // has it, but only looks inside the range. Current asks for all time, so a
   // field that hasn't been reported lately still shows its last known value.
   const range = view === "current" ? "all" : view;
-  const cacheKey = queryKeys.trackers.withStats({ range });
-
+  const queryClient = useQueryClient();
   const {
     data: trackersWithStats = [],
     isLoading,
-    isUpdating: isQueryUpdating,
+    isRefetching: isQueryUpdating,
+    error: loadError,
     refetch,
-    setData: setTrackersWithStats,
-  } = useQuery<TrackerWithStats[]>(
-    cacheKey,
-    () => getTrackersWithStats({ range }),
-    {
-      keepPreviousData: true,
-      onError: (err) => {
-        console.error("Failed to fetch trackers", err);
-        addToast({
-          type: "error",
-          title: "Network Error",
-          message: "Failed to fetch trackers from backend.",
-        });
-      },
-    }
+  } = useQuery({ ...queries.trackers.withStats({ range }), placeholderData: keepPreviousData });
+  const setTrackersWithStats = useCallback(
+    (update: (prev: TrackerWithStats[] | undefined) => TrackerWithStats[]) =>
+      queryClient.setQueryData(queries.trackers.withStats({ range }).queryKey, update),
+    [queryClient, range]
   );
 
   const [isUpdatingState, setIsUpdating] = useState(false);
@@ -195,6 +184,13 @@ export function Trackers() {
     [toast]
   );
 
+  // Each failed load gets its own error, so this toasts once per failure.
+  useEffect(() => {
+    if (!loadError) return;
+    console.error("Failed to fetch trackers", loadError);
+    addToast({ type: "error", title: "Network Error", message: "Failed to fetch trackers from backend." });
+  }, [loadError, addToast]);
+
   const handleViewChange = (next: TrackersView) => {
     if (next === view) return;
     setView(next);
@@ -235,7 +231,7 @@ export function Trackers() {
       next.delete(id);
       return next;
     });
-    if (failures.length < results.length) await refetch(true);
+    if (failures.length < results.length) await refetch();
   };
 
   // Selection handlers
@@ -258,7 +254,7 @@ export function Trackers() {
       title: "Batch Sync",
       message: details ? `${message}. ${details.replace(/\n/g, "; ")}` : message,
     });
-    await refetch(true);
+    await refetch();
   };
 
   const handleBatchStatus = async (active: boolean) => {
@@ -288,7 +284,7 @@ export function Trackers() {
         message: "Failed to update some trackers.",
       });
       // Some may have changed before one failed, so reload what the server has.
-      await refetch(true);
+      await refetch();
     } finally {
       setIsUpdating(false);
     }
@@ -515,8 +511,8 @@ export function Trackers() {
       <TrackerEditDrawer
         tracker={editingTracker}
         onClose={() => setEditingTracker(null)}
-        onSaved={() => refetch(true)}
-        onDeleted={() => refetch(true)}
+        onSaved={() => refetch()}
+        onDeleted={() => refetch()}
       />
 
       {deletingTrackers && (

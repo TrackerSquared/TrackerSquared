@@ -1,9 +1,7 @@
-import { queryKeys } from "../../api/queryKeys";
+import { queries } from "../../api/queries";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { getAllTargets } from "../../api/progression";
-import { getTrackersWithStats } from "../../api/tracker";
-import { useQuery } from "../../hooks/useQuery";
+import { useQuery } from "@tanstack/react-query";
 import { useSettings } from "../../context/SettingsContext";
 import type { TargetProgression, TrackerWithStats } from "../../types/tracker";
 import { computeTargetProgress, formatTargetTitle, type ComputedTargetProgress } from "../../utils/targetEvaluation";
@@ -104,12 +102,8 @@ const targetPath = (id: number) => `/targets?target=${id}`;
 // one, the soonest expected, and how many are done.
 export function TargetsWidget({ size }: WidgetProps) {
   const { settings } = useSettings();
-  const targetsQuery = useQuery<TargetProgression[]>(queryKeys.targets.list(), () => getAllTargets(), { staleTimeMs: 180_000 });
-  const statsQuery = useQuery<TrackerWithStats[]>(
-    queryKeys.trackers.withStats({ range: ETA_RANGE }),
-    () => getTrackersWithStats({ range: ETA_RANGE }),
-    { staleTimeMs: 180_000 }
-  );
+  const targetsQuery = useQuery(queries.targets.list());
+  const statsQuery = useQuery(queries.trackers.withStats({ range: ETA_RANGE }));
 
   const rows = useMemo<Row[]>(() => {
     const byId = new Map((statsQuery.data ?? []).map((tws) => [tws.tracker.id, tws]));

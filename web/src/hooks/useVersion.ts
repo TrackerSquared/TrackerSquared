@@ -1,8 +1,7 @@
-import { queryKeys } from "../api/queryKeys";
 import { useCallback } from "react";
-import { getVersion } from "../api/system";
+import { useQuery } from "@tanstack/react-query";
+import { queries } from "../api/queries";
 import type { SystemVersion } from "../types/system";
-import { useQuery } from "./useQuery";
 
 export interface UseVersionResult {
     version: SystemVersion | null;
@@ -12,9 +11,9 @@ export interface UseVersionResult {
 }
 
 export function useVersion(): UseVersionResult {
-    const { data, isLoading, error, refetch } = useQuery<SystemVersion>(queryKeys.system.version(), () => getVersion());
+    const { data, isLoading, error, refetch } = useQuery(queries.system.version());
     const reload = useCallback(() => {
-        refetch(true);
+        refetch();
     }, [refetch]);
     return { version: data ?? null, isLoading, error, refetch: reload };
 }

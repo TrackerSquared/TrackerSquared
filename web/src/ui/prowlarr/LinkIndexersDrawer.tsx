@@ -1,8 +1,7 @@
-import { queryKeys } from "../../api/queryKeys";
+import { queries } from "../../api/queries";
 import React, { useState, useMemo } from "react"
 import { Drawer } from "../../components/common/Drawer"
-import { getAllIndexers } from "../../api/prowlarr"
-import { useQuery } from "../../hooks/useQuery"
+import { useQuery } from "@tanstack/react-query"
 import type { ProwlarrIndexer } from "../../types/prowlarr"
 
 interface LinkIndexersDrawerProps {
@@ -73,9 +72,7 @@ function LinkIndexersContent({
     trackerUrl,
 }: LinkIndexersDrawerProps) {
     // Prowlarr's own list, which can change outside this app, so kept briefly.
-    const indexersQuery = useQuery<ProwlarrIndexer[]>(queryKeys.prowlarr.allIndexers(), () => getAllIndexers(), {
-        staleTimeMs: 30_000,
-    })
+    const indexersQuery = useQuery(queries.prowlarr.allIndexers())
     const allIndexers = useMemo(() => indexersQuery.data ?? [], [indexersQuery.data])
     const isLoading = indexersQuery.isLoading
     const [selectedIds, setSelectedIds] = useState<Set<number>>(() => new Set(alreadyLinkedIds))

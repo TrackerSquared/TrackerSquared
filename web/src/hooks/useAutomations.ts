@@ -1,32 +1,29 @@
-import { queryKeys } from "../api/queryKeys"
 import { useState, useCallback, useMemo } from "react"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import type { Automation } from "../types/automation"
-import type { Tracker } from "../types/tracker"
-import {
-    getAutomations,
-    updateAutomation,
-    deleteAutomation,
-    testAutomation,
-} from "../api/automation"
-import { getTrackers } from "../api/tracker"
-
-import { useQuery } from "./useQuery"
+import { queries } from "../api/queries"
+import { updateAutomation, deleteAutomation, testAutomation } from "../api/automation"
 
 export function useAutomations() {
-    const automationsQuery = useQuery<Automation[]>(queryKeys.automations.list(), () => getAutomations())
+    const queryClient = useQueryClient()
+    const automationsQuery = useQuery(queries.automations.list())
     // Trackers only label the automations, so the page still works without them.
-    const trackersQuery = useQuery<Tracker[]>(queryKeys.trackers.list(), () => getTrackers())
+    const trackersQuery = useQuery(queries.trackers.list())
     const automations = useMemo(() => automationsQuery.data ?? [], [automationsQuery.data])
     const trackers = useMemo(() => trackersQuery.data ?? [], [trackersQuery.data])
-    const setAutomations = automationsQuery.setData
+    const setAutomations = useCallback(
+        (update: Automation[] | ((prev: Automation[] | undefined) => Automation[])) =>
+            queryClient.setQueryData(queries.automations.list().queryKey, update),
+        [queryClient]
+    )
     const [runningActionId, setRunningActionId] = useState<string | null>(null)
 
     const refetchAutomations = automationsQuery.refetch
     const refetchTrackers = trackersQuery.refetch
     // Throws when the automations can't be loaded, so callers can report it.
-    const refetch = useCallback(async (forceRefresh = false) => {
-        const [autoData] = await Promise.all([refetchAutomations(forceRefresh), refetchTrackers(forceRefresh)])
-        if (autoData === undefined) throw new Error("Failed to load automations")
+    const refetch = useCallback(async () => {
+        const [automationsResult] = await Promise.all([refetchAutomations(), refetchTrackers()])
+        if (automationsResult.isError) throw automationsResult.error
     }, [refetchAutomations, refetchTrackers])
 
     const toggleEnabled = async (id: number, currentEnabled: boolean): Promise<{ success: boolean; message?: string }> => {
@@ -86,7 +83,7 @@ export function useAutomations() {
         automations,
         trackers,
         isLoading: automationsQuery.isLoading,
-        isRefreshing: automationsQuery.isUpdating,
+        isRefreshing: automationsQuery.isRefetching,
         error: automationsQuery.error,
         runningActionId,
         refetch,

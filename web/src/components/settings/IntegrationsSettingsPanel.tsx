@@ -1,6 +1,6 @@
 import { queryKeys } from "../../api/queryKeys";
 import { useState } from "react";
-import { useQuery } from "../../hooks/useQuery";
+import { useQuery } from "@tanstack/react-query";
 import { getSyncProfiles, getAllIndexers, getProwlarrCredentials } from "../../api/prowlarr";
 import { getQuiCredentials, getQuiConfigurations } from "../../api/qui";
 import type { ProwlarrSyncProfile, ProwlarrIndexer, ProwlarrCredentials } from "../../types/prowlarr";
@@ -57,12 +57,12 @@ async function loadQuiStatus(): Promise<QuiStatus> {
 }
 
 export function IntegrationsSettingsPanel() {
-    const prowlarrQuery = useQuery<ProwlarrStatus>(queryKeys.prowlarr.status(), loadProwlarrStatus, { staleTimeMs: 30_000 });
-    const quiQuery = useQuery<QuiStatus>(queryKeys.qui.status(), loadQuiStatus, { staleTimeMs: 30_000 });
+    const prowlarrQuery = useQuery({ queryKey: queryKeys.prowlarr.status(), queryFn: loadProwlarrStatus, staleTime: 30_000 });
+    const quiQuery = useQuery({ queryKey: queryKeys.qui.status(), queryFn: loadQuiStatus, staleTime: 30_000 });
     const [isProwlarrDrawerOpen, setIsProwlarrDrawerOpen] = useState(false);
     const [isQuiDrawerOpen, setIsQuiDrawerOpen] = useState(false);
 
-    const prowlarrLoading = prowlarrQuery.isLoading || prowlarrQuery.isUpdating;
+    const prowlarrLoading = prowlarrQuery.isLoading || prowlarrQuery.isRefetching;
     const prowlarrCredentials = prowlarrQuery.data?.credentials ?? null;
     // null while unknown, so the badge doesn't claim either way.
     const prowlarrConnected = prowlarrQuery.data?.connected ?? (prowlarrQuery.error ? false : null);
@@ -70,15 +70,15 @@ export function IntegrationsSettingsPanel() {
     const indexers = prowlarrQuery.data?.indexers ?? [];
     const prowlarrErrorMessage = prowlarrQuery.error?.message ?? prowlarrQuery.data?.errorMessage ?? null;
 
-    const quiLoading = quiQuery.isLoading || quiQuery.isUpdating;
+    const quiLoading = quiQuery.isLoading || quiQuery.isRefetching;
     const quiCredentials = quiQuery.data?.credentials ?? null;
     const quiConnected = quiQuery.data?.connected ?? (quiQuery.error ? false : null);
     const quiConfigurations = quiQuery.data?.configurations ?? {};
     const quiErrorMessage = quiQuery.error?.message ?? quiQuery.data?.errorMessage ?? null;
 
     const handleRefresh = () => {
-        prowlarrQuery.refetch(true);
-        quiQuery.refetch(true);
+        prowlarrQuery.refetch();
+        quiQuery.refetch();
     };
 
     const isProwlarrConfigured = Boolean(prowlarrCredentials && prowlarrCredentials.url);
@@ -114,11 +114,11 @@ export function IntegrationsSettingsPanel() {
                     profiles={profiles}
                     indexerCount={indexers.length}
                     onSaveSuccess={async () => {
-                        await prowlarrQuery.refetch(true);
+                        await prowlarrQuery.refetch();
                         setIsProwlarrDrawerOpen(false);
                     }}
                     onDeleteSuccess={async () => {
-                        await prowlarrQuery.refetch(true);
+                        await prowlarrQuery.refetch();
                         setIsProwlarrDrawerOpen(false);
                     }}
                     onCollapse={() => setIsProwlarrDrawerOpen(false)}
@@ -146,10 +146,10 @@ export function IntegrationsSettingsPanel() {
                     configurationsCount={Object.keys(quiConfigurations).length}
                     configurations={quiConfigurations}
                     onSaveSuccess={async () => {
-                        await quiQuery.refetch(true);
+                        await quiQuery.refetch();
                     }}
                     onDeleteSuccess={async () => {
-                        await quiQuery.refetch(true);
+                        await quiQuery.refetch();
                         setIsQuiDrawerOpen(false);
                     }}
                     onCollapse={() => setIsQuiDrawerOpen(false)}

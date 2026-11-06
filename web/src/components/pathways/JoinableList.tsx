@@ -95,7 +95,7 @@ export function JoinableList() {
     const { settings } = useSettings();
     const { trackers, byName } = usePathwayTrackers();
     const links = usePathwayLinks();
-    const { routes, isLoading, isUpdating, error, refetch } = useJoinable({
+    const { routes, isLoading, isRefetching: isUpdating, error, refetch } = useJoinable({
         activeOnly: filters.activeOnly,
         inviteForumsOnly: filters.inviteForumsOnly,
     });
@@ -185,7 +185,7 @@ export function JoinableList() {
             </div>
 
             {error && routes.length === 0 ? (
-                <ErrorBanner message={`Couldn't load joinable invites: ${getApiErrorMessage(error)}`} onAction={() => refetch(true)} />
+                <ErrorBanner message={`Couldn't load joinable invites: ${getApiErrorMessage(error)}`} onAction={() => refetch()} />
             ) : isLoading ? (
                 <SectionSkeleton />
             ) : shown.length === 0 ? (

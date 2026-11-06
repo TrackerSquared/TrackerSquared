@@ -1,16 +1,9 @@
-import { queryKeys } from "../api/queryKeys";
 import { useCallback } from "react";
-import { getUserscripts, type UserscriptMetadata } from "../api/userscripts";
-import { useQuery } from "./useQuery";
-
-// The server's userscripts only change with a new build, and every tracker row
-// asks about them, so they're shared and kept for a while.
-const USERSCRIPTS_STALE = 600_000;
+import { useQuery } from "@tanstack/react-query";
+import { queries } from "../api/queries";
 
 export function useUserscripts() {
-    const { data, isLoading, refetch } = useQuery<UserscriptMetadata[]>(queryKeys.userscripts.list(), () => getUserscripts(), {
-        staleTimeMs: USERSCRIPTS_STALE,
-    });
+    const { data, isLoading, refetch } = useQuery(queries.userscripts.list());
     const scripts = data ?? [];
 
     const hasUserscript = useCallback(
@@ -23,7 +16,7 @@ export function useUserscripts() {
     );
 
     const refresh = useCallback(async () => {
-        await refetch(true);
+        await refetch();
     }, [refetch]);
 
     return {

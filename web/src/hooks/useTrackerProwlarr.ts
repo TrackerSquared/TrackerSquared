@@ -1,9 +1,7 @@
-import { queryKeys } from "../api/queryKeys"
 import { useCallback, useMemo, useState } from "react"
-import { useQuery } from "./useQuery"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { queries } from "../api/queries"
 import {
-    getSyncProfiles,
-    getTrackerIndexers,
     saveTrackerIndexers,
     setIndexerActive,
     setIndexerSyncProfile,
@@ -29,22 +27,23 @@ export interface UseTrackerProwlarrResult {
 
 export function useTrackerProwlarr(trackerId: number): UseTrackerProwlarrResult {
     const enabled = !Number.isNaN(trackerId)
-    const indexersQuery = useQuery<ProwlarrIndexer[]>(
-        queryKeys.tracker.prowlarrIndexers(trackerId),
-        () => getTrackerIndexers(trackerId),
-        { enabled }
-    )
-    const profilesQuery = useQuery<ProwlarrSyncProfile[]>(queryKeys.prowlarr.syncProfiles(), () => getSyncProfiles(), { enabled })
+    const queryClient = useQueryClient()
+    const indexersQuery = useQuery({ ...queries.tracker.prowlarrIndexers(trackerId), enabled })
+    const profilesQuery = useQuery({ ...queries.prowlarr.syncProfiles(), enabled })
     const indexers = useMemo(() => indexersQuery.data ?? [], [indexersQuery.data])
     const syncProfiles = useMemo(() => profilesQuery.data ?? [], [profilesQuery.data])
-    const setIndexers = indexersQuery.setData
+    const setIndexers = useCallback(
+        (update: ProwlarrIndexer[] | ((prev: ProwlarrIndexer[] | undefined) => ProwlarrIndexer[])) =>
+            queryClient.setQueryData(queries.tracker.prowlarrIndexers(trackerId).queryKey, update),
+        [queryClient, trackerId]
+    )
     const [runningActionId, setRunningActionId] = useState<string | null>(null)
 
     const refetchIndexers = indexersQuery.refetch
     const refetchProfiles = profilesQuery.refetch
     const refetch = useCallback(() => {
-        refetchIndexers(true)
-        refetchProfiles(true)
+        refetchIndexers()
+        refetchProfiles()
     }, [refetchIndexers, refetchProfiles])
 
     const syncProfilesMap = useMemo(() => {

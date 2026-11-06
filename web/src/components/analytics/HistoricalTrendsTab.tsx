@@ -1,4 +1,4 @@
-import { queryKeys } from "../../api/queryKeys";
+import { queries } from "../../api/queries";
 import { useMemo } from "react";
 import {
     ResponsiveContainer,
@@ -19,13 +19,12 @@ import {
 import type { BonusConversionTarget, QueryRange, Stats, TrackerWithStats } from "../../types/tracker";
 import { useUrlState } from "../../hooks/useUrlState";
 import { useStoredState } from "../../hooks/useStoredState";
-import { useQuery } from "../../hooks/useQuery";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { boolParam, oneOfParam, storageKey } from "../../utils/viewState";
 import { useSettings } from "../../context/SettingsContext";
-import { fetchAllDataPoints } from "../../api/analytics";
 import { trackerColors } from "../../utils/theme";
 import { formatDate } from "../../utils/format";
-import { DAY_MS, presetRangeDays, presetRangeStart } from "../../utils/ranges";
+import { DAY_MS, presetRangeDays } from "../../utils/ranges";
 import { formatUnitTick, formatUnitValue } from "../../utils/metricFormat";
 import { trackerLabel, trackerPath } from "../../utils/trackers";
 import {
@@ -126,17 +125,11 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
     // The range being charted. Presets end now; Current has no start.
     const resolution = trendResolution(range, customFrom, customTo);
     const presetDays = presetRangeDays(range);
-    const { data: points, isLoading, error, refetch } = useQuery(
-        queryKeys.analytics.trends({ range, from: customFrom, to: customTo }, resolution),
-        () =>
-            fetchAllDataPoints({
-                from: customFrom ?? presetRangeStart(range, new Date()),
-                to: customTo,
-                resolution,
-            }),
+    const { data: points, isLoading, error, refetch } = useQuery({
+        ...queries.analytics.trends({ range, from: customFrom, to: customTo }, resolution),
         // A new range keeps the old chart up until its data lands.
-        { staleTimeMs: 180_000, keepPreviousData: true }
-    );
+        placeholderData: keepPreviousData,
+    });
 
     const targets = useMemo(() => {
         const map = new Map<number, BonusConversionTarget>();
@@ -160,14 +153,11 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
     const spanMs = customFrom ? (customTo ?? new Date()).getTime() - customFrom.getTime() : presetDays ? presetDays * DAY_MS : null;
     const canComparePrev = spanMs != null && view === "fleet";
     const showPrev = comparePrev && canComparePrev;
-    const prevQuery = useQuery(
-        queryKeys.analytics.trendsPrevious({ range, from: customFrom, to: customTo }, resolution),
-        () => {
-            const end = customFrom ?? new Date(Date.now() - spanMs!);
-            return fetchAllDataPoints({ from: new Date(end.getTime() - spanMs!), to: end, resolution });
-        },
-        { enabled: showPrev, staleTimeMs: 180_000, keepPreviousData: true }
-    );
+    const prevQuery = useQuery({
+        ...queries.analytics.trendsPrevious({ range, from: customFrom, to: customTo }, resolution, spanMs ?? 0),
+        enabled: showPrev,
+        placeholderData: keepPreviousData,
+    });
     const prevByBucket = useMemo(() => {
         if (!showPrev || !prevQuery.data) return null;
         const prev = buildTrendSeries(prevQuery.data, trackerIds, metric, resolution, new Map(), { combineBonusAndBuffer: combined, targets });
@@ -559,7 +549,7 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                 )}
 
                 {error ? (
-                    <ErrorBanner message={error.message || "Failed to load history"} actionLabel="Retry" onAction={() => refetch(true)} />
+                    <ErrorBanner message={error.message || "Failed to load history"} actionLabel="Retry" onAction={() => refetch()} />
                 ) : isLoading ? (
                     <div className="h-80 rounded-xl bg-slate-50 dark:bg-slate-800/50 animate-pulse" />
                 ) : !hasData ? (

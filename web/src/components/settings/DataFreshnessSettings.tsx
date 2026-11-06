@@ -1,7 +1,7 @@
-import { queryKeys } from "../../api/queryKeys";
+import { queries } from "../../api/queries";
 import { useEffect, useState, type FocusEvent, type ReactNode } from "react";
-import { useQuery } from "../../hooks/useQuery";
-import { getGeneralSettingDefaults, getGeneralSettings, patchGeneralSetting, resetGeneralSetting } from "../../api/settings";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { getGeneralSettings, patchGeneralSetting, resetGeneralSetting } from "../../api/settings";
 import { getApiErrorMessage } from "../../api/client";
 import { DurationInput } from "../common/DurationInput";
 import type { GeneralSettings, GeneralSettingKey } from "../../types/settings";
@@ -15,12 +15,13 @@ type FieldState = { kind: "saving" | "saved" | "error"; message?: string };
 // Settings that decide when a source counts as stale. They're stored on the
 // server, so each field saves on its own when focus leaves it.
 export function DataFreshnessSettings() {
-    const settingsQuery = useQuery<GeneralSettings>(queryKeys.settings.general(), () => getGeneralSettings());
+    const queryClient = useQueryClient();
+    const settingsQuery = useQuery(queries.settings.general());
     const values = settingsQuery.data;
-    const setValues = settingsQuery.setData;
+    const setValues = (next: GeneralSettings) => queryClient.setQueryData(queries.settings.general().queryKey, next);
     const loadError = settingsQuery.error ? getApiErrorMessage(settingsQuery.error, "Couldn't load these settings.") : null;
     // Only used to label defaults and hide Reset, so the panel still works without them.
-    const { data: defaults } = useQuery<GeneralSettings>(queryKeys.settings.generalDefaults(), () => getGeneralSettingDefaults());
+    const { data: defaults } = useQuery(queries.settings.generalDefaults());
     const [fieldState, setFieldState] = useState<Partial<Record<GeneralSettingKey, FieldState>>>({});
     // Unsaved edits; undefined means "unchanged". null is an invalid duration.
     const [warningDraft, setWarningDraft] = useState<number | null | undefined>(undefined);

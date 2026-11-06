@@ -1,9 +1,9 @@
-import { queryKeys } from "../api/queryKeys"
 import { useCallback, useMemo, useState } from "react"
+import { useQuery } from "@tanstack/react-query"
 import axios from "axios"
-import { getTrackerActions, performTrackerAction } from "../api/tracker"
+import { queries } from "../api/queries"
+import { performTrackerAction } from "../api/tracker"
 import type { TrackerAction } from "../types/tracker"
-import { useQuery } from "./useQuery"
 
 export interface ActionFeedback {
     type: "success" | "error"
@@ -23,7 +23,7 @@ export interface UseTrackerActionsResult {
     feedback: Record<string, ActionFeedback>
     executeAction: (actionId: string) => Promise<ActionResult>
     clearFeedback: (actionId: string) => void
-    refetch: (forceRefresh?: boolean) => Promise<void>
+    refetch: () => Promise<void>
 }
 
 function parseErrorMessage(err: unknown): string {
@@ -51,18 +51,14 @@ function parseErrorMessage(err: unknown): string {
 }
 
 export const useTrackerActions = (trackerId: number): UseTrackerActionsResult => {
-    const query = useQuery<TrackerAction[]>(
-        queryKeys.tracker.actions(trackerId),
-        () => getTrackerActions(trackerId),
-        { enabled: !Number.isNaN(trackerId) }
-    )
+    const query = useQuery({ ...queries.tracker.actions(trackerId), enabled: !Number.isNaN(trackerId) })
     const actions = useMemo(() => query.data ?? [], [query.data])
     const [runningActionId, setRunningActionId] = useState<string | null>(null)
     const [feedback, setFeedback] = useState<Record<string, ActionFeedback>>({})
 
     const refetchQuery = query.refetch
-    const refetch = useCallback(async (forceRefresh = false) => {
-        await refetchQuery(forceRefresh)
+    const refetch = useCallback(async () => {
+        await refetchQuery()
     }, [refetchQuery])
 
     const clearFeedback = useCallback((actionId: string) => {

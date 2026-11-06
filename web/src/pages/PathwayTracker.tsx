@@ -151,7 +151,7 @@ export function PathwayTracker() {
         return (
             <PageShell>
                 <BackLink />
-                <ErrorBanner message={`Couldn't load ${name}: ${error.message}`} onAction={() => refetch(true)} />
+                <ErrorBanner message={`Couldn't load ${name}: ${error.message}`} onAction={() => refetch()} />
             </PageShell>
         );
     }

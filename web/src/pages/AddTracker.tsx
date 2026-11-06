@@ -1,14 +1,12 @@
-import { queryKeys } from "../api/queryKeys"
+import { queries } from "../api/queries"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { useBack } from "../hooks/useBack"
 import { AnimatePresence, motion } from "motion/react"
-import { addTracker, deleteTracker, getTracker, getTrackers, updateTracker } from "../api/tracker"
-import { useQuery } from "../hooks/useQuery"
+import { addTracker, deleteTracker, getTracker, updateTracker } from "../api/tracker"
+import { useQuery } from "@tanstack/react-query"
 import { syncTrackerSources } from "../api/sources"
 import { useTrackerSources } from "../hooks/useTrackerSources"
-import { getQuiCredentials } from "../api/qui"
-import { getProwlarrCredentials } from "../api/prowlarr"
 import { getApiErrorMessage } from "../api/client"
 import { useUserscriptInstall } from "../hooks/useUserscriptInstall"
 import { supportsApiSync } from "../utils/definitions"
@@ -111,7 +109,7 @@ export function AddTracker() {
     // Start from the first definition once they've loaded.
     // Each tracker type can only be added once, so ones you already have are left
     // out. The tracker this wizard created is exempt, so Back still shows its type.
-    const { data: existingTrackers } = useQuery(queryKeys.trackers.list(), () => getTrackers())
+    const { data: existingTrackers } = useQuery(queries.trackers.list())
     const excludedDefinitionSlugs = usedDefinitionSlugs(definitions, existingTrackers ?? [], tracker?.id)
     const availableDefinitions = definitions
         .filter((d) => !excludedDefinitionSlugs.includes(d.slug))
@@ -149,16 +147,8 @@ export function AddTracker() {
     // Whether qui and Prowlarr are set up globally, for the integrations step.
     // A failed check leaves the integration showing, as if it were set up.
     const onIntegrations = step === "integrations"
-    const { data: quiConfigured } = useQuery<boolean>(
-        queryKeys.qui.configured(),
-        () => getQuiCredentials().then((c) => Boolean(c?.url), () => true),
-        { enabled: onIntegrations }
-    )
-    const { data: prowlarrConfigured } = useQuery<boolean>(
-        queryKeys.prowlarr.configured(),
-        () => getProwlarrCredentials().then((c) => Boolean(c?.url), () => true),
-        { enabled: onIntegrations }
-    )
+    const { data: quiConfigured } = useQuery({ ...queries.qui.configured(), enabled: onIntegrations })
+    const { data: prowlarrConfigured } = useQuery({ ...queries.prowlarr.configured(), enabled: onIntegrations })
     const integrations =
         quiConfigured === undefined || prowlarrConfigured === undefined
             ? null

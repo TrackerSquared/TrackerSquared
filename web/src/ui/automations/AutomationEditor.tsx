@@ -1,4 +1,4 @@
-import { queryKeys } from "../../api/queryKeys"
+import { queries } from "../../api/queries"
 import React, { useState, useEffect, useMemo, type ReactNode } from "react"
 import type {
     Automation,
@@ -17,8 +17,7 @@ import type { Tracker } from "../../types/tracker"
 import { TriggerTreeBuilder } from "./TriggerTreeBuilder"
 import { ActionPipelineBuilder } from "./ActionPipelineBuilder"
 import { CustomSelect } from "../../components/common/CustomSelect"
-import { useQuery } from "../../hooks/useQuery"
-import { getTrackers } from "../../api/tracker"
+import { useQuery } from "@tanstack/react-query"
 import { useSettings } from "../../context/SettingsContext"
 import { formatTimestamp } from "../../utils/format"
 import { storageKey } from "../../utils/viewState"
@@ -197,7 +196,7 @@ export function AutomationEditor({
         ]
     })
 
-    const { data: trackersData } = useQuery<Tracker[]>(queryKeys.trackers.list(), () => getTrackers())
+    const { data: trackersData } = useQuery(queries.trackers.list())
     const availableTrackers = useMemo(() => trackersData ?? [], [trackersData])
     const [selectedTrackerIds, setSelectedTrackerIds] = useState<Set<number>>(() => {
         if (lockTrackerSelection && defaultTrackerId != null) {

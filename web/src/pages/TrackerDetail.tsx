@@ -1,5 +1,5 @@
 import { refreshAll } from "../api/invalidation"
-import { queryKeys } from "../api/queryKeys"
+import { queries } from "../api/queries"
 import { useState, useMemo, useEffect, useRef } from "react"
 import { useParams, useSearchParams, useNavigate } from "react-router-dom"
 import {
@@ -15,7 +15,6 @@ import {
 } from "../utils/format"
 import { useTracker } from "../hooks/useTracker"
 import { useTrackerData } from "../hooks/useTrackerData"
-import { getTrackers } from "../api/tracker"
 import { CountBadge } from "../components/ui/SectionCard"
 import { StatSectionHeading } from "../components/tracker/StatSectionHeading"
 import { MetricCard, MetricChip } from "../components/tracker/MetricCard"
@@ -49,8 +48,8 @@ import { useSettings } from "../context/SettingsContext"
 import { BonusPointsSection } from "../components/tracker/BonusPointsSection"
 import { UserGroupProgressionSection } from "../components/tracker/UserGroupProgressionSection"
 import { calculateEffectiveBuffer } from "../utils/bonusConversion"
-import type { DataPointSource, QueryRange, Stats, Tracker, TrackerStats } from "../types/tracker"
-import { useQuery } from "../hooks/useQuery"
+import type { DataPointSource, QueryRange, Stats, TrackerStats } from "../types/tracker"
+import { useQuery } from "@tanstack/react-query"
 import { useMediaQuery } from "../hooks/useMediaQuery"
 import { findTrackerBySlug } from "../utils/trackers"
 import { NotTrackingPage } from "../components/tracker/NotTrackingPage"
@@ -213,13 +212,13 @@ function formatMetricTitle(key: string): string {
 // tracker by id (the rest of the API is still id-based).
 export function TrackerDetail() {
     const { slug = "" } = useParams<{ slug: string }>()
-    const { data: trackers, error, refetch } = useQuery<Tracker[]>(queryKeys.trackers.list(), () => getTrackers())
+    const { data: trackers, error, refetch } = useQuery(queries.trackers.list())
     const tracker = findTrackerBySlug(trackers, slug)
     // Names the page after the tracker, for Back links on pages opened from here.
     usePageTitle(tracker?.name)
 
     if (!trackers) {
-        if (error) return <TrackerLoadError message={error.message} onRetry={() => refetch(true)} />
+        if (error) return <TrackerLoadError message={error.message} onRetry={() => refetch()} />
         return <TrackerDetailSkeleton />
     }
     if (!tracker) return <NotTrackingPage slug={slug} />
@@ -343,7 +342,7 @@ function TrackerDetailView({ id }: { id: number }) {
     // Dedicated Error State
     if (error && !tracker) {
         return (
-            <TrackerLoadError message={error.message} onRetry={() => refetch(true)} />
+            <TrackerLoadError message={error.message} onRetry={() => refetch()} />
         )
     }
 
@@ -909,7 +908,7 @@ function TrackerDetailView({ id }: { id: number }) {
                 trackerId={tracker.id}
                 trackerName={tracker.name}
                 trackerUrl={tracker.url}
-                onSourceChange={() => refetch(true)}
+                onSourceChange={() => refetch()}
             />
 
             {/* Edit Drawer */}
@@ -917,7 +916,7 @@ function TrackerDetailView({ id }: { id: number }) {
                 tracker={editTab ? tracker : null}
                 initialTab={editTab ?? undefined}
                 onClose={closeEdit}
-                onSaved={() => refetch(true)}
+                onSaved={() => refetch()}
                 // The page is gone: back to wherever it was opened from.
                 onDeleted={() => back?.go()}
             />

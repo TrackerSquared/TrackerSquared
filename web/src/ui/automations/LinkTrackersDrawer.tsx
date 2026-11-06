@@ -1,12 +1,9 @@
-import { queryKeys } from "../../api/queryKeys"
+import { queries } from "../../api/queries"
 import { useState, useMemo } from "react"
-import { useQuery } from "../../hooks/useQuery"
+import { useQuery } from "@tanstack/react-query"
 import { Drawer } from "../../components/common/Drawer"
 import type { Automation } from "../../types/automation"
-import type { Tracker } from "../../types/tracker"
-import { getTrackers } from "../../api/tracker"
 import {
-    getAutomations,
     replaceAutomationTrackers,
     linkTrackersToAutomation,
     unlinkTrackerFromAutomation,
@@ -61,11 +58,9 @@ function LinkTrackersContent({
     automation,
     trackerId,
 }: LinkTrackersDrawerProps) {
-    const trackersQuery = useQuery<Tracker[]>(queryKeys.trackers.list(), () => getTrackers())
+    const trackersQuery = useQuery(queries.trackers.list())
     // Only needed when linking automations to a tracker.
-    const automationsQuery = useQuery<Automation[]>(queryKeys.automations.list(), () => getAutomations(), {
-        enabled: !automation && trackerId != null,
-    })
+    const automationsQuery = useQuery({ ...queries.automations.list(), enabled: !automation && trackerId != null })
     const allTrackers = useMemo(() => trackersQuery.data ?? [], [trackersQuery.data])
     const allAutomations = useMemo(() => automationsQuery.data ?? [], [automationsQuery.data])
     const [selectedIds, setSelectedIds] = useState<Set<number>>(() => {

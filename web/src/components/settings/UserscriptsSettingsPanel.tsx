@@ -1,10 +1,9 @@
-import { queryKeys } from "../../api/queryKeys";
+import { queries } from "../../api/queries";
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useUserscripts } from "../../hooks/useUserscripts";
 import { getUserscriptDownloadUrl, type UserscriptUrlParams } from "../../api/userscripts";
-import { getTrackers } from "../../api/tracker";
-import { useQuery } from "../../hooks/useQuery";
+import { useQuery } from "@tanstack/react-query";
 import type { Tracker } from "../../types/tracker";
 import { TrackerAvatar } from "../ui/TrackerAvatar";
 import { UserscriptDrawer } from "../../ui/UserscriptDrawer";
@@ -58,7 +57,7 @@ export function UserscriptsSettingsPanel() {
     const { scripts, isLoading: isScriptsLoading } = useUserscripts();
     const { settings, updateSetting } = useSettings();
 
-    const { data: trackersData, isLoading: isTrackersLoading } = useQuery<Tracker[]>(queryKeys.trackers.list(), () => getTrackers());
+    const { data: trackersData, isLoading: isTrackersLoading } = useQuery(queries.trackers.list());
 
     const [installedScripts, setInstalledScripts] = useState<Record<string, InstalledScriptState>>({});
     const [expandedTracker, setExpandedTracker] = useState<string | null>(null);

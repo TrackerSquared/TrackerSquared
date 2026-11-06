@@ -1,24 +1,22 @@
-import { queryKeys } from "../api/queryKeys"
 import { useCallback, useMemo } from "react"
-import { useQuery } from "./useQuery"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import type { Automation } from "../types/automation"
-import {
-    getTrackerAutomations,
-    unlinkTrackerFromAutomation,
-} from "../api/automation"
+import { queries } from "../api/queries"
+import { unlinkTrackerFromAutomation } from "../api/automation"
 
 export function useTrackerAutomations(trackerId: number) {
-    const query = useQuery<Automation[]>(
-        queryKeys.tracker.automations(trackerId),
-        () => getTrackerAutomations(trackerId),
-        { enabled: !Number.isNaN(trackerId) }
-    )
+    const queryClient = useQueryClient()
+    const query = useQuery({ ...queries.tracker.automations(trackerId), enabled: !Number.isNaN(trackerId) })
     const automations = useMemo(() => query.data ?? [], [query.data])
-    const setAutomations = query.setData
+    const setAutomations = useCallback(
+        (update: Automation[] | ((prev: Automation[] | undefined) => Automation[])) =>
+            queryClient.setQueryData(queries.tracker.automations(trackerId).queryKey, update),
+        [queryClient, trackerId]
+    )
 
     const refetchQuery = query.refetch
     const refetch = useCallback(() => {
-        refetchQuery(true)
+        refetchQuery()
     }, [refetchQuery])
 
     // Takes the automation off this tracker; the automation itself is kept.
@@ -36,7 +34,7 @@ export function useTrackerAutomations(trackerId: number) {
     return {
         automations,
         // Also true while reloading, so the refresh button shows it.
-        isLoading: query.isLoading || query.isUpdating,
+        isLoading: query.isLoading || query.isRefetching,
         error: query.error,
         refetch,
         unlink,

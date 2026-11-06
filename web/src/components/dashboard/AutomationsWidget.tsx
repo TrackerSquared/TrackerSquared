@@ -1,11 +1,9 @@
-import { queryKeys } from "../../api/queryKeys";
+import { queries } from "../../api/queries";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { getAutomations } from "../../api/automation";
-import { useQuery } from "../../hooks/useQuery";
+import { useQuery } from "@tanstack/react-query";
 import { useNow } from "../../hooks/useNow";
 import { useSettings } from "../../context/SettingsContext";
-import type { Automation } from "../../types/automation";
 import type { Tracker } from "../../types/tracker";
 import { formatTimestamp, getTimestampTooltip } from "../../utils/format";
 import { trackerLabel } from "../../utils/trackers";
@@ -86,7 +84,7 @@ function FiringLine({ firing, tracker, now }: { firing: Firing; tracker?: Tracke
 // Short tiles show the key figures instead: runs in the last day, the latest
 // run, pairs cooling down, and how many automations are on.
 export function AutomationsWidget({ trackersWithStats, size }: WidgetProps) {
-  const { data, isLoading, error } = useQuery<Automation[]>(queryKeys.automations.list(), () => getAutomations(), { staleTimeMs: 180_000 });
+  const { data, isLoading, error } = useQuery(queries.automations.list());
   const firings = useMemo(() => recentFirings(data ?? []), [data]);
   // Ticks so cooldowns count down while the page is open.
   const now = useNow(60_000);

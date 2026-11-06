@@ -1,10 +1,9 @@
-import { queryKeys } from "../../api/queryKeys";
+import { queries } from "../../api/queries";
 import { useMemo, type ReactNode } from "react";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip } from "recharts";
-import { listDataPoints } from "../../api/datapoints";
-import { useQuery } from "../../hooks/useQuery";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useSettings } from "../../context/SettingsContext";
-import type { BonusConversionTarget, QueryRange, Resolution, Stats, TrackerDataPoint } from "../../types/tracker";
+import type { BonusConversionTarget, QueryRange, Resolution, Stats } from "../../types/tracker";
 import type { UnitSystemOption } from "../../types/settings";
 import { bytesToString, formatBuffer, formatDate, formatDeltaBytes, formatDeltaNumber } from "../../utils/format";
 import { fleetSeries, type FleetMetric } from "../../utils/fleetSeries";
@@ -110,11 +109,11 @@ export function FleetHistoryWidget({ trackersWithStats, range, size, options, on
   // the start out as "now minus range", so it moves on every stats refetch; the
   // key names only the range, and the fetch reads the start when it runs.
   const from = trackersWithStats.find((t) => t.stats)?.stats?.start.getTime() ?? null;
-  const { data, isLoading, error } = useQuery<TrackerDataPoint[]>(
-    queryKeys.datapoints.fleet(range),
-    () => listDataPoints({ resolution: span!.resolution, from: new Date(from!), limit: 5000 }),
-    { staleTimeMs: 180_000, enabled: Boolean(span) && from != null, keepPreviousData: true }
-  );
+  const { data, isLoading, error } = useQuery({
+    ...queries.datapoints.fleet(range, { from: from ?? 0, resolution: span?.resolution ?? "auto" }),
+    enabled: Boolean(span) && from != null,
+    placeholderData: keepPreviousData,
+  });
 
   // Each tracker's values when the range began, from the same stats the rest
   // of the dashboard uses, so the change here matches the summary.

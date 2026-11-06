@@ -1,8 +1,7 @@
 import { refreshAll } from "../api/invalidation";
-import { queryKeys } from "../api/queryKeys";
-import { getTrackersWithStats } from "../api/tracker";
-import type { QueryRange, TrackerWithStats } from "../types/tracker";
-import type { AnalyticsTab, SourceBreakdown } from "../types/analytics";
+import { queries } from "../api/queries";
+import type { QueryRange } from "../types/tracker";
+import type { AnalyticsTab } from "../types/analytics";
 import { AnalyticsHeader } from "../components/analytics/AnalyticsHeader";
 import { FleetSummaryDeck } from "../components/analytics/FleetSummaryDeck";
 import { AnalyticsTabs } from "../components/analytics/AnalyticsTabs";
@@ -12,11 +11,10 @@ import { SeedingEfficiencyTab } from "../components/analytics/SeedingEfficiencyT
 import { RatioDefenseTab } from "../components/analytics/RatioDefenseTab";
 import { HistoricalTrendsTab } from "../components/analytics/HistoricalTrendsTab";
 import { ProgressionTimelineTab } from "../components/analytics/timeline/ProgressionTimelineTab";
-import { fetchSourceDataPointCounts } from "../api/analytics";
 import { useSettings } from "../context/SettingsContext";
 import { WidgetErrorBoundary } from "../components/common/WidgetErrorBoundary";
-import { analyticsRangeParam, presetRangeStart, rangeFromSetting } from "../utils/ranges";
-import { useQuery } from "../hooks/useQuery";
+import { analyticsRangeParam, rangeFromSetting } from "../utils/ranges";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useUrlState } from "../hooks/useUrlState";
 import { dateTimeParam, oneOfParam, optionalParam } from "../utils/viewState";
 import { ANALYTICS_TAB_PARAMS } from "../components/analytics/tabParams";
@@ -48,33 +46,26 @@ export function Analytics() {
 
     // The stats share their cache entries with the dashboard and the other
     // pages, so arriving from them paints at once.
-    const statsQuery = useQuery<TrackerWithStats[]>(
-        queryKeys.trackers.withStats({ range, from: customFrom, to: customTo }),
-        () => getTrackersWithStats({ range, from: customFrom, to: customTo }),
-        { keepPreviousData: true }
-    );
+    const statsQuery = useQuery({
+        ...queries.trackers.withStats({ range, from: customFrom, to: customTo }),
+        placeholderData: keepPreviousData,
+    });
     // The 7-day figures the deck shows beside any range. On the 1w preset this
     // is the same query as above, so it costs nothing extra.
-    const stats7dQuery = useQuery<TrackerWithStats[]>(
-        queryKeys.trackers.withStats({ range: "1w" }),
-        () => getTrackersWithStats({ range: "1w" })
-    );
-    const sourcesQuery = useQuery<SourceBreakdown>(
-        queryKeys.analytics.sources({ range, from: customFrom, to: customTo }),
-        // Current has no start, so its count covers everything. A preset's
-        // start is worked out when the fetch runs.
-        () => fetchSourceDataPointCounts(customFrom ?? presetRangeStart(range, new Date()), customTo),
-        { keepPreviousData: true }
-    );
+    const stats7dQuery = useQuery(queries.trackers.withStats({ range: "1w" }));
+    const sourcesQuery = useQuery({
+        ...queries.analytics.sources({ range, from: customFrom, to: customTo }),
+        placeholderData: keepPreviousData,
+    });
 
-    const queries = [statsQuery, stats7dQuery, sourcesQuery];
+    const all = [statsQuery, stats7dQuery, sourcesQuery];
     const data =
         statsQuery.data && stats7dQuery.data && sourcesQuery.data
             ? { stats: statsQuery.data, stats7d: stats7dQuery.data, sources: sourcesQuery.data }
             : undefined;
-    const error = queries.find((q) => q.error)?.error ?? null;
-    const isLoading = !data && !error && queries.some((q) => q.isLoading);
-    const isUpdating = queries.some((q) => q.isUpdating);
+    const error = all.find((q) => q.error)?.error ?? null;
+    const isLoading = !data && !error && all.some((q) => q.isLoading);
+    const isUpdating = all.some((q) => q.isRefetching);
     const trackersWithStats = data?.stats ?? [];
 
     const handleTabChange = (tab: AnalyticsTab) => {

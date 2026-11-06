@@ -1,21 +1,21 @@
-import { queryKeys } from "../../../api/queryKeys";
+import { queries } from "../../../api/queries";
 import { useState, useMemo, useCallback, type FC } from "react";
 import { useUrlState } from "../../../hooks/useUrlState";
 import { intParam, oneOfParam } from "../../../utils/viewState";
 import { motion } from "motion/react";
-import type { TrackerWithStats, GroupEvent, TargetProgression } from "../../../types/tracker";
+import type { TrackerWithStats } from "../../../types/tracker";
 import type {
   TimelineEvent,
   TimelineEventType,
   TimelineCategoryFilter,
 } from "../../../types/analytics";
-import { getAllGroupEvents, getAllTargets, deleteGroupEvent } from "../../../api/progression";
+import { deleteGroupEvent } from "../../../api/progression";
 import { trackerColors } from "../../../utils/theme";
 import { HorizontalTimelineCanvas } from "./HorizontalTimelineCanvas";
 import { GroupEventHistoryDrawer } from "./GroupEventHistoryDrawer";
 import { TrackerSelect } from "../../common/TrackerSelect";
 import { springTransition } from "./timelineVariants";
-import { useQuery } from "../../../hooks/useQuery";
+import { useQuery } from "@tanstack/react-query";
 import { trackerLabel } from "../../../utils/trackers";
 import { Button } from "../../ui/Button";
 import { ClockIcon } from "../../ui/icons";
@@ -41,8 +41,8 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
   const [isHistoryDrawerOpen, setIsHistoryDrawerOpen] = useState(false);
 
   // Same keys as the dashboard widgets and Targets page, so they share data.
-  const eventsQuery = useQuery<GroupEvent[]>(queryKeys.groupEvents.list(), () => getAllGroupEvents());
-  const targetsQuery = useQuery<TargetProgression[]>(queryKeys.targets.list(), () => getAllTargets());
+  const eventsQuery = useQuery(queries.groupEvents.list());
+  const targetsQuery = useQuery(queries.targets.list());
   const groupEvents = useMemo(() => eventsQuery.data ?? [], [eventsQuery.data]);
   const targets = useMemo(() => targetsQuery.data ?? [], [targetsQuery.data]);
   const isLoading = eventsQuery.isLoading || targetsQuery.isLoading;
@@ -53,12 +53,12 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
   // lets the drawer show the new list before it closes the form.
   const refetchEvents = eventsQuery.refetch;
   const reloadEvents = useCallback(async () => {
-    await refetchEvents(true);
+    await refetchEvents();
   }, [refetchEvents]);
 
   const retryLoad = () => {
-    if (eventsQuery.error) eventsQuery.refetch(true);
-    if (targetsQuery.error) targetsQuery.refetch(true);
+    if (eventsQuery.error) eventsQuery.refetch();
+    if (targetsQuery.error) targetsQuery.refetch();
   };
 
   // Quick tracker map lookup

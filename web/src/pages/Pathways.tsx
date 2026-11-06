@@ -115,7 +115,7 @@ function PathwaysDashboard() {
             </div>
 
             {directoryError && trackers.length === 0 && (
-                <ErrorBanner message={`Couldn't load the pathways data: ${getApiErrorMessage(directoryError)}`} onAction={() => refetch(true)} />
+                <ErrorBanner message={`Couldn't load the pathways data: ${getApiErrorMessage(directoryError)}`} onAction={() => refetch()} />
             )}
 
             <SectionCard
@@ -137,7 +137,7 @@ function PathwaysDashboard() {
                 actions={joinable.ready.length + joinable.manual.length > 0 && <SeeAll to="/pathways/joinable">See all</SeeAll>}
             >
                 {joinable.error && joinable.routes.length === 0 ? (
-                    <ErrorBanner message={`Couldn't load joinable invites: ${getApiErrorMessage(joinable.error)}`} onAction={() => joinable.refetch(true)} />
+                    <ErrorBanner message={`Couldn't load joinable invites: ${getApiErrorMessage(joinable.error)}`} onAction={() => joinable.refetch()} />
                 ) : joinable.isLoading || isLoading ? (
                     <SectionSkeleton />
                 ) : topReady.length === 0 ? (

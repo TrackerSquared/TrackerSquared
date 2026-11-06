@@ -1,29 +1,15 @@
-import { queryKeys } from "../api/queryKeys";
 import { useCallback, useMemo } from "react";
-import { useQuery } from "./useQuery";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useDefinitions } from "./useDefinitions";
-import {
-    getJoinable,
-    getPathwaysStatus,
-    getPathwayTracker,
-    getPathwayTrackers,
-    getRoutesTo,
-} from "../api/pathways";
-import { getTrackers } from "../api/tracker";
-import type { FullRoute, PathwayTracker, PathwayTrackerDetail, RouteFilters } from "../types/pathways";
-import type { Tracker } from "../types/tracker";
+import { queries } from "../api/queries";
+import type { PathwayTracker, RouteFilters } from "../types/pathways";
 import { closedRoutesLast, groupJoinable, indexByLowerName } from "../utils/pathwayDirectory";
-
-const DATASET_STALE = 300_000;
-const PROGRESS_STALE = 60_000;
 
 // Every tracker in the dataset (the backend sorts them by name), plus lookups by the dataset's
 // own name (`byName`) and by any capitalisation of it (`findByName`, for
 // definition names).
 export function usePathwayTrackers() {
-    const query = useQuery<PathwayTracker[]>(queryKeys.pathways.trackers(), () => getPathwayTrackers(), {
-        staleTimeMs: DATASET_STALE,
-    });
+    const query = useQuery(queries.pathways.trackers());
     const trackers = useMemo(() => query.data ?? [], [query.data]);
     const byName = useMemo(() => new Map(trackers.map((t) => [t.name, t])), [trackers]);
     const byLowerName = useMemo(() => indexByLowerName(trackers), [trackers]);
@@ -36,37 +22,28 @@ export function usePathwayTrackers() {
 
 // One tracker's details. `notFound` is set when it isn't in the dataset.
 export function usePathwayTracker(name: string | undefined) {
-    // useQuery treats a cached null as a miss, so wrap the result.
-    const query = useQuery<{ detail: PathwayTrackerDetail | null }>(
-        queryKeys.pathways.tracker(name ?? ""),
-        async () => ({ detail: await getPathwayTracker(name ?? "") }),
-        { staleTimeMs: PROGRESS_STALE, enabled: Boolean(name) }
-    );
+    const query = useQuery({ ...queries.pathways.tracker(name ?? ""), enabled: Boolean(name) });
     return {
         ...query,
-        detail: query.data?.detail ?? null,
-        notFound: query.data !== undefined && query.data.detail === null,
+        detail: query.data ?? null,
+        notFound: query.data === null,
     };
 }
 
 // The best route to `to` from each tracker the user is in, in the backend's
 // order, with routes through a closed thread moved last.
 export function useRoutesTo(to: string | null, filters: RouteFilters) {
-    const query = useQuery<FullRoute[]>(
-        queryKeys.pathways.routes(to ?? "", filters),
-        () => getRoutesTo(to ?? "", filters),
-        { staleTimeMs: PROGRESS_STALE, enabled: Boolean(to), keepPreviousData: true }
-    );
+    const query = useQuery({
+        ...queries.pathways.routes(to ?? "", filters),
+        enabled: Boolean(to),
+        placeholderData: keepPreviousData,
+    });
     const routes = useMemo(() => closedRoutesLast(query.data ?? []), [query.data]);
     return { ...query, routes };
 }
 
 export function useJoinable(filters: Pick<RouteFilters, "activeOnly" | "inviteForumsOnly">, enabled = true) {
-    const query = useQuery(queryKeys.pathways.joinable(filters), () => getJoinable(filters), {
-        staleTimeMs: PROGRESS_STALE,
-        enabled,
-        keepPreviousData: true,
-    });
+    const query = useQuery({ ...queries.pathways.joinable(filters), enabled, placeholderData: keepPreviousData });
     return { ...query, routes: query.data ?? [] };
 }
 
@@ -84,10 +61,8 @@ export function useJoinableNow(filters: Pick<RouteFilters, "activeOnly" | "invit
 }
 
 export function usePathwaysStatus() {
-    const query = useQuery(queryKeys.pathways.status(), async () => ({ status: await getPathwaysStatus() }), {
-        staleTimeMs: DATASET_STALE,
-    });
-    return query.data?.status ?? null;
+    const query = useQuery(queries.pathways.status());
+    return query.data ?? null;
 }
 
 // Links pathways tracker names to the app: the user's own tracker (its slug,
@@ -95,7 +70,7 @@ export function usePathwaysStatus() {
 // are matched to dataset names ignoring case, as the backend does, and the maps
 // are keyed by the dataset's spelling so callers can look up `route.from` etc.
 export function usePathwayLinks() {
-    const { data: trackers } = useQuery<Tracker[]>(queryKeys.trackers.list(), () => getTrackers());
+    const { data: trackers } = useQuery(queries.trackers.list());
     const { definitions } = useDefinitions();
     const { findByName } = usePathwayTrackers();
     return useMemo(() => {

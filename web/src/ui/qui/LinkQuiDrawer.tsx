@@ -1,8 +1,7 @@
-import { queryKeys } from "../../api/queryKeys";
+import { queries } from "../../api/queries";
 import React, { useEffect, useState, useMemo } from "react";
-import { useQuery } from "../../hooks/useQuery";
-import { getQuiConfigurations } from "../../api/qui";
-import type { QuiConfigurations, QuiSyncMetric } from "../../types/qui";
+import { useQuery } from "@tanstack/react-query";
+import type { QuiSyncMetric } from "../../types/qui";
 
 interface LinkQuiDrawerProps {
     isOpen: boolean;
@@ -63,9 +62,7 @@ function LinkQuiContent({
     trackerUrl,
 }: LinkQuiDrawerProps) {
     // qui's own list, which can change outside this app, so kept briefly.
-    const configurationsQuery = useQuery<QuiConfigurations>(queryKeys.qui.configurations(), () => getQuiConfigurations(), {
-        staleTimeMs: 30_000,
-    });
+    const configurationsQuery = useQuery(queries.qui.configurations());
     const configurations = useMemo(() => configurationsQuery.data ?? {}, [configurationsQuery.data]);
     const isLoading = configurationsQuery.isLoading;
     const [isSaving, setIsSaving] = useState(false);

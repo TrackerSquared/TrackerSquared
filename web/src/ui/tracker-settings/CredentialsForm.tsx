@@ -1,9 +1,8 @@
-import { queryKeys } from "../../api/queryKeys";
+import { queries } from "../../api/queries";
 import React, { useEffect, useImperativeHandle, useState, type Ref } from "react";
-import { getCredentials, testCredentials, updateCredentials } from "../../api/tracker";
-import { useQuery } from "../../hooks/useQuery";
-import { isAxiosError } from "../../api/client";
-import type { Credentials, CredentialTestResult, Tracker, UpdateCredentialsInput } from "../../types/tracker";
+import { testCredentials, updateCredentials } from "../../api/tracker";
+import { useQuery } from "@tanstack/react-query";
+import type { CredentialTestResult, Tracker, UpdateCredentialsInput } from "../../types/tracker";
 import { INPUT_CLASS, LABEL_CLASS } from "../../components/ui/formStyles";
 import { Button } from "../../components/ui/Button";
 import { SecretInput } from "./SecretInput";
@@ -53,20 +52,9 @@ function ConfiguredBadge({ masked }: { masked?: string }) {
 
 // Test and save a tracker's credentials. Used by the add wizard and the edit drawer.
 export function CredentialsForm({ tracker, onSaved, onSavedSecretChange, hideActions = false, ref }: CredentialsFormProps) {
-    // Only masked values come back. A 404 means nothing has been saved yet;
-    // useQuery treats a cached null as a miss, so wrap the result.
-    const credentialsQuery = useQuery<{ credentials: Credentials | null }>(
-        queryKeys.tracker.credentials(tracker.id),
-        async () => {
-            try {
-                return { credentials: await getCredentials(tracker.id) };
-            } catch (err) {
-                if (isAxiosError(err) && err.response?.status === 404) return { credentials: null };
-                throw err;
-            }
-        }
-    );
-    const existing = credentialsQuery.data?.credentials ?? null;
+    // Only masked values come back; null when nothing has been saved yet.
+    const credentialsQuery = useQuery(queries.tracker.credentials(tracker.id));
+    const existing = credentialsQuery.data ?? null;
     const isLoading = credentialsQuery.isLoading;
     const [formData, setFormData] = useState<FormState>(EMPTY_FORM);
     const [isTesting, setIsTesting] = useState(false);
@@ -75,9 +63,9 @@ export function CredentialsForm({ tracker, onSaved, onSavedSecretChange, hideAct
 
     // The username isn't secret, so the form starts from the saved one.
     const [usernameSeeded, setUsernameSeeded] = useState(false);
-    if (!usernameSeeded && credentialsQuery.data) {
+    if (!usernameSeeded && credentialsQuery.data !== undefined) {
         setUsernameSeeded(true);
-        const username = credentialsQuery.data.credentials?.username;
+        const username = credentialsQuery.data?.username;
         if (username) setFormData((prev) => ({ ...prev, username }));
     }
 

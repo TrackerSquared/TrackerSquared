@@ -1,14 +1,9 @@
-import { queryKeys } from "../../api/queryKeys";
+import { queries } from "../../api/queries";
 import { useMemo, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { useQuery } from "../../hooks/useQuery";
-import { getJobs } from "../../api/jobs";
-import { getTrackers } from "../../api/tracker";
-import { getAutomations } from "../../api/automation";
+import { useQuery } from "@tanstack/react-query";
 import { getApiErrorMessage } from "../../api/client";
 import type { Job } from "../../types/job";
-import type { Tracker } from "../../types/tracker";
-import type { Automation } from "../../types/automation";
 import { useSettings } from "../../context/SettingsContext";
 import { useNow } from "../../hooks/useNow";
 import { trackerPath } from "../../utils/trackers";
@@ -42,11 +37,11 @@ export function JobsSettingsPanel() {
     const { settings } = useSettings();
     // Ticks so "Due now" and the relative times stay current while the tab is open.
     const now = useNow(30_000);
-    const jobsQuery = useQuery<Job[]>(queryKeys.jobs.list(), () => getJobs(), { staleTimeMs: 30_000 });
+    const jobsQuery = useQuery(queries.jobs.list());
     // Trackers and automations only name the jobs, so a failure there falls
     // back to their IDs rather than hiding the list.
-    const { data: trackers } = useQuery<Tracker[]>(queryKeys.trackers.list(), () => getTrackers());
-    const { data: automations } = useQuery<Automation[]>(queryKeys.automations.list(), () => getAutomations());
+    const { data: trackers } = useQuery(queries.trackers.list());
+    const { data: automations } = useQuery(queries.automations.list());
 
     const trackersById = useMemo(() => new Map((trackers ?? []).map((t) => [String(t.id), t])), [trackers]);
     const automationsById = useMemo(() => new Map((automations ?? []).map((a) => [String(a.id), a])), [automations]);
@@ -124,7 +119,7 @@ export function JobsSettingsPanel() {
             <SectionCard
                 title="Scheduled jobs"
                 badge={!jobsQuery.isLoading && <CountBadge count={jobs.length} noun="job" />}
-                actions={<RefreshButton onClick={() => jobsQuery.refetch(true)} busy={jobsQuery.isLoading || jobsQuery.isUpdating} what="jobs" />}
+                actions={<RefreshButton onClick={() => jobsQuery.refetch()} busy={jobsQuery.isLoading || jobsQuery.isRefetching} what="jobs" />}
             >
                 {jobsQuery.isLoading ? (
                     <SectionSkeleton />

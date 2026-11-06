@@ -227,11 +227,13 @@ export async function testCredentials(id: number, credentials: UpdateCredentials
     }
 }
 
-export async function getCredentials(id: number): Promise<Credentials> {
+// Only masked values come back. Null when nothing has been saved yet (404).
+export async function getCredentials(id: number): Promise<Credentials | null> {
     try {
         const { data } = await api.get<Credentials>(`/trackers/${id}/credentials`)
         return data
     } catch (error) {
+        if (isAxiosError(error) && error.response?.status === 404) return null
         console.error("failed to fetch credentials", error)
         throw error
     }

@@ -1,9 +1,8 @@
-import { queryKeys } from "../../api/queryKeys"
+import { queries } from "../../api/queries"
 import type { AutomationAction, ActionType } from "../../types/automation"
 import type { Tracker } from "../../types/tracker"
 import type { ProwlarrIndexer, ProwlarrSyncProfile } from "../../types/prowlarr"
-import { getAllIndexers, getSyncProfiles } from "../../api/prowlarr"
-import { useQuery } from "../../hooks/useQuery"
+import { useQuery } from "@tanstack/react-query"
 import { useTrackerActions } from "../../hooks/useTrackerActions"
 import { CustomSelect } from "../../components/common/CustomSelect"
 import { TrackerSelect } from "../../components/common/TrackerSelect"
@@ -48,10 +47,8 @@ export function ActionPipelineBuilder({
     onTrackerActionSelectedTrackerChange,
 }: ActionPipelineBuilderProps) {
     // Only fill the Prowlarr pickers, so the builder still works without them.
-    const { data: allIndexers = NO_INDEXERS } = useQuery<ProwlarrIndexer[]>(queryKeys.prowlarr.allIndexers(), () => getAllIndexers(), {
-        staleTimeMs: 30_000,
-    })
-    const { data: syncProfiles = NO_PROFILES } = useQuery<ProwlarrSyncProfile[]>(queryKeys.prowlarr.syncProfiles(), () => getSyncProfiles())
+    const { data: allIndexers = NO_INDEXERS } = useQuery(queries.prowlarr.allIndexers())
+    const { data: syncProfiles = NO_PROFILES } = useQuery(queries.prowlarr.syncProfiles())
 
     const handleAddAction = () => {
         onChange([...actions, { ...DEFAULT_ACTION }])

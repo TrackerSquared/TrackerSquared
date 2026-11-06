@@ -1,9 +1,8 @@
-import { queryKeys } from "../api/queryKeys";
+import { queries } from "../api/queries";
 import { useState, useMemo, useCallback } from "react";
 import type { TargetProgression, TrackerWithStats } from "../types/tracker";
-import { getAllTargets, deleteTargetById, clearCompletedTargets } from "../api/progression";
-import { getTrackersWithStats } from "../api/tracker";
-import { useQuery } from "../hooks/useQuery";
+import { deleteTargetById, clearCompletedTargets } from "../api/progression";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSettings } from "../context/SettingsContext";
 import { useToast } from "../context/ToastContext";
 import { TargetRow } from "../components/targets/TargetRow";
@@ -43,27 +42,24 @@ export function Targets() {
   const {
     data: targets = [],
     isLoading: isTargetsLoading,
-    isUpdating: isTargetsUpdating,
+    isRefetching: isTargetsUpdating,
     error: targetsError,
     refetch: refetchTargets,
-    setData: setTargets,
-  } = useQuery<TargetProgression[]>(
-    queryKeys.targets.list(),
-    () => getAllTargets(),
-    { staleTimeMs: 180_000 }
+  } = useQuery(queries.targets.list());
+  const queryClient = useQueryClient();
+  const setTargets = useCallback(
+    (update: (prev: TargetProgression[] | undefined) => TargetProgression[]) =>
+      queryClient.setQueryData(queries.targets.list().queryKey, update),
+    [queryClient]
   );
 
   const {
     data: trackersWithStats = [],
     isLoading: isTrackersLoading,
-    isUpdating: isTrackersUpdating,
+    isRefetching: isTrackersUpdating,
     error: trackersError,
     refetch: refetchTrackers,
-  } = useQuery<TrackerWithStats[]>(
-    queryKeys.trackers.withStats({ range: "1M" }),
-    () => getTrackersWithStats({ range: "1M" }),
-    { staleTimeMs: 180_000 }
-  );
+  } = useQuery(queries.trackers.withStats({ range: "1M" }));
 
   const isLoading = isTargetsLoading || isTrackersLoading;
   const [errorOverride, setErrorOverride] = useState<string | null>(null);
@@ -103,13 +99,10 @@ export function Targets() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
   // Initial Data Fetch / Refresh
-  const loadData = useCallback(async (forceRefresh = false) => {
+  const loadData = useCallback(async () => {
     setErrorOverride(null);
     try {
-      await Promise.all([
-        refetchTargets(forceRefresh),
-        refetchTrackers(forceRefresh),
-      ]);
+      await Promise.all([refetchTargets(), refetchTrackers()]);
     } catch {
       setErrorOverride("Could not load targets. Please try again.");
     }
@@ -165,7 +158,7 @@ export function Targets() {
       console.error("Failed to clear completed targets", err);
       toast.error(`Couldn't clear completed targets: ${err instanceof Error ? err.message : String(err)}`);
       // Some deletes may have gone through, so reload to show what's left.
-      loadData(true);
+      loadData();
     } finally {
       setShowClearConfirm(false);
       setIsClearingCompleted(false);
@@ -173,7 +166,7 @@ export function Targets() {
   };
 
   const handleTargetCreated = () => {
-    loadData(true);
+    loadData();
   };
 
   // Active vs Completed counts
@@ -286,7 +279,7 @@ export function Targets() {
         actions={
           <>
             <RefreshButton
-              onClick={() => loadData(true)}
+              onClick={() => loadData()}
               busy={isTargetsUpdating || isTrackersUpdating}
               what="targets"
             />
@@ -543,7 +536,7 @@ export function Targets() {
           ))}
         </div>
       ) : error ? (
-        <ErrorBanner message={error} onAction={() => loadData(true)} />
+        <ErrorBanner message={error} onAction={() => loadData()} />
       ) : displayedTargets.length === 0 ? (
         /* Empty State */
         <Card className="p-12 text-center space-y-4">
