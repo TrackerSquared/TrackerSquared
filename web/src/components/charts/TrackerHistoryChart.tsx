@@ -1,11 +1,11 @@
 import { useMemo } from "react"
 import { ResponsiveContainer, ComposedChart, Area, Line, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts"
 import type { BonusConversion, DataPointSource, TrackerDataPoint } from "../../types/tracker"
-import { bytesToString, formatDate, formatRatio, formatShortDuration } from "../../utils/format"
+import { bytesToString, formatDate, formatRatio } from "../../utils/format"
 import { useSettings } from "../../context/SettingsContext"
+import { formatUnitTick, formatUnitValue } from "../../utils/metricFormat"
 import { calculateEffectiveBuffer, getBestConversionRate } from "../../utils/bonusConversion"
-import { axisOrder, type HistoryMetric, type HistoryMetricKey, type HistoryUnit } from "../tracker/historyMetrics"
-import type { UnitSystemOption } from "../../types/settings"
+import { axisOrder, type HistoryMetric, type HistoryMetricKey } from "../tracker/historyMetrics"
 
 export interface TrackerHistoryChartProps {
     data: TrackerDataPoint[]
@@ -19,44 +19,6 @@ export interface TrackerHistoryChartProps {
 }
 
 type ChartPoint = { timestampNum: number; timestamp: Date; source: DataPointSource; bonusBuffer: number | null } & Record<HistoryMetricKey, number | null>
-
-function compact(val: number): string {
-    if (Math.abs(val) >= 1_000_000) return `${(val / 1_000_000).toFixed(1)}M`
-    if (Math.abs(val) >= 1_000) return `${(val / 1_000).toFixed(1)}k`
-    return Number.isInteger(val) ? val.toString() : val.toFixed(1)
-}
-
-function signedBytes(val: number, unitSystem: UnitSystemOption): string {
-    return val >= 0 ? bytesToString(val, unitSystem) : `-${bytesToString(Math.abs(val), unitSystem)}`
-}
-
-// A value as the axis shows it: short.
-function formatTick(unit: HistoryUnit, val: number, unitSystem: UnitSystemOption): string {
-    switch (unit) {
-        case "bytes":
-            return signedBytes(val, unitSystem)
-        case "ratio":
-            return `${val.toFixed(1)}x`
-        case "duration":
-            return formatShortDuration(val)
-        default:
-            return compact(val)
-    }
-}
-
-// A value as the tooltip shows it: in full.
-function formatValue(metric: HistoryMetric, val: number, unitSystem: UnitSystemOption): string {
-    switch (metric.unit) {
-        case "bytes":
-            return signedBytes(val, unitSystem)
-        case "ratio":
-            return val.toFixed(2)
-        case "duration":
-            return formatShortDuration(val)
-        default:
-            return val.toLocaleString()
-    }
-}
 
 interface TooltipProps {
     active?: boolean
@@ -85,7 +47,7 @@ function HistoryTooltip({ active, payload, label, metrics, combineBonus }: Toolt
                                     <span className="w-2 h-2 rounded-full" style={{ backgroundColor: m.color }} />
                                     {m.label}
                                 </span>
-                                <span className="font-semibold text-slate-100">{val != null ? formatValue(m, val, settings.unitSystem) : "—"}</span>
+                                <span className="font-semibold text-slate-100">{val != null ? formatUnitValue(m.unit, val, settings.unitSystem) : "—"}</span>
                             </div>
                             {/* Combined buffer: say how much of it is bonus points. */}
                             {m.key === "buffer" && combineBonus && point.bonusBuffer != null && point.bonusBuffer > 0 && (
@@ -213,7 +175,7 @@ export function TrackerHistoryChart({ data, metrics, bonusConversion, isZoomed =
                                 orientation={i === 1 ? "right" : "left"}
                                 hide={i > 1}
                                 domain={domain}
-                                tickFormatter={(v: number) => formatTick(unit, v, settings.unitSystem)}
+                                tickFormatter={(v: number) => formatUnitTick(unit, v, settings.unitSystem)}
                                 // One metric on the axis: its ticks take its colour.
                                 tick={{ fontSize: 11, fill: onAxis.length === 1 ? onAxis[0].color : "#94a3b8" }}
                                 tickLine={false}

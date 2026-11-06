@@ -1,4 +1,5 @@
 import type { SourceBreakdown } from "../types/analytics";
+import type { TrackerDataPoint } from "../types/tracker";
 export type { SourceBreakdown };
 import { listDataPoints, getDataPointsCount } from "./datapoints";
 import { calculateSourceBreakdown } from "../utils/analyticsEngine";
@@ -23,6 +24,19 @@ export async function fetchDownsampledFleetHistory(from: Date, to: Date) {
         to,
         limit: 5000,
     });
+}
+
+const PAGE_SIZE = 5000;
+
+// Every downsampled datapoint in a range, oldest first, fetched a page at a
+// time so a long range with many trackers isn't cut short.
+export async function fetchAllDataPoints(params: { from?: Date; to?: Date; resolution: string }) {
+    const all: TrackerDataPoint[] = [];
+    for (let offset = 0; ; offset += PAGE_SIZE) {
+        const page = await listDataPoints({ ...params, limit: PAGE_SIZE, offset, order: "ASC" });
+        all.push(...page);
+        if (page.length < PAGE_SIZE) return all;
+    }
 }
 
 export async function fetchSourceDataPointCounts(
