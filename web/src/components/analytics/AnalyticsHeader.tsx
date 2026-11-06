@@ -9,6 +9,22 @@ import { Button } from "../ui/Button";
 import { inputClass } from "../ui/formStyles";
 import { PageHeader } from "../ui/PageHeader";
 
+// A short label for the custom range, e.g. "3 Oct – 1 Nov". The year shows
+// only when it isn't this year; a range within one day shows its times.
+function customRangeLabel(from: Date, to: Date | undefined): string {
+    const now = new Date();
+    const day = (d: Date) =>
+        d.toLocaleDateString(undefined, {
+            day: "numeric",
+            month: "short",
+            ...(d.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}),
+        });
+    const time = (d: Date) => d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+    if (!to) return `${day(from)} – now`;
+    if (from.toDateString() === to.toDateString()) return `${day(from)}, ${time(from)}–${time(to)}`;
+    return `${day(from)} – ${day(to)}`;
+}
+
 interface AnalyticsHeaderProps {
     range: QueryRange;
     onRangeChange: (range: QueryRange) => void;
@@ -43,6 +59,8 @@ export function AnalyticsHeader({
     const rangePresets = [...RANGE_PRESETS, CURRENT_RANGE_PRESET];
 
     const isCustomActive = showCustomPicker || (!rangePresets.some((p) => p.value === range) && (!!customFrom || !!customTo));
+
+    const customLabel = customFrom ? customRangeLabel(customFrom, customTo) : null;
 
     const handleApplyCustom = (e: React.FormEvent) => {
         e.preventDefault();
@@ -83,7 +101,11 @@ export function AnalyticsHeader({
                             trailing={
                                 <button
                                     type="button"
-                                    title="Pick custom date range"
+                                    title={
+                                        customFrom
+                                            ? `Custom range: ${customFrom.toLocaleString()} to ${customTo ? customTo.toLocaleString() : "now"}`
+                                            : "Pick custom date range"
+                                    }
                                     aria-pressed={isCustomActive}
                                     onClick={() => setShowCustomPicker(!showCustomPicker)}
                                     className={`${rangePillClass(isCustomActive)} flex items-center gap-1`}
@@ -91,7 +113,7 @@ export function AnalyticsHeader({
                                     <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 9v7.5" />
                                     </svg>
-                                    <span>Custom</span>
+                                    <span className="tabular-nums">{customLabel ?? "Custom"}</span>
                                 </button>
                             }
                         />
