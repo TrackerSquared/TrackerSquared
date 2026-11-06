@@ -16,14 +16,14 @@ import { SOURCE_LABELS, isDataSource } from "../../utils/sources";
 import { RefreshButton } from "../common/RefreshButton";
 import { Alert } from "../ui/Alert";
 import { CountBadge, SectionCard, SectionEmpty, SectionSkeleton } from "../ui/SectionCard";
-import { SyncIcon } from "../ui/icons";
+import { CogIcon, SyncIcon, TargetIcon } from "../ui/icons";
 import { SettingsPanelHeader } from "./SettingsPanelHeader";
 
-// Each job type's name and icon. Automation and target check have no icon yet.
+// Each job type's name and icon.
 const CATEGORIES: Record<string, { label: string; icon?: ReactNode }> = {
     tracker_sync: { label: "Tracker sync", icon: <SyncIcon /> },
-    automation_job: { label: "Automation" },
-    target_job: { label: "Target check" },
+    automation_job: { label: "Automation", icon: <CogIcon /> },
+    target_job: { label: "Target check", icon: <TargetIcon /> },
 };
 
 // Shared widths, so the header lines up with every row.
