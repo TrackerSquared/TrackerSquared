@@ -251,6 +251,9 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
             domain={["dataMin", "dataMax"]}
             tickFormatter={(v: number) => formatTimeTick(v, resolution)}
             minTickGap={24}
+            // Room either side so the first and last bars sit inside the
+            // plot instead of over the axis labels.
+            padding={{ left: 18, right: 18 }}
             {...AXIS_PROPS}
         />
     );
@@ -269,10 +272,12 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
     const prevLine = showPrev ? (
         <Line type="linear" dataKey="prev" stroke="#94a3b8" strokeWidth={2} strokeDasharray="5 4" dot={false} connectNulls isAnimationActive={false} />
     ) : null;
-    const yAxis = <YAxis tickFormatter={tick} width={72} domain={["auto", "auto"]} {...AXIS_PROPS} />;
+    const yAxis = <YAxis tickFormatter={tick} width={80} domain={["auto", "auto"]} {...AXIS_PROPS} />;
 
     const fleetTooltip = (
         <Tooltip
+            // Clear of the hovered bar: half the widest bar plus a gap.
+            offset={24}
             content={({ active, payload }) => {
                 if (!active || !payload?.length) return null;
                 const row = payload[0].payload as Row;
@@ -300,6 +305,8 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
 
     const compareTooltip = (
         <Tooltip
+            // Clear of the hovered bar: half the widest bar plus a gap.
+            offset={24}
             content={({ active, payload }) => {
                 if (!active || !payload?.length) return null;
                 const row = payload[0].payload as Row;
