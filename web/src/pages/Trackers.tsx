@@ -1,3 +1,4 @@
+import { usePreviousDataDim } from "../hooks/usePreviousDataDim";
 import { refreshAll } from "../api/invalidation";
 import { queries } from "../api/queries";
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
@@ -29,7 +30,6 @@ import {
 import { TrackersTable } from "../components/trackers/TrackersTable";
 import { TrackersBatchBar } from "../components/trackers/TrackersBatchBar";
 import { BATCH_BAR_SPACE_CLASS } from "../components/common/BatchBar";
-import { TrackersSkeleton } from "../components/trackers/TrackersSkeleton";
 import { DeleteTrackerDialog } from "../components/trackers/DeleteTrackerDialog";
 import { TrackerEditDrawer } from "../ui/TrackerEditDrawer";
 import { useSettings } from "../context/SettingsContext";
@@ -70,6 +70,7 @@ export function Trackers() {
     data: trackersWithStats = [],
     isLoading,
     isRefetching: isQueryUpdating,
+    isPlaceholderData,
     error: loadError,
     refetch,
   } = useQuery({ ...queries.trackers.withStats({ range }), placeholderData: keepPreviousData });
@@ -80,7 +81,9 @@ export function Trackers() {
   );
 
   const [isUpdatingState, setIsUpdating] = useState(false);
-  const isUpdating = isQueryUpdating || isUpdatingState;
+  // Fades the table while a new view loads or a batch change is saving.
+  // A background refresh leaves it alone; the Refresh button spins instead.
+  const tableDim = usePreviousDataDim(isPlaceholderData || isUpdatingState);
 
   // Column Visibility State
   const [visibleColumns, setVisibleColumns] = useState<Set<ColumnKey>>(
@@ -422,14 +425,6 @@ export function Trackers() {
     [findPathwayTracker]
   );
 
-  if (isLoading && trackersWithStats.length === 0) {
-    return (
-      <PageShell>
-        <TrackersSkeleton />
-      </PageShell>
-    );
-  }
-
   return (
     <PageShell className={BATCH_BAR_SPACE_CLASS}>
       {/* Header & KPI Summary Ribbon */}
@@ -442,6 +437,7 @@ export function Trackers() {
         isRefreshing={isQueryUpdating}
         onRefresh={handleRefresh}
         onAddTracker={() => navigate("/trackers/new")}
+        isLoading={isLoading}
       />
 
       {/* Filter and Sort Toolbar */}
@@ -464,11 +460,7 @@ export function Trackers() {
       />
 
       {/* Interactive Data Table */}
-      <div
-        className={`transition-opacity duration-150 ${
-          isUpdating ? "opacity-75" : "opacity-100"
-        }`}
-      >
+      <div className={tableDim}>
         <TrackersTable
           trackersWithStats={filteredAndSortedTrackers}
           view={view}
@@ -487,6 +479,7 @@ export function Trackers() {
           onResetFilters={handleResetFilters}
           onAddTracker={() => navigate("/trackers/new")}
           totalTrackersCount={trackersWithStats.length}
+          isLoading={isLoading}
         />
       </div>
 

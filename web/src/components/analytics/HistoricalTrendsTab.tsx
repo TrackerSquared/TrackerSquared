@@ -1,3 +1,4 @@
+import { usePreviousDataDim } from "../../hooks/usePreviousDataDim";
 import { queries } from "../../api/queries";
 import { useMemo } from "react";
 import {
@@ -125,11 +126,12 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
     // The range being charted. Presets end now; Current has no start.
     const resolution = trendResolution(range, customFrom, customTo);
     const presetDays = presetRangeDays(range);
-    const { data: points, isLoading, error, refetch } = useQuery({
+    const { data: points, isLoading, isPlaceholderData, error, refetch } = useQuery({
         ...queries.analytics.trends({ range, from: customFrom, to: customTo }, resolution),
         // A new range keeps the old chart up until its data lands.
         placeholderData: keepPreviousData,
     });
+    const chartDim = usePreviousDataDim(isPlaceholderData);
 
     const targets = useMemo(() => {
         const map = new Map<number, BonusConversionTarget>();
@@ -555,7 +557,7 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                 ) : !hasData ? (
                     <SectionEmpty message="No data recorded in this range yet. Trends fill in as your trackers sync." />
                 ) : (
-                    <div className="h-80 w-full">
+                    <div className={`h-80 w-full ${chartDim}`}>
                         <ResponsiveContainer width="100%" height="100%">
                             {chart}
                         </ResponsiveContainer>

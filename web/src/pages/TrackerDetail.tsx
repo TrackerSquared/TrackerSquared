@@ -1,3 +1,4 @@
+import { usePreviousDataDim } from "../hooks/usePreviousDataDim"
 import { refreshAll } from "../api/invalidation"
 import { queries } from "../api/queries"
 import { useState, useMemo, useEffect, useRef } from "react"
@@ -237,7 +238,7 @@ function TrackerDetailView({ id }: { id: number }) {
     const activeTab = searchParams.get("tab")
     const progressionSectionRef = useRef<HTMLDivElement>(null)
 
-    const { tracker, stats: loadedStats, customMetrics, sources, isLoading, error, refetch } = useTracker(id, range)
+    const { tracker, stats: loadedStats, customMetrics, sources, isLoading, isShowingPreviousRange, error, refetch } = useTracker(id, range)
     // A tracker with no data points yet has no stats. Reading from an all-null
     // stats object keeps every metric showing "—" without null checks everywhere.
     const hasData = loadedStats !== null
@@ -293,9 +294,13 @@ function TrackerDetailView({ id }: { id: number }) {
     const {
         data: chartData,
         isLoading: isChartLoading,
+        isShowingPreviousRange: isChartShowingPreviousRange,
         error: chartError,
         refetch: refetchChart,
     } = useTrackerData(id, range)
+    // A new range keeps the last one's figures and chart up, faded, until it lands.
+    const statsDim = usePreviousDataDim(isShowingPreviousRange)
+    const chartDim = usePreviousDataDim(isChartShowingPreviousRange)
 
     const [isRefreshingAll, setIsRefreshingAll] = useState(false)
 
@@ -714,7 +719,7 @@ function TrackerDetailView({ id }: { id: number }) {
                 />
 
                 {/* 1. Key Performance Metrics (Always 4-wide on desktop, prominent Hero cards) */}
-                <div className={`grid grid-cols-2 lg:grid-cols-4 gap-4 transition-opacity duration-150 ${isLoading ? "opacity-60" : "opacity-100"}`}>
+                <div className={`grid grid-cols-2 lg:grid-cols-4 gap-4 ${statsDim}`}>
                     <HeroStat
                         label="Upload"
                         icon={<svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M4.5 10.5L12 3m0 0l7.5 7.5M12 3v18" /></svg>}
@@ -783,7 +788,7 @@ function TrackerDetailView({ id }: { id: number }) {
                             trailing={<CountBadge count={secondaryCards.length} noun="metric" />}
                         />
 
-                        <div className={`space-y-2.5 transition-opacity duration-150 ${isLoading ? "opacity-60" : "opacity-100"}`}>
+                        <div className={`space-y-2.5 ${statsDim}`}>
                             {secondaryRows.map((rowCards, rIdx) => (
                                 <div key={rIdx} className="flex gap-2.5">
                                     {rowCards.map((c) => c.node)}
@@ -830,7 +835,7 @@ function TrackerDetailView({ id }: { id: number }) {
                             {isChartLoading ? "Loading history…" : "No data points recorded for this tracker in the selected range."}
                         </ChartPlaceholder>
                     ) : (
-                        <div className={`transition-opacity duration-200 ${isChartLoading ? "opacity-40 pointer-events-none" : "opacity-100"}`}>
+                        <div className={`${chartDim} ${isChartShowingPreviousRange ? "pointer-events-none" : ""}`}>
                             <TrackerHistoryChart
                                 data={chartData}
                                 metrics={chartMetrics}
@@ -853,7 +858,7 @@ function TrackerDetailView({ id }: { id: number }) {
                 currentBonus={currentBonus}
                 prevBonus={prevBonus}
                 bonusDelta={bonusDelta}
-                isLoading={isLoading}
+                isLoading={isShowingPreviousRange}
                 bonusChart={hasBonus ? chartToggle("bonus_points") : undefined}
             />
 
@@ -870,7 +875,7 @@ function TrackerDetailView({ id }: { id: number }) {
                     currentBonus={currentBonus}
                     currentUploads={currentUploads}
                     customMetrics={customMetrics}
-                    isLoading={isLoading}
+                    isLoading={isShowingPreviousRange}
                     initialExpanded={activeTab === "progression"}
                 />
             </div>

@@ -62,7 +62,8 @@ export function IntegrationsSettingsPanel() {
     const [isProwlarrDrawerOpen, setIsProwlarrDrawerOpen] = useState(false);
     const [isQuiDrawerOpen, setIsQuiDrawerOpen] = useState(false);
 
-    const prowlarrLoading = prowlarrQuery.isLoading || prowlarrQuery.isRefetching;
+    // "Checking..." only until the first answer; a recheck keeps showing it.
+    const prowlarrLoading = prowlarrQuery.isLoading;
     const prowlarrCredentials = prowlarrQuery.data?.credentials ?? null;
     // null while unknown, so the badge doesn't claim either way.
     const prowlarrConnected = prowlarrQuery.data?.connected ?? (prowlarrQuery.error ? false : null);
@@ -70,7 +71,7 @@ export function IntegrationsSettingsPanel() {
     const indexers = prowlarrQuery.data?.indexers ?? [];
     const prowlarrErrorMessage = prowlarrQuery.error?.message ?? prowlarrQuery.data?.errorMessage ?? null;
 
-    const quiLoading = quiQuery.isLoading || quiQuery.isRefetching;
+    const quiLoading = quiQuery.isLoading;
     const quiCredentials = quiQuery.data?.credentials ?? null;
     const quiConnected = quiQuery.data?.connected ?? (quiQuery.error ? false : null);
     const quiConfigurations = quiQuery.data?.configurations ?? {};
@@ -83,7 +84,7 @@ export function IntegrationsSettingsPanel() {
 
     const isProwlarrConfigured = Boolean(prowlarrCredentials && prowlarrCredentials.url);
     const isQuiConfigured = Boolean(quiCredentials && quiCredentials.url);
-    const isAnyLoading = prowlarrLoading || quiLoading;
+    const isAnyLoading = prowlarrQuery.isFetching || quiQuery.isFetching;
 
     return (
         <div className="space-y-6">

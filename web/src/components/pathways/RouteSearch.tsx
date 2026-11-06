@@ -1,3 +1,4 @@
+import { usePreviousDataDim } from "../../hooks/usePreviousDataDim";
 import { Link, useSearchParams } from "react-router-dom";
 import { isAxiosError, getApiErrorMessage } from "../../api/client";
 import { useJoinableNow, usePathwayLinks, usePathwayTrackers, useRoutesTo } from "../../hooks/usePathways";
@@ -28,7 +29,8 @@ export function RouteSearch() {
 
     // The backend says whether the destination exists (404) and whether you're
     // already in it (409).
-    const { routes, isLoading, isRefetching: isUpdating, isPlaceholderData, error, refetch } = useRoutesTo(to, filters);
+    const { routes, isLoading, isPlaceholderData, error, refetch } = useRoutesTo(to, filters);
+    const previousDataDim = usePreviousDataDim(isPlaceholderData);
     const errorStatus = isAxiosError(error) ? error.response?.status : undefined;
     const joinableCount = useJoinableNow({ activeOnly: filters.activeOnly, inviteForumsOnly: filters.inviteForumsOnly }, !to).ready.length;
 
@@ -122,7 +124,7 @@ export function RouteSearch() {
                     </div>
                 </NoticeCard>
             ) : (
-                <div className={`space-y-3 transition-opacity ${isUpdating ? "opacity-60" : ""}`}>
+                <div className={`space-y-3 ${previousDataDim}`}>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
                         {routes.length === 1 ? "1 route" : `${routes.length} routes`} to{" "}
                         <Link to={pathwayTrackerPath(to)} className="font-semibold text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400">

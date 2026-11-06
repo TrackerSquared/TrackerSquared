@@ -1,3 +1,4 @@
+import { usePreviousDataDim } from "../../hooks/usePreviousDataDim";
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { getApiErrorMessage } from "../../api/client";
@@ -95,10 +96,11 @@ export function JoinableList() {
     const { settings } = useSettings();
     const { trackers, byName } = usePathwayTrackers();
     const links = usePathwayLinks();
-    const { routes, isLoading, isRefetching: isUpdating, error, refetch } = useJoinable({
+    const { routes, isLoading, isPlaceholderData, error, refetch } = useJoinable({
         activeOnly: filters.activeOnly,
         inviteForumsOnly: filters.inviteForumsOnly,
     });
+    const previousDataDim = usePreviousDataDim(isPlaceholderData);
 
     const type = searchParams.get("type") || "all";
     const showMembers = searchParams.get("show_members") === "true";
@@ -144,7 +146,7 @@ export function JoinableList() {
                     ? "Every tracker you could apply to now from the ones you're in"
                     : `${readyCount} ready${manualCount > 0 ? ` · ${manualCount} need manual checks` : ""}`
             }
-            className={`transition-opacity ${isUpdating ? "opacity-60" : ""}`}
+            className={previousDataDim}
         >
             <div className="flex flex-wrap items-center gap-2">
                 <FilterToggle

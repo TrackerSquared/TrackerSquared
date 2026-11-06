@@ -10,6 +10,8 @@ export interface UseTrackerResult {
     sources: Source[]
     isLoading: boolean
     isRefreshing: boolean
+    // Showing another range's figures while this range loads.
+    isShowingPreviousRange: boolean
     error: Error | null
     refetch: () => Promise<void>
 }
@@ -18,9 +20,16 @@ export interface UseTrackerResult {
 // (GET /trackers/{id}?include_stats=true), so this hook runs a single query.
 export const useTracker = (id: number, queryRange: QueryRange = "1w"): UseTrackerResult => {
     const queryClient = useQueryClient()
+    // This tracker's row from a list of every tracker's stats for the same
+    // range: the same shape as its own request, so coming from the dashboard
+    // paints the page at once.
+    const listRow = queryClient
+        .getQueryData(queries.trackers.withStats({ range: queryRange }).queryKey)
+        ?.find((row) => row.tracker.id === id)
     const {
         data,
         isLoading,
+        isPlaceholderData,
         isRefetching: isRefreshing,
         error,
         refetch: refetchQuery,
@@ -28,13 +37,9 @@ export const useTracker = (id: number, queryRange: QueryRange = "1w"): UseTracke
         ...queries.tracker.stats(id, queryRange),
         enabled: !isNaN(id) && id > 0,
         // Until this tracker's own request lands, show what's already known:
-        // its row from a list of every tracker's stats for the same range
-        // (same shape, so coming from the dashboard paints the page at once),
-        // else its data for the last range shown.
+        // its list row, else its data for the last range shown.
         placeholderData: (previous: TrackerWithStats | undefined) =>
-            queryClient
-                .getQueryData(queries.trackers.withStats({ range: queryRange }).queryKey)
-                ?.find((row) => row.tracker.id === id) ?? (previous?.tracker.id === id ? previous : undefined),
+            listRow ?? (previous?.tracker.id === id ? previous : undefined),
     })
 
     const refetch = useCallback(async () => {
@@ -48,6 +53,7 @@ export const useTracker = (id: number, queryRange: QueryRange = "1w"): UseTracke
         sources: data?.sources ?? [],
         isLoading,
         isRefreshing,
+        isShowingPreviousRange: isPlaceholderData && data !== listRow,
         error,
         refetch,
     }

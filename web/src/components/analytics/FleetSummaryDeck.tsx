@@ -14,6 +14,7 @@ import { calculateReserveBuffer } from "../../utils/bonusConversion";
 import { trackerLabel } from "../../utils/trackers";
 import { rangeLabel as formatRangeLabel } from "../../utils/ranges";
 import { Card } from "../ui/Card";
+import { Skeleton } from "../ui/Skeleton";
 
 interface FleetSummaryDeckProps {
     trackersWithStats: TrackerWithStats[];
@@ -23,7 +24,7 @@ interface FleetSummaryDeckProps {
 }
 
 interface DeckCardProps {
-    title: string;
+    title: React.ReactNode;
     actionOrBadge?: React.ReactNode;
     children: React.ReactNode;
 }
@@ -39,6 +40,21 @@ function DeckCard({ title, actionOrBadge, children }: DeckCardProps) {
             </div>
             <div>{children}</div>
         </Card>
+    );
+}
+
+// The deck before its figures arrive: the same cards, grid and line heights.
+export function FleetSummaryDeckSkeleton() {
+    return (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {Array.from({ length: 8 }, (_, i) => (
+                <DeckCard key={i} title={<Skeleton className="h-3.5 w-24" />} actionOrBadge={<Skeleton className="w-7 h-7 rounded-lg" />}>
+                    {/* text-xl / sm:text-2xl headline, then the text-xs second line. */}
+                    <Skeleton className="h-7 sm:h-8 w-32" />
+                    <Skeleton className="mt-2 h-4 w-28" />
+                </DeckCard>
+            ))}
+        </div>
     );
 }
 

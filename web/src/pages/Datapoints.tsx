@@ -1,3 +1,4 @@
+import { usePreviousDataDim } from "../hooks/usePreviousDataDim";
 import { refreshAll } from "../api/invalidation";
 import { queries } from "../api/queries";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
@@ -142,6 +143,8 @@ export function Datapoints() {
   // ones arrive. They're dimmed only if that takes a moment, so a quick
   // response just swaps them.
   const showPending = useDelayedFlag(isPointsPlaceholder);
+  // Only another page or filter's rows fade; the Refresh button spins on its own.
+  const previousDataDim = usePreviousDataDim(isPointsPlaceholder);
   // The rows on screen aren't this page's yet, so the deep link can't search them.
   const isPointsPending = isPointsLoading || isPointsPlaceholder;
 
@@ -525,9 +528,7 @@ export function Datapoints() {
       {/* Main Datapoints Table */}
       <div
         aria-busy={isPointsPlaceholder || isUpdating}
-        className={`transition-opacity duration-150 ${
-          isUpdating || showPending ? "opacity-60" : "opacity-100"
-        } ${isPointsPlaceholder ? "pointer-events-none" : ""}`}
+        className={`${previousDataDim} ${isPointsPlaceholder ? "pointer-events-none" : ""}`}
       >
         <DatapointsTable
           datapoints={datapoints}

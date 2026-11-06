@@ -1,9 +1,11 @@
+import { usePreviousDataDim } from "../hooks/usePreviousDataDim";
 import { refreshAll } from "../api/invalidation";
 import { queries } from "../api/queries";
 import type { QueryRange } from "../types/tracker";
 import type { AnalyticsTab } from "../types/analytics";
 import { AnalyticsHeader } from "../components/analytics/AnalyticsHeader";
-import { FleetSummaryDeck } from "../components/analytics/FleetSummaryDeck";
+import { FleetSummaryDeck, FleetSummaryDeckSkeleton } from "../components/analytics/FleetSummaryDeck";
+import { Skeleton } from "../components/ui/Skeleton";
 import { AnalyticsTabs } from "../components/analytics/AnalyticsTabs";
 import { PortfolioDistributionTab } from "../components/analytics/PortfolioDistributionTab";
 import { ComparativeLeaderboardTab } from "../components/analytics/ComparativeLeaderboardTab";
@@ -66,6 +68,8 @@ export function Analytics() {
     const error = all.find((q) => q.error)?.error ?? null;
     const isLoading = !data && !error && all.some((q) => q.isLoading);
     const isUpdating = all.some((q) => q.isRefetching);
+    // A new range keeps the last one's figures up, faded, until it lands.
+    const previousDataDim = usePreviousDataDim(statsQuery.isPlaceholderData || sourcesQuery.isPlaceholderData);
     const trackersWithStats = data?.stats ?? [];
 
     const handleTabChange = (tab: AnalyticsTab) => {
@@ -112,26 +116,14 @@ export function Analytics() {
             )}
 
             {isLoading ? (
-                /* Skeleton Loading State */
-                <div className="space-y-8 animate-pulse">
-                    {/* Fleet Deck Skeleton */}
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                        {Array.from({ length: 8 }).map((_, i) => (
-                            <Card key={i} className="h-28 p-4 space-y-3">
-                                <div className="h-3 w-20 bg-slate-200 dark:bg-slate-800 rounded" />
-                                <div className="h-7 w-28 bg-slate-200 dark:bg-slate-800 rounded" />
-                                <div className="h-2.5 w-16 bg-slate-100 dark:bg-slate-800/60 rounded" />
-                            </Card>
-                        ))}
-                    </div>
-
-                    {/* Tab Switcher Skeleton */}
-                    <Card className="h-12" />
-
-                    {/* Tab Body Skeleton */}
+                /* Same layout as the content below: placeholder deck, the real
+                   tabs (they don't depend on data), and the tab body's frame. */
+                <div className="space-y-8">
+                    <FleetSummaryDeckSkeleton />
+                    <AnalyticsTabs activeTab={activeTab} onTabChange={handleTabChange} />
                     <Card className="h-96 p-6 space-y-4">
-                        <div className="h-5 w-48 bg-slate-200 dark:bg-slate-800 rounded" />
-                        <div className="h-72 bg-slate-100 dark:bg-slate-800/60 rounded-xl" />
+                        <Skeleton className="h-5 w-48" />
+                        <Skeleton className="h-72 rounded-xl" />
                     </Card>
                 </div>
             ) : !data ? null /* Failed load: the error banner above says why. */ : trackersWithStats.length === 0 ? (
@@ -153,7 +145,7 @@ export function Analytics() {
                 </NoticeCard>
             ) : (
                 /* Main Analytics Content */
-                <div className="space-y-8">
+                <div className={`space-y-8 ${previousDataDim}`}>
                     {/* 1. Fleet KPI Deck (8 summary cards) */}
                     <WidgetErrorBoundary widgetName="Fleet KPI Deck">
                         <FleetSummaryDeck

@@ -6,6 +6,10 @@ import { TrackersTableRow } from "./TrackersTableRow";
 import { Button } from "../ui/Button";
 import { ChevronDownIcon, ChevronUpIcon, PlusIcon, SearchIcon } from "../ui/icons";
 import { Card } from "../ui/Card";
+import { Skeleton } from "../ui/Skeleton";
+
+// Rows to show before the first load; the real count isn't known yet.
+const SKELETON_ROWS = 5;
 
 interface TrackersTableProps {
   trackersWithStats: TrackerWithStats[];
@@ -26,6 +30,8 @@ interface TrackersTableProps {
   onResetFilters: () => void;
   onAddTracker: () => void;
   totalTrackersCount: number;
+  // Nothing has loaded yet: the real header over placeholder rows.
+  isLoading?: boolean;
 }
 
 export function TrackersTable({
@@ -46,6 +52,7 @@ export function TrackersTable({
   onResetFilters,
   onAddTracker,
   totalTrackersCount,
+  isLoading = false,
 }: TrackersTableProps) {
   const isAllSelected =
     trackersWithStats.length > 0 &&
@@ -90,7 +97,7 @@ export function TrackersTable({
     </button>
   );
 
-  if (totalTrackersCount === 0) {
+  if (totalTrackersCount === 0 && !isLoading) {
     return (
       <Card className="p-12 text-center">
         <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3">
@@ -111,7 +118,7 @@ export function TrackersTable({
     );
   }
 
-  if (trackersWithStats.length === 0) {
+  if (trackersWithStats.length === 0 && !isLoading) {
     return (
       <Card className="p-12 text-center">
         <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3">
@@ -178,6 +185,31 @@ export function TrackersTable({
           </thead>
 
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 text-xs">
+            {isLoading && Array.from({ length: SKELETON_ROWS }, (_, i) => (
+              // Same cells and padding as TrackersTableRow, so the rows don't jump.
+              <tr key={i}>
+                <td className="py-3.5 pl-4 pr-2 w-10 min-w-[40px]">
+                  <Skeleton className="w-4 h-4" />
+                </td>
+                <td className="py-3.5 px-3 min-w-[200px] max-w-[300px]">
+                  <div className="flex items-center gap-2.5">
+                    <Skeleton className="w-8 h-8 rounded-lg" />
+                    <Skeleton className="h-4 w-32" />
+                  </div>
+                </td>
+                {COLUMNS.filter((col) => visibleColumns.has(col.key)).map((col) => (
+                  <td key={col.key} className={`py-3.5 px-3 ${col.cellClasses}`}>
+                    <Skeleton className={col.key === "group" ? "h-5 w-20 rounded-full" : "h-3.5 w-14"} />
+                  </td>
+                ))}
+                <td className="py-3.5 pl-3 pr-4 w-20 min-w-[80px]">
+                  <div className="flex items-center justify-end gap-1.5">
+                    <Skeleton className="w-7 h-7 rounded-lg" />
+                    <Skeleton className="w-7 h-7 rounded-lg" />
+                  </div>
+                </td>
+              </tr>
+            ))}
             {trackersWithStats.map(({ tracker, stats, sources }) => (
               <TrackersTableRow
                 key={tracker.id}

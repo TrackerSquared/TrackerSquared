@@ -1,3 +1,4 @@
+import { usePreviousDataDim } from "../hooks/usePreviousDataDim";
 import { refreshAll } from "../api/invalidation";
 import { queries } from "../api/queries";
 import { useEffect, useState, useCallback } from "react";
@@ -42,7 +43,11 @@ export function Dashboard() {
     data: trackersWithStats = [],
     isLoading,
     isRefetching: isUpdating,
+    isPlaceholderData,
   } = useQuery({ ...queries.trackers.withStats({ range }), placeholderData: keepPreviousData });
+
+  // A new range keeps the last one's figures up, faded, until it lands.
+  const previousDataDim = usePreviousDataDim(isPlaceholderData);
 
   // Refreshes everything on screen, widgets included.
   const handleRefresh = useCallback(() => refreshAll(), []);
@@ -118,7 +123,7 @@ export function Dashboard() {
           maxRows={isFirstLoad ? undefined : maxRows}
           trackersWithStats={trackersWithStats}
           onLayoutChange={(layout) => updateSetting("dashboardLayout", layout)}
-          className={`transition-opacity duration-150 ${isUpdating ? "opacity-70" : "opacity-100"}`}
+          className={previousDataDim}
           renderWidget={(placement, size) => {
             const { title, Component } = WIDGETS[placement.id];
             return isFirstLoad ? (

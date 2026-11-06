@@ -29,6 +29,8 @@ interface TrackersHeaderProps {
   isRefreshing: boolean;
   onRefresh: () => void;
   onAddTracker: () => void;
+  // Nothing has loaded yet: the figures show placeholders.
+  isLoading?: boolean;
 }
 
 export function TrackersHeader({
@@ -40,6 +42,7 @@ export function TrackersHeader({
   isRefreshing,
   onRefresh,
   onAddTracker,
+  isLoading = false,
 }: TrackersHeaderProps) {
   const { settings } = useSettings();
   const units = settings.unitSystem;
@@ -92,12 +95,14 @@ export function TrackersHeader({
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard
+          isLoading={isLoading}
           label="Trackers"
           value={trackersWithStats.length.toLocaleString()}
           detail={counts.paused > 0 ? `${counts.paused} paused` : undefined}
         />
 
         <StatCard
+          isLoading={isLoading}
           label="Needs attention"
           value={counts.attention.toLocaleString()}
           detail={attentionDetail || undefined}
@@ -109,6 +114,7 @@ export function TrackersHeader({
         />
 
         <StatCard
+          isLoading={isLoading}
           label={combine ? "Buffer (incl. bonus)" : "Buffer"}
           value={formatBuffer(buffer, units)}
           tone={buffer > 0 ? "good" : buffer < 0 ? "bad" : "default"}
@@ -116,6 +122,7 @@ export function TrackersHeader({
         />
 
         <StatCard
+          isLoading={isLoading}
           label="Seeding"
           value={totals.seeding.toLocaleString()}
           detail={totals.seedsize > 0 ? bytesToString(totals.seedsize, units) : undefined}
