@@ -19,7 +19,9 @@ export const RANGE_PRESETS: readonly RangePreset[] = [
 // Latest values instead of a change, for pages that offer both.
 export const CURRENT_PRESET = { value: "current", label: "Current", title: "Latest values" } as const;
 
-export const ALL_TIME_PRESET: RangePreset = { value: "all", label: "All-Time", title: "All-time totals" };
+// Unbounded range: the API's "all", shown as "Current" like the Trackers page
+// so both pages name the latest cumulative values the same way.
+export const CURRENT_RANGE_PRESET: RangePreset = { value: "all", label: "Current", title: "Latest values" };
 
 // Collapses the aliases ("30d", "1m", "7d", "24h") onto the values the API
 // expects, so cache keys and comparisons agree.
@@ -40,7 +42,7 @@ export function rangeFromSetting(pref: DashboardRangeOption): QueryRange {
 // Short label for a range, e.g. "7d", for use beside deltas.
 export function rangeLabel(range: QueryRange): string {
   const normalized = normalizeQueryRange(range);
-  if (normalized === "all") return ALL_TIME_PRESET.label;
+  if (normalized === "all") return CURRENT_RANGE_PRESET.label;
   return RANGE_PRESETS.find((p) => p.value === normalized)?.label ?? normalized;
 }
 
@@ -53,5 +55,5 @@ export function rangePresetsWithDefault(pref: DashboardRangeOption): RangePreset
 // The quick ranges as a URL param, e.g. ?range=1M.
 export const presetRangeParam: ParamCodec<QueryRange> = oneOfParam(["1d", "1w", "1M"]);
 
-// Analytics also offers all-time.
+// Analytics also offers the unbounded "Current" range.
 export const analyticsRangeParam: ParamCodec<QueryRange> = oneOfParam(["1d", "1w", "1M", "all"]);

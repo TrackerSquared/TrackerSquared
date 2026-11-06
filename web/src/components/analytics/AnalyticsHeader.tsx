@@ -1,7 +1,9 @@
 import { useState } from "react";
 import type { QueryRange } from "../../types/tracker";
 import { toLocalDatetimeInput } from "../../utils/format";
-import { RANGE_PRESETS, ALL_TIME_PRESET } from "../../utils/ranges";
+import { RANGE_PRESETS, CURRENT_RANGE_PRESET } from "../../utils/ranges";
+import { RangePills } from "../common/RangePills";
+import { rangePillClass } from "../common/rangePillStyles";
 import { RefreshButton } from "../common/RefreshButton";
 import { Button } from "../ui/Button";
 import { inputClass } from "../ui/formStyles";
@@ -36,7 +38,7 @@ export function AnalyticsHeader({
         customTo ? toLocalDatetimeInput(customTo) : ""
     );
 
-    const rangePresets = [...RANGE_PRESETS, ALL_TIME_PRESET];
+    const rangePresets = [...RANGE_PRESETS, CURRENT_RANGE_PRESET];
 
     const isCustomActive = showCustomPicker || (!rangePresets.some((p) => p.value === range) && (!!customFrom || !!customTo));
 
@@ -57,47 +59,28 @@ export function AnalyticsHeader({
                 subtitle="Cross-tracker macro performance, storage footprint, and ratio health"
                 actions={
                     <>
-                        {/* Range Presets Bar */}
-                        <div className="inline-flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200/80 dark:border-slate-700/80 shadow-2xs">
-                            {rangePresets.map((preset) => {
-                                const active = range === preset.value && !showCustomPicker;
-                                return (
-                                    <button
-                                        key={preset.value}
-                                        type="button"
-                                        title={preset.title}
-                                        onClick={() => {
-                                            setShowCustomPicker(false);
-                                            onRangeChange(preset.value);
-                                        }}
-                                        className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-                                            active
-                                                ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs ring-1 ring-slate-950/5 dark:ring-white/10"
-                                                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-700/50"
-                                        }`}
-                                    >
-                                        {preset.label}
-                                    </button>
-                                );
-                            })}
-
-                            {/* Custom Date Picker Toggle */}
-                            <button
-                                type="button"
-                                title="Pick custom date range"
-                                onClick={() => setShowCustomPicker(!showCustomPicker)}
-                                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center gap-1 ${
-                                    isCustomActive
-                                        ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs ring-1 ring-slate-950/5 dark:ring-white/10"
-                                        : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-700/50"
-                                }`}
-                            >
-                                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 9v7.5" />
-                                </svg>
-                                <span>Custom</span>
-                            </button>
-                        </div>
+                        <RangePills
+                            presets={rangePresets}
+                            value={isCustomActive ? null : range}
+                            onChange={(preset) => {
+                                setShowCustomPicker(false);
+                                onRangeChange(preset);
+                            }}
+                            trailing={
+                                <button
+                                    type="button"
+                                    title="Pick custom date range"
+                                    aria-pressed={isCustomActive}
+                                    onClick={() => setShowCustomPicker(!showCustomPicker)}
+                                    className={`${rangePillClass(isCustomActive)} flex items-center gap-1`}
+                                >
+                                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 9v7.5" />
+                                    </svg>
+                                    <span>Custom</span>
+                                </button>
+                            }
+                        />
 
                         <RefreshButton onClick={onRefresh} busy={isUpdating} what="analytics" />
                     </>

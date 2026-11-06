@@ -43,33 +43,52 @@ function DeckCard({ title, actionOrBadge, children }: DeckCardProps) {
     );
 }
 
-function MomentumBadge({
-    delta,
-    label = "(7d momentum)",
-    variant = "emerald",
-}: {
-    delta: { isPositive?: boolean; isNegative?: boolean; text: string };
-    label?: string;
-    variant?: "emerald" | "indigo" | "amber";
-}) {
-    let colorClasses = "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400";
-    if (delta.isPositive) {
-        if (variant === "indigo") colorClasses = "bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 ring-1 ring-indigo-600/20 dark:ring-indigo-500/30";
-        else if (variant === "amber") colorClasses = "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 ring-1 ring-amber-600/20 dark:ring-amber-500/30";
-        else colorClasses = "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-600/20 dark:ring-emerald-500/30";
-    } else if (delta.isNegative) {
-        colorClasses = "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 ring-1 ring-rose-600/20 dark:ring-rose-500/30";
-    }
+const NEUTRAL = "text-slate-900 dark:text-slate-100";
+const NEGATIVE = "text-rose-600 dark:text-rose-400";
+const EMERALD = "text-emerald-600 dark:text-emerald-400";
+const INDIGO = "text-indigo-600 dark:text-indigo-400";
+const AMBER = "text-amber-600 dark:text-amber-400";
 
+interface Delta {
+    isPositive?: boolean;
+    isNegative?: boolean;
+    text: string;
+}
+
+function deltaTone(delta: Delta, positive: string, negative = NEGATIVE): string {
+    if (delta.isPositive) return positive;
+    if (delta.isNegative) return negative;
+    return NEUTRAL;
+}
+
+interface DeckValueProps {
+    value: React.ReactNode;
+    tone: string;
+    label: string;
+    // The second line: a bold figure followed by a caption, e.g. "1.2 TiB current".
+    detail?: React.ReactNode;
+    detailTone?: string;
+    caption?: React.ReactNode;
+}
+
+// The headline and second line every deck card shares, so a range and
+// Current read the same way: headline with its range, then the other view.
+function DeckValue({ value, tone, label, detail, detailTone = "text-slate-700 dark:text-slate-200", caption }: DeckValueProps) {
     return (
-        <div className="mt-2 flex items-center gap-1.5 text-xs">
-            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold ${colorClasses}`}>
-                {delta.isPositive && "↑"}
-                {delta.isNegative && "↓"}
-                {delta.text}
-            </span>
-            <span className="text-slate-400 dark:text-slate-500">{label}</span>
-        </div>
+        <>
+            <div className="text-xl sm:text-2xl font-black tracking-tight truncate flex items-baseline gap-2">
+                <span className={tone}>{value}</span>
+                <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 font-normal">({label})</span>
+            </div>
+            <div className="mt-2 text-xs text-slate-500 dark:text-slate-400 truncate">
+                {detail != null && (
+                    <>
+                        <span className={`font-semibold ${detailTone}`}>{detail}</span>{" "}
+                    </>
+                )}
+                {caption}
+            </div>
+        </>
     );
 }
 
@@ -80,7 +99,7 @@ export function FleetSummaryDeck({
     sourceBreakdown,
 }: FleetSummaryDeckProps) {
     const { settings } = useSettings();
-    const isAllTime = range === "all";
+    const isCurrent = range === "all";
 
     const summary = useMemo(() => {
         let totalUpload = 0;
@@ -213,7 +232,7 @@ export function FleetSummaryDeck({
         };
     }, [trackersWithStats, range, settings.unitSystem]);
 
-    // 7-day momentum for all-time mode
+    // The last 7 days, shown under the Current values.
     const sevenDaySummary = useMemo(() => {
         if (!trackersWith7dStats || trackersWith7dStats.length === 0) return null;
         let uploadDelta = 0;
@@ -240,8 +259,11 @@ export function FleetSummaryDeck({
         }
         const bufferDelta = uploadDelta - downloadDelta;
         const combinedBufferDelta = bufferDelta + bonusBufferDelta;
+        const ratio =
+            uploadDelta === 0 && downloadDelta === 0 ? { ratio: 0, text: "—" } : formatRatio(uploadDelta, downloadDelta);
 
         return {
+            ratio,
             uploadDelta: formatDeltaBytes(uploadDelta, settings.unitSystem),
             downloadDelta: formatDeltaBytes(downloadDelta, settings.unitSystem),
             bufferDelta: formatDeltaBytes(bufferDelta, settings.unitSystem),
@@ -256,6 +278,10 @@ export function FleetSummaryDeck({
     if (trackersWithStats.length === 0) return null;
 
     const effectiveSourceBreakdown = sourceBreakdown ?? calculateSourceBreakdown({});
+    const week = sevenDaySummary;
+    const weekCaption = week ? "over 7d" : undefined;
+    const buffer = settings.combineBonusAndBuffer ? summary.totalCombinedBuffer : summary.totalBuffer;
+    const bufferDelta = settings.combineBonusAndBuffer ? summary.combinedBufferDelta : summary.bufferDelta;
 
     return (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -270,38 +296,22 @@ export function FleetSummaryDeck({
                     </div>
                 }
             >
-                {!isAllTime ? (
-                    <>
-                        <div className="text-xl sm:text-2xl font-black tracking-tight truncate flex items-baseline gap-2">
-                            <span
-                                className={
-                                    summary.uploadDelta.isPositive
-                                        ? "text-emerald-600 dark:text-emerald-400"
-                                        : summary.uploadDelta.isNegative
-                                        ? "text-rose-600 dark:text-rose-400"
-                                        : "text-slate-900 dark:text-slate-100"
-                                }
-                            >
-                                {summary.uploadDelta.text}
-                            </span>
-                            <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 font-normal">
-                                ({summary.rangeLabel})
-                            </span>
-                        </div>
-                        <div className="mt-2 text-xs text-slate-500 dark:text-slate-400 truncate">
-                            <span className="font-semibold text-slate-700 dark:text-slate-200">
-                                {bytesToString(summary.totalUpload, settings.unitSystem)}
-                            </span>{" "}
-                            all-time
-                        </div>
-                    </>
+                {isCurrent ? (
+                    <DeckValue
+                        value={bytesToString(summary.totalUpload, settings.unitSystem)}
+                        tone={NEUTRAL}
+                        label={summary.rangeLabel}
+                        detail={week?.uploadDelta.text}
+                        caption={weekCaption}
+                    />
                 ) : (
-                    <>
-                        <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight truncate">
-                            {bytesToString(summary.totalUpload, settings.unitSystem)}
-                        </div>
-                        {sevenDaySummary && <MomentumBadge delta={sevenDaySummary.uploadDelta} />}
-                    </>
+                    <DeckValue
+                        value={summary.uploadDelta.text}
+                        tone={deltaTone(summary.uploadDelta, EMERALD)}
+                        label={summary.rangeLabel}
+                        detail={bytesToString(summary.totalUpload, settings.unitSystem)}
+                        caption="current"
+                    />
                 )}
             </DeckCard>
 
@@ -316,36 +326,22 @@ export function FleetSummaryDeck({
                     </div>
                 }
             >
-                {!isAllTime ? (
-                    <>
-                        <div className="text-xl sm:text-2xl font-black tracking-tight truncate flex items-baseline gap-2">
-                            <span
-                                className={
-                                    summary.downloadDelta.isPositive
-                                        ? "text-indigo-600 dark:text-indigo-400"
-                                        : "text-slate-900 dark:text-slate-100"
-                                }
-                            >
-                                {summary.downloadDelta.text}
-                            </span>
-                            <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 font-normal">
-                                ({summary.rangeLabel})
-                            </span>
-                        </div>
-                        <div className="mt-2 text-xs text-slate-500 dark:text-slate-400 truncate">
-                            <span className="font-semibold text-slate-700 dark:text-slate-200">
-                                {bytesToString(summary.totalDownload, settings.unitSystem)}
-                            </span>{" "}
-                            all-time
-                        </div>
-                    </>
+                {isCurrent ? (
+                    <DeckValue
+                        value={bytesToString(summary.totalDownload, settings.unitSystem)}
+                        tone={NEUTRAL}
+                        label={summary.rangeLabel}
+                        detail={week?.downloadDelta.text}
+                        caption={weekCaption}
+                    />
                 ) : (
-                    <>
-                        <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight truncate">
-                            {bytesToString(summary.totalDownload, settings.unitSystem)}
-                        </div>
-                        {sevenDaySummary && <MomentumBadge delta={sevenDaySummary.downloadDelta} variant="indigo" />}
-                    </>
+                    <DeckValue
+                        value={summary.downloadDelta.text}
+                        tone={deltaTone(summary.downloadDelta, INDIGO, NEUTRAL)}
+                        label={summary.rangeLabel}
+                        detail={bytesToString(summary.totalDownload, settings.unitSystem)}
+                        caption="current"
+                    />
                 )}
             </DeckCard>
 
@@ -366,54 +362,23 @@ export function FleetSummaryDeck({
                     </div>
                 }
             >
-                {!isAllTime ? (
-                    <>
-                        <div className="text-xl sm:text-2xl font-black tracking-tight truncate flex items-baseline gap-2">
-                            <span
-                                className={
-                                    (settings.combineBonusAndBuffer ? summary.combinedBufferDelta : summary.bufferDelta).isPositive
-                                        ? "text-emerald-600 dark:text-emerald-400"
-                                        : (settings.combineBonusAndBuffer ? summary.combinedBufferDelta : summary.bufferDelta).isNegative
-                                        ? "text-rose-600 dark:text-rose-400"
-                                        : "text-slate-900 dark:text-slate-100"
-                                }
-                            >
-                                {(settings.combineBonusAndBuffer ? summary.combinedBufferDelta : summary.bufferDelta).text}
-                            </span>
-                            <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 font-normal">
-                                ({summary.rangeLabel})
-                            </span>
-                        </div>
-                        <div className="mt-2 text-xs text-slate-500 dark:text-slate-400 truncate">
-                            <span
-                                className={`font-semibold ${
-                                    (settings.combineBonusAndBuffer ? summary.totalCombinedBuffer : summary.totalBuffer) >= 0
-                                        ? "text-slate-700 dark:text-slate-200"
-                                        : "text-rose-600 dark:text-rose-400"
-                                }`}
-                            >
-                                {formatBuffer(settings.combineBonusAndBuffer ? summary.totalCombinedBuffer : summary.totalBuffer, settings.unitSystem)}
-                            </span>{" "}
-                            all-time
-                        </div>
-                    </>
+                {isCurrent ? (
+                    <DeckValue
+                        value={formatBuffer(buffer, settings.unitSystem)}
+                        tone={buffer >= 0 ? NEUTRAL : NEGATIVE}
+                        label={summary.rangeLabel}
+                        detail={week && (settings.combineBonusAndBuffer ? week.combinedBufferDelta : week.bufferDelta).text}
+                        caption={weekCaption}
+                    />
                 ) : (
-                    <>
-                        <div
-                            className={`text-xl sm:text-2xl font-black tracking-tight truncate ${
-                                (settings.combineBonusAndBuffer ? summary.totalCombinedBuffer : summary.totalBuffer) >= 0
-                                    ? "text-slate-900 dark:text-slate-100"
-                                    : "text-rose-600 dark:text-rose-400"
-                            }`}
-                        >
-                            {formatBuffer(settings.combineBonusAndBuffer ? summary.totalCombinedBuffer : summary.totalBuffer, settings.unitSystem)}
-                        </div>
-                        {sevenDaySummary && (
-                            <MomentumBadge
-                                delta={settings.combineBonusAndBuffer ? sevenDaySummary.combinedBufferDelta : sevenDaySummary.bufferDelta}
-                            />
-                        )}
-                    </>
+                    <DeckValue
+                        value={bufferDelta.text}
+                        tone={deltaTone(bufferDelta, EMERALD)}
+                        label={summary.rangeLabel}
+                        detail={formatBuffer(buffer, settings.unitSystem)}
+                        detailTone={buffer >= 0 ? undefined : NEGATIVE}
+                        caption="current"
+                    />
                 )}
             </DeckCard>
 
@@ -426,40 +391,22 @@ export function FleetSummaryDeck({
                     </div>
                 }
             >
-                {!isAllTime ? (
-                    <>
-                        <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight truncate flex items-center gap-2">
-                            <span>{summary.periodRatio.text}</span>
-                            {summary.periodRatio.ratio >= 2.0 && (
-                                <span className="text-xs font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/50 px-2 py-0.5 rounded-md border border-teal-200/60 dark:border-teal-800/60">
-                                    Strong
-                                </span>
-                            )}
-                            <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 font-normal">
-                                ({summary.rangeLabel})
-                            </span>
-                        </div>
-                        <div className="mt-2 text-xs text-slate-500 dark:text-slate-400 truncate">
-                            <span className="font-semibold text-slate-700 dark:text-slate-200">
-                                {summary.globalRatio.text}
-                            </span>{" "}
-                            all-time ratio ({summary.totalActive} active trackers)
-                        </div>
-                    </>
+                {isCurrent ? (
+                    <DeckValue
+                        value={summary.globalRatio.text}
+                        tone={NEUTRAL}
+                        label={summary.rangeLabel}
+                        detail={week?.ratio.text}
+                        caption={weekCaption}
+                    />
                 ) : (
-                    <>
-                        <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight truncate flex items-center gap-2">
-                            <span>{summary.globalRatio.text}</span>
-                            {summary.globalRatio.ratio >= 2.0 && (
-                                <span className="text-xs font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/50 px-2 py-0.5 rounded-md border border-teal-200/60 dark:border-teal-800/60">
-                                    Strong
-                                </span>
-                            )}
-                        </div>
-                        <div className="mt-2 text-xs text-slate-400 dark:text-slate-500">
-                            {summary.totalActive} active trackers combined
-                        </div>
-                    </>
+                    <DeckValue
+                        value={summary.periodRatio.text}
+                        tone={NEUTRAL}
+                        label={summary.rangeLabel}
+                        detail={summary.globalRatio.text}
+                        caption="current"
+                    />
                 )}
             </DeckCard>
 
@@ -483,46 +430,22 @@ export function FleetSummaryDeck({
                     </span>
                 }
             >
-                {!isAllTime ? (
-                    <>
-                        <div className="text-xl sm:text-2xl font-black tracking-tight truncate flex items-baseline gap-2">
-                            <span
-                                className={
-                                    summary.seedsizeDelta.isPositive
-                                        ? "text-slate-900 dark:text-slate-100"
-                                        : summary.seedsizeDelta.isNegative
-                                        ? "text-rose-600 dark:text-rose-400"
-                                        : "text-slate-900 dark:text-slate-100"
-                                }
-                            >
-                                {summary.seedsizeDelta.text}
-                            </span>
-                            <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 font-normal">
-                                ({summary.rangeLabel})
-                            </span>
-                        </div>
-                        <div className="mt-2 text-xs text-slate-500 dark:text-slate-400 truncate">
-                            <span className="font-semibold text-slate-700 dark:text-slate-200">
-                                {bytesToString(summary.totalSeedsize, settings.unitSystem)}
-                            </span>{" "}
-                            total footprint
-                        </div>
-                    </>
+                {isCurrent ? (
+                    <DeckValue
+                        value={bytesToString(summary.totalSeedsize, settings.unitSystem)}
+                        tone={NEUTRAL}
+                        label={summary.rangeLabel}
+                        detail={week?.seedsizeDelta.text}
+                        caption={weekCaption}
+                    />
                 ) : (
-                    <>
-                        <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight truncate">
-                            {bytesToString(summary.totalSeedsize, settings.unitSystem)}
-                        </div>
-                        <div className="mt-2 text-xs text-slate-400 dark:text-slate-500">
-                            {sevenDaySummary && sevenDaySummary.seedsizeDelta.text !== "0 B" ? (
-                                <span className="text-slate-600 dark:text-slate-300 font-medium">
-                                    {sevenDaySummary.seedsizeDelta.text} (7d momentum)
-                                </span>
-                            ) : (
-                                <span>Disk space occupied across reporting trackers</span>
-                            )}
-                        </div>
-                    </>
+                    <DeckValue
+                        value={summary.seedsizeDelta.text}
+                        tone={deltaTone(summary.seedsizeDelta, NEUTRAL)}
+                        label={summary.rangeLabel}
+                        detail={bytesToString(summary.totalSeedsize, settings.unitSystem)}
+                        caption="current"
+                    />
                 )}
             </DeckCard>
 
@@ -546,46 +469,22 @@ export function FleetSummaryDeck({
                     </span>
                 }
             >
-                {!isAllTime ? (
-                    <>
-                        <div className="text-xl sm:text-2xl font-black tracking-tight truncate flex items-baseline gap-2">
-                            <span
-                                className={
-                                    summary.seedingDelta.isPositive
-                                        ? "text-slate-900 dark:text-slate-100"
-                                        : summary.seedingDelta.isNegative
-                                        ? "text-rose-600 dark:text-rose-400"
-                                        : "text-slate-900 dark:text-slate-100"
-                                }
-                            >
-                                {summary.seedingDelta.text}
-                            </span>
-                            <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 font-normal">
-                                ({summary.rangeLabel})
-                            </span>
-                        </div>
-                        <div className="mt-2 text-xs text-slate-500 dark:text-slate-400 truncate">
-                            <span className="font-semibold text-slate-700 dark:text-slate-200">
-                                {summary.totalSeeding.toLocaleString()}
-                            </span>{" "}
-                            total active swarms
-                        </div>
-                    </>
+                {isCurrent ? (
+                    <DeckValue
+                        value={summary.totalSeeding.toLocaleString()}
+                        tone={NEUTRAL}
+                        label={summary.rangeLabel}
+                        detail={week?.seedingDelta.text}
+                        caption={weekCaption}
+                    />
                 ) : (
-                    <>
-                        <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight truncate">
-                            {summary.totalSeeding.toLocaleString()}
-                        </div>
-                        <div className="mt-2 text-xs text-slate-400 dark:text-slate-500">
-                            {sevenDaySummary && sevenDaySummary.seedingDelta.text !== "0" ? (
-                                <span className="text-slate-600 dark:text-slate-300 font-medium">
-                                    {sevenDaySummary.seedingDelta.text} swarms (7d momentum)
-                                </span>
-                            ) : (
-                                <span>Active seeded torrent count</span>
-                            )}
-                        </div>
-                    </>
+                    <DeckValue
+                        value={summary.seedingDelta.text}
+                        tone={deltaTone(summary.seedingDelta, NEUTRAL)}
+                        label={summary.rangeLabel}
+                        detail={summary.totalSeeding.toLocaleString()}
+                        caption="current"
+                    />
                 )}
             </DeckCard>
 
@@ -606,76 +505,41 @@ export function FleetSummaryDeck({
                 }
             >
                 {settings.combineBonusAndBuffer ? (
-                    !isAllTime ? (
-                        <>
-                            <div className="text-xl sm:text-2xl font-black text-amber-600 dark:text-amber-400 tracking-tight truncate flex items-baseline gap-2">
-                                <span
-                                    className={
-                                        summary.bonusBufferDelta.isPositive
-                                            ? "text-amber-600 dark:text-amber-400"
-                                            : summary.bonusBufferDelta.isNegative
-                                            ? "text-rose-600 dark:text-rose-400"
-                                            : "text-slate-900 dark:text-slate-100"
-                                    }
-                                >
-                                    {summary.bonusBufferDelta.text}
-                                </span>
-                                <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 font-normal">
-                                    ({summary.rangeLabel})
-                                </span>
-                            </div>
-                            <div className="mt-2 text-xs text-slate-500 dark:text-slate-400 truncate">
-                                <span className="font-semibold text-amber-700 dark:text-amber-300">
-                                    {bytesToString(summary.totalBonusBuffer, settings.unitSystem)}
-                                </span>{" "}
-                                converted ({Math.round(summary.totalBonusPoints).toLocaleString()} BP)
-                            </div>
-                        </>
+                    isCurrent ? (
+                        <DeckValue
+                            value={bytesToString(summary.totalBonusBuffer, settings.unitSystem)}
+                            tone={AMBER}
+                            label={summary.rangeLabel}
+                            detail={week?.bonusBufferDelta.text}
+                            caption={weekCaption}
+                        />
                     ) : (
-                        <>
-                            <div className="text-xl sm:text-2xl font-black text-amber-600 dark:text-amber-400 tracking-tight truncate">
-                                {bytesToString(summary.totalBonusBuffer, settings.unitSystem)}
-                            </div>
-                            <div className="mt-2 text-xs text-slate-500 dark:text-slate-400 truncate">
-                                {Math.round(summary.totalBonusPoints).toLocaleString()} BP in vault
-                            </div>
-                            {sevenDaySummary && <MomentumBadge delta={sevenDaySummary.bonusBufferDelta} variant="amber" />}
-                        </>
+                        <DeckValue
+                            value={summary.bonusBufferDelta.text}
+                            tone={deltaTone(summary.bonusBufferDelta, AMBER)}
+                            label={summary.rangeLabel}
+                            detail={bytesToString(summary.totalBonusBuffer, settings.unitSystem)}
+                            detailTone="text-amber-700 dark:text-amber-300"
+                            caption="current"
+                        />
                     )
+                ) : isCurrent ? (
+                    <DeckValue
+                        value={Math.round(summary.totalBonusPoints).toLocaleString()}
+                        tone={AMBER}
+                        label={summary.rangeLabel}
+                        detail={week?.bonusDelta.text}
+                        caption={weekCaption}
+                    />
                 ) : (
-                    !isAllTime ? (
-                        <>
-                            <div className="text-xl sm:text-2xl font-black text-amber-600 dark:text-amber-400 tracking-tight truncate flex items-baseline gap-2">
-                                <span
-                                    className={
-                                        summary.bonusDelta.isPositive
-                                            ? "text-amber-600 dark:text-amber-400"
-                                            : summary.bonusDelta.isNegative
-                                            ? "text-rose-600 dark:text-rose-400"
-                                            : "text-slate-900 dark:text-slate-100"
-                                    }
-                                >
-                                    {summary.bonusDelta.text}
-                                </span>
-                                <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 font-normal">
-                                    ({summary.rangeLabel})
-                                </span>
-                            </div>
-                            <div className="mt-2 text-xs text-slate-500 dark:text-slate-400 truncate">
-                                <span className="font-semibold text-amber-700 dark:text-amber-300">
-                                    {Math.round(summary.totalBonusPoints).toLocaleString()}
-                                </span>{" "}
-                                in vault
-                            </div>
-                        </>
-                    ) : (
-                        <>
-                            <div className="text-xl sm:text-2xl font-black text-amber-600 dark:text-amber-400 tracking-tight truncate">
-                                {Math.round(summary.totalBonusPoints).toLocaleString()}
-                            </div>
-                            {sevenDaySummary && <MomentumBadge delta={sevenDaySummary.bonusDelta} variant="amber" />}
-                        </>
-                    )
+                    <DeckValue
+                        value={summary.bonusDelta.text}
+                        tone={deltaTone(summary.bonusDelta, AMBER)}
+                        label={summary.rangeLabel}
+                        detail={Math.round(summary.totalBonusPoints).toLocaleString()}
+                        detailTone="text-amber-700 dark:text-amber-300"
+                        caption="current"
+                    />
                 )}
             </DeckCard>
 

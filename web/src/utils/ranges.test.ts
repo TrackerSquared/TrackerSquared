@@ -32,7 +32,7 @@ describe("rangeLabel", () => {
     assert.equal(rangeLabel("1w"), "7d");
     assert.equal(rangeLabel("1M"), "30d");
     assert.equal(rangeLabel("1m"), "30d");
-    assert.equal(rangeLabel("all"), "All-Time");
+    assert.equal(rangeLabel("all"), "Current");
   });
 
   it("shows ranges without a preset as they are", () => {
