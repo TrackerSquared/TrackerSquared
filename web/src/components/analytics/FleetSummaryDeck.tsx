@@ -198,7 +198,8 @@ export function FleetSummaryDeck({
                 ? { ratio: 0, text: "—" }
                 : formatRatio(totalUploadDelta, totalDownloadDelta);
 
-        const rangeLabel = formatRangeLabel(range);
+        // A custom from/to range arrives as "", which has no preset label.
+        const rangeLabel = range ? formatRangeLabel(range) : "custom";
 
         return {
             totalUpload,
@@ -547,37 +548,50 @@ export function FleetSummaryDeck({
             <DeckCard
                 title="Data Points"
                 actionOrBadge={
-                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60">
-                        {effectiveSourceBreakdown.total.toLocaleString()} Total
-                    </span>
+                    <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M6.429 9.75L2.25 12l4.179 2.25m0-4.5l5.571 3 5.571-3m-11.142 0L2.25 7.5 12 2.25l9.75 5.25-4.179 2.25m0 0L21.75 12l-4.179 2.25m0 0l4.179 2.25L12 21.75 2.25 16.5l4.179-2.25m11.142 0l-5.571 3-5.571-3" />
+                        </svg>
+                    </div>
                 }
             >
-                <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
-                    {effectiveSourceBreakdown.sources.map(({ source, count }) => (
-                        <span key={source} className="flex items-center gap-1">
-                            <span className={`w-2 h-2 rounded-full ${SOURCE_FILL_CLASSES[source]}`}></span>
-                            {SOURCE_LABELS[source]} ({count.toLocaleString()})
-                        </span>
-                    ))}
-                </div>
-
-                {/* Progress Bar */}
-                <div className="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden flex">
-                    {effectiveSourceBreakdown.sources.map(({ source, percentage }) => (
-                        <div
-                            key={source}
-                            className={`h-full transition-all ${SOURCE_FILL_CLASSES[source]}`}
-                            style={{ width: `${percentage}%` }}
-                            title={`${SOURCE_LABELS[source]}: ${Math.round(percentage)}%`}
-                        ></div>
-                    ))}
-                </div>
-
-                <div className="mt-2 text-[11px] text-slate-400 dark:text-slate-500 flex items-center justify-between gap-2">
-                    {effectiveSourceBreakdown.sources.map(({ source, percentage }) => (
-                        <span key={source}>{Math.round(percentage)}% {SOURCE_LABELS[source]}</span>
-                    ))}
-                </div>
+                {effectiveSourceBreakdown.total === 0 ? (
+                    <DeckValue value="0" tone={NEUTRAL} label={summary.rangeLabel} caption="No data points in this range" />
+                ) : (
+                    <>
+                        <div className="text-xl sm:text-2xl font-black tracking-tight truncate flex items-baseline gap-2">
+                            <span className={NEUTRAL}>{effectiveSourceBreakdown.total.toLocaleString()}</span>
+                            <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 font-normal">
+                                ({summary.rangeLabel})
+                            </span>
+                        </div>
+                        <div className="mt-2 w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden flex">
+                            {effectiveSourceBreakdown.sources.map(({ source, count, percentage }) => (
+                                <div
+                                    key={source}
+                                    className={`h-full transition-all ${SOURCE_FILL_CLASSES[source]}`}
+                                    style={{ width: `${percentage}%` }}
+                                    title={`${SOURCE_LABELS[source]}: ${count.toLocaleString()} (${Math.round(percentage)}%)`}
+                                />
+                            ))}
+                        </div>
+                        <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                            {effectiveSourceBreakdown.sources.map(({ source, count, percentage }) => (
+                                <span
+                                    key={source}
+                                    title={`${count.toLocaleString()} data points`}
+                                    className={`flex items-center gap-1 ${count === 0 ? "opacity-50" : ""}`}
+                                >
+                                    <span className={`w-2 h-2 rounded-full ${SOURCE_FILL_CLASSES[source]}`} />
+                                    {SOURCE_LABELS[source]}
+                                    <span className="font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
+                                        {Math.round(percentage)}%
+                                    </span>
+                                </span>
+                            ))}
+                        </div>
+                    </>
+                )}
             </DeckCard>
         </div>
     );
