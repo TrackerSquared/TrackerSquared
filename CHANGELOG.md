@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2] - 2026-11-06
+
+### Added
+- Redesigned tracker analytics page
+- Updated notifications panel
+- Redesigned settings section
+
 ## [0.1.1] - 2026-11-05
 
 ### Added
