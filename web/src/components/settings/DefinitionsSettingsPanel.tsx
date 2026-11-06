@@ -55,6 +55,7 @@ import { CheckIcon, PencilIcon, PlusIcon, SearchIcon, SpinnerIcon } from "../ui/
 import { Alert } from "../ui/Alert";
 import { Card } from "../ui/Card";
 import { inputClass } from "../ui/formStyles";
+import { Tabs } from "../common/Tabs";
 
 const REQUIRED_METRICS: StandardMetricKey[] = ["upload", "download"];
 
@@ -923,31 +924,13 @@ export function DefinitionsSettingsPanel() {
                         /* UI FORM TABS VIEW */
                         <div className="space-y-6">
                             {/* Horizontal Tabs Navigation Bar */}
-                            <div className="border-b border-slate-200 dark:border-slate-800 -mx-6 px-6">
-                                <nav className="flex space-x-1 sm:space-x-3 overflow-x-auto scrollbar-none pb-px" aria-label="Editor Tabs">
-                                    {editorTabs.map((tab) => {
-                                        const isActive = activeTab === tab.id;
-                                        return (
-                                            <button
-                                                key={tab.id}
-                                                type="button"
-                                                onClick={() => setActiveTab(tab.id)}
-                                                className={`group inline-flex items-center gap-2 py-3 px-3 sm:px-4 border-b-2 font-semibold text-xs sm:text-sm whitespace-nowrap transition-all cursor-pointer ${
-                                                    isActive
-                                                        ? "border-blue-600 dark:border-blue-500 text-blue-600 dark:text-blue-400"
-                                                        : "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:border-slate-300 dark:hover:border-slate-700"
-                                                }`}
-                                            >
-                                                <span className={isActive ? "text-blue-600 dark:text-blue-400" : "text-slate-400 dark:text-slate-500 group-hover:text-slate-600 dark:group-hover:text-slate-300"}>
-                                                    {tab.icon}
-                                                </span>
-                                                <span>{tab.label}</span>
-                                                {tab.badge}
-                                            </button>
-                                        );
-                                    })}
-                                </nav>
-                            </div>
+                            <Tabs
+                                tabs={editorTabs}
+                                value={activeTab}
+                                onChange={setActiveTab}
+                                aria-label="Editor tabs"
+                                className="-mx-6 px-6"
+                            />
 
                             {/* Active Tab Content Panel */}
                             <div>

@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 import { Link } from "react-router-dom";
 import type { TrackerWithStats, QueryRange } from "../../types/tracker";
 import { TrackerAvatar } from "../ui/TrackerAvatar";
@@ -140,10 +140,10 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
 
     const tableData = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
+        // Search narrows the table. A filter doesn't: its trackers move to
+        // the top and the rest stay below, dimmed, so the table keeps its size.
         const list = metrics.filter(
-            (m) =>
-                (filter === "all" || (filter === "top" ? isTop(m) : isLow(m))) &&
-                (!q || m.tracker.name.toLowerCase().includes(q) || trackerLabel(m.tracker).toLowerCase().includes(q))
+            (m) => !q || m.tracker.name.toLowerCase().includes(q) || trackerLabel(m.tracker).toLowerCase().includes(q)
         );
         // Missing values sort last whichever way round.
         const value = (m: EfficiencyMetric): number | null => {
@@ -163,14 +163,18 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
             }
         };
         const dir = sortDirection === "asc" ? 1 : -1;
-        return [...list].sort((a, b) => {
+        const sorted = [...list].sort((a, b) => {
             if (sortColumn === "name") return dir * a.tracker.name.localeCompare(b.tracker.name);
             const va = value(a);
             const vb = value(b);
             if (va == null || vb == null) return va == null ? (vb == null ? 0 : 1) : -1;
             return dir * (va - vb) || a.tracker.name.localeCompare(b.tracker.name);
         });
+        const matches = (m: EfficiencyMetric) => filter === "all" || (filter === "top" ? isTop(m) : isLow(m));
+        const highlighted = sorted.filter(matches);
+        return { rows: [...highlighted, ...sorted.filter((m) => !matches(m))], highlightedCount: highlighted.length };
     }, [metrics, filter, searchQuery, sortColumn, sortDirection]);
+    const columnCount = hasBonus ? 7 : 6;
 
     const handleSort = (col: SortColumn) => {
         const next = nextSort({ field: sortColumn, direction: sortDirection }, col, ["name", "rank"]);
@@ -302,12 +306,35 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
-                            {tableData.length > 0 ? (
-                                tableData.map((m) => {
+                            {filter !== "all" && tableData.highlightedCount === 0 && tableData.rows.length > 0 && (
+                                <tr>
+                                    <td colSpan={columnCount} className="py-4 text-center text-slate-400 dark:text-slate-500">
+                                        No trackers in this group.
+                                    </td>
+                                </tr>
+                            )}
+                            {tableData.rows.length > 0 ? (
+                                tableData.rows.map((m, index) => {
                                     const high = m.relative != null && m.relative >= 1.5;
                                     const low = isLow(m);
+                                    const dimmed = index >= tableData.highlightedCount;
                                     return (
-                                        <tr key={m.tracker.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors">
+                                        <Fragment key={m.tracker.id}>
+                                        {filter !== "all" && index === tableData.highlightedCount && (
+                                            <tr>
+                                                <td
+                                                    colSpan={columnCount}
+                                                    className="pt-4 pb-1.5 px-6 sm:px-7 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500"
+                                                >
+                                                    Other trackers
+                                                </td>
+                                            </tr>
+                                        )}
+                                        <tr
+                                            className={`hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition ${
+                                                dimmed ? "opacity-50 hover:opacity-100" : ""
+                                            }`}
+                                        >
                                             <td className="py-3.5 pl-6 sm:pl-7 pr-3 font-mono font-bold text-slate-400 dark:text-slate-500">
                                                 {m.rank != null ? `#${m.rank}` : "—"}
                                             </td>
@@ -436,12 +463,13 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                                 )}
                                             </td>
                                         </tr>
+                                        </Fragment>
                                     );
                                 })
                             ) : (
                                 <tr>
-                                    <td colSpan={hasBonus ? 7 : 6} className="py-8 text-center text-slate-400 dark:text-slate-500">
-                                        {metrics.length === 0 ? "No active tracker reports a seed size." : "No trackers match the current filter."}
+                                    <td colSpan={columnCount} className="py-8 text-center text-slate-400 dark:text-slate-500">
+                                        {metrics.length === 0 ? "No active tracker reports a seed size." : "No trackers match your search."}
                                     </td>
                                 </tr>
                             )}
