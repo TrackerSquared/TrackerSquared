@@ -6,12 +6,9 @@ import type { ProwlarrSyncProfile, ProwlarrIndexer, ProwlarrCredentials } from "
 import type { QuiCredentials, QuiConfigurations } from "../../types/qui";
 import { ProwlarrConfigDrawer } from "./ProwlarrConfigDrawer";
 import { QuiConfigDrawer } from "./QuiConfigDrawer";
-import { IntegrationLogo } from "../ui/IntegrationLogo";
 import { RefreshButton } from "../common/RefreshButton";
-import { ChevronDownIcon } from "../ui/icons";
-import { Alert } from "../ui/Alert";
-import { Button } from "../ui/Button";
-import { Card } from "../ui/Card";
+import { IntegrationCard } from "./IntegrationCard";
+import { SettingsPanelHeader } from "./SettingsPanelHeader";
 
 // Each integration's saved credentials and whether the instance answers.
 // An unreachable instance is a status to show, not a failed load.
@@ -89,260 +86,74 @@ export function IntegrationsSettingsPanel() {
 
     return (
         <div className="space-y-6">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
-                <div>
-                    <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">Integrations</h2>
-                    <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Manage external indexer and torrent client synchronization integrations.</p>
-                </div>
-                <RefreshButton onClick={handleRefresh} busy={isAnyLoading} what="integration status" />
-            </div>
+            <SettingsPanelHeader
+                title="Integrations"
+                subtitle="Services Tracker Squared can talk to."
+                actions={<RefreshButton onClick={handleRefresh} busy={isAnyLoading} what="integration status" />}
+            />
 
-            {/* Prowlarr Card */}
-            <Card className="hover:border-slate-300 dark:hover:border-slate-700 transition-all overflow-hidden">
-                {/* Card Top Banner / Toggle Trigger */}
-                <div
-                    onClick={() => setIsProwlarrDrawerOpen((prev) => !prev)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            setIsProwlarrDrawerOpen((prev) => !prev);
-                        }
+            <IntegrationCard
+                logo="prowlarr"
+                name="Prowlarr"
+                description="Keeps your Prowlarr indexers in step with your trackers."
+                state={{
+                    loading: prowlarrLoading,
+                    configured: isProwlarrConfigured,
+                    connected: prowlarrConnected,
+                    url: prowlarrCredentials?.url,
+                    errorMessage: prowlarrErrorMessage,
+                }}
+                open={isProwlarrDrawerOpen}
+                onOpenChange={setIsProwlarrDrawerOpen}
+            >
+                <ProwlarrConfigDrawer
+                    currentUrl={prowlarrCredentials?.url || ""}
+                    hasExistingCredentials={isProwlarrConfigured}
+                    connected={prowlarrConnected}
+                    profiles={profiles}
+                    indexerCount={indexers.length}
+                    onSaveSuccess={async () => {
+                        await prowlarrQuery.refetch(true);
+                        setIsProwlarrDrawerOpen(false);
                     }}
-                    className="p-6 cursor-pointer select-none transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/50 group"
-                >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="flex items-center gap-3">
-                            <IntegrationLogo name="prowlarr" size="md" />
-                            <div>
-                                <div className="flex items-center gap-2">
-                                    <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">Prowlarr</h3>
-                                    {prowlarrLoading ? (
-                                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                                            Checking...
-                                        </span>
-                                    ) : !isProwlarrConfigured ? (
-                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                                            Not Configured
-                                        </span>
-                                    ) : prowlarrConnected ? (
-                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
-                                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                                            Connected
-                                        </span>
-                                    ) : (
-                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
-                                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                                            Unreachable
-                                        </span>
-                                    )}
-                                </div>
-                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                                    {prowlarrCredentials?.url ? (
-                                        <span className="font-mono text-slate-600 dark:text-slate-300">{prowlarrCredentials.url}</span>
-                                    ) : (
-                                        "Automates tracker indexer sync and active status management."
-                                    )}
-                                </p>
-                            </div>
-                        </div>
-
-                        {/* Card Header Actions */}
-                        <div className="flex items-center gap-2.5 self-start sm:self-auto">
-                            {prowlarrConnected && prowlarrCredentials?.url && (
-                                <a
-                                    href={prowlarrCredentials.url}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-blue-600 dark:hover:text-blue-400 transition-colors shadow-2xs cursor-pointer"
-                                >
-                                    <span>Open Prowlarr</span>
-                                    <span>↗</span>
-                                </a>
-                            )}
-
-                            <div
-                                className={`p-1.5 rounded-xl text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200 group-hover:bg-slate-100 dark:group-hover:bg-slate-800 transition-all duration-200 ${
-                                    isProwlarrDrawerOpen ? "text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800" : ""
-                                }`}
-                                aria-hidden="true"
-                            >
-                                <ChevronDownIcon className={`w-4 h-4 transition-transform duration-300 ease-in-out ${
-                                        isProwlarrDrawerOpen ? "rotate-180 text-blue-600" : ""
-                                    }`} strokeWidth={2.5} />
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Error Notice */}
-                    {isProwlarrConfigured && prowlarrErrorMessage && !isProwlarrDrawerOpen && (
-                        <div onClick={(e) => e.stopPropagation()} className="mt-4">
-                            <Alert
-                                tone="error"
-                                title="Connection notice"
-                                action={
-                                    <Button size="sm" onClick={() => setIsProwlarrDrawerOpen(true)}>
-                                        Edit Credentials
-                                    </Button>
-                                }
-                            >
-                                {prowlarrErrorMessage}. Check that Prowlarr is running and the API key is valid.
-                            </Alert>
-                        </div>
-                    )}
-                </div>
-
-                {/* Animated Expandable Drawer */}
-                <div
-                    className={`grid transition-all duration-300 ease-in-out ${
-                        isProwlarrDrawerOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0 pointer-events-none"
-                    }`}
-                >
-                    <div className="min-h-0 overflow-hidden">
-                        <ProwlarrConfigDrawer
-                            currentUrl={prowlarrCredentials?.url || ""}
-                            hasExistingCredentials={isProwlarrConfigured}
-                            connected={prowlarrConnected}
-                            profiles={profiles}
-                            indexerCount={indexers.length}
-                            onSaveSuccess={async () => {
-                                await prowlarrQuery.refetch(true);
-                                setIsProwlarrDrawerOpen(false);
-                            }}
-                            onDeleteSuccess={async () => {
-                                await prowlarrQuery.refetch(true);
-                                setIsProwlarrDrawerOpen(false);
-                            }}
-                            onCollapse={() => setIsProwlarrDrawerOpen(false)}
-                        />
-                    </div>
-                </div>
-            </Card>
-
-            {/* qui Card */}
-            <Card className="hover:border-slate-300 dark:hover:border-slate-700 transition-all overflow-hidden">
-                {/* Card Top Banner / Toggle Trigger */}
-                <div
-                    onClick={() => setIsQuiDrawerOpen((prev) => !prev)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            setIsQuiDrawerOpen((prev) => !prev);
-                        }
+                    onDeleteSuccess={async () => {
+                        await prowlarrQuery.refetch(true);
+                        setIsProwlarrDrawerOpen(false);
                     }}
-                    className="p-6 cursor-pointer select-none transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/50 group"
-                >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="flex items-center gap-3">
-                            <IntegrationLogo name="qui" size="md" />
-                            <div>
-                                <div className="flex items-center gap-2">
-                                    <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">qui</h3>
-                                    {quiLoading ? (
-                                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                                            Checking...
-                                        </span>
-                                    ) : !isQuiConfigured ? (
-                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                                            Not Configured
-                                        </span>
-                                    ) : quiConnected ? (
-                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
-                                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                                            Connected
-                                        </span>
-                                    ) : (
-                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
-                                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                                            Unreachable
-                                        </span>
-                                    )}
-                                </div>
-                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                                    {quiCredentials?.url ? (
-                                        <span className="font-mono text-slate-600 dark:text-slate-300">{quiCredentials.url}</span>
-                                    ) : (
-                                        "Aggregates torrent stats (seed size, counts, traffic) directly from qBittorrent."
-                                    )}
-                                </p>
-                            </div>
-                        </div>
+                    onCollapse={() => setIsProwlarrDrawerOpen(false)}
+                />
+            </IntegrationCard>
 
-                        {/* Card Header Actions */}
-                        <div className="flex items-center gap-2.5 self-start sm:self-auto">
-                            {quiConnected && quiCredentials?.url && (
-                                <a
-                                    href={quiCredentials.url}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-blue-600 dark:hover:text-blue-400 transition-colors shadow-2xs cursor-pointer"
-                                >
-                                    <span>Open qui</span>
-                                    <span>↗</span>
-                                </a>
-                            )}
-
-                            <div
-                                className={`p-1.5 rounded-xl text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200 group-hover:bg-slate-100 dark:group-hover:bg-slate-800 transition-all duration-200 ${
-                                    isQuiDrawerOpen ? "text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800" : ""
-                                }`}
-                                aria-hidden="true"
-                            >
-                                <ChevronDownIcon className={`w-4 h-4 transition-transform duration-300 ease-in-out ${
-                                        isQuiDrawerOpen ? "rotate-180 text-blue-600" : ""
-                                    }`} strokeWidth={2.5} />
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Error Notice */}
-                    {isQuiConfigured && quiErrorMessage && !isQuiDrawerOpen && (
-                        <div onClick={(e) => e.stopPropagation()} className="mt-4">
-                            <Alert
-                                tone="error"
-                                title="Connection notice"
-                                action={
-                                    <Button size="sm" onClick={() => setIsQuiDrawerOpen(true)}>
-                                        Edit Credentials
-                                    </Button>
-                                }
-                            >
-                                {quiErrorMessage}. Check that qui is running and the API key is valid.
-                            </Alert>
-                        </div>
-                    )}
-                </div>
-
-                {/* Animated Expandable Drawer */}
-                <div
-                    className={`grid transition-all duration-300 ease-in-out ${
-                        isQuiDrawerOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0 pointer-events-none"
-                    }`}
-                >
-                    <div className="min-h-0 overflow-hidden">
-                        <QuiConfigDrawer
-                            currentUrl={quiCredentials?.url || ""}
-                            hasExistingCredentials={isQuiConfigured}
-                            connected={quiConnected}
-                            configurationsCount={Object.keys(quiConfigurations).length}
-                            configurations={quiConfigurations}
-                            onSaveSuccess={async () => {
-                                await quiQuery.refetch(true);
-                            }}
-                            onDeleteSuccess={async () => {
-                                await quiQuery.refetch(true);
-                                setIsQuiDrawerOpen(false);
-                            }}
-                            onCollapse={() => setIsQuiDrawerOpen(false)}
-                        />
-                    </div>
-                </div>
-            </Card>
+            <IntegrationCard
+                logo="qui"
+                name="qui"
+                description="Reads seeding size, torrent counts and traffic from your qBittorrent clients."
+                state={{
+                    loading: quiLoading,
+                    configured: isQuiConfigured,
+                    connected: quiConnected,
+                    url: quiCredentials?.url,
+                    errorMessage: quiErrorMessage,
+                }}
+                open={isQuiDrawerOpen}
+                onOpenChange={setIsQuiDrawerOpen}
+            >
+                <QuiConfigDrawer
+                    currentUrl={quiCredentials?.url || ""}
+                    hasExistingCredentials={isQuiConfigured}
+                    connected={quiConnected}
+                    configurationsCount={Object.keys(quiConfigurations).length}
+                    configurations={quiConfigurations}
+                    onSaveSuccess={async () => {
+                        await quiQuery.refetch(true);
+                    }}
+                    onDeleteSuccess={async () => {
+                        await quiQuery.refetch(true);
+                        setIsQuiDrawerOpen(false);
+                    }}
+                    onCollapse={() => setIsQuiDrawerOpen(false)}
+                />
+            </IntegrationCard>
         </div>
     );
 }
