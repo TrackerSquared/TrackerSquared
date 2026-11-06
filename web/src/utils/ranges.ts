@@ -16,6 +16,14 @@ export const RANGE_PRESETS: readonly RangePreset[] = [
   { value: "1M", label: "30d", title: "Last 30 days" },
 ];
 
+// The ranges the tracker page offers. One picker sets both the "vs previous"
+// deltas and the history chart's window.
+export const TRACKER_RANGE_PRESETS: readonly RangePreset[] = [
+  { value: "1h", label: "1h", title: "Last hour" },
+  { value: "6h", label: "6h", title: "Last 6 hours" },
+  ...RANGE_PRESETS,
+];
+
 // Latest values instead of a change, for pages that offer both.
 export const CURRENT_PRESET = { value: "current", label: "Current", title: "Latest values" } as const;
 
@@ -76,3 +84,6 @@ export const presetRangeParam: ParamCodec<QueryRange> = oneOfParam(["1d", "1w", 
 
 // Analytics also offers the unbounded "Current" range.
 export const analyticsRangeParam: ParamCodec<QueryRange> = oneOfParam(["1d", "1w", "1M", "all"]);
+
+// The tracker page's ranges as a URL param.
+export const trackerRangeParam: ParamCodec<QueryRange> = oneOfParam(TRACKER_RANGE_PRESETS.map((p) => p.value));

@@ -33,7 +33,7 @@ import {
 import { MetricToggle } from "../components/dashboard/MetricToggle"
 import { RangePills } from "../components/common/RangePills"
 import { ErrorBanner } from "../components/ui/ErrorBanner"
-import { RANGE_PRESETS, rangeFromSetting, type RangePreset } from "../utils/ranges"
+import { TRACKER_RANGE_PRESETS, trackerRangeParam, rangeFromSetting } from "../utils/ranges"
 import { TrackerEditDrawer } from "../ui/TrackerEditDrawer"
 import { isTrackerEditTab, type TrackerEditTab } from "../ui/tracker-settings/editTabs"
 import { UserscriptDrawer } from "../ui/UserscriptDrawer"
@@ -62,7 +62,7 @@ import { useUrlState } from "../hooks/useUrlState"
 import { useBack, usePageTitle } from "../hooks/useBack"
 import { BackLink } from "../components/common/BackLink"
 import { useStoredState } from "../hooks/useStoredState"
-import { oneOfParam, storageKey } from "../utils/viewState"
+import { storageKey } from "../utils/viewState"
 import { Button, IconButton } from "../components/ui/Button"
 import { buttonClass } from "../components/ui/buttonStyles"
 import { Alert } from "../components/ui/Alert"
@@ -95,14 +95,6 @@ const ICON_TICKET = <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" strok
 const ICON_SCALE = <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M12 3v17.25m0 0c-1.472 0-2.882.265-4.185.75M12 20.25c1.472 0 2.882.265 4.185.75M18.75 4.97A48.416 48.416 0 0 0 12 4.5c-2.291 0-4.545.16-6.75.47m13.5 0c1.01.143 2.01.317 3 .52m-3-.52 2.62 10.726c.122.499-.106 1.028-.589 1.202a5.988 5.988 0 0 1-2.031.352 5.988 5.988 0 0 1-2.031-.352c-.483-.174-.711-.703-.59-1.202L18.75 4.971Zm-16.5.52c.99-.203 1.99-.377 3-.52m0 0 2.62 10.726c.122.499-.106 1.028-.589 1.202a5.989 5.989 0 0 1-2.031.352 5.989 5.989 0 0 1-2.031-.352c-.483-.174-.711-.703-.59-1.202L5.25 4.971Z" /></svg>
 const ICON_SPARKLES = <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z" /></svg>
 
-// The ranges the tracker page offers. One picker sets both the "vs previous"
-// deltas and the history chart's window.
-const TRACKER_RANGE_PRESETS: readonly RangePreset[] = [
-    { value: "1h", label: "1h", title: "Last hour" },
-    { value: "6h", label: "6h", title: "Last 6 hours" },
-    ...RANGE_PRESETS,
-]
-const TRACKER_RANGE_PARAM = oneOfParam<QueryRange>(TRACKER_RANGE_PRESETS.map((p) => p.value))
 
 // Which lines the history chart shows and how it scales them: a view
 // preference, remembered in this browser and shared by every tracker.
@@ -241,7 +233,7 @@ function TrackerDetailView({ id }: { id: number }) {
     const back = useBack()
     const [searchParams, setSearchParams] = useSearchParams()
     const defaultRange = settings.defaultDashboardRange || "1w"
-    const [range, setRange] = useUrlState("range", TRACKER_RANGE_PARAM, rangeFromSetting(defaultRange))
+    const [range, setRange] = useUrlState("range", trackerRangeParam, rangeFromSetting(defaultRange))
     const activeTab = searchParams.get("tab")
     const progressionSectionRef = useRef<HTMLDivElement>(null)
 

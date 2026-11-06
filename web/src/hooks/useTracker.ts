@@ -1,7 +1,7 @@
 import { useCallback } from "react"
-import { keepPreviousData, useQuery } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { queries } from "../api/queries"
-import type { QueryRange, Source, Tracker, TrackerStats } from "../types/tracker"
+import type { QueryRange, Source, Tracker, TrackerStats, TrackerWithStats } from "../types/tracker"
 
 export interface UseTrackerResult {
     tracker: Tracker | null
@@ -17,8 +17,9 @@ export interface UseTrackerResult {
 // The tracker, its stats and its sources now come from one request
 // (GET /trackers/{id}?include_stats=true), so this hook runs a single query.
 export const useTracker = (id: number, queryRange: QueryRange = "1w"): UseTrackerResult => {
+    const queryClient = useQueryClient()
     const {
-        data: queryData,
+        data,
         isLoading,
         isRefetching: isRefreshing,
         error,
@@ -26,13 +27,15 @@ export const useTracker = (id: number, queryRange: QueryRange = "1w"): UseTracke
     } = useQuery({
         ...queries.tracker.stats(id, queryRange),
         enabled: !isNaN(id) && id > 0,
-        // A range change keeps showing the last data until the new range lands.
-        placeholderData: keepPreviousData,
+        // Until this tracker's own request lands, show what's already known:
+        // its row from a list of every tracker's stats for the same range
+        // (same shape, so coming from the dashboard paints the page at once),
+        // else its data for the last range shown.
+        placeholderData: (previous: TrackerWithStats | undefined) =>
+            queryClient
+                .getQueryData(queries.trackers.withStats({ range: queryRange }).queryKey)
+                ?.find((row) => row.tracker.id === id) ?? (previous?.tracker.id === id ? previous : undefined),
     })
-
-    // Kept data from a different tracker (navigating between tracker pages)
-    // isn't shown; only data for this id, e.g. across a range change or refetch.
-    const data = queryData?.tracker.id === id ? queryData : undefined
 
     const refetch = useCallback(async () => {
         await refetchQuery()
@@ -43,8 +46,7 @@ export const useTracker = (id: number, queryRange: QueryRange = "1w"): UseTracke
         stats: data?.stats ?? null,
         customMetrics: data?.custom_metrics ?? {},
         sources: data?.sources ?? [],
-        // Still loading when only another tracker's kept data is available.
-        isLoading: isLoading || (queryData !== undefined && data === undefined),
+        isLoading,
         isRefreshing,
         error,
         refetch,
