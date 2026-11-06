@@ -6,6 +6,7 @@ import App from './App.tsx'
 import { queryClient } from './lib/queryClient.ts'
 import { startCachePersistence } from './lib/persistence.ts'
 import { migrateStorage } from './utils/storageMigrations.ts'
+import { matchRoute } from './routes.ts'
 
 migrateStorage()
 
@@ -30,6 +31,11 @@ function render() {
     </StrictMode>,
   )
 }
+
+// Start downloading the opening page's code now, rather than after the first
+// render reaches its lazy boundary. The download then overlaps the cache
+// restore and the render instead of following them.
+matchRoute(window.location.pathname)?.route.Page.preload().catch(() => {})
 
 // Rendering waits for the saved cache, so the first paint shows the last known
 // data rather than skeletons. Reading localStorage takes a few milliseconds,
