@@ -33,7 +33,6 @@ interface AnalyticsHeaderProps {
     onCustomRangeApply: (from: Date, to: Date) => void;
     onRefresh: () => void;
     isUpdating: boolean;
-    lastUpdated?: Date;
 }
 
 export function AnalyticsHeader({
@@ -44,7 +43,6 @@ export function AnalyticsHeader({
     onCustomRangeApply,
     onRefresh,
     isUpdating,
-    lastUpdated,
 }: AnalyticsHeaderProps) {
     const [showCustomPicker, setShowCustomPicker] = useState(false);
     const [fromInput, setFromInput] = useState(
@@ -183,12 +181,6 @@ export function AnalyticsHeader({
                         <p id={`${fieldId}-error`} role="alert" className="basis-full text-xs font-medium text-rose-600 dark:text-rose-400">
                             {customError}
                         </p>
-                    )}
-
-                    {lastUpdated && (
-                        <span className="text-[11px] text-slate-400 dark:text-slate-500 ml-auto hidden md:inline">
-                            Synced {lastUpdated.toLocaleTimeString()}
-                        </span>
                     )}
                 </form>
             )}

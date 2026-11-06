@@ -31,7 +31,6 @@ interface AnalyticsData {
     stats: TrackerWithStats[];
     stats7d: TrackerWithStats[];
     sources: SourceBreakdown;
-    fetchedAt: Date;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -51,7 +50,7 @@ async function fetchAnalytics(range: QueryRange, from: Date | undefined, to: Dat
         // The 7-day figures the deck shows beside any range.
         normalizeQueryRange(range) === "1w" && !from ? null : getTrackersWithStats({ range: "1w" }),
     ]);
-    return { stats, stats7d: stats7d ?? stats, sources, fetchedAt: new Date() };
+    return { stats, stats7d: stats7d ?? stats, sources };
 }
 
 export function Analytics() {
@@ -109,7 +108,6 @@ export function Analytics() {
                 onCustomRangeApply={handleCustomRangeApply}
                 onRefresh={handleRefresh}
                 isUpdating={isUpdating}
-                lastUpdated={data?.fetchedAt}
             />
 
             {/* Error Banner */}
