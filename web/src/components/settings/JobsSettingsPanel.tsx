@@ -1,235 +1,169 @@
-import { useMemo } from "react";
-import { useQuery } from "../../hooks/useQuery";
+import { useMemo, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { useQuery } from "../../hooks/useQuery";
 import { getJobs } from "../../api/jobs";
 import { getTrackers } from "../../api/tracker";
 import { getAutomations } from "../../api/automation";
+import { getApiErrorMessage } from "../../api/client";
 import type { Job } from "../../types/job";
 import type { Tracker } from "../../types/tracker";
 import type { Automation } from "../../types/automation";
 import { useSettings } from "../../context/SettingsContext";
+import { useNow } from "../../hooks/useNow";
 import { trackerPath } from "../../utils/trackers";
+import { formatDuration, formatTimestamp, getTimestampTooltip } from "../../utils/format";
+import { SOURCE_LABELS, isDataSource } from "../../utils/sources";
 import { RefreshButton } from "../common/RefreshButton";
-import { SpinnerIcon } from "../ui/icons";
 import { Alert } from "../ui/Alert";
-import { Card } from "../ui/Card";
+import { CountBadge, SectionCard, SectionEmpty, SectionSkeleton } from "../ui/SectionCard";
+import { SyncIcon } from "../ui/icons";
+import { SettingsPanelHeader } from "./SettingsPanelHeader";
 
-function formatSeconds(secs: number): string {
-    if (!secs) return "—";
-    if (secs < 60) return `${secs}s`;
-    if (secs < 3600) return `${Math.round(secs / 60)}m`;
-    if (secs < 86400) {
-        const hours = (secs / 3600).toFixed(1).replace(/\.0$/, "");
-        return `${hours}h`;
-    }
-    const days = (secs / 86400).toFixed(1).replace(/\.0$/, "");
-    return `${days}d`;
-}
+// Each job type's name and icon. Automation and target check have no icon yet.
+const CATEGORIES: Record<string, { label: string; icon?: ReactNode }> = {
+    tracker_sync: { label: "Tracker sync", icon: <SyncIcon /> },
+    automation_job: { label: "Automation" },
+    target_job: { label: "Target check" },
+};
 
-function formatRelativeTime(dateStr: string): string {
-    if (!dateStr || dateStr.startsWith("0001-01-01")) return "Never";
-    const date = new Date(dateStr);
-    if (isNaN(date.getTime())) return dateStr;
-    const diffMs = date.getTime() - Date.now();
-    const isPast = diffMs < 0;
-    const absDiffSec = Math.floor(Math.abs(diffMs) / 1000);
+// Shared widths, so the header lines up with every row.
+const EVERY_CELL = "w-16 shrink-0 text-right";
+const LAST_CELL = "hidden md:block w-24 shrink-0 text-right";
+const NEXT_CELL = "w-24 shrink-0 text-right";
+const HEADER_TEXT = "whitespace-nowrap text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500";
 
-    let formatted: string;
-    if (absDiffSec < 60) formatted = `${absDiffSec}s`;
-    else if (absDiffSec < 3600) formatted = `${Math.floor(absDiffSec / 60)}m`;
-    else if (absDiffSec < 86400) formatted = `${Math.floor(absDiffSec / 3600)}h`;
-    else formatted = `${Math.floor(absDiffSec / 86400)}d`;
-
-    return isPast ? `${formatted} ago` : `in ${formatted}`;
-}
-
-function formatAbsoluteTime(dateStr: string): string {
-    if (!dateStr || dateStr.startsWith("0001-01-01")) return "—";
-    const date = new Date(dateStr);
-    if (isNaN(date.getTime())) return dateStr;
-    return date.toLocaleString(undefined, {
-        month: "short",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-    });
+// Go's zero time, sent for a job that has never run.
+function isUnset(date: string): boolean {
+    return !date || date.startsWith("0001-01-01");
 }
 
 export function JobsSettingsPanel() {
     const { settings } = useSettings();
+    // Ticks so "Due now" and the relative times stay current while the tab is open.
+    const now = useNow(30_000);
     const jobsQuery = useQuery<Job[]>("jobs:all", () => getJobs(), { staleTimeMs: 30_000 });
     // Trackers and automations only name the jobs, so a failure there falls
-    // back to the raw IDs rather than hiding the list.
+    // back to their IDs rather than hiding the list.
     const { data: trackers } = useQuery<Tracker[]>("trackers:all", () => getTrackers());
     const { data: automations } = useQuery<Automation[]>("automations:all", () => getAutomations());
 
-    const jobs = jobsQuery.data ?? [];
-    const loading = jobsQuery.isLoading;
-    const error = jobsQuery.error?.message ?? null;
-    const trackersMap = useMemo(
-        () => Object.fromEntries((trackers ?? []).map((t) => [String(t.id), t])) as Record<string, Tracker>,
-        [trackers]
+    const trackersById = useMemo(() => new Map((trackers ?? []).map((t) => [String(t.id), t])), [trackers]);
+    const automationsById = useMemo(() => new Map((automations ?? []).map((a) => [String(a.id), a])), [automations]);
+
+    // Soonest first; jobs that have never been scheduled go last.
+    const jobs = useMemo(
+        () =>
+            [...(jobsQuery.data ?? [])].sort((a, b) => {
+                const at = isUnset(a.next_run) ? Infinity : new Date(a.next_run).getTime();
+                const bt = isUnset(b.next_run) ? Infinity : new Date(b.next_run).getTime();
+                return at - bt;
+            }),
+        [jobsQuery.data]
     );
-    const automationsMap = useMemo(
-        () => Object.fromEntries((automations ?? []).map((a) => [String(a.id), a])) as Record<string, Automation>,
-        [automations]
-    );
+
+    const time = (date: string, fallback: string) =>
+        isUnset(date) ? (
+            <span className="text-slate-400 dark:text-slate-500">{fallback}</span>
+        ) : (
+            <span title={getTimestampTooltip(date, settings.timeFormat)}>{formatTimestamp(date, settings.timeFormat)}</span>
+        );
+
+    const nextRun = (date: string) =>
+        !isUnset(date) && new Date(date).getTime() <= now ? (
+            <span title={getTimestampTooltip(date, settings.timeFormat)}>Due now</span>
+        ) : (
+            time(date, "—")
+        );
+
+    const linkClass = "hover:text-blue-600 dark:hover:text-blue-400 hover:underline";
+
+    // What the job runs for, shown under its type.
+    const subject = (job: Job): ReactNode => {
+        const payload = job.payload ?? {};
+        if (job.category === "tracker_sync") {
+            const tracker = trackersById.get(payload.tracker_id);
+            const source = isDataSource(payload.source) ? SOURCE_LABELS[payload.source] : payload.source;
+            return (
+                <>
+                    {tracker ? (
+                        <Link to={trackerPath(tracker)} className={linkClass}>{tracker.name}</Link>
+                    ) : (
+                        `Tracker #${payload.tracker_id}`
+                    )}
+                    {source && ` · ${source}`}
+                </>
+            );
+        }
+        if (job.category === "automation_job") {
+            const automation = automationsById.get(payload.automation_id);
+            return (
+                <Link to="/automations" className={linkClass}>
+                    {automation?.name ?? `Automation #${payload.automation_id}`}
+                </Link>
+            );
+        }
+        if (job.category === "target_job") {
+            return (
+                <Link to="/targets" className={linkClass}>
+                    All targets
+                </Link>
+            );
+        }
+        // A category this page doesn't know yet: show what it carries.
+        const entries = Object.entries(payload);
+        return entries.length > 0 ? <span className="font-mono">{entries.map(([k, v]) => `${k}: ${v}`).join(", ")}</span> : null;
+    };
 
     return (
         <div className="space-y-6">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
-                <div>
-                    <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">Jobs & Scheduler</h2>
-                    <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Inspect active background synchronization and automation schedules.</p>
-                </div>
-                <RefreshButton onClick={() => jobsQuery.refetch(true)} busy={loading || jobsQuery.isUpdating} what="jobs" />
-            </div>
+            <SettingsPanelHeader title="Jobs" subtitle="Everything the server runs on a schedule." />
 
-            {error && (
-                <Alert tone="error">{error}</Alert>
-            )}
+            {jobsQuery.error && <Alert tone="error">Couldn't load jobs: {getApiErrorMessage(jobsQuery.error)}</Alert>}
 
-            <Card className="overflow-hidden">
-                <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                    <div>
-                        <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">Active Scheduled Tasks</h3>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                            Recurring background workers managed by the Go scheduler.
-                        </p>
-                    </div>
-                    <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60">
-                        {jobs.length} {jobs.length === 1 ? "Job" : "Jobs"}
-                    </span>
-                </div>
-
-                {loading ? (
-                    <div className="p-12 text-center text-slate-400 dark:text-slate-500 text-xs flex flex-col items-center justify-center gap-2">
-                        <SpinnerIcon className="w-5 h-5 text-blue-600" />
-                        <span>Loading scheduler tasks...</span>
-                    </div>
+            <SectionCard
+                title="Scheduled jobs"
+                badge={!jobsQuery.isLoading && <CountBadge count={jobs.length} noun="job" />}
+                actions={<RefreshButton onClick={() => jobsQuery.refetch(true)} busy={jobsQuery.isLoading || jobsQuery.isUpdating} what="jobs" />}
+            >
+                {jobsQuery.isLoading ? (
+                    <SectionSkeleton />
                 ) : jobs.length === 0 ? (
-                    <div className="p-12 text-center text-slate-500 dark:text-slate-400 text-xs space-y-1">
-                        <p className="font-semibold text-slate-700 dark:text-slate-200">No Scheduled Jobs Found</p>
-                        <p className="text-slate-400 dark:text-slate-500">Add trackers or automations to register automated background tasks.</p>
-                    </div>
+                    !jobsQuery.error && <SectionEmpty message="Nothing is scheduled. Adding a tracker with an API, or an automation, schedules its job." />
                 ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs border-collapse">
-                            <thead>
-                                <tr className="bg-slate-50/80 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider">
-                                    <th className="py-3 px-4">Job ID</th>
-                                    <th className="py-3 px-4">Category</th>
-                                    <th className="py-3 px-4">Payload Target</th>
-                                    <th className="py-3 px-4">Frequency</th>
-                                    <th className="py-3 px-4">Last Run</th>
-                                    <th className="py-3 px-4">Next Run</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium text-slate-700 dark:text-slate-300">
-                                {jobs.map((job) => {
-                                    const payload = (job.payload || {}) as Record<string, string | undefined>;
-                                    const trackerId = payload.tracker_id ?? payload.trackerId ?? payload.trackerID;
-                                    const automationId = payload.automation_id ?? payload.automationId ?? payload.automationID;
-
-                                    const tracker = trackerId ? trackersMap[String(trackerId)] : undefined;
-                                    const automation = automationId ? automationsMap[String(automationId)] : undefined;
-
-                                    const otherEntries = Object.entries(payload).filter(
-                                        ([k, v]) => v != null && !["tracker_id", "trackerId", "trackerID", "automation_id", "automationId", "automationID"].includes(k)
-                                    );
-
-                                    const hasAnyTarget = Boolean(trackerId || automationId || otherEntries.length > 0);
-
-                                    return (
-                                        <tr key={job.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/50 transition-colors">
-                                            <td className="py-3 px-4 font-mono text-slate-500 dark:text-slate-400 font-semibold">
-                                                #{job.id}
-                                            </td>
-                                            <td className="py-3 px-4">
-                                                <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold ${
-                                                    job.category === "tracker_sync"
-                                                        ? "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60"
-                                                        : job.category === "automation_job"
-                                                        ? "bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60"
-                                                        : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
-                                                }`}>
-                                                    {job.category}
-                                                </span>
-                                            </td>
-                                            <td className="py-3 px-4">
-                                                {hasAnyTarget ? (
-                                                    <div className="flex flex-col gap-1">
-                                                        {trackerId && !tracker && (
-                                                            <span className="font-semibold text-slate-500 dark:text-slate-400">Tracker #{trackerId}</span>
-                                                        )}
-                                                        {tracker && (
-                                                            <Link
-                                                                to={trackerPath(tracker)}
-                                                                className="inline-flex items-center gap-1.5 text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 hover:underline font-semibold group w-fit"
-                                                            >
-                                                                <svg className="w-3.5 h-3.5 text-blue-500 shrink-0 group-hover:translate-x-0.5 transition-transform" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
-                                                                </svg>
-                                                                <span>{tracker.name || `Tracker #${trackerId}`}</span>
-                                                            </Link>
-                                                        )}
-                                                        {automationId && (
-                                                            <Link
-                                                                to="/automations"
-                                                                className="inline-flex items-center gap-1.5 text-purple-600 dark:text-purple-400 hover:text-purple-800 dark:hover:text-purple-300 hover:underline font-semibold group w-fit"
-                                                            >
-                                                                <svg className="w-3.5 h-3.5 text-purple-500 shrink-0 group-hover:translate-x-0.5 transition-transform" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
-                                                                </svg>
-                                                                <span>{automation ? automation.name : `Automation #${automationId}`}</span>
-                                                            </Link>
-                                                        )}
-                                                        {otherEntries.length > 0 && (
-                                                            <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
-                                                                {otherEntries.map(([k, v]) => `${k}: ${v}`).join(", ")}
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                ) : (
-                                                    <span className="font-mono text-slate-400 dark:text-slate-500 text-[11px]">—</span>
-                                                )}
-                                            </td>
-                                            <td className="py-3 px-4 font-mono text-slate-800 dark:text-slate-200">
-                                                {formatSeconds(job.cooldown_seconds)}
-                                            </td>
-                                            <td className="py-3 px-4 text-slate-600 dark:text-slate-300">
-                                                <div>
-                                                    {settings.timeFormat === "absolute"
-                                                        ? formatAbsoluteTime(job.last_run)
-                                                        : formatRelativeTime(job.last_run)}
-                                                </div>
-                                                <div className="text-[10px] text-slate-400 dark:text-slate-500">
-                                                    {settings.timeFormat === "absolute"
-                                                        ? formatRelativeTime(job.last_run)
-                                                        : formatAbsoluteTime(job.last_run)}
-                                                </div>
-                                            </td>
-                                            <td className="py-3 px-4">
-                                                <div className="text-blue-700 dark:text-blue-400 font-semibold">
-                                                    {settings.timeFormat === "absolute"
-                                                        ? formatAbsoluteTime(job.next_run)
-                                                        : formatRelativeTime(job.next_run)}
-                                                </div>
-                                                <div className="text-[10px] text-slate-400 dark:text-slate-500">
-                                                    {settings.timeFormat === "absolute"
-                                                        ? formatRelativeTime(job.next_run)
-                                                        : formatAbsoluteTime(job.next_run)}
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    );
-                                })}
-                            </tbody>
-                        </table>
+                    <div className="-mx-2">
+                        <div className={`flex items-center gap-3 px-2 pb-2 border-b border-slate-100 dark:border-slate-800 ${HEADER_TEXT}`}>
+                            <span className="flex-1 min-w-0">Job</span>
+                            <span className={EVERY_CELL}>Every</span>
+                            <span className={LAST_CELL}>Last run</span>
+                            <span className={NEXT_CELL}>Next run</span>
+                        </div>
+                        <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                            {jobs.map((job) => (
+                                // TODO(backend): a "Run now" button could go at the end of this
+                                // row once POST /api/jobs/{id}/run exists.
+                                <li key={job.id} className="flex items-center gap-3 px-2 py-2.5 text-xs text-slate-600 dark:text-slate-300">
+                                    <span className="flex-1 min-w-0 flex items-center gap-2.5">
+                                        <span className="w-4 shrink-0 flex text-slate-400 dark:text-slate-500 [&>svg]:w-4 [&>svg]:h-4">
+                                            {CATEGORIES[job.category]?.icon}
+                                        </span>
+                                        <span className="min-w-0">
+                                            <span className="block text-sm font-semibold text-slate-900 dark:text-slate-100">
+                                                {CATEGORIES[job.category]?.label ?? job.category}
+                                            </span>
+                                            <span className="block text-[11px] text-slate-500 dark:text-slate-400 truncate">{subject(job)}</span>
+                                        </span>
+                                    </span>
+                                    <span className={`${EVERY_CELL} tabular-nums`}>
+                                        {job.cooldown_seconds === -1 ? "Once" : formatDuration(job.cooldown_seconds)}
+                                    </span>
+                                    <span className={`${LAST_CELL} tabular-nums`}>{time(job.last_run, "Never")}</span>
+                                    <span className={`${NEXT_CELL} tabular-nums font-semibold text-slate-800 dark:text-slate-200`}>{nextRun(job.next_run)}</span>
+                                </li>
+                            ))}
+                        </ul>
                     </div>
                 )}
-            </Card>
+            </SectionCard>
         </div>
     );
 }
