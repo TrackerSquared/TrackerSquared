@@ -1,5 +1,12 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
+import { Link } from "react-router-dom";
 import { useStoredState } from "../../hooks/useStoredState";
+import { useQuery } from "../../hooks/useQuery";
+import { useNow } from "../../hooks/useNow";
+import { useSettings } from "../../context/SettingsContext";
+import { getTrackers } from "../../api/tracker";
+import { formatTimestamp, getTimestampTooltip, parseUtcBackendDateTime } from "../../utils/format";
+import { trackerLabel, trackerPath } from "../../utils/trackers";
 import { storageKey } from "../../utils/viewState";
 import { useNotification } from "../../context/NotificationContext";
 import { BellIcon, NotificationTypeIcon, EyeMarkReadIcon } from "./NotificationIcons";
@@ -7,6 +14,8 @@ import { NotificationActions } from "./NotificationActions";
 import { notificationTone } from "./notificationTone";
 import type { Action } from "../../types/automation";
 import type { NotificationItem } from "../../types/notification";
+import type { Tracker } from "../../types/tracker";
+import { TrackerAvatar } from "../ui/TrackerAvatar";
 import { AnimatedHeight } from "../common/AnimatedHeight";
 import { RangePills } from "../common/RangePills";
 import { Button, IconButton } from "../ui/Button";
@@ -25,7 +34,11 @@ const parseFilter = (v: unknown): Filter | undefined => (v === "all" || v === "u
 // The panel under the navbar bell. Its width is fixed; its height follows the
 // list, easing between a floor (min-h-40) and a ceiling (max-h-[26rem]), past
 // which the list scrolls.
-export function NotificationDropdown({ isOpen, onClose, triggerRef }: NotificationDropdownProps) {
+export function NotificationDropdown({ isOpen, ...rest }: NotificationDropdownProps) {
+  return isOpen ? <NotificationPanel {...rest} /> : null;
+}
+
+function NotificationPanel({ onClose, triggerRef }: Omit<NotificationDropdownProps, "isOpen">) {
   const {
     notifications,
     unreadCount,
@@ -40,6 +53,11 @@ export function NotificationDropdown({ isOpen, onClose, triggerRef }: Notificati
   // All or unread is remembered in this browser.
   const [filter, setFilter] = useStoredState(FILTER_KEY, "unread", parseFilter);
   const [bulkBusy, setBulkBusy] = useState<"read" | "clear" | null>(null);
+  // Same cache as the rest of the app, so it's usually loaded already.
+  const { data: trackers } = useQuery<Tracker[]>("trackers:all", () => getTrackers());
+  const trackersById = useMemo(() => new Map((trackers ?? []).map((t) => [t.id, t])), [trackers]);
+  // Keeps the "5m ago" times right while the panel is open.
+  useNow(60_000);
 
   // Close on click outside (ignoring clicks on the trigger button)
   useEffect(() => {
@@ -53,26 +71,18 @@ export function NotificationDropdown({ isOpen, onClose, triggerRef }: Notificati
         onClose();
       }
     }
-    if (isOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [isOpen, onClose, triggerRef]);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [onClose, triggerRef]);
 
   // Close on Escape key
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape" && isOpen) {
-        onClose();
-      }
+      if (event.key === "Escape") onClose();
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
+  }, [onClose]);
 
   const readCount = notifications.length - unreadCount;
   const displayedNotifications =
@@ -138,6 +148,8 @@ export function NotificationDropdown({ isOpen, onClose, triggerRef }: Notificati
                     key={notif.id}
                     notification={notif}
                     currentFilter={filter}
+                    tracker={notif.tracker_id != null ? trackersById.get(notif.tracker_id) : undefined}
+                    onNavigate={onClose}
                     onToggleRead={(isRead) => setIsRead(notif.id, isRead)}
                     onDelete={() => deleteNotification(notif.id)}
                     onExecuteAction={(action) => executeAction(action, notif.id)}
@@ -180,17 +192,24 @@ export function NotificationDropdown({ isOpen, onClose, triggerRef }: Notificati
 function NotificationRow({
   notification,
   currentFilter,
+  tracker,
+  onNavigate,
   onToggleRead,
   onDelete,
   onExecuteAction,
 }: {
   notification: NotificationItem;
   currentFilter: Filter;
+  // The tracker it's about, when it has one and it still exists.
+  tracker?: Tracker;
+  onNavigate: () => void;
   onToggleRead: (isRead: boolean) => void;
   onDelete: () => void;
   onExecuteAction: (action: Action) => Promise<void>;
 }) {
   const { is_read: isRead } = notification;
+  const { settings } = useSettings();
+  const createdAt = parseUtcBackendDateTime(notification.created_at);
   const tone = notificationTone(notification.type);
   const hasActions = !isRead && notification.actions && notification.actions.length > 0;
 
@@ -231,6 +250,29 @@ function NotificationRow({
         >
           {notification.message}
         </p>
+
+        <div className="mt-1.5 flex items-center gap-1.5 min-w-0 text-[11px] text-slate-400 dark:text-slate-500">
+          {tracker && (
+            <>
+              <Link
+                to={trackerPath(tracker)}
+                onClick={onNavigate}
+                className="inline-flex items-center gap-1.5 min-w-0 font-semibold text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400"
+              >
+                <TrackerAvatar slug={tracker.slug} name={tracker.name} label={tracker.definition?.abbr} size="2xs" />
+                <span className="truncate">{trackerLabel(tracker)}</span>
+              </Link>
+              <span aria-hidden>·</span>
+            </>
+          )}
+          <time
+            dateTime={isNaN(createdAt.getTime()) ? undefined : createdAt.toISOString()}
+            title={getTimestampTooltip(createdAt, settings.timeFormat)}
+            className="whitespace-nowrap"
+          >
+            {formatTimestamp(createdAt, settings.timeFormat)}
+          </time>
+        </div>
 
         {hasActions && (
           <NotificationActions className="mt-2.5" actions={notification.actions!} onExecute={onExecuteAction} />
