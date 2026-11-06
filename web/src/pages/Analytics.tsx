@@ -14,7 +14,7 @@ import { ProgressionTimelineTab } from "../components/analytics/timeline/Progres
 import { fetchSourceDataPointCounts } from "../api/analytics";
 import { useSettings } from "../context/SettingsContext";
 import { WidgetErrorBoundary } from "../components/common/WidgetErrorBoundary";
-import { analyticsRangeParam, normalizeQueryRange, rangeFromSetting } from "../utils/ranges";
+import { analyticsRangeParam, normalizeQueryRange, presetRangeStart, rangeFromSetting } from "../utils/ranges";
 import { useQuery } from "../hooks/useQuery";
 import { useUrlState } from "../hooks/useUrlState";
 import { dateTimeParam, oneOfParam, optionalParam } from "../utils/viewState";
@@ -37,17 +37,9 @@ interface AnalyticsData {
     sources: SourceBreakdown;
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-// Where a preset range starts, for counting data points. All-time has no
-// start.
-function presetStart(range: QueryRange, now: Date): Date | undefined {
-    const days = { "1d": 1, "1w": 7, "1M": 30 }[normalizeQueryRange(range) as "1d" | "1w" | "1M"];
-    return days ? new Date(now.getTime() - days * DAY_MS) : undefined;
-}
-
 async function fetchAnalytics(range: QueryRange, from: Date | undefined, to: Date | undefined): Promise<AnalyticsData> {
-    const countFrom = from ?? presetStart(range, new Date());
+    // Current has no start, so its count covers everything.
+    const countFrom = from ?? presetRangeStart(range, new Date());
     const [stats, sources, stats7d] = await Promise.all([
         getTrackersWithStats({ range, from, to }),
         fetchSourceDataPointCounts(countFrom, to),

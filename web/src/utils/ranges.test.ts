@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { normalizeQueryRange, rangeFromSetting, rangeLabel, rangePresetsWithDefault } from "./ranges.ts";
+import { DAY_MS, normalizeQueryRange, presetRangeDays, presetRangeStart, rangeFromSetting, rangeLabel, rangePresetsWithDefault } from "./ranges.ts";
 
 describe("normalizeQueryRange", () => {
   it("maps aliases onto API values", () => {
@@ -47,5 +47,38 @@ describe("rangePresetsWithDefault", () => {
       presets.map((p) => p.title.endsWith("(default)")),
       [false, false, true]
     );
+  });
+});
+
+describe("presetRangeDays", () => {
+  it("gives the days each quick range and its aliases cover", () => {
+    assert.equal(presetRangeDays("1d"), 1);
+    assert.equal(presetRangeDays("24h"), 1);
+    assert.equal(presetRangeDays("1w"), 7);
+    assert.equal(presetRangeDays("7d"), 7);
+    assert.equal(presetRangeDays("1M"), 30);
+    assert.equal(presetRangeDays("1m"), 30);
+    assert.equal(presetRangeDays("30d"), 30);
+  });
+
+  it("has no length for Current or a custom range", () => {
+    assert.equal(presetRangeDays("all"), null);
+    assert.equal(presetRangeDays(""), null);
+    assert.equal(presetRangeDays(undefined), null);
+  });
+});
+
+describe("presetRangeStart", () => {
+  const now = new Date("2026-11-06T12:00:00Z");
+
+  it("counts back from now by the range's days", () => {
+    assert.equal(presetRangeStart("1d", now)?.toISOString(), "2026-11-05T12:00:00.000Z");
+    assert.equal(presetRangeStart("1w", now)?.getTime(), now.getTime() - 7 * DAY_MS);
+    assert.equal(presetRangeStart("1M", now)?.getTime(), now.getTime() - 30 * DAY_MS);
+  });
+
+  it("has no start for Current or a custom range", () => {
+    assert.equal(presetRangeStart("all", now), undefined);
+    assert.equal(presetRangeStart("", now), undefined);
   });
 });

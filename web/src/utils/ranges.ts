@@ -39,6 +39,25 @@ export function rangeFromSetting(pref: DashboardRangeOption): QueryRange {
   return normalizeQueryRange(pref);
 }
 
+export const DAY_MS = 24 * 60 * 60 * 1000;
+
+// How many days each quick range covers, matching the API (a month is 30
+// days).
+const PRESET_DAYS: Partial<Record<QueryRange, number>> = { "1d": 1, "1w": 7, "1M": 30 };
+
+// The days a quick range or its alias covers, or null for one without a
+// fixed length (Current, a custom range).
+export function presetRangeDays(range?: QueryRange): number | null {
+  return PRESET_DAYS[normalizeQueryRange(range)] ?? null;
+}
+
+// Where a quick range starts when it ends at `now`, or undefined for one
+// without a fixed length.
+export function presetRangeStart(range: QueryRange | undefined, now: Date): Date | undefined {
+  const days = presetRangeDays(range);
+  return days == null ? undefined : new Date(now.getTime() - days * DAY_MS);
+}
+
 // Short label for a range, e.g. "7d", for use beside deltas.
 export function rangeLabel(range: QueryRange): string {
   const normalized = normalizeQueryRange(range);

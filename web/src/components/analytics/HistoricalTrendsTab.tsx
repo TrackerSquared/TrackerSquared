@@ -24,6 +24,7 @@ import { useSettings } from "../../context/SettingsContext";
 import { fetchAllDataPoints } from "../../api/analytics";
 import { trackerColors } from "../../utils/theme";
 import { formatDate } from "../../utils/format";
+import { DAY_MS, presetRangeDays, presetRangeStart } from "../../utils/ranges";
 import { formatUnitTick, formatUnitValue } from "../../utils/metricFormat";
 import { trackerLabel, trackerPath } from "../../utils/trackers";
 import {
@@ -71,9 +72,6 @@ const DATA_OPTIONS = [
     { value: "change" as const, label: "Change", title: "How much it changed in each interval" },
     { value: "total" as const, label: "Total", title: "The value at each point in time" },
 ];
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-const PRESET_DAYS: Record<string, number> = { "1d": 1, "24h": 1, "1w": 7, "7d": 7, "1M": 30, "1m": 30, "30d": 30 };
 
 const BUCKET_NAMES: Record<TrendResolution, string> = { "1h": "hour", "6h": "6 hours", "1d": "day", "1w": "week", "1m": "month" };
 
@@ -126,12 +124,12 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
 
     // The range being charted. Presets end now; Current has no start.
     const resolution = trendResolution(range, customFrom, customTo);
-    const presetDays = PRESET_DAYS[range];
+    const presetDays = presetRangeDays(range);
     const { data: points, isLoading, error, refetch } = useQuery(
         `analytics:trends:${range}:${customFrom?.toISOString() ?? ""}:${customTo?.toISOString() ?? ""}:${resolution}`,
         () =>
             fetchAllDataPoints({
-                from: customFrom ?? (presetDays ? new Date(Date.now() - presetDays * DAY_MS) : undefined),
+                from: customFrom ?? presetRangeStart(range, new Date()),
                 to: customTo,
                 resolution,
             }),
