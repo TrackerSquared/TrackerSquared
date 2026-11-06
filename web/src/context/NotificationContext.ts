@@ -19,7 +19,6 @@ export interface NotificationContextValue {
   unreadCount: number;
   isLoading: boolean;
   activePopups: PopupItem[];
-  dismissNotification: (id: number) => Promise<void>;
   deleteNotification: (id: number) => Promise<void>;
   setIsRead: (id: number, isRead?: boolean) => Promise<void>;
   dismissPopup: (popupId: string) => void;
@@ -46,20 +45,4 @@ export function useNotification(): NotificationContextValue {
     throw new Error("useNotification must be used within a NotificationProvider");
   }
   return ctx;
-}
-
-/**
- * Re-export useToast pointing to the unified notification context
- * for seamless backward-compatibility.
- */
-export function useToast() {
-  const ctx = useNotification();
-  return {
-    showToast: ctx.showToast,
-    success: ctx.success,
-    error: ctx.error,
-    info: ctx.info,
-    warning: ctx.warning,
-    dismissToast: ctx.dismissToast,
-  };
 }

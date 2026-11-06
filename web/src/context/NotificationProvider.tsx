@@ -81,14 +81,6 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     []
   );
 
-  // Dismiss a notification on the backend and in state (marks as read)
-  const dismissNotification = useCallback(
-    async (id: number) => {
-      await setIsRead(id, true);
-    },
-    [setIsRead]
-  );
-
   // Delete a notification permanently
   const deleteNotification = useCallback(
     async (id: number) => {
@@ -286,7 +278,6 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         unreadCount,
         isLoading,
         activePopups,
-        dismissNotification,
         deleteNotification,
         setIsRead,
         dismissPopup,

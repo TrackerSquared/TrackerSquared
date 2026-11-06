@@ -1,9 +1,12 @@
-import { useState } from "react";
 import { useNotification, type PopupItem } from "../../context/NotificationContext";
 import { NotificationTypeIcon } from "./NotificationIcons";
+import { NotificationActions } from "./NotificationActions";
+import { notificationTone } from "./notificationTone";
 import type { Action } from "../../types/automation";
+import { IconButton } from "../ui/Button";
 import { XIcon } from "../ui/icons";
 
+// The stack of popups in the bottom-right corner: new notifications and toasts.
 export function NotificationPopupViewport() {
   const { activePopups, dismissPopup, executeAction } = useNotification();
 
@@ -14,7 +17,7 @@ export function NotificationPopupViewport() {
   return (
     <div
       aria-live="polite"
-      className="fixed bottom-4 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none p-2 sm:p-0"
+      className="fixed bottom-4 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2.5 sm:w-96 pointer-events-none"
     >
       {activePopups.map((popup) => (
         <PopupCard
@@ -28,6 +31,8 @@ export function NotificationPopupViewport() {
   );
 }
 
+// One popup: the Card surface with a stripe and icon in the notification's
+// colour, laid out like a row in the bell panel.
 function PopupCard({
   popup,
   onDismiss,
@@ -37,105 +42,38 @@ function PopupCard({
   onDismiss: () => void;
   onExecuteAction: (action: Action) => Promise<void>;
 }) {
-  const [isExecuting, setIsExecuting] = useState(false);
+  const tone = notificationTone(popup.type);
 
-  const getBorderAndBg = () => {
-    switch (popup.type) {
-      case "target_met":
-        return "bg-slate-900/95 dark:bg-slate-900/95 text-slate-100 border-emerald-500/40 shadow-emerald-950/20";
-      case "target_lost":
-      case "alert":
-        return "bg-slate-900/95 dark:bg-slate-900/95 text-slate-100 border-rose-500/40 shadow-rose-950/20";
-      case "warning":
-      case "join_date":
-        return "bg-slate-900/95 dark:bg-slate-900/95 text-slate-100 border-amber-500/40 shadow-amber-950/20";
-      case "info":
-      default:
-        return "bg-slate-900/95 dark:bg-slate-900/95 text-slate-100 border-blue-500/30 shadow-slate-950/30";
-    }
-  };
-
-  const getIconColor = () => {
-    switch (popup.type) {
-      case "target_met":
-        return "text-emerald-400";
-      case "target_lost":
-      case "alert":
-        return "text-rose-400";
-      case "warning":
-      case "join_date":
-        return "text-amber-400";
-      case "info":
-      default:
-        return "text-blue-400";
-    }
-  };
-
-  const handleActionClick = async (action: Action) => {
-    if (isExecuting) return;
-    setIsExecuting(true);
-    try {
-      await onExecuteAction(action);
-      onDismiss();
-    } finally {
-      setIsExecuting(false);
-    }
+  // Throws on failure, so the popup stays up to try again.
+  const runAction = async (action: Action) => {
+    await onExecuteAction(action);
+    onDismiss();
   };
 
   return (
     <div
       role="alert"
-      className={`pointer-events-auto flex flex-col p-4 rounded-xl border shadow-xl backdrop-blur-md text-xs font-medium transition-all duration-200 animate-in fade-in slide-in-from-bottom-3 ${getBorderAndBg()}`}
+      className="pointer-events-auto relative overflow-hidden flex items-start gap-3 pl-5 pr-3 py-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl animate-in fade-in slide-in-from-bottom-3 duration-200"
     >
-      <div className="flex items-start gap-3">
-        <span className={`shrink-0 mt-0.5 ${getIconColor()}`}>
-          <NotificationTypeIcon type={popup.type} className="w-5 h-5" />
-        </span>
+      <span className={`absolute inset-y-0 left-0 w-1 ${tone.accent}`} aria-hidden />
 
-        <div className="flex-1 min-w-0">
-          {popup.title && (
-            <h4 className="font-semibold text-slate-100 text-sm tracking-tight mb-1 leading-snug break-words">
-              {popup.title}
-            </h4>
-          )}
-          <p className="text-slate-300 leading-relaxed break-words">{popup.message}</p>
-        </div>
+      <span className={`w-8 h-8 shrink-0 rounded-lg flex items-center justify-center ${tone.chip}`}>
+        <NotificationTypeIcon type={popup.type} className="w-4 h-4" />
+      </span>
 
-        <button
-          type="button"
-          onClick={onDismiss}
-          className="shrink-0 p-1 text-slate-400 hover:text-white rounded-md transition-colors cursor-pointer"
-          aria-label="Dismiss notification"
-        >
-          <XIcon className="w-4 h-4" />
-        </button>
+      <div className="flex-1 min-w-0 pt-0.5">
+        {popup.title && (
+          <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 leading-snug break-words">{popup.title}</h3>
+        )}
+        <p className={`text-xs text-slate-600 dark:text-slate-300 leading-snug break-words ${popup.title ? "mt-0.5" : ""}`}>
+          {popup.message}
+        </p>
+        {popup.actions && popup.actions.length > 0 && (
+          <NotificationActions className="mt-2.5" actions={popup.actions} onExecute={runAction} />
+        )}
       </div>
 
-      {popup.actions && popup.actions.length > 0 && (
-        <div className="flex items-center gap-2 mt-3 pt-3 border-t border-slate-700/60 justify-end">
-          {popup.actions.map((act, index) => {
-            if (!act.action) return null;
-            let btnStyle = "bg-blue-600 hover:bg-blue-500 text-white shadow-xs";
-            if (act.style === "danger") {
-              btnStyle = "bg-rose-600 hover:bg-rose-500 text-white shadow-xs";
-            } else if (act.style === "secondary") {
-              btnStyle = "bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700";
-            }
-
-            return (
-              <button
-                key={index}
-                type="button"
-                disabled={isExecuting}
-                onClick={() => act.action && handleActionClick(act.action)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer ${btnStyle}`}
-              >
-                {isExecuting ? "Executing..." : act.label}
-              </button>
-            );
-          })}
-        </div>
-      )}
+      <IconButton variant="ghost" size="sm" aria-label="Dismiss notification" icon={<XIcon />} onClick={onDismiss} className="-mt-0.5" />
     </div>
   );
 }

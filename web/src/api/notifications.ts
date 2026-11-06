@@ -26,11 +26,6 @@ export async function deleteNotification(id: number): Promise<void> {
 }
 
 /**
- * Backward-compatible alias for marking as read.
- */
-export const dismissNotification = (id: number) => setNotificationIsRead(id, true);
-
-/**
  * Execute an action payload associated with a notification,
  * and optionally dismiss the notification upon success.
  */
