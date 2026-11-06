@@ -103,8 +103,6 @@ const TRACKER_RANGE_PRESETS: readonly RangePreset[] = [
     ...RANGE_PRESETS,
 ]
 const TRACKER_RANGE_PARAM = oneOfParam<QueryRange>(TRACKER_RANGE_PRESETS.map((p) => p.value))
-const HOUR_MS = 3600 * 1000
-const RANGE_MS: Partial<Record<QueryRange, number>> = { "1h": HOUR_MS, "6h": 6 * HOUR_MS, "1d": 24 * HOUR_MS, "1w": 7 * 24 * HOUR_MS, "1M": 30 * 24 * HOUR_MS }
 
 // Which lines the history chart shows and how it scales them: a view
 // preference, remembered in this browser and shared by every tracker.
@@ -300,25 +298,17 @@ function TrackerDetailView({ id }: { id: number }) {
         if (tracker) userscript.install(tracker.slug, tracker.name)
     }
 
-    const [timeAnchor, setTimeAnchor] = useState(() => Date.now())
-    const { graphFrom, graphTo } = useMemo(
-        () => ({ graphFrom: new Date(timeAnchor - (RANGE_MS[range] ?? RANGE_MS["1w"]!)), graphTo: new Date(timeAnchor) }),
-        [range, timeAnchor]
-    )
-
     const {
         data: chartData,
         isLoading: isChartLoading,
         error: chartError,
         refetch: refetchChart,
-    } = useTrackerData(id, graphFrom, graphTo)
+    } = useTrackerData(id, range)
 
     const [isRefreshingAll, setIsRefreshingAll] = useState(false)
 
     const handleRefresh = async () => {
         setIsRefreshingAll(true)
-        const now = Date.now()
-        setTimeAnchor(now)
         try {
             queryCache.invalidatePrefix(`tracker:${id}`)
             queryCache.invalidatePrefix(`tracker_stats:${id}`)
@@ -328,8 +318,8 @@ function TrackerDetailView({ id }: { id: number }) {
             queryCache.invalidatePrefix(`tracker_targets:${id}`)
             queryCache.invalidatePrefix(`tracker_actions:${id}`)
 
-            // The new time anchor gives the charts new keys, so they load on
-            // their own; only the tracker itself is awaited here.
+            // Invalidating refetches the chart and the rest on screen in the
+            // background; only the tracker itself is awaited here.
             await refetch(true)
         } finally {
             setIsRefreshingAll(false)
@@ -341,7 +331,6 @@ function TrackerDetailView({ id }: { id: number }) {
         useSourceSync(id, sources, () => void handleRefresh())
 
     const handleRangeChange = (newRange: QueryRange) => {
-        setTimeAnchor(Date.now())
         setRange(newRange)
     }
 

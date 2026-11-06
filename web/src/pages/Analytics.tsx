@@ -1,4 +1,4 @@
-import { getTrackersWithStats } from "../api/tracker";
+import { getTrackersWithStats, trackersWithStatsKey } from "../api/tracker";
 import queryCache from "../utils/cache";
 import type { QueryRange, TrackerWithStats } from "../types/tracker";
 import type { AnalyticsTab, SourceBreakdown } from "../types/analytics";
@@ -31,24 +31,6 @@ const TAB_PARAM = oneOfParam<AnalyticsTab>(["portfolio", "comparative", "efficie
 // A custom range has no end until one is chosen; null leaves it out.
 const BOUND_PARAM = optionalParam(dateTimeParam);
 
-interface AnalyticsData {
-    stats: TrackerWithStats[];
-    stats7d: TrackerWithStats[];
-    sources: SourceBreakdown;
-}
-
-async function fetchAnalytics(range: QueryRange, from: Date | undefined, to: Date | undefined): Promise<AnalyticsData> {
-    // Current has no start, so its count covers everything.
-    const countFrom = from ?? presetRangeStart(range, new Date());
-    const [stats, sources, stats7d] = await Promise.all([
-        getTrackersWithStats({ range, from, to }),
-        fetchSourceDataPointCounts(countFrom, to),
-        // The 7-day figures the deck shows beside any range.
-        normalizeQueryRange(range) === "1w" && !from ? null : getTrackersWithStats({ range: "1w" }),
-    ]);
-    return { stats, stats7d: stats7d ?? stats, sources };
-}
-
 export function Analytics() {
     const { settings } = useSettings();
     const defaultRange = rangeFromSetting(settings.defaultDashboardRange);
@@ -64,11 +46,35 @@ export function Analytics() {
     const range: QueryRange = customFrom ? "" : presetRange;
 
     const iso = (d?: Date) => d?.toISOString() ?? "";
-    const { data, isLoading, isUpdating, error, refetch } = useQuery<AnalyticsData>(
-        `analytics:page:${normalizeQueryRange(range)}:${iso(customFrom)}:${iso(customTo)}`,
-        () => fetchAnalytics(range, customFrom, customTo),
+    // The stats share their cache entries with the dashboard and the other
+    // pages, so arriving from them paints at once.
+    const statsQuery = useQuery<TrackerWithStats[]>(
+        trackersWithStatsKey({ range, from: customFrom, to: customTo }),
+        () => getTrackersWithStats({ range, from: customFrom, to: customTo }),
         { keepPreviousData: true }
     );
+    // The 7-day figures the deck shows beside any range. On the 1w preset this
+    // is the same query as above, so it costs nothing extra.
+    const stats7dQuery = useQuery<TrackerWithStats[]>(
+        trackersWithStatsKey({ range: "1w" }),
+        () => getTrackersWithStats({ range: "1w" })
+    );
+    const sourcesQuery = useQuery<SourceBreakdown>(
+        `analytics:sources:${normalizeQueryRange(range)}:${iso(customFrom)}:${iso(customTo)}`,
+        // Current has no start, so its count covers everything. A preset's
+        // start is worked out when the fetch runs.
+        () => fetchSourceDataPointCounts(customFrom ?? presetRangeStart(range, new Date()), customTo),
+        { keepPreviousData: true }
+    );
+
+    const queries = [statsQuery, stats7dQuery, sourcesQuery];
+    const data =
+        statsQuery.data && stats7dQuery.data && sourcesQuery.data
+            ? { stats: statsQuery.data, stats7d: stats7dQuery.data, sources: sourcesQuery.data }
+            : undefined;
+    const error = queries.find((q) => q.error)?.error ?? null;
+    const isLoading = !data && !error && queries.some((q) => q.isLoading);
+    const isUpdating = queries.some((q) => q.isUpdating);
     const trackersWithStats = data?.stats ?? [];
 
     const handleTabChange = (tab: AnalyticsTab) => {
@@ -84,13 +90,15 @@ export function Analytics() {
         setTo(to);
     };
 
+    // Invalidating refetches every query on screen and resolves once they land.
     const handleRefresh = async () => {
-        queryCache.invalidate("trackers");
-        queryCache.invalidate("trackers_with_stats");
-        queryCache.invalidate("analytics");
-        queryCache.invalidate("all_group_events");
-        queryCache.invalidate("all_targets");
-        await refetch(true);
+        await Promise.all([
+            queryCache.invalidate("trackers"),
+            queryCache.invalidate("trackers_with_stats"),
+            queryCache.invalidate("analytics"),
+            queryCache.invalidate("all_group_events"),
+            queryCache.invalidate("all_targets"),
+        ]);
     };
 
     return (

@@ -1,6 +1,7 @@
 import { useCallback } from "react"
-import type { Resolution, TrackerDataPoint } from "../types/tracker"
+import type { QueryRange, Resolution, TrackerDataPoint } from "../types/tracker"
 import { getTrackerData } from "../api/tracker"
+import { trackerChartWindow, trackerDataKey } from "../utils/trackerChart"
 import { useQuery } from "./useQuery"
 
 export interface UseTrackerDataResult {
@@ -12,27 +13,18 @@ export interface UseTrackerDataResult {
 
 export const useTrackerData = (
     id: number,
-    from: Date,
-    to: Date,
+    range: QueryRange,
     resolution: Resolution = "auto"
 ): UseTrackerDataResult => {
-    const fromIso = from.toISOString()
-    const toIso = to.toISOString()
-    const cacheKey = `tracker_data:${id}:${JSON.stringify({ resolution, from: fromIso, to: toIso })}`
-
     const {
         data = [],
         isLoading,
         error,
         refetch: queryRefetch,
     } = useQuery<TrackerDataPoint[]>(
-        cacheKey,
-        () =>
-            getTrackerData(id, {
-                resolution,
-                from: new Date(fromIso),
-                to: new Date(toIso),
-            }),
+        trackerDataKey(id, range, resolution),
+        // The window ends when the fetch runs, so a refetch moves it up to now.
+        () => getTrackerData(id, { resolution, ...trackerChartWindow(range, new Date()) }),
         { enabled: !isNaN(id) && id > 0 }
     )
 

@@ -105,10 +105,12 @@ export function FleetHistoryWidget({ trackersWithStats, range, size, options, on
   const span = SAMPLING[normalizeQueryRange(range)];
 
   // Start where the server's stats for this range start, so the sparkline and
-  // the baseline below line up with the rest of the dashboard.
+  // the baseline below line up with the rest of the dashboard. The server works
+  // the start out as "now minus range", so it moves on every stats refetch; the
+  // key names only the range, and the fetch reads the start when it runs.
   const from = trackersWithStats.find((t) => t.stats)?.stats?.start.getTime() ?? null;
   const { data, isLoading, error } = useQuery<TrackerDataPoint[]>(
-    `datapoints:fleet:${range}:${from}`,
+    `datapoints:fleet:${normalizeQueryRange(range)}`,
     () => listDataPoints({ resolution: span!.resolution, from: new Date(from!), limit: 5000 }),
     { staleTimeMs: 180_000, enabled: Boolean(span) && from != null, keepPreviousData: true }
   );
