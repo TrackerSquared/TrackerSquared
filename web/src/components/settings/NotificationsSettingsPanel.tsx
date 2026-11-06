@@ -1,66 +1,81 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "../../hooks/useQuery";
 import { getWebhooks, deleteWebhook, testWebhook } from "../../api/settings";
-import type { WebhookDTO } from "../../types/webhook";
+import { getApiErrorMessage } from "../../api/client";
+import type { WebhookDTO, WebhookServiceType } from "../../types/webhook";
 import { detectWebhookService } from "../../types/webhook";
-import { AddWebhookDrawer } from "./AddWebhookDrawer";
+import { AddWebhookForm } from "./AddWebhookForm";
+import { SettingsPanelHeader } from "./SettingsPanelHeader";
 import { Button } from "../ui/Button";
 import { ConfirmIconButton } from "../common/ConfirmIconButton";
-import { PlusIcon, TrashIcon, XIcon } from "../ui/icons";
-import { Alert } from "../ui/Alert"
-import { Card } from "../ui/Card";
+import { Collapse } from "../common/Disclosure";
+import { CheckIcon, PlusIcon, TrashIcon } from "../ui/icons";
+import { Alert } from "../ui/Alert";
+import { CHIP_CLASS, NEUTRAL_CHIP_COLORS } from "../ui/chipStyles";
+import { CountBadge, SectionCard, SectionEmpty, SectionSkeleton } from "../ui/SectionCard";
+
+const SERVICE_LABELS: Record<WebhookServiceType, string> = {
+    discord: "Discord",
+    telegram: "Telegram",
+    slack: "Slack",
+    gotify: "Gotify",
+    pushover: "Pushover",
+    ntfy: "ntfy",
+    generic: "Webhook",
+};
+
+// Keeps the scheme and a few characters at each end, so webhooks can be told
+// apart without showing their tokens.
+function maskUrl(raw: string): string {
+    if (!raw) return "";
+    const [scheme, rest] = raw.includes("://") ? raw.split("://", 2) : ["", raw];
+    if (rest.length <= 8) return raw;
+    return `${scheme ? `${scheme}://` : ""}${rest.slice(0, 4)}••••••••${rest.slice(-4)}`;
+}
+
+type Feedback = { ok: boolean; message: string };
 
 export function NotificationsSettingsPanel() {
     const webhooksQuery = useQuery<WebhookDTO[]>("webhooks:all", () => getWebhooks());
     const webhooks = webhooksQuery.data ?? [];
-    const loading = webhooksQuery.isLoading;
-    const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-    const [testingWebhooks, setTestingWebhooks] = useState<Record<string, boolean>>({});
-    const [testResults, setTestResults] = useState<Record<string, { success: boolean; message: string }>>({});
-    const activeTimersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+    const [isAdding, setIsAdding] = useState(false);
+    const [testing, setTesting] = useState<string | null>(null);
+    // The last test or delete result for each webhook, cleared after a moment.
+    const [feedback, setFeedback] = useState<Record<string, Feedback>>({});
     const [copiedName, setCopiedName] = useState<string | null>(null);
-    const [showGuide, setShowGuide] = useState(false);
-
-    const safeTimeout = useCallback((fn: () => void, delay: number) => {
-        const id = setTimeout(() => {
-            activeTimersRef.current.delete(id);
-            fn();
-        }, delay);
-        activeTimersRef.current.add(id);
-        return id;
-    }, []);
+    const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
 
     useEffect(() => {
-        const activeTimers = activeTimersRef.current;
-        return () => {
-            activeTimers.forEach((id) => clearTimeout(id));
-            activeTimers.clear();
-        };
+        const active = timers.current;
+        return () => active.forEach(clearTimeout);
     }, []);
 
+    const later = (fn: () => void, ms: number) => {
+        const id = setTimeout(() => {
+            timers.current.delete(id);
+            fn();
+        }, ms);
+        timers.current.add(id);
+    };
+
+    const showFeedback = (name: string, result: Feedback) => {
+        setFeedback((prev) => ({ ...prev, [name]: result }));
+        later(() => setFeedback((prev) => {
+            const next = { ...prev };
+            delete next[name];
+            return next;
+        }), result.ok ? 4000 : 8000);
+    };
+
     const handleTest = async (name: string) => {
-        setTestingWebhooks((prev) => ({ ...prev, [name]: true }));
+        setTesting(name);
         try {
             await testWebhook(name);
-            setTestResults((prev) => ({
-                ...prev,
-                [name]: { success: true, message: "Test notification sent successfully!" },
-            }));
-        } catch (err: unknown) {
-            const msg = err instanceof Error ? err.message : "Delivery failed";
-            setTestResults((prev) => ({
-                ...prev,
-                [name]: { success: false, message: `Test failed: ${msg}` },
-            }));
+            showFeedback(name, { ok: true, message: "Test notification sent." });
+        } catch (err) {
+            showFeedback(name, { ok: false, message: `Test failed: ${getApiErrorMessage(err, "request failed")}` });
         } finally {
-            setTestingWebhooks((prev) => ({ ...prev, [name]: false }));
-            safeTimeout(() => {
-                setTestResults((prev) => {
-                    const next = { ...prev };
-                    delete next[name];
-                    return next;
-                });
-            }, 4000);
+            setTesting(null);
         }
     };
 
@@ -68,217 +83,73 @@ export function NotificationsSettingsPanel() {
         try {
             await deleteWebhook(name);
         } catch (err) {
-            console.error("Failed to delete webhook", err);
+            showFeedback(name, { ok: false, message: `Couldn't delete: ${getApiErrorMessage(err, "request failed")}` });
         }
     };
 
     const handleCopy = (name: string, url: string) => {
-        navigator.clipboard.writeText(url);
-        setCopiedName(name);
-        safeTimeout(() => setCopiedName(null), 2000);
-    };
-
-    const maskUrl = (raw: string): string => {
-        if (!raw) return "";
-        try {
-            if (raw.includes("://")) {
-                const [scheme, rest] = raw.split("://");
-                if (rest.length > 8) {
-                    return `${scheme}://${rest.slice(0, 4)}••••••••${rest.slice(-4)}`;
-                }
-            }
-        } catch {
-            // fallback
-        }
-        return raw.length > 12 ? `${raw.slice(0, 6)}••••••••` : raw;
-    };
-
-    const getServiceBadge = (url: string) => {
-        const service = detectWebhookService(url);
-        switch (service) {
-            case "discord":
-                return {
-                    label: "Discord",
-                    classes: "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/60",
-                };
-            case "telegram":
-                return {
-                    label: "Telegram",
-                    classes: "bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800/60",
-                };
-            case "slack":
-                return {
-                    label: "Slack",
-                    classes: "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60",
-                };
-            case "gotify":
-                return {
-                    label: "Gotify",
-                    classes: "bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 border-teal-200 dark:border-teal-800/60",
-                };
-            case "pushover":
-                return {
-                    label: "Pushover",
-                    classes: "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800/60",
-                };
-            default:
-                return {
-                    label: "Webhook",
-                    classes: "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700",
-                };
-        }
+        navigator.clipboard.writeText(url).then(() => {
+            setCopiedName(name);
+            later(() => setCopiedName(null), 2000);
+        });
     };
 
     return (
         <div className="space-y-6">
-            {/* Header */}
-            <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
-                <div>
-                    <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">Notifications & Webhooks</h2>
-                    <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Configure outbound notification endpoints and automated event alerts.</p>
-                </div>
-                <Button
-                    variant={isDrawerOpen ? "secondary" : "primary"}
-                    icon={isDrawerOpen ? <XIcon /> : <PlusIcon />}
-                    onClick={() => setIsDrawerOpen((prev) => !prev)}
-                >
-                    {isDrawerOpen ? "Close Form" : "Add Webhook"}
-                </Button>
-            </div>
+            <SettingsPanelHeader title="Notifications" subtitle="Every notification the app creates is also sent to each webhook here." />
 
-            {/* Inline Add Webhook Drawer */}
-            {isDrawerOpen && (
-                <AddWebhookDrawer
-                    onSaveSuccess={() => setIsDrawerOpen(false)}
-                    onCollapse={() => setIsDrawerOpen(false)}
-                />
-            )}
+            <SectionCard
+                title="Webhooks"
+                badge={!webhooksQuery.isLoading && <CountBadge count={webhooks.length} noun="webhook" />}
+                actions={
+                    !isAdding && (
+                        <Button variant="primary" size="sm" icon={<PlusIcon />} onClick={() => setIsAdding(true)}>
+                            Add webhook
+                        </Button>
+                    )
+                }
+            >
+                <Collapse open={isAdding}>
+                    <AddWebhookForm onSaved={() => setIsAdding(false)} onCancel={() => setIsAdding(false)} />
+                </Collapse>
 
-            {/* Webhooks Section */}
-            <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
-                        Configured Endpoints ({webhooks.length})
-                    </h3>
-                    <button
-                        type="button"
-                        onClick={() => setShowGuide((prev) => !prev)}
-                        className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 cursor-pointer flex items-center gap-1"
-                    >
-                        <span>{showGuide ? "Hide Format Guide" : "Format & Scheme Guide"}</span>
-                        <span className="text-[10px]">{showGuide ? "▲" : "▼"}</span>
-                    </button>
-                </div>
+                {webhooksQuery.error && <Alert tone="error">Couldn't load webhooks: {getApiErrorMessage(webhooksQuery.error)}</Alert>}
 
-                {/* Collapsible Format Guide */}
-                {showGuide && (
-                    <div className="p-4 bg-slate-50 dark:bg-slate-950/40 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 space-y-3">
-                        <div className="font-bold text-slate-800 dark:text-slate-200">Supported Shoutrrr Notification URL Formats</div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono text-[11px]">
-                            <div className="p-2.5 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
-                                <span className="font-bold text-indigo-600 dark:text-indigo-400 font-sans block mb-1">Discord Webhook</span>
-                                <code>discord://token@webhookid</code>
-                            </div>
-                            <div className="p-2.5 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
-                                <span className="font-bold text-sky-600 dark:text-sky-400 font-sans block mb-1">Telegram Bot</span>
-                                <code>telegram://token@chatid</code>
-                            </div>
-                            <div className="p-2.5 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
-                                <span className="font-bold text-teal-600 dark:text-teal-400 font-sans block mb-1">Gotify Server</span>
-                                <code>gotify://host/token</code>
-                            </div>
-                            <div className="p-2.5 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
-                                <span className="font-bold text-slate-700 dark:text-slate-300 font-sans block mb-1">Generic HTTP / POST</span>
-                                <code>generic+https://host/path</code>
-                            </div>
-                        </div>
-                    </div>
-                )}
-
-                {webhooksQuery.error && (
-                    <Alert tone="error">Couldn't load webhooks: {webhooksQuery.error.message}</Alert>
-                )}
-
-                {/* Loading state */}
-                {loading && (
-                    <Card className="p-8 text-center text-xs text-slate-500 dark:text-slate-400 animate-pulse">
-                        Loading notification endpoints...
-                    </Card>
-                )}
-
-                {/* Empty State */}
-                {!loading && !webhooksQuery.error && webhooks.length === 0 && (
-                    <Card className="p-8 text-center space-y-3">
-                        <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center text-xl mx-auto">
-                            🔔
-                        </div>
-                        <div>
-                            <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">No Webhooks Configured</h4>
-                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
-                                Add a webhook destination (Discord, Telegram, Gotify, or generic HTTP) to receive automated alerts for tracker status changes and automation events.
-                            </p>
-                        </div>
-                        {!isDrawerOpen && (
-                            <Button variant="primary" icon={<PlusIcon />} onClick={() => setIsDrawerOpen(true)}>
-                                Add First Webhook
-                            </Button>
-                        )}
-                    </Card>
-                )}
-
-                {/* Webhooks Card List */}
-                {!loading && webhooks.length > 0 && (
-                    <div className="space-y-2.5">
+                {webhooksQuery.isLoading ? (
+                    <SectionSkeleton />
+                ) : webhooks.length === 0 ? (
+                    !webhooksQuery.error && !isAdding && (
+                        <SectionEmpty message="No webhooks yet. Add one to get notifications in Discord, Telegram, Gotify or anywhere that takes a web request." />
+                    )
+                ) : (
+                    <ul className="-mx-2 divide-y divide-slate-100 dark:divide-slate-800">
                         {webhooks.map((w) => {
-                            const badge = getServiceBadge(w.url);
-                            const isTestingThis = Boolean(testingWebhooks[w.name]);
-                            const testResult = testResults[w.name];
-
+                            const result = feedback[w.name];
                             return (
-                                <Card
-                                    key={w.name}
-                                    className="p-4 space-y-2.5 hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
-                                >
-                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                        <div className="flex items-center gap-3 min-w-0">
-                                            <span
-                                                className={`px-2.5 py-1 rounded-lg text-xs font-bold border uppercase tracking-wider shrink-0 ${badge.classes}`}
-                                            >
-                                                {badge.label}
-                                            </span>
-                                            <div className="min-w-0">
-                                                <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">{w.name}</h4>
-                                                <div className="flex items-center gap-2 mt-0.5">
-                                                    <span className="text-xs font-mono text-slate-400 dark:text-slate-500 truncate">
-                                                        {maskUrl(w.url)}
-                                                    </span>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleCopy(w.name, w.url)}
-                                                        className="text-[10px] font-semibold text-slate-400 dark:text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer"
-                                                        title="Copy full URL to clipboard"
-                                                    >
-                                                        {copiedName === w.name ? "✓ Copied" : "Copy"}
-                                                    </button>
-                                                </div>
+                                <li key={w.name} className="px-2 py-2.5 space-y-2">
+                                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                                        <div className="flex-1 min-w-48">
+                                            <div className="flex items-center gap-2 min-w-0">
+                                                <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">{w.name}</span>
+                                                <span className={`${CHIP_CLASS} ${NEUTRAL_CHIP_COLORS}`}>{SERVICE_LABELS[detectWebhookService(w.url)]}</span>
+                                            </div>
+                                            <div className="flex items-center gap-2 mt-0.5 text-[11px]">
+                                                <span className="font-mono text-slate-400 dark:text-slate-500 truncate">{maskUrl(w.url)}</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleCopy(w.name, w.url)}
+                                                    className="inline-flex items-center gap-1 font-semibold text-slate-400 dark:text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer"
+                                                    title="Copy the full URL"
+                                                >
+                                                    {copiedName === w.name && <CheckIcon className="w-3 h-3" />}
+                                                    {copiedName === w.name ? "Copied" : "Copy"}
+                                                </button>
                                             </div>
                                         </div>
-
-                                        {/* Actions */}
-                                        <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
-                                            <Button
-                                                size="sm"
-                                                onClick={() => handleTest(w.name)}
-                                                busy={isTestingThis}
-                                                icon={
-                                                    <svg fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5" />
-                                                    </svg>
-                                                }
-                                            >
-                                                Test
+                                        <div className="flex items-center gap-2 ml-auto">
+                                            <Button size="sm" onClick={() => handleTest(w.name)} busy={testing === w.name}>
+                                                Send test
                                             </Button>
-
                                             <ConfirmIconButton
                                                 quiet
                                                 size="sm"
@@ -289,49 +160,13 @@ export function NotificationsSettingsPanel() {
                                             />
                                         </div>
                                     </div>
-
-                                    {/* Test Result Feedback */}
-                                    {testResult && (
-                                        <Alert tone={testResult.success ? "success" : "error"}>{testResult.message}</Alert>
-                                    )}
-                                </Card>
+                                    {result && <Alert tone={result.ok ? "success" : "error"}>{result.message}</Alert>}
+                                </li>
                             );
                         })}
-                    </div>
+                    </ul>
                 )}
-            </div>
-
-            {/* Event Subscription Toggles (Upcoming) */}
-            <Card className="p-6 space-y-4">
-                <div>
-                    <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">Event Subscriptions</h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Automated events that trigger notification dispatches across your configured webhooks.</p>
-                </div>
-
-                <div className="space-y-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-                    {[
-                        { title: "Automation Execution Failure", desc: "Trigger an alert when a scheduled automation or action dispatch encounters an error.", checked: true },
-                        { title: "Tracker Ratio Threshold Alert", desc: "Trigger an alert when a tracker's ratio drops below a defined safety threshold.", checked: true },
-                        { title: "Tracker Sync Failure", desc: "Notify when credentials expire or scraping fails across consecutive sync cycles.", checked: false },
-                    ].map((item, idx) => (
-                        <div key={idx} className="flex items-start justify-between p-3.5 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/40">
-                            <div className="pr-4">
-                                <div className="flex items-center gap-2">
-                                    <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">{item.title}</p>
-                                    <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-400 bg-slate-200/60 dark:bg-slate-800 px-1.5 py-0.5 rounded">Upcoming</span>
-                                </div>
-                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{item.desc}</p>
-                            </div>
-                            <input
-                                type="checkbox"
-                                disabled
-                                checked={item.checked}
-                                className="w-4 h-4 rounded text-blue-600 border-slate-300 dark:border-slate-700 dark:bg-slate-800 focus:ring-0 opacity-60 cursor-not-allowed mt-0.5"
-                            />
-                        </div>
-                    ))}
-                </div>
-            </Card>
+            </SectionCard>
         </div>
     );
 }
