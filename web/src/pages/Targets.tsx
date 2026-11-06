@@ -1,7 +1,8 @@
+import { queryKeys } from "../api/queryKeys";
 import { useState, useMemo, useCallback } from "react";
 import type { TargetProgression, TrackerWithStats } from "../types/tracker";
 import { getAllTargets, deleteTargetById, clearCompletedTargets } from "../api/progression";
-import { getTrackersWithStats, trackersWithStatsKey } from "../api/tracker";
+import { getTrackersWithStats } from "../api/tracker";
 import { useQuery } from "../hooks/useQuery";
 import { useSettings } from "../context/SettingsContext";
 import { useToast } from "../context/ToastContext";
@@ -47,7 +48,7 @@ export function Targets() {
     refetch: refetchTargets,
     setData: setTargets,
   } = useQuery<TargetProgression[]>(
-    "all_targets",
+    queryKeys.targets.list(),
     () => getAllTargets(),
     { staleTimeMs: 180_000 }
   );
@@ -59,7 +60,7 @@ export function Targets() {
     error: trackersError,
     refetch: refetchTrackers,
   } = useQuery<TrackerWithStats[]>(
-    trackersWithStatsKey({ range: "1M" }),
+    queryKeys.trackers.withStats({ range: "1M" }),
     () => getTrackersWithStats({ range: "1M" }),
     { staleTimeMs: 180_000 }
   );

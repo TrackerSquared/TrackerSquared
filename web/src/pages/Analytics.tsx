@@ -1,5 +1,6 @@
-import { getTrackersWithStats, trackersWithStatsKey } from "../api/tracker";
-import queryCache from "../utils/cache";
+import { refreshAll } from "../api/invalidation";
+import { queryKeys } from "../api/queryKeys";
+import { getTrackersWithStats } from "../api/tracker";
 import type { QueryRange, TrackerWithStats } from "../types/tracker";
 import type { AnalyticsTab, SourceBreakdown } from "../types/analytics";
 import { AnalyticsHeader } from "../components/analytics/AnalyticsHeader";
@@ -14,7 +15,7 @@ import { ProgressionTimelineTab } from "../components/analytics/timeline/Progres
 import { fetchSourceDataPointCounts } from "../api/analytics";
 import { useSettings } from "../context/SettingsContext";
 import { WidgetErrorBoundary } from "../components/common/WidgetErrorBoundary";
-import { analyticsRangeParam, normalizeQueryRange, presetRangeStart, rangeFromSetting } from "../utils/ranges";
+import { analyticsRangeParam, presetRangeStart, rangeFromSetting } from "../utils/ranges";
 import { useQuery } from "../hooks/useQuery";
 import { useUrlState } from "../hooks/useUrlState";
 import { dateTimeParam, oneOfParam, optionalParam } from "../utils/viewState";
@@ -45,22 +46,21 @@ export function Analytics() {
     const customTo = fromParam ? toParam ?? undefined : undefined;
     const range: QueryRange = customFrom ? "" : presetRange;
 
-    const iso = (d?: Date) => d?.toISOString() ?? "";
     // The stats share their cache entries with the dashboard and the other
     // pages, so arriving from them paints at once.
     const statsQuery = useQuery<TrackerWithStats[]>(
-        trackersWithStatsKey({ range, from: customFrom, to: customTo }),
+        queryKeys.trackers.withStats({ range, from: customFrom, to: customTo }),
         () => getTrackersWithStats({ range, from: customFrom, to: customTo }),
         { keepPreviousData: true }
     );
     // The 7-day figures the deck shows beside any range. On the 1w preset this
     // is the same query as above, so it costs nothing extra.
     const stats7dQuery = useQuery<TrackerWithStats[]>(
-        trackersWithStatsKey({ range: "1w" }),
+        queryKeys.trackers.withStats({ range: "1w" }),
         () => getTrackersWithStats({ range: "1w" })
     );
     const sourcesQuery = useQuery<SourceBreakdown>(
-        `analytics:sources:${normalizeQueryRange(range)}:${iso(customFrom)}:${iso(customTo)}`,
+        queryKeys.analytics.sources({ range, from: customFrom, to: customTo }),
         // Current has no start, so its count covers everything. A preset's
         // start is worked out when the fetch runs.
         () => fetchSourceDataPointCounts(customFrom ?? presetRangeStart(range, new Date()), customTo),
@@ -90,16 +90,8 @@ export function Analytics() {
         setTo(to);
     };
 
-    // Invalidating refetches every query on screen and resolves once they land.
-    const handleRefresh = async () => {
-        await Promise.all([
-            queryCache.invalidate("trackers"),
-            queryCache.invalidate("trackers_with_stats"),
-            queryCache.invalidate("analytics"),
-            queryCache.invalidate("all_group_events"),
-            queryCache.invalidate("all_targets"),
-        ]);
-    };
+    // Refetches every query on screen and resolves once they land.
+    const handleRefresh = () => refreshAll();
 
     return (
         <PageShell>

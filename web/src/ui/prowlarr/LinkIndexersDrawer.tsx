@@ -1,3 +1,4 @@
+import { queryKeys } from "../../api/queryKeys";
 import React, { useState, useMemo } from "react"
 import { Drawer } from "../../components/common/Drawer"
 import { getAllIndexers } from "../../api/prowlarr"
@@ -72,7 +73,7 @@ function LinkIndexersContent({
     trackerUrl,
 }: LinkIndexersDrawerProps) {
     // Prowlarr's own list, which can change outside this app, so kept briefly.
-    const indexersQuery = useQuery<ProwlarrIndexer[]>("prowlarr:all_indexers", () => getAllIndexers(), {
+    const indexersQuery = useQuery<ProwlarrIndexer[]>(queryKeys.prowlarr.allIndexers(), () => getAllIndexers(), {
         staleTimeMs: 30_000,
     })
     const allIndexers = useMemo(() => indexersQuery.data ?? [], [indexersQuery.data])

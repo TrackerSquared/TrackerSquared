@@ -1,5 +1,5 @@
 import apiClient, { isAxiosError } from "./client"
-import queryCache from "../utils/cache"
+import { prowlarrIndexersChanged, prowlarrSettingsChanged } from "./invalidation"
 import type { ProwlarrIndexer, ProwlarrSyncProfile, ProwlarrActionPayload, ProwlarrCredentials } from "../types/prowlarr"
 
 const api = apiClient
@@ -43,8 +43,7 @@ export async function saveTrackerIndexers(trackerId: number, prowlarrIds: number
         await api.put(`/trackers/${trackerId}/prowlarr`, {
             prowlarr_ids: prowlarrIds,
         })
-        // The Trackers page holds every tracker's links under one key.
-        queryCache.invalidate("prowlarr_indexers");
+        prowlarrIndexersChanged();
     } catch (err) {
         console.error(`Failed to save indexers for tracker ${trackerId}`, err)
         throw err
@@ -54,8 +53,7 @@ export async function saveTrackerIndexers(trackerId: number, prowlarrIds: number
 export async function unlinkTrackerIndexers(trackerId: number): Promise<void> {
     try {
         await api.delete(`/trackers/${trackerId}/prowlarr`)
-        // The Trackers page holds every tracker's links under one key.
-        queryCache.invalidate("prowlarr_indexers");
+        prowlarrIndexersChanged();
     } catch (err) {
         console.error(`Failed to unlink indexers for tracker ${trackerId}`, err)
         throw err
@@ -65,7 +63,7 @@ export async function unlinkTrackerIndexers(trackerId: number): Promise<void> {
 export async function executeProwlarrAction(action: ProwlarrActionPayload): Promise<void> {
     try {
         await api.post("/actions/execute", action)
-        queryCache.invalidate("prowlarr_indexers");
+        prowlarrIndexersChanged();
     } catch (err) {
         console.error("Failed to execute Prowlarr action", action, err)
         throw err
@@ -81,7 +79,6 @@ export async function setIndexerActive(indexerId: number, active: boolean): Prom
             set_active: String(active),
         },
     });
-    queryCache.invalidate("prowlarr_indexers");
     return res;
 }
 
@@ -94,7 +91,6 @@ export async function setTrackerIndexersActive(trackerId: number, active: boolea
             set_active: String(active),
         },
     });
-    queryCache.invalidate(`prowlarr_indexers:${trackerId}`);
     return res;
 }
 
@@ -125,8 +121,7 @@ export async function getProwlarrCredentials(): Promise<ProwlarrCredentials | nu
 export async function updateProwlarrCredentials(creds: ProwlarrCredentials): Promise<void> {
     try {
         await api.put("/prowlarr/credentials", creds)
-        queryCache.invalidate("prowlarr");
-        queryCache.invalidate("prowlarr_indexers");
+        prowlarrSettingsChanged();
     } catch (err) {
         console.error("Failed to update Prowlarr credentials", err)
         throw err
@@ -136,8 +131,7 @@ export async function updateProwlarrCredentials(creds: ProwlarrCredentials): Pro
 export async function deleteProwlarrCredentials(): Promise<void> {
     try {
         await api.delete("/prowlarr/credentials")
-        queryCache.invalidate("prowlarr");
-        queryCache.invalidate("prowlarr_indexers");
+        prowlarrSettingsChanged();
     } catch (err) {
         console.error("Failed to delete Prowlarr credentials", err)
         throw err

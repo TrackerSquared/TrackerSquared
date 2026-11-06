@@ -1,3 +1,4 @@
+import { queryKeys } from "../api/queryKeys";
 import { useCallback, useMemo } from "react";
 import { useQuery } from "./useQuery";
 import type { GroupEvent, GroupProgression, Target, TargetType } from "../types/tracker";
@@ -12,17 +13,17 @@ import {
 export function useTrackerProgression(trackerId: number | null | undefined) {
   const isValid = trackerId != null && Number.isFinite(trackerId);
   const progressionQuery = useQuery<GroupProgression[]>(
-    `tracker_progression:${trackerId}`,
+    queryKeys.tracker.progression(trackerId!),
     () => getTrackerProgression(trackerId!),
     { enabled: isValid }
   );
   const eventsQuery = useQuery<GroupEvent[]>(
-    `tracker_group_events:${trackerId}`,
+    queryKeys.tracker.groupEvents(trackerId!),
     () => getTrackerGroupEvents(trackerId!),
     { enabled: isValid }
   );
   const targetsQuery = useQuery<Target[]>(
-    `tracker_targets:${trackerId}`,
+    queryKeys.tracker.targets(trackerId!),
     () => getTrackerTargets(trackerId!),
     { enabled: isValid }
   );

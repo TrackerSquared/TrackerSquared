@@ -1,3 +1,4 @@
+import { queryKeys } from "../api/queryKeys";
 import { useCallback, useMemo } from "react";
 import { useQuery } from "./useQuery";
 import { useDefinitions } from "./useDefinitions";
@@ -7,9 +8,6 @@ import {
     getPathwayTracker,
     getPathwayTrackers,
     getRoutesTo,
-    joinableKey,
-    pathwayTrackersKey,
-    routesToKey,
 } from "../api/pathways";
 import { getTrackers } from "../api/tracker";
 import type { FullRoute, PathwayTracker, PathwayTrackerDetail, RouteFilters } from "../types/pathways";
@@ -23,7 +21,7 @@ const PROGRESS_STALE = 60_000;
 // own name (`byName`) and by any capitalisation of it (`findByName`, for
 // definition names).
 export function usePathwayTrackers() {
-    const query = useQuery<PathwayTracker[]>(pathwayTrackersKey(), () => getPathwayTrackers(), {
+    const query = useQuery<PathwayTracker[]>(queryKeys.pathways.trackers(), () => getPathwayTrackers(), {
         staleTimeMs: DATASET_STALE,
     });
     const trackers = useMemo(() => query.data ?? [], [query.data]);
@@ -40,7 +38,7 @@ export function usePathwayTrackers() {
 export function usePathwayTracker(name: string | undefined) {
     // useQuery treats a cached null as a miss, so wrap the result.
     const query = useQuery<{ detail: PathwayTrackerDetail | null }>(
-        `pathways:tracker:${name ?? ""}`,
+        queryKeys.pathways.tracker(name ?? ""),
         async () => ({ detail: await getPathwayTracker(name ?? "") }),
         { staleTimeMs: PROGRESS_STALE, enabled: Boolean(name) }
     );
@@ -55,7 +53,7 @@ export function usePathwayTracker(name: string | undefined) {
 // order, with routes through a closed thread moved last.
 export function useRoutesTo(to: string | null, filters: RouteFilters) {
     const query = useQuery<FullRoute[]>(
-        to ? routesToKey(to, filters) : "pathways:routes:none",
+        queryKeys.pathways.routes(to ?? "", filters),
         () => getRoutesTo(to ?? "", filters),
         { staleTimeMs: PROGRESS_STALE, enabled: Boolean(to), keepPreviousData: true }
     );
@@ -64,7 +62,7 @@ export function useRoutesTo(to: string | null, filters: RouteFilters) {
 }
 
 export function useJoinable(filters: Pick<RouteFilters, "activeOnly" | "inviteForumsOnly">, enabled = true) {
-    const query = useQuery(joinableKey(filters), () => getJoinable(filters), {
+    const query = useQuery(queryKeys.pathways.joinable(filters), () => getJoinable(filters), {
         staleTimeMs: PROGRESS_STALE,
         enabled,
         keepPreviousData: true,
@@ -86,7 +84,7 @@ export function useJoinableNow(filters: Pick<RouteFilters, "activeOnly" | "invit
 }
 
 export function usePathwaysStatus() {
-    const query = useQuery("pathways:status", async () => ({ status: await getPathwaysStatus() }), {
+    const query = useQuery(queryKeys.pathways.status(), async () => ({ status: await getPathwaysStatus() }), {
         staleTimeMs: DATASET_STALE,
     });
     return query.data?.status ?? null;
@@ -97,7 +95,7 @@ export function usePathwaysStatus() {
 // are matched to dataset names ignoring case, as the backend does, and the maps
 // are keyed by the dataset's spelling so callers can look up `route.from` etc.
 export function usePathwayLinks() {
-    const { data: trackers } = useQuery<Tracker[]>("trackers:all", () => getTrackers());
+    const { data: trackers } = useQuery<Tracker[]>(queryKeys.trackers.list(), () => getTrackers());
     const { definitions } = useDefinitions();
     const { findByName } = usePathwayTrackers();
     return useMemo(() => {

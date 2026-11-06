@@ -1,3 +1,4 @@
+import { queryKeys } from "../../api/queryKeys";
 import { useEffect, useState, type FocusEvent, type ReactNode } from "react";
 import { useQuery } from "../../hooks/useQuery";
 import { getGeneralSettingDefaults, getGeneralSettings, patchGeneralSetting, resetGeneralSetting } from "../../api/settings";
@@ -14,12 +15,12 @@ type FieldState = { kind: "saving" | "saved" | "error"; message?: string };
 // Settings that decide when a source counts as stale. They're stored on the
 // server, so each field saves on its own when focus leaves it.
 export function DataFreshnessSettings() {
-    const settingsQuery = useQuery<GeneralSettings>("general_settings", () => getGeneralSettings());
+    const settingsQuery = useQuery<GeneralSettings>(queryKeys.settings.general(), () => getGeneralSettings());
     const values = settingsQuery.data;
     const setValues = settingsQuery.setData;
     const loadError = settingsQuery.error ? getApiErrorMessage(settingsQuery.error, "Couldn't load these settings.") : null;
     // Only used to label defaults and hide Reset, so the panel still works without them.
-    const { data: defaults } = useQuery<GeneralSettings>("general_setting_defaults", () => getGeneralSettingDefaults());
+    const { data: defaults } = useQuery<GeneralSettings>(queryKeys.settings.generalDefaults(), () => getGeneralSettingDefaults());
     const [fieldState, setFieldState] = useState<Partial<Record<GeneralSettingKey, FieldState>>>({});
     // Unsaved edits; undefined means "unchanged". null is an invalid duration.
     const [warningDraft, setWarningDraft] = useState<number | null | undefined>(undefined);

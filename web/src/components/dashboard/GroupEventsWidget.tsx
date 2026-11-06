@@ -1,3 +1,4 @@
+import { queryKeys } from "../../api/queryKeys";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { getAllGroupEvents } from "../../api/progression";
@@ -91,7 +92,7 @@ function ChangeLine({ change: { event, heldMs }, tracker, wide }: { change: Grou
 // Short tiles show the key figures instead: the latest change, the last 30
 // days' promotions and demotions, and the tracker longest in its group.
 export function GroupEventsWidget({ trackersWithStats, size }: WidgetProps) {
-  const { data, isLoading, error } = useQuery<GroupEvent[]>("all_group_events:", () => getAllGroupEvents(), { staleTimeMs: 180_000 });
+  const { data, isLoading, error } = useQuery<GroupEvent[]>(queryKeys.groupEvents.list(), () => getAllGroupEvents(), { staleTimeMs: 180_000 });
   const trackers = useMemo(() => new Map(trackersWithStats.map(({ tracker }) => [tracker.id, tracker])), [trackersWithStats]);
   const changes = useMemo(() => groupChanges(data ?? []), [data]);
   const stats = useMemo(() => groupStats(data ?? [], new Set(trackers.keys())), [data, trackers]);

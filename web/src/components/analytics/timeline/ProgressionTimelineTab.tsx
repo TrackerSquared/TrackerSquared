@@ -1,3 +1,4 @@
+import { queryKeys } from "../../../api/queryKeys";
 import { useState, useMemo, useCallback, type FC } from "react";
 import { useUrlState } from "../../../hooks/useUrlState";
 import { intParam, oneOfParam } from "../../../utils/viewState";
@@ -40,8 +41,8 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
   const [isHistoryDrawerOpen, setIsHistoryDrawerOpen] = useState(false);
 
   // Same keys as the dashboard widgets and Targets page, so they share data.
-  const eventsQuery = useQuery<GroupEvent[]>("all_group_events:", () => getAllGroupEvents());
-  const targetsQuery = useQuery<TargetProgression[]>("all_targets", () => getAllTargets());
+  const eventsQuery = useQuery<GroupEvent[]>(queryKeys.groupEvents.list(), () => getAllGroupEvents());
+  const targetsQuery = useQuery<TargetProgression[]>(queryKeys.targets.list(), () => getAllTargets());
   const groupEvents = useMemo(() => eventsQuery.data ?? [], [eventsQuery.data]);
   const targets = useMemo(() => targetsQuery.data ?? [], [targetsQuery.data]);
   const isLoading = eventsQuery.isLoading || targetsQuery.isLoading;

@@ -4,18 +4,6 @@ import { joinableFiltersToParams, routeFiltersToParams } from "../utils/pathwayF
 
 const api = apiClient;
 
-export function pathwayTrackersKey(): string {
-    return "pathways:trackers";
-}
-
-export function routesToKey(to: string, filters: RouteFilters): string {
-    return `pathways:routes:${to}:${routeFiltersToParams(filters).toString()}`;
-}
-
-export function joinableKey(filters: Pick<RouteFilters, "activeOnly" | "inviteForumsOnly">): string {
-    return `pathways:joinable:${joinableFiltersToParams(filters).toString()}`;
-}
-
 export async function getPathwayTrackers(): Promise<PathwayTracker[]> {
     try {
         const { data } = await api.get<PathwayTracker[]>("/pathways/trackers");

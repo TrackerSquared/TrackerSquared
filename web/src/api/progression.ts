@@ -1,6 +1,6 @@
 import type { GroupEvent, GroupEventType, GroupProgression, Target, TargetProgression, CreateTargetInput, ToDTO } from "../types/tracker";
 import apiClient from "./client";
-import queryCache from "../utils/cache";
+import { groupEventsChanged, targetsChanged } from "./invalidation";
 
 const api = apiClient;
 
@@ -87,31 +87,25 @@ export async function createTrackerTarget(
   target: CreateTargetInput
 ): Promise<Target> {
   const { data } = await api.post<TargetDTO>(`/trackers/${trackerId}/targets`, target);
-  queryCache.invalidate(`tracker_targets:${trackerId}`);
-  queryCache.invalidate("all_targets");
+  targetsChanged([trackerId]);
   return parseTarget(data);
 }
 
 export async function deleteTarget(trackerId: number, targetId: number): Promise<void> {
   await api.delete(`/targets/${targetId}`);
-  queryCache.invalidate(`tracker_targets:${trackerId}`);
-  queryCache.invalidate("all_targets");
+  targetsChanged([trackerId]);
 }
 
 export async function deleteTargetById(targetId: number, trackerId?: number): Promise<void> {
   await api.delete(`/targets/${targetId}`);
-  queryCache.invalidate("all_targets");
-  if (trackerId != null) {
-    queryCache.invalidate(`tracker_targets:${trackerId}`);
-  }
+  targetsChanged(trackerId != null ? [trackerId] : "all");
 }
 
 // Deletes run independently, so some can succeed while others fail. The cache
 // is cleared either way, and any failure is reported with how many were lost.
 export async function clearCompletedTargets(targetIds: number[]): Promise<void> {
   const results = await Promise.allSettled(targetIds.map((id) => api.delete(`/targets/${id}`)));
-  queryCache.invalidate("all_targets");
-  queryCache.invalidate(/^tracker_targets:/);
+  targetsChanged("all");
 
   const failures = results.filter((r): r is PromiseRejectedResult => r.status === "rejected");
   if (failures.length > 0) {
@@ -163,12 +157,10 @@ export async function updateGroupEvent(
         : new Date(event.timestamp).toISOString(),
   };
   await api.put(`/group-events/${id}`, payload);
-  queryCache.invalidate(/^all_group_events/);
-  queryCache.invalidate(/^tracker_group_events/);
+  groupEventsChanged();
 }
 
 export async function deleteGroupEvent(id: number): Promise<void> {
   await api.delete(`/group-events/${id}`);
-  queryCache.invalidate(/^all_group_events/);
-  queryCache.invalidate(/^tracker_group_events/);
+  groupEventsChanged();
 }

@@ -1,3 +1,4 @@
+import { queryKeys } from "../../api/queryKeys";
 import { useMemo } from "react";
 import {
     ResponsiveContainer,
@@ -126,7 +127,7 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
     const resolution = trendResolution(range, customFrom, customTo);
     const presetDays = presetRangeDays(range);
     const { data: points, isLoading, error, refetch } = useQuery(
-        `analytics:trends:${range}:${customFrom?.toISOString() ?? ""}:${customTo?.toISOString() ?? ""}:${resolution}`,
+        queryKeys.analytics.trends({ range, from: customFrom, to: customTo }, resolution),
         () =>
             fetchAllDataPoints({
                 from: customFrom ?? presetRangeStart(range, new Date()),
@@ -160,7 +161,7 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
     const canComparePrev = spanMs != null && view === "fleet";
     const showPrev = comparePrev && canComparePrev;
     const prevQuery = useQuery(
-        `analytics:trends-prev:${range}:${customFrom?.toISOString() ?? ""}:${customTo?.toISOString() ?? ""}:${resolution}`,
+        queryKeys.analytics.trendsPrevious({ range, from: customFrom, to: customTo }, resolution),
         () => {
             const end = customFrom ?? new Date(Date.now() - spanMs!);
             return fetchAllDataPoints({ from: new Date(end.getTime() - spanMs!), to: end, resolution });

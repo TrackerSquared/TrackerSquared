@@ -1,3 +1,4 @@
+import { queryKeys } from "../api/queryKeys";
 import { useCallback } from "react";
 import { getUserscripts, type UserscriptMetadata } from "../api/userscripts";
 import { useQuery } from "./useQuery";
@@ -7,7 +8,7 @@ import { useQuery } from "./useQuery";
 const USERSCRIPTS_STALE = 600_000;
 
 export function useUserscripts() {
-    const { data, isLoading, refetch } = useQuery<UserscriptMetadata[]>("userscripts:all", () => getUserscripts(), {
+    const { data, isLoading, refetch } = useQuery<UserscriptMetadata[]>(queryKeys.userscripts.list(), () => getUserscripts(), {
         staleTimeMs: USERSCRIPTS_STALE,
     });
     const scripts = data ?? [];

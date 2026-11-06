@@ -1,3 +1,4 @@
+import { queryKeys } from "../api/queryKeys";
 import { useCallback } from "react";
 import { getVersion } from "../api/system";
 import type { SystemVersion } from "../types/system";
@@ -11,7 +12,7 @@ export interface UseVersionResult {
 }
 
 export function useVersion(): UseVersionResult {
-    const { data, isLoading, error, refetch } = useQuery<SystemVersion>("system:version", () => getVersion());
+    const { data, isLoading, error, refetch } = useQuery<SystemVersion>(queryKeys.system.version(), () => getVersion());
     const reload = useCallback(() => {
         refetch(true);
     }, [refetch]);

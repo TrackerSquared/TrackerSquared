@@ -1,3 +1,4 @@
+import { queryKeys } from "../../api/queryKeys";
 import { useState, useRef, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useStoredState } from "../../hooks/useStoredState";
@@ -54,7 +55,7 @@ function NotificationPanel({ onClose, triggerRef }: Omit<NotificationDropdownPro
   const [filter, setFilter] = useStoredState(FILTER_KEY, "unread", parseFilter);
   const [bulkBusy, setBulkBusy] = useState<"read" | "clear" | null>(null);
   // Same cache as the rest of the app, so it's usually loaded already.
-  const { data: trackers } = useQuery<Tracker[]>("trackers:all", () => getTrackers());
+  const { data: trackers } = useQuery<Tracker[]>(queryKeys.trackers.list(), () => getTrackers());
   const trackersById = useMemo(() => new Map((trackers ?? []).map((t) => [t.id, t])), [trackers]);
   // Keeps the "5m ago" times right while the panel is open.
   useNow(60_000);

@@ -1,3 +1,4 @@
+import { queryKeys } from "../../api/queryKeys";
 import { useState } from "react";
 import { useQuery } from "../../hooks/useQuery";
 import { getSyncProfiles, getAllIndexers, getProwlarrCredentials } from "../../api/prowlarr";
@@ -56,8 +57,8 @@ async function loadQuiStatus(): Promise<QuiStatus> {
 }
 
 export function IntegrationsSettingsPanel() {
-    const prowlarrQuery = useQuery<ProwlarrStatus>("prowlarr:status", loadProwlarrStatus, { staleTimeMs: 30_000 });
-    const quiQuery = useQuery<QuiStatus>("qui:status", loadQuiStatus, { staleTimeMs: 30_000 });
+    const prowlarrQuery = useQuery<ProwlarrStatus>(queryKeys.prowlarr.status(), loadProwlarrStatus, { staleTimeMs: 30_000 });
+    const quiQuery = useQuery<QuiStatus>(queryKeys.qui.status(), loadQuiStatus, { staleTimeMs: 30_000 });
     const [isProwlarrDrawerOpen, setIsProwlarrDrawerOpen] = useState(false);
     const [isQuiDrawerOpen, setIsQuiDrawerOpen] = useState(false);
 

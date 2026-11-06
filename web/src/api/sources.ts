@@ -1,6 +1,6 @@
 import type { DataSource, Source, SourceDTO } from "../types/tracker"
 import apiClient, { isAxiosError } from "./client"
-import queryCache from "../utils/cache"
+import { sourcesChanged, sourcesSynced } from "./invalidation"
 
 const api = apiClient;
 
@@ -18,14 +18,6 @@ export function parseSource(dto: SourceDTO): Source {
     }
 }
 
-function invalidateTrackerCaches(trackerId: number) {
-    queryCache.invalidate("trackers");
-    queryCache.invalidate("trackers_with_stats");
-    queryCache.invalidate(`tracker:${trackerId}`);
-    queryCache.invalidate(`tracker_stats:${trackerId}`);
-    queryCache.invalidate(`tracker_sources:${trackerId}`);
-}
-
 export async function getSources(trackerId: number): Promise<Source[]> {
     try {
         const { data } = await api.get<SourceDTO[] | null>(`/trackers/${trackerId}/sources`)
@@ -39,7 +31,7 @@ export async function getSources(trackerId: number): Promise<Source[]> {
 export async function enableSource(trackerId: number, source: DataSource, frequencySeconds: number): Promise<void> {
     try {
         await api.post(`/trackers/${trackerId}/sources/${source}`, { frequency_seconds: frequencySeconds })
-        invalidateTrackerCaches(trackerId);
+        sourcesChanged([trackerId]);
     } catch (error) {
         console.error("failed to enable source", error)
         throw error
@@ -49,7 +41,7 @@ export async function enableSource(trackerId: number, source: DataSource, freque
 export async function updateSourceFrequency(trackerId: number, source: DataSource, frequencySeconds: number): Promise<void> {
     try {
         await api.put(`/trackers/${trackerId}/sources/${source}`, { frequency_seconds: frequencySeconds })
-        invalidateTrackerCaches(trackerId);
+        sourcesChanged([trackerId]);
     } catch (error) {
         console.error("failed to update source frequency", error)
         throw error
@@ -59,7 +51,7 @@ export async function updateSourceFrequency(trackerId: number, source: DataSourc
 export async function disableSource(trackerId: number, source: DataSource): Promise<void> {
     try {
         await api.delete(`/trackers/${trackerId}/sources/${source}`)
-        invalidateTrackerCaches(trackerId);
+        sourcesChanged([trackerId]);
     } catch (error) {
         console.error("failed to disable source", error)
         throw error
@@ -74,14 +66,7 @@ export async function syncSource(trackerId: number, source: DataSource): Promise
         throw error
     } finally {
         // Even a failed sync may have stored partial data or changed status.
-        invalidateTrackerCaches(trackerId);
-        queryCache.invalidate(`tracker_data:${trackerId}`);
-        queryCache.invalidate("all_targets");
-        queryCache.invalidate(`tracker_targets:${trackerId}`);
-        queryCache.invalidate(`tracker_progression:${trackerId}`);
-        queryCache.invalidate("datapoints");
-        queryCache.invalidate("datapoints_count");
-        queryCache.invalidate("analytics");
+        sourcesSynced([trackerId]);
     }
 }
 
@@ -199,15 +184,7 @@ export async function syncTrackers(
         }
     } finally {
         reader.releaseLock();
-        queryCache.invalidate("trackers");
-        queryCache.invalidate("trackers_with_stats");
-        queryCache.invalidate("tracker:");
-        queryCache.invalidate("tracker_stats");
-        queryCache.invalidate("tracker_sources");
-        queryCache.invalidate("tracker_data");
-        queryCache.invalidate("datapoints");
-        queryCache.invalidate("datapoints_count");
-        queryCache.invalidate("analytics");
+        sourcesSynced("all");
     }
     return { completed };
 }

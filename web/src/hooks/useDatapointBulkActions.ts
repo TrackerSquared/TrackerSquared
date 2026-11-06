@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { TrackerDataPoint } from "../types/tracker";
 import type { BulkDataAction, DataPointKey } from "../types/datapoints";
-import { BulkDataError, bulkUpdateDataPoints, invalidateDataPointQueries } from "../api/datapoints";
+import { BulkDataError, bulkUpdateDataPoints } from "../api/datapoints";
+import { dataPointsChanged } from "../api/invalidation";
 import { applyToList, applyToRow, isEditable, rowsEmptiedByClear, toDataPointKey } from "../utils/bulkDatapoints";
 import { SOURCE_LABELS, datapointKey } from "../utils/sources";
 
@@ -100,7 +101,7 @@ export function useDatapointBulkActions({
                     setSlide(true);
                     setDatapoints((prev) => (prev ?? []).filter((dp) => !leavingKeys.has(datapointKey(dp))));
                     setLeavingKeys(NONE);
-                    invalidateDataPointQueries(trackerIds);
+                    dataPointsChanged(trackerIds);
                     later(SLIDE_MS, () => setSlide(false));
                 };
                 if (leavingKeys.size > 0) later(FADE_MS, finish);

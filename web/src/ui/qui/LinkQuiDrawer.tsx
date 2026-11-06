@@ -1,3 +1,4 @@
+import { queryKeys } from "../../api/queryKeys";
 import React, { useEffect, useState, useMemo } from "react";
 import { useQuery } from "../../hooks/useQuery";
 import { getQuiConfigurations } from "../../api/qui";
@@ -62,7 +63,7 @@ function LinkQuiContent({
     trackerUrl,
 }: LinkQuiDrawerProps) {
     // qui's own list, which can change outside this app, so kept briefly.
-    const configurationsQuery = useQuery<QuiConfigurations>("qui:configurations", () => getQuiConfigurations(), {
+    const configurationsQuery = useQuery<QuiConfigurations>(queryKeys.qui.configurations(), () => getQuiConfigurations(), {
         staleTimeMs: 30_000,
     });
     const configurations = useMemo(() => configurationsQuery.data ?? {}, [configurationsQuery.data]);

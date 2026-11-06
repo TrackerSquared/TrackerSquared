@@ -1,5 +1,5 @@
 import apiClient from "./client";
-import queryCache from "../utils/cache";
+import { definitionsChanged } from "./invalidation";
 import type { DefinitionDTO } from "../types/tracker";
 
 const api = apiClient;
@@ -46,7 +46,7 @@ export async function createDefinition(content: string | DefinitionDTO, isYaml =
             "Content-Type": isYaml ? "application/yaml" : "application/json",
         };
         const { data } = await api.post<DefinitionDTO>("/definitions", content, { headers });
-        queryCache.invalidate("definitions");
+        definitionsChanged();
         return data;
     } catch (error) {
         console.error("Failed to create definition", error);
@@ -60,8 +60,7 @@ export async function updateDefinition(slug: string, content: string | Definitio
             "Content-Type": isYaml ? "application/yaml" : "application/json",
         };
         const { data } = await api.put<DefinitionDTO>(`/definitions/${encodeURIComponent(slug)}`, content, { headers });
-        queryCache.invalidate("definitions");
-        queryCache.invalidate(`definition:${slug}`);
+        definitionsChanged();
         return data;
     } catch (error) {
         console.error(`Failed to update definition ${slug}`, error);
@@ -85,8 +84,7 @@ export async function uploadDefinitionIcon(slug: string, file: File): Promise<vo
                 "Content-Type": "multipart/form-data",
             },
         });
-        queryCache.invalidate("definitions");
-        queryCache.invalidate(`definition:${slug}`);
+        definitionsChanged();
     } catch (error) {
         console.error(`Failed to upload icon for definition ${slug}`, error);
         throw error;
@@ -96,8 +94,7 @@ export async function uploadDefinitionIcon(slug: string, file: File): Promise<vo
 export async function deleteDefinitionIcon(slug: string): Promise<void> {
     try {
         await api.delete(`/definitions/${encodeURIComponent(slug)}/icon`);
-        queryCache.invalidate("definitions");
-        queryCache.invalidate(`definition:${slug}`);
+        definitionsChanged();
     } catch (error) {
         console.error(`Failed to delete icon for definition ${slug}`, error);
         throw error;

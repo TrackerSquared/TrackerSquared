@@ -1,5 +1,5 @@
 import apiClient, { isAxiosError } from "./client"
-import queryCache from "../utils/cache"
+import { quiSettingsChanged, trackerQuiChanged } from "./invalidation"
 import type { QuiCredentials, QuiConfigurations, QuiTracker } from "../types/qui"
 
 const api = apiClient
@@ -30,7 +30,7 @@ export async function getQuiCredentials(): Promise<QuiCredentials | null> {
 export async function updateQuiCredentials(creds: QuiCredentials): Promise<void> {
     try {
         await api.put("/qui/credentials", creds)
-        queryCache.invalidate("qui")
+        quiSettingsChanged()
     } catch (err) {
         console.error("Failed to update qui credentials", err)
         throw err
@@ -40,7 +40,7 @@ export async function updateQuiCredentials(creds: QuiCredentials): Promise<void>
 export async function deleteQuiCredentials(): Promise<void> {
     try {
         await api.delete("/qui/credentials")
-        queryCache.invalidate("qui")
+        quiSettingsChanged()
     } catch (err) {
         console.error("Failed to delete qui credentials", err)
         throw err
@@ -72,7 +72,7 @@ export async function getTrackerQui(trackerId: number): Promise<QuiTracker | nul
 export async function saveTrackerQui(trackerId: number, quiTracker: QuiTracker): Promise<void> {
     try {
         await api.put(`/trackers/${trackerId}/qui`, quiTracker)
-        queryCache.invalidate(`tracker_qui:${trackerId}`);
+        trackerQuiChanged(trackerId);
     } catch (err) {
         console.error(`Failed to save qui settings for tracker ${trackerId}`, err)
         throw err
@@ -82,7 +82,7 @@ export async function saveTrackerQui(trackerId: number, quiTracker: QuiTracker):
 export async function deleteTrackerQui(trackerId: number): Promise<void> {
     try {
         await api.delete(`/trackers/${trackerId}/qui`)
-        queryCache.invalidate(`tracker_qui:${trackerId}`);
+        trackerQuiChanged(trackerId);
     } catch (err) {
         console.error(`Failed to delete qui settings for tracker ${trackerId}`, err)
         throw err

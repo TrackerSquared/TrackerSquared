@@ -1,3 +1,4 @@
+import { queryKeys } from "../../api/queryKeys";
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useUserscripts } from "../../hooks/useUserscripts";
@@ -57,7 +58,7 @@ export function UserscriptsSettingsPanel() {
     const { scripts, isLoading: isScriptsLoading } = useUserscripts();
     const { settings, updateSetting } = useSettings();
 
-    const { data: trackersData, isLoading: isTrackersLoading } = useQuery<Tracker[]>("trackers:all", () => getTrackers());
+    const { data: trackersData, isLoading: isTrackersLoading } = useQuery<Tracker[]>(queryKeys.trackers.list(), () => getTrackers());
 
     const [installedScripts, setInstalledScripts] = useState<Record<string, InstalledScriptState>>({});
     const [expandedTracker, setExpandedTracker] = useState<string | null>(null);

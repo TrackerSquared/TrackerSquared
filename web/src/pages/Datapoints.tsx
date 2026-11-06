@@ -1,3 +1,5 @@
+import { refreshAll } from "../api/invalidation";
+import { queryKeys } from "../api/queryKeys";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useUpdateSearch, useUrlState } from "../hooks/useUrlState";
@@ -29,7 +31,6 @@ import { useSelection } from "../hooks/useSelection";
 import { useDatapointBulkActions } from "../hooks/useDatapointBulkActions";
 import { isEditable } from "../utils/bulkDatapoints";
 import { formatDate } from "../utils/format";
-import queryCache from "../utils/cache";
 import { datapointKey, isDataSource, isSameDatapoint } from "../utils/sources";
 import { isStandardMetricKey } from "../utils/metricKeys";
 import { PageHeader } from "../components/ui/PageHeader";
@@ -85,8 +86,7 @@ export function Datapoints() {
   // Trackers Query
   const {
     data: trackers = [],
-    refetch: refetchTrackers,
-  } = useQuery<Tracker[]>("trackers:all", () => getTrackers(), {
+  } = useQuery<Tracker[]>(queryKeys.trackers.list(), () => getTrackers(), {
     staleTimeMs: 300_000,
   });
 
@@ -108,7 +108,7 @@ export function Datapoints() {
     }),
     [pageSize, offset, selectedTrackerId, selectedSource, containsFields, missingFields]
   );
-  const currentCacheKey = `datapoints:${JSON.stringify(currentParams)}`;
+  const currentCacheKey = queryKeys.datapoints.list(currentParams);
 
   const countParams = useMemo(
     () => ({
@@ -119,13 +119,12 @@ export function Datapoints() {
     }),
     [selectedTrackerId, selectedSource, containsFields, missingFields]
   );
-  const currentCountKey = `datapoints_count:${JSON.stringify(countParams)}`;
+  const currentCountKey = queryKeys.datapoints.count(countParams);
 
   const {
     data: datapoints = [],
     isLoading: isPointsLoading,
     isPlaceholderData: isPointsPlaceholder,
-    refetch: refetchPoints,
     setData: setDatapoints,
   } = useQuery<TrackerDataPoint[]>(
     currentCacheKey,
@@ -241,16 +240,7 @@ export function Datapoints() {
   const handleRefresh = useCallback(async () => {
     setIsUpdating(true);
     try {
-      queryCache.invalidatePrefix("datapoints:");
-      queryCache.invalidatePrefix("datapoints_count:");
-      queryCache.invalidatePrefix("trackers");
-      queryCache.invalidatePrefix("trackers_with_stats");
-
-      await Promise.all([
-        refetchTrackers(true),
-        refetchPoints(true),
-        refetchCount(true),
-      ]);
+      await refreshAll();
     } catch (err) {
       console.error("Failed to refresh datapoints", err);
       addToast({
@@ -261,7 +251,7 @@ export function Datapoints() {
     } finally {
       setIsUpdating(false);
     }
-  }, [refetchTrackers, refetchPoints, refetchCount, addToast]);
+  }, [addToast]);
 
   // Synchronize URL search params. Anything not in `changes` keeps its
   // current value.

@@ -1,3 +1,4 @@
+import { queryKeys } from "../api/queryKeys"
 import { useCallback, useMemo, useState } from "react"
 import { useQuery } from "./useQuery"
 import {
@@ -29,11 +30,11 @@ export interface UseTrackerProwlarrResult {
 export function useTrackerProwlarr(trackerId: number): UseTrackerProwlarrResult {
     const enabled = !Number.isNaN(trackerId)
     const indexersQuery = useQuery<ProwlarrIndexer[]>(
-        `prowlarr_indexers:${trackerId}`,
+        queryKeys.tracker.prowlarrIndexers(trackerId),
         () => getTrackerIndexers(trackerId),
         { enabled }
     )
-    const profilesQuery = useQuery<ProwlarrSyncProfile[]>("prowlarr:sync_profiles", () => getSyncProfiles(), { enabled })
+    const profilesQuery = useQuery<ProwlarrSyncProfile[]>(queryKeys.prowlarr.syncProfiles(), () => getSyncProfiles(), { enabled })
     const indexers = useMemo(() => indexersQuery.data ?? [], [indexersQuery.data])
     const syncProfiles = useMemo(() => profilesQuery.data ?? [], [profilesQuery.data])
     const setIndexers = indexersQuery.setData

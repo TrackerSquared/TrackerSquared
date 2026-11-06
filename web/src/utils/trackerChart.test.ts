@@ -1,33 +1,17 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { trackerChartWindow, trackerDataKey } from "./trackerChart.ts";
+import { trackerChartRange, trackerChartWindow } from "./trackerChart.ts";
 
-describe("trackerDataKey", () => {
-    it("is the same on every visit, so a revisit hits the cache", () => {
-        assert.equal(trackerDataKey(1, "1w"), trackerDataKey(1, "1w"));
+describe("trackerChartRange", () => {
+    it("keeps ranges the chart can show, normalising aliases", () => {
+        assert.equal(trackerChartRange("1h"), "1h");
+        assert.equal(trackerChartRange("7d"), "1w");
+        assert.equal(trackerChartRange("30d"), "1M");
     });
 
-    it("contains no timestamps", () => {
-        assert.equal(trackerDataKey(3, "1M", "1d"), "tracker_data:3:1M:1d");
-    });
-
-    it("differs per range, resolution and tracker", () => {
-        const keys = new Set([
-            trackerDataKey(1, "1d"),
-            trackerDataKey(1, "1w"),
-            trackerDataKey(1, "1w", "1h"),
-            trackerDataKey(2, "1w"),
-        ]);
-        assert.equal(keys.size, 4);
-    });
-
-    it("gives range aliases the same key", () => {
-        assert.equal(trackerDataKey(1, "7d"), trackerDataKey(1, "1w"));
-        assert.equal(trackerDataKey(1, "30d"), trackerDataKey(1, "1M"));
-    });
-
-    it("keys a range without a fixed length as the week it shows", () => {
-        assert.equal(trackerDataKey(1, "all"), trackerDataKey(1, "1w"));
+    it("shows a week for a range without a fixed length", () => {
+        assert.equal(trackerChartRange("all"), "1w");
+        assert.equal(trackerChartRange(""), "1w");
     });
 });
 

@@ -1,3 +1,5 @@
+import { refreshAll } from "../api/invalidation"
+import { queryKeys } from "../api/queryKeys"
 import { useState, useMemo, useEffect, useRef } from "react"
 import { useParams, useSearchParams, useNavigate } from "react-router-dom"
 import {
@@ -55,7 +57,6 @@ import { NotTrackingPage } from "../components/tracker/NotTrackingPage"
 import { useSourceSync } from "../hooks/useSourceSync"
 import { TrackerProfileHeader } from "../components/tracker/TrackerProfileHeader"
 import { isDataSource } from "../utils/sources"
-import queryCache from "../utils/cache"
 import { RefreshButton } from "../components/common/RefreshButton"
 import { CheckIcon, ClockIcon, PencilIcon, RefreshIcon, SyncIcon, WarningIcon } from "../components/ui/icons"
 import { useUrlState } from "../hooks/useUrlState"
@@ -212,7 +213,7 @@ function formatMetricTitle(key: string): string {
 // tracker by id (the rest of the API is still id-based).
 export function TrackerDetail() {
     const { slug = "" } = useParams<{ slug: string }>()
-    const { data: trackers, error, refetch } = useQuery<Tracker[]>("trackers:all", () => getTrackers())
+    const { data: trackers, error, refetch } = useQuery<Tracker[]>(queryKeys.trackers.list(), () => getTrackers())
     const tracker = findTrackerBySlug(trackers, slug)
     // Names the page after the tracker, for Back links on pages opened from here.
     usePageTitle(tracker?.name)
@@ -310,17 +311,8 @@ function TrackerDetailView({ id }: { id: number }) {
     const handleRefresh = async () => {
         setIsRefreshingAll(true)
         try {
-            queryCache.invalidatePrefix(`tracker:${id}`)
-            queryCache.invalidatePrefix(`tracker_stats:${id}`)
-            queryCache.invalidatePrefix(`tracker_data:${id}`)
-            queryCache.invalidatePrefix(`tracker_progression:${id}`)
-            queryCache.invalidatePrefix(`tracker_group_events:${id}`)
-            queryCache.invalidatePrefix(`tracker_targets:${id}`)
-            queryCache.invalidatePrefix(`tracker_actions:${id}`)
-
-            // Invalidating refetches the chart and the rest on screen in the
-            // background; only the tracker itself is awaited here.
-            await refetch(true)
+            // Refetches everything on screen, and resolves once it has landed.
+            await refreshAll()
         } finally {
             setIsRefreshingAll(false)
         }

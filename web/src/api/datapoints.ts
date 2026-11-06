@@ -25,20 +25,8 @@ function toIsoString(timestamp: Date | string): string {
   return new Date(timestamp).toISOString();
 }
 
-import queryCache from "../utils/cache";
+import { dataPointsChanged } from "./invalidation";
 import { datapointKey } from "../utils/sources";
-
-// Everything that shows datapoints, or figures derived from them.
-export function invalidateDataPointQueries(trackerIds: Iterable<number>) {
-  queryCache.invalidate("datapoints");
-  queryCache.invalidate("datapoints_count");
-  queryCache.invalidate("analytics");
-  queryCache.invalidate("trackers_with_stats");
-  for (const trackerId of new Set(trackerIds)) {
-    queryCache.invalidate(`tracker_data:${trackerId}`);
-    queryCache.invalidate(`tracker_stats:${trackerId}`);
-  }
-}
 
 // The server takes each list as one comma-separated parameter.
 function addFieldParams(queryParams: Record<string, string | number>, params: DataPointFilterParams) {
@@ -145,7 +133,7 @@ export async function updateDataPoint(
     await api.put(`/trackers/${trackerId}/data`, data, {
       params: { timestamp: iso, source },
     });
-    invalidateDataPointQueries([trackerId]);
+    dataPointsChanged([trackerId]);
   } catch (error) {
     console.error(`Failed to update datapoint for tracker ${trackerId}`, error);
     throw error;
@@ -162,7 +150,7 @@ export async function deleteDataPoint(
     await api.delete(`/trackers/${trackerId}/data`, {
       params: { timestamp: iso, source },
     });
-    invalidateDataPointQueries([trackerId]);
+    dataPointsChanged([trackerId]);
   } catch (error) {
     console.error(`Failed to delete datapoint for tracker ${trackerId}`, error);
     throw error;
@@ -199,7 +187,7 @@ interface FailedPointDTO {
 }
 
 // Returns how many points the server changed. With `invalidate: false` the
-// caller must call invalidateDataPointQueries itself, e.g. once its own
+// caller must call dataPointsChanged itself, e.g. once its own
 // animation has finished, so a refetch doesn't replace rows mid-animation.
 export async function bulkUpdateDataPoints(
   request: BulkDataRequest,
@@ -222,14 +210,14 @@ export async function bulkUpdateDataPoints(
         source: p.source,
       })),
     });
-    if (invalidate) invalidateDataPointQueries(points.map((p) => p.tracker_id));
+    if (invalidate) dataPointsChanged(points.map((p) => p.tracker_id));
     return data.count;
   } catch (error) {
     if (!isAxiosError(error)) throw error;
     const body = error.response?.data as { failed_point?: FailedPointDTO } | undefined;
     const failed = body?.failed_point;
     // A 404 means the list on screen is out of date, so reload it.
-    if (error.response?.status === 404) invalidateDataPointQueries(points.map((p) => p.tracker_id));
+    if (error.response?.status === 404) dataPointsChanged(points.map((p) => p.tracker_id));
     throw new BulkDataError(
       error.message,
       error.response?.status,

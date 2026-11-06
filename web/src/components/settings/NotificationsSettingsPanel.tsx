@@ -1,3 +1,4 @@
+import { queryKeys } from "../../api/queryKeys";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "../../hooks/useQuery";
 import { getWebhooks, deleteWebhook, testWebhook } from "../../api/settings";
@@ -36,7 +37,7 @@ function maskUrl(raw: string): string {
 type Feedback = { ok: boolean; message: string };
 
 export function NotificationsSettingsPanel() {
-    const webhooksQuery = useQuery<WebhookDTO[]>("webhooks:all", () => getWebhooks());
+    const webhooksQuery = useQuery<WebhookDTO[]>(queryKeys.webhooks.list(), () => getWebhooks());
     const webhooks = webhooksQuery.data ?? [];
     const [isAdding, setIsAdding] = useState(false);
     const [testing, setTesting] = useState<string | null>(null);

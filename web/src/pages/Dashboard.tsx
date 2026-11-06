@@ -1,6 +1,8 @@
+import { refreshAll } from "../api/invalidation";
+import { queryKeys } from "../api/queryKeys";
 import { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { getTrackersWithStats, trackersWithStatsKey } from "../api/tracker";
+import { getTrackersWithStats } from "../api/tracker";
 import { useQuery } from "../hooks/useQuery";
 import type { TrackerWithStats } from "../types/tracker";
 import { useSettings } from "../context/SettingsContext";
@@ -12,7 +14,6 @@ import { DashboardGrid } from "../components/dashboard/DashboardGrid";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { PencilIcon, PlusIcon } from "../components/ui/icons";
 import { RefreshButton } from "../components/common/RefreshButton";
-import queryCache from "../utils/cache";
 import { presetRangeParam, rangeFromSetting, rangePresetsWithDefault } from "../utils/ranges";
 import { useUrlState } from "../hooks/useUrlState";
 import { buttonClass } from "../components/ui/buttonStyles";
@@ -43,18 +44,14 @@ export function Dashboard() {
     data: trackersWithStats = [],
     isLoading,
     isUpdating,
-    refetch,
   } = useQuery<TrackerWithStats[]>(
-    trackersWithStatsKey({ range }),
+    queryKeys.trackers.withStats({ range }),
     () => getTrackersWithStats({ range }),
     { staleTimeMs: 180_000, keepPreviousData: true }
   );
 
-  const handleRefresh = useCallback(async () => {
-    queryCache.invalidate("trackers");
-    queryCache.invalidate("trackers_with_stats");
-    await refetch(true);
-  }, [refetch]);
+  // Refreshes everything on screen, widgets included.
+  const handleRefresh = useCallback(() => refreshAll(), []);
 
   const isFirstLoad = isLoading && trackersWithStats.length === 0;
 

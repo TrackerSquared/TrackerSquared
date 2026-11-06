@@ -1,3 +1,4 @@
+import { queryKeys } from "../../api/queryKeys";
 import { type ReactNode } from "react";
 import { getTrackerIndexers } from "../../api/prowlarr";
 import { useQuery } from "../../hooks/useQuery";
@@ -73,7 +74,7 @@ export function SummaryStep({ tracker, details, definition, sources, hasCredenti
     // Shared with the integration components that edit these, so changes made
     // there show here.
     const qui = useTrackerQui(tracker.id);
-    const indexersQuery = useQuery<ProwlarrIndexer[]>(`prowlarr_indexers:${tracker.id}`, () =>
+    const indexersQuery = useQuery<ProwlarrIndexer[]>(queryKeys.tracker.prowlarrIndexers(tracker.id), () =>
         getTrackerIndexers(tracker.id)
     );
     const quiDomains = qui.isLoading ? null : qui.quiTracker?.tracker_urls?.length ?? 0;

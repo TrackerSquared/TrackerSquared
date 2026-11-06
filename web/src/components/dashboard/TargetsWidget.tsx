@@ -1,7 +1,8 @@
+import { queryKeys } from "../../api/queryKeys";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { getAllTargets } from "../../api/progression";
-import { getTrackersWithStats, trackersWithStatsKey } from "../../api/tracker";
+import { getTrackersWithStats } from "../../api/tracker";
 import { useQuery } from "../../hooks/useQuery";
 import { useSettings } from "../../context/SettingsContext";
 import type { TargetProgression, TrackerWithStats } from "../../types/tracker";
@@ -103,9 +104,9 @@ const targetPath = (id: number) => `/targets?target=${id}`;
 // one, the soonest expected, and how many are done.
 export function TargetsWidget({ size }: WidgetProps) {
   const { settings } = useSettings();
-  const targetsQuery = useQuery<TargetProgression[]>("all_targets", () => getAllTargets(), { staleTimeMs: 180_000 });
+  const targetsQuery = useQuery<TargetProgression[]>(queryKeys.targets.list(), () => getAllTargets(), { staleTimeMs: 180_000 });
   const statsQuery = useQuery<TrackerWithStats[]>(
-    trackersWithStatsKey({ range: ETA_RANGE }),
+    queryKeys.trackers.withStats({ range: ETA_RANGE }),
     () => getTrackersWithStats({ range: ETA_RANGE }),
     { staleTimeMs: 180_000 }
   );

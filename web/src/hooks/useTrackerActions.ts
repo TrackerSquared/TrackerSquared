@@ -1,3 +1,4 @@
+import { queryKeys } from "../api/queryKeys"
 import { useCallback, useMemo, useState } from "react"
 import axios from "axios"
 import { getTrackerActions, performTrackerAction } from "../api/tracker"
@@ -51,7 +52,7 @@ function parseErrorMessage(err: unknown): string {
 
 export const useTrackerActions = (trackerId: number): UseTrackerActionsResult => {
     const query = useQuery<TrackerAction[]>(
-        `tracker_actions:${trackerId}`,
+        queryKeys.tracker.actions(trackerId),
         () => getTrackerActions(trackerId),
         { enabled: !Number.isNaN(trackerId) }
     )

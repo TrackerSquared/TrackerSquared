@@ -1,3 +1,4 @@
+import { queryKeys } from "../api/queryKeys"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { useBack } from "../hooks/useBack"
@@ -110,7 +111,7 @@ export function AddTracker() {
     // Start from the first definition once they've loaded.
     // Each tracker type can only be added once, so ones you already have are left
     // out. The tracker this wizard created is exempt, so Back still shows its type.
-    const { data: existingTrackers } = useQuery("trackers:all", () => getTrackers())
+    const { data: existingTrackers } = useQuery(queryKeys.trackers.list(), () => getTrackers())
     const excludedDefinitionSlugs = usedDefinitionSlugs(definitions, existingTrackers ?? [], tracker?.id)
     const availableDefinitions = definitions
         .filter((d) => !excludedDefinitionSlugs.includes(d.slug))
@@ -149,12 +150,12 @@ export function AddTracker() {
     // A failed check leaves the integration showing, as if it were set up.
     const onIntegrations = step === "integrations"
     const { data: quiConfigured } = useQuery<boolean>(
-        "qui:configured",
+        queryKeys.qui.configured(),
         () => getQuiCredentials().then((c) => Boolean(c?.url), () => true),
         { enabled: onIntegrations }
     )
     const { data: prowlarrConfigured } = useQuery<boolean>(
-        "prowlarr:configured",
+        queryKeys.prowlarr.configured(),
         () => getProwlarrCredentials().then((c) => Boolean(c?.url), () => true),
         { enabled: onIntegrations }
     )

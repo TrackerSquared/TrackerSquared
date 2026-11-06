@@ -1,3 +1,4 @@
+import { queryKeys } from "../../api/queryKeys"
 import { useState, useMemo } from "react"
 import { useQuery } from "../../hooks/useQuery"
 import { Drawer } from "../../components/common/Drawer"
@@ -60,9 +61,9 @@ function LinkTrackersContent({
     automation,
     trackerId,
 }: LinkTrackersDrawerProps) {
-    const trackersQuery = useQuery<Tracker[]>("trackers:all", () => getTrackers())
+    const trackersQuery = useQuery<Tracker[]>(queryKeys.trackers.list(), () => getTrackers())
     // Only needed when linking automations to a tracker.
-    const automationsQuery = useQuery<Automation[]>("automations:all", () => getAutomations(), {
+    const automationsQuery = useQuery<Automation[]>(queryKeys.automations.list(), () => getAutomations(), {
         enabled: !automation && trackerId != null,
     })
     const allTrackers = useMemo(() => trackersQuery.data ?? [], [trackersQuery.data])

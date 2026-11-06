@@ -1,3 +1,4 @@
+import { queryKeys } from "../../api/queryKeys";
 import { useMemo, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "../../hooks/useQuery";
@@ -41,11 +42,11 @@ export function JobsSettingsPanel() {
     const { settings } = useSettings();
     // Ticks so "Due now" and the relative times stay current while the tab is open.
     const now = useNow(30_000);
-    const jobsQuery = useQuery<Job[]>("jobs:all", () => getJobs(), { staleTimeMs: 30_000 });
+    const jobsQuery = useQuery<Job[]>(queryKeys.jobs.list(), () => getJobs(), { staleTimeMs: 30_000 });
     // Trackers and automations only name the jobs, so a failure there falls
     // back to their IDs rather than hiding the list.
-    const { data: trackers } = useQuery<Tracker[]>("trackers:all", () => getTrackers());
-    const { data: automations } = useQuery<Automation[]>("automations:all", () => getAutomations());
+    const { data: trackers } = useQuery<Tracker[]>(queryKeys.trackers.list(), () => getTrackers());
+    const { data: automations } = useQuery<Automation[]>(queryKeys.automations.list(), () => getAutomations());
 
     const trackersById = useMemo(() => new Map((trackers ?? []).map((t) => [String(t.id), t])), [trackers]);
     const automationsById = useMemo(() => new Map((automations ?? []).map((a) => [String(a.id), a])), [automations]);

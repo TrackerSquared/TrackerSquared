@@ -1,3 +1,4 @@
+import { queryKeys } from "../api/queryKeys"
 import { useCallback, useMemo } from "react"
 import { useQuery } from "./useQuery"
 import type { Automation } from "../types/automation"
@@ -8,7 +9,7 @@ import {
 
 export function useTrackerAutomations(trackerId: number) {
     const query = useQuery<Automation[]>(
-        `tracker_automations:${trackerId}`,
+        queryKeys.tracker.automations(trackerId),
         () => getTrackerAutomations(trackerId),
         { enabled: !Number.isNaN(trackerId) }
     )

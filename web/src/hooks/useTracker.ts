@@ -1,6 +1,6 @@
+import { queryKeys } from "../api/queryKeys"
 import { useCallback } from "react"
 import { getTrackerWithStats } from "../api/tracker"
-import { normalizeQueryRange } from "../utils/ranges"
 import type { QueryRange, Source, Tracker, TrackerStats, TrackerWithStats } from "../types/tracker"
 import { useQuery } from "./useQuery"
 
@@ -25,7 +25,7 @@ export const useTracker = (id: number, queryRange: QueryRange = "1w"): UseTracke
         error,
         refetch: refetchQuery,
     } = useQuery<TrackerWithStats>(
-        `tracker_stats:${id}:${normalizeQueryRange(queryRange)}`,
+        queryKeys.tracker.stats(id, queryRange),
         () => getTrackerWithStats(id, { range: queryRange }),
         // Saving or syncing invalidates this entry. Keep showing the last data
         // until the refetch lands, or the page (and any open drawer) unmounts.

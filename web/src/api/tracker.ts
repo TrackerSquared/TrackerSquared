@@ -1,7 +1,7 @@
 import type { GetDataRequest, CreateTrackerInput, QueryRange, Tracker, TrackerDataPoint, TrackerDataPointDTO, TrackerDTO, TrackerStats, TrackerStatsDTO, Credentials, UpdateCredentialsInput, UpdateTrackerInput, TrackerWithStats, TrackerWithStatsDTO, TrackerAction, CredentialTestResult, CredentialTestFailureReason } from "../types/tracker"
 import apiClient, { isAxiosError } from "./client"
 import { parseSource } from "./sources"
-import queryCache from "../utils/cache"
+import { credentialsChanged, trackerActionRan, trackerAdded, trackerChanged, trackerDeleted } from "./invalidation"
 import { normalizeQueryRange } from "../utils/ranges"
 
 const api = apiClient;
@@ -56,21 +56,6 @@ export async function getTrackers(): Promise<Tracker[]> {
     }
 }
 
-
-// The single source of truth for this query's cache key. Pages that read or
-// subscribe to the cache use it too, so they always agree with the fetch.
-export function trackersWithStatsKey({
-    range = "1w",
-    from,
-    to,
-}: {
-    range?: QueryRange;
-    from?: Date | string;
-    to?: Date | string;
-} = {}): string {
-    const iso = (d?: Date | string) => (d instanceof Date ? d.toISOString() : d || "");
-    return `trackers_with_stats:${normalizeQueryRange(range)}:${iso(from)}:${iso(to)}`;
-}
 
 export async function getTrackersWithStats({
     range = "1w",
@@ -161,8 +146,7 @@ export async function addTracker(trackerRequest: CreateTrackerInput): Promise<Tr
                 : null,
         }
         const { data } = await api.post<TrackerDTO>(`/trackers`, payload)
-        queryCache.invalidate("trackers");
-        queryCache.invalidate("trackers_with_stats");
+        trackerAdded();
         return parseTracker(data)
     } catch (error) {
         console.error("failed to add tracker", error)
@@ -184,14 +168,7 @@ export async function updateTracker(id: number, trackerRequest: UpdateTrackerInp
                 : trackerRequest.join_date,
         }
         await api.patch(`/trackers/${id}`, payload)
-        queryCache.invalidate("trackers");
-        queryCache.invalidate("trackers_with_stats");
-        queryCache.invalidate(`tracker:${id}`);
-        queryCache.invalidate(`tracker_stats:${id}`);
-        queryCache.invalidate(`tracker_data:${id}`);
-        queryCache.invalidate("all_targets");
-        queryCache.invalidate(`tracker_targets:${id}`);
-        queryCache.invalidate(`tracker_progression:${id}`);
+        trackerChanged(id);
     } catch (error) {
         console.error("failed to update tracker", error)
         throw error
@@ -201,16 +178,7 @@ export async function updateTracker(id: number, trackerRequest: UpdateTrackerInp
 export async function deleteTracker(id: number): Promise<void> {
     try {
         await api.delete(`/trackers/${id}`)
-        queryCache.invalidate("trackers");
-        queryCache.invalidate("trackers_with_stats");
-        queryCache.invalidate(`tracker:${id}`);
-        queryCache.invalidate(`tracker_stats:${id}`);
-        queryCache.invalidate(`tracker_data:${id}`);
-        queryCache.invalidate("all_targets");
-        queryCache.invalidate(`tracker_targets:${id}`);
-        queryCache.invalidate(`tracker_progression:${id}`);
-        queryCache.invalidate("datapoints");
-        queryCache.invalidate("datapoints_count");
+        trackerDeleted(id);
     } catch (error) {
         console.error("failed to delete tracker", error)
         throw error
@@ -274,7 +242,7 @@ export async function getCredentials(id: number): Promise<Credentials> {
 export async function updateCredentials(id: number, credentialsRequest: UpdateCredentialsInput): Promise<CredentialTestResult> {
     try {
         await api.patch(`/trackers/${id}/credentials`, credentialsRequest)
-        queryCache.invalidate(`tracker_credentials:${id}`);
+        credentialsChanged(id);
         return { ok: true }
     } catch (error) {
         return credentialFailure(error)
@@ -304,11 +272,7 @@ export async function performTrackerAction(id: number, actionId: string): Promis
                 tracker_id: String(id),
             },
         })
-        queryCache.invalidate(`tracker:${id}`);
-        queryCache.invalidate(`tracker_stats:${id}`);
-        queryCache.invalidate(`tracker_data:${id}`);
-        queryCache.invalidate("trackers");
-        queryCache.invalidate("trackers_with_stats");
+        trackerActionRan(id);
     } catch (error) {
         console.error("failed to perform tracker action", error)
         throw error

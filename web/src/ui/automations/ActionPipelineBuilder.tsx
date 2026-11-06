@@ -1,3 +1,4 @@
+import { queryKeys } from "../../api/queryKeys"
 import type { AutomationAction, ActionType } from "../../types/automation"
 import type { Tracker } from "../../types/tracker"
 import type { ProwlarrIndexer, ProwlarrSyncProfile } from "../../types/prowlarr"
@@ -47,10 +48,10 @@ export function ActionPipelineBuilder({
     onTrackerActionSelectedTrackerChange,
 }: ActionPipelineBuilderProps) {
     // Only fill the Prowlarr pickers, so the builder still works without them.
-    const { data: allIndexers = NO_INDEXERS } = useQuery<ProwlarrIndexer[]>("prowlarr:all_indexers", () => getAllIndexers(), {
+    const { data: allIndexers = NO_INDEXERS } = useQuery<ProwlarrIndexer[]>(queryKeys.prowlarr.allIndexers(), () => getAllIndexers(), {
         staleTimeMs: 30_000,
     })
-    const { data: syncProfiles = NO_PROFILES } = useQuery<ProwlarrSyncProfile[]>("prowlarr:sync_profiles", () => getSyncProfiles())
+    const { data: syncProfiles = NO_PROFILES } = useQuery<ProwlarrSyncProfile[]>(queryKeys.prowlarr.syncProfiles(), () => getSyncProfiles())
 
     const handleAddAction = () => {
         onChange([...actions, { ...DEFAULT_ACTION }])

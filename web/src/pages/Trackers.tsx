@@ -1,8 +1,9 @@
+import { refreshAll } from "../api/invalidation";
+import { queryKeys } from "../api/queryKeys";
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   getTrackersWithStats,
-  trackersWithStatsKey,
   updateTracker,
   deleteTracker,
 } from "../api/tracker";
@@ -46,7 +47,6 @@ import {
 import { trackerLabel as labelOf } from "../utils/trackers";
 import { useUrlState } from "../hooks/useUrlState";
 import { oneOfParam, storageKey, stringParam } from "../utils/viewState";
-import queryCache from "../utils/cache";
 import { PageShell } from "../components/ui/PageShell";
 
 const STATUS_PARAM = oneOfParam<StatusFilter>(["all", "active", "paused"]);
@@ -66,7 +66,7 @@ export function Trackers() {
   // has it, but only looks inside the range. Current asks for all time, so a
   // field that hasn't been reported lately still shows its last known value.
   const range = view === "current" ? "all" : view;
-  const cacheKey = trackersWithStatsKey({ range });
+  const cacheKey = queryKeys.trackers.withStats({ range });
 
   const {
     data: trackersWithStats = [],
@@ -201,11 +201,7 @@ export function Trackers() {
   };
 
   // Reloads what the server already has. Syncing is per row or per selection.
-  const handleRefresh = async () => {
-    queryCache.invalidate("trackers");
-    queryCache.invalidate("trackers_with_stats");
-    await refetch(true);
-  };
+  const handleRefresh = () => refreshAll();
 
   // Sync Individual Tracker: each enabled api/qui source, one after another.
   const handleSyncTracker = async (id: number) => {

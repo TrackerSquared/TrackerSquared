@@ -1,3 +1,4 @@
+import { queryKeys } from "../../api/queryKeys";
 import { useMemo, type ReactNode } from "react";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip } from "recharts";
 import { listDataPoints } from "../../api/datapoints";
@@ -110,7 +111,7 @@ export function FleetHistoryWidget({ trackersWithStats, range, size, options, on
   // key names only the range, and the fetch reads the start when it runs.
   const from = trackersWithStats.find((t) => t.stats)?.stats?.start.getTime() ?? null;
   const { data, isLoading, error } = useQuery<TrackerDataPoint[]>(
-    `datapoints:fleet:${normalizeQueryRange(range)}`,
+    queryKeys.datapoints.fleet(range),
     () => listDataPoints({ resolution: span!.resolution, from: new Date(from!), limit: 5000 }),
     { staleTimeMs: 180_000, enabled: Boolean(span) && from != null, keepPreviousData: true }
   );

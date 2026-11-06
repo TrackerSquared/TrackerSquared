@@ -1,3 +1,4 @@
+import { queryKeys } from "../../api/queryKeys";
 import React, { useEffect, useImperativeHandle, useState, type Ref } from "react";
 import { getCredentials, testCredentials, updateCredentials } from "../../api/tracker";
 import { useQuery } from "../../hooks/useQuery";
@@ -55,7 +56,7 @@ export function CredentialsForm({ tracker, onSaved, onSavedSecretChange, hideAct
     // Only masked values come back. A 404 means nothing has been saved yet;
     // useQuery treats a cached null as a miss, so wrap the result.
     const credentialsQuery = useQuery<{ credentials: Credentials | null }>(
-        `tracker_credentials:${tracker.id}`,
+        queryKeys.tracker.credentials(tracker.id),
         async () => {
             try {
                 return { credentials: await getCredentials(tracker.id) };

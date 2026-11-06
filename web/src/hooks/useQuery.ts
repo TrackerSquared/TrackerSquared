@@ -1,6 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
-import { keepPreviousData as keepPreviousDataFn, useQuery as useTanStackQuery, useQueryClient } from "@tanstack/react-query";
-import { toQueryKey } from "../lib/queryClient";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+    hashKey,
+    keepPreviousData as keepPreviousDataFn,
+    useQuery as useTanStackQuery,
+    useQueryClient,
+    type QueryKey,
+} from "@tanstack/react-query";
 
 export interface QueryOptions<T> {
     staleTimeMs?: number;
@@ -22,17 +27,21 @@ export interface UseQueryResult<T> {
 
 /**
  * Thin adapter over TanStack Query that keeps the app's original useQuery
- * signature. Cached data is shown immediately and revalidated in the
- * background; isLoading is true only when there is nothing to show.
+ * signature. Keys come from api/queryKeys.ts. Cached data is shown
+ * immediately and revalidated in the background; isLoading is true only when
+ * there is nothing to show.
  */
 export function useQuery<T>(
-    key: string,
+    key: QueryKey,
     fetcher: () => Promise<T>,
     options: QueryOptions<T> = {}
 ): UseQueryResult<T> {
     const { staleTimeMs, enabled = true, keepPreviousData = false } = options;
     const queryClient = useQueryClient();
-    const queryKey = useMemo(() => toQueryKey(key), [key]);
+    // Keys are built fresh each render; keep one array per distinct key so the
+    // callbacks below stay stable.
+    const [queryKey, setQueryKey] = useState(key);
+    if (hashKey(queryKey) !== hashKey(key)) setQueryKey(key);
 
     // Callbacks fire on real fetches only, never when data is served from cache.
     const callbacks = useRef({ fetcher, onSuccess: options.onSuccess, onError: options.onError });

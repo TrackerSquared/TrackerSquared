@@ -1,3 +1,4 @@
+import { queryKeys } from "../../api/queryKeys"
 import React, { useState, useEffect, useMemo, type ReactNode } from "react"
 import type {
     Automation,
@@ -196,7 +197,7 @@ export function AutomationEditor({
         ]
     })
 
-    const { data: trackersData } = useQuery<Tracker[]>("trackers:all", () => getTrackers())
+    const { data: trackersData } = useQuery<Tracker[]>(queryKeys.trackers.list(), () => getTrackers())
     const availableTrackers = useMemo(() => trackersData ?? [], [trackersData])
     const [selectedTrackerIds, setSelectedTrackerIds] = useState<Set<number>>(() => {
         if (lockTrackerSelection && defaultTrackerId != null) {

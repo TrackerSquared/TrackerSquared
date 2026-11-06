@@ -1,3 +1,4 @@
+import { queryKeys } from "../api/queryKeys"
 import { useCallback } from "react"
 import { useQuery } from "./useQuery"
 import { getTrackerQui, saveTrackerQui, deleteTrackerQui } from "../api/qui"
@@ -15,7 +16,7 @@ export interface UseTrackerQuiResult {
 export function useTrackerQui(trackerId: number): UseTrackerQuiResult {
     // useQuery treats a cached null as a miss, so wrap the result.
     const query = useQuery<{ quiTracker: QuiTracker | null }>(
-        `tracker_qui:${trackerId}`,
+        queryKeys.tracker.qui(trackerId),
         async () => ({ quiTracker: await getTrackerQui(trackerId) }),
         { enabled: !Number.isNaN(trackerId) }
     )

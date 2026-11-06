@@ -1,3 +1,4 @@
+import { queryKeys } from "../api/queryKeys"
 import { useState, useCallback, useMemo } from "react"
 import type { Automation } from "../types/automation"
 import type { Tracker } from "../types/tracker"
@@ -9,13 +10,12 @@ import {
 } from "../api/automation"
 import { getTrackers } from "../api/tracker"
 
-import queryCache from "../utils/cache"
 import { useQuery } from "./useQuery"
 
 export function useAutomations() {
-    const automationsQuery = useQuery<Automation[]>("automations:all", () => getAutomations())
+    const automationsQuery = useQuery<Automation[]>(queryKeys.automations.list(), () => getAutomations())
     // Trackers only label the automations, so the page still works without them.
-    const trackersQuery = useQuery<Tracker[]>("trackers:all", () => getTrackers())
+    const trackersQuery = useQuery<Tracker[]>(queryKeys.trackers.list(), () => getTrackers())
     const automations = useMemo(() => automationsQuery.data ?? [], [automationsQuery.data])
     const trackers = useMemo(() => trackersQuery.data ?? [], [trackersQuery.data])
     const setAutomations = automationsQuery.setData
@@ -25,7 +25,6 @@ export function useAutomations() {
     const refetchTrackers = trackersQuery.refetch
     // Throws when the automations can't be loaded, so callers can report it.
     const refetch = useCallback(async (forceRefresh = false) => {
-        if (forceRefresh) queryCache.invalidate("trackers")
         const [autoData] = await Promise.all([refetchAutomations(forceRefresh), refetchTrackers(forceRefresh)])
         if (autoData === undefined) throw new Error("Failed to load automations")
     }, [refetchAutomations, refetchTrackers])

@@ -1,6 +1,6 @@
 import apiClient, { isAxiosError } from "./client";
 import type { WebhookDTO } from "../types/webhook";
-import queryCache from "../utils/cache";
+import { webhooksChanged } from "./invalidation";
 import type { GeneralSettings, GeneralSettingKey } from "../types/settings";
 
 const api = apiClient;
@@ -21,7 +21,7 @@ export async function getWebhooks(): Promise<WebhookDTO[]> {
 export async function addWebhook(dto: WebhookDTO): Promise<void> {
     try {
         await api.post("/settings/webhooks", dto);
-        queryCache.invalidate("webhooks");
+        webhooksChanged();
     } catch (err) {
         console.error("Failed to add webhook", err);
         throw err;
@@ -40,7 +40,7 @@ export async function testWebhook(name: string): Promise<void> {
 export async function deleteWebhook(name: string): Promise<void> {
     try {
         await api.delete(`/settings/webhooks/${encodeURIComponent(name)}`);
-        queryCache.invalidate("webhooks");
+        webhooksChanged();
     } catch (err) {
         console.error(`Failed to delete webhook ${name}`, err);
         throw err;
