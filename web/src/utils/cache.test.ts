@@ -1,57 +1,85 @@
-import { describe, it } from "node:test";
+import { after, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { queryCache, keyMatches } from "./cache.ts";
+import { invalidate, queryClient, toQueryKey } from "../lib/queryClient.ts";
 
-describe("keyMatches", () => {
-    it("matches the key itself and keys nested under it", () => {
-        assert.equal(keyMatches("tracker:1", "tracker:1"), true);
-        assert.equal(keyMatches("tracker_stats:1:1w", "tracker_stats:1"), true);
+const seed = (key: string, value: unknown) => queryClient.setQueryData(toQueryKey(key), value);
+const state = (key: string) => queryClient.getQueryState(toQueryKey(key));
+
+// Cached queries hold 24h garbage-collection timers that would keep node alive.
+after(() => queryClient.clear());
+
+describe("invalidate", () => {
+    beforeEach(() => {
+        queryClient.clear();
     });
 
-    it("does not match keys that only share leading characters", () => {
-        assert.equal(keyMatches("tracker:10", "tracker:1"), false);
-        assert.equal(keyMatches("tracker_stats:12:1w", "tracker_stats:1"), false);
-        assert.equal(keyMatches("trackers_with_stats:1w:::", "trackers"), false);
+    it("marks one tracker stale without touching trackers with longer ids", async () => {
+        for (const id of [1, 10, 19]) {
+            seed(`tracker:${id}`, id);
+            seed(`tracker_stats:${id}:1w`, id);
+        }
+
+        await invalidate("tracker:1");
+        await invalidate("tracker_stats:1");
+
+        assert.equal(state("tracker:1")?.isInvalidated, true);
+        assert.equal(state("tracker_stats:1:1w")?.isInvalidated, true);
+        assert.equal(state("tracker:10")?.isInvalidated, false);
+        assert.equal(state("tracker:19")?.isInvalidated, false);
+        assert.equal(state("tracker_stats:10:1w")?.isInvalidated, false);
     });
 
-    it("does not match a pattern found in the middle of a key", () => {
-        assert.equal(keyMatches("foo:tracker:1", "tracker:1"), false);
+    it("keeps the data, so a later mount can still show it", async () => {
+        seed("trackers:all", ["a"]);
+
+        await invalidate("trackers");
+
+        assert.equal(state("trackers:all")?.isInvalidated, true);
+        assert.deepEqual(queryClient.getQueryData(toQueryKey("trackers:all")), ["a"]);
     });
 
-    it("treats a trailing colon as nested keys only", () => {
-        assert.equal(keyMatches("tracker:1", "tracker:"), true);
-        assert.equal(keyMatches("tracker", "tracker:"), false);
+    it("does not treat a shared prefix as a match", async () => {
+        seed("trackers:all", 1);
+        seed("trackers_with_stats:1w", 2);
+
+        await invalidate("trackers");
+
+        assert.equal(state("trackers:all")?.isInvalidated, true);
+        assert.equal(state("trackers_with_stats:1w")?.isInvalidated, false);
+    });
+
+    it("ignores a trailing colon and matches keys that end in one", async () => {
+        seed("all_group_events:", 1);
+
+        await invalidate("all_group_events:");
+
+        assert.equal(state("all_group_events:")?.isInvalidated, true);
+    });
+
+    it("matches a RegExp against the joined key", async () => {
+        seed("tracker_targets:1", 1);
+        seed("tracker_stats:1:1w", 2);
+
+        await invalidate(/^tracker_targets:/);
+
+        assert.equal(state("tracker_targets:1")?.isInvalidated, true);
+        assert.equal(state("tracker_stats:1:1w")?.isInvalidated, false);
+    });
+
+    it("marks everything stale when given no pattern", async () => {
+        seed("a:1", 1);
+        seed("b:1", 2);
+
+        await invalidate();
+
+        assert.equal(state("a:1")?.isInvalidated, true);
+        assert.equal(state("b:1")?.isInvalidated, true);
     });
 });
 
-describe("queryCache.invalidate", () => {
-    it("clears one tracker without touching trackers with longer ids", () => {
-        queryCache.clear();
-        for (const id of [1, 10, 19]) {
-            queryCache.set(`tracker:${id}`, id);
-            queryCache.set(`tracker_stats:${id}:1w`, id);
-        }
-
-        queryCache.invalidate("tracker:1");
-        queryCache.invalidate("tracker_stats:1");
-
-        assert.equal(queryCache.has("tracker:1"), false);
-        assert.equal(queryCache.has("tracker_stats:1:1w"), false);
-        assert.equal(queryCache.has("tracker:10"), true);
-        assert.equal(queryCache.has("tracker:19"), true);
-        assert.equal(queryCache.has("tracker_stats:10:1w"), true);
-    });
-
-    it("only notifies listeners whose keys were invalidated", () => {
-        queryCache.clear();
-        const calls: string[] = [];
-        const unsubs = ["tracker:1", "tracker:10"].map((key) =>
-            queryCache.subscribe(key, () => calls.push(key)),
-        );
-
-        queryCache.invalidate("tracker:1");
-        unsubs.forEach((u) => u());
-
-        assert.deepEqual(calls, ["tracker:1"]);
+describe("queryClient defaults", () => {
+    it("keeps unused data for a day rather than minutes", () => {
+        const { gcTime } = queryClient.getDefaultOptions().queries ?? {};
+        assert.ok(typeof gcTime === "number" && gcTime >= 86_400_000);
     });
 });

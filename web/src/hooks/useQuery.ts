@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import queryCache, { DEFAULT_STALE_TIME } from "../utils/cache";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import { keepPreviousData as keepPreviousDataFn, useQuery as useTanStackQuery, useQueryClient } from "@tanstack/react-query";
+import { toQueryKey } from "../lib/queryClient";
 
 export interface QueryOptions<T> {
     staleTimeMs?: number;
@@ -20,149 +21,84 @@ export interface UseQueryResult<T> {
 }
 
 /**
- * useQuery Hook
- *
- * Backed by useSyncExternalStore and InMemoryCache.
- * Supports synchronous cache hydration, stale-while-revalidate,
- * request deduplication, and reactive cache invalidation notifications.
+ * Thin adapter over TanStack Query that keeps the app's original useQuery
+ * signature. Cached data is shown immediately and revalidated in the
+ * background; isLoading is true only when there is nothing to show.
  */
 export function useQuery<T>(
     key: string,
     fetcher: () => Promise<T>,
     options: QueryOptions<T> = {}
 ): UseQueryResult<T> {
-    const { staleTimeMs = DEFAULT_STALE_TIME, enabled = true, keepPreviousData = false } = options;
+    const { staleTimeMs, enabled = true, keepPreviousData = false } = options;
+    const queryClient = useQueryClient();
+    const queryKey = useMemo(() => toQueryKey(key), [key]);
 
-    const rawData = useSyncExternalStore(
-        useCallback((onStoreChange) => {
-            if (!enabled) return () => {};
-            return queryCache.subscribe(key, onStoreChange);
-        }, [key, enabled]),
-        useCallback(() => {
-            return queryCache.get<T>(key, true) ?? undefined;
-        }, [key])
-    );
-
-    // The last data shown, and the key it belongs to.
-    const [last, setLast] = useState<{ key: string; data: T } | undefined>(undefined);
-    if (rawData !== undefined && (rawData !== last?.data || key !== last.key)) {
-        setLast({ key, data: rawData });
-    }
-
-    // After an invalidation the entry is gone until the refetch lands. Keep
-    // showing what this key had, rather than flashing back to empty.
-    const isRevalidating = rawData === undefined && last !== undefined && last.key === key;
-    const isPlaceholderData = Boolean(
-        keepPreviousData && rawData === undefined && last !== undefined && last.key !== key
-    );
-    const data = rawData ?? (isRevalidating || isPlaceholderData ? last?.data : undefined);
-
-    const [prevKey, setPrevKey] = useState(key);
-    const [isFetching, setIsFetching] = useState(() => Boolean(enabled && !queryCache.has(key, false)));
-    const [error, setError] = useState<Error | null>(null);
-
-    if (key !== prevKey) {
-        setPrevKey(key);
-        setIsFetching(Boolean(enabled && !queryCache.has(key, false)));
-        // An error belongs to the key that failed.
-        setError(null);
-    }
-
-    // Refetch whenever the entry goes missing, whether on first mount, a key
-    // change, or someone invalidating it while this component is showing it.
-    const isMissing = rawData === undefined;
-    const [prevMissing, setPrevMissing] = useState(isMissing);
-    if (isMissing !== prevMissing) {
-        setPrevMissing(isMissing);
-        if (isMissing && enabled) setIsFetching(true);
-    }
-
-    const fetcherRef = useRef(fetcher);
-    const optionsRef = useRef(options);
-    const keyRef = useRef(key);
+    // Callbacks fire on real fetches only, never when data is served from cache.
+    const callbacks = useRef({ fetcher, onSuccess: options.onSuccess, onError: options.onError });
     useEffect(() => {
-        fetcherRef.current = fetcher;
-        optionsRef.current = options;
-        keyRef.current = key;
+        callbacks.current = { fetcher, onSuccess: options.onSuccess, onError: options.onError };
     });
+
+    const queryFn = useCallback(async (): Promise<T> => {
+        try {
+            const fresh = await callbacks.current.fetcher();
+            callbacks.current.onSuccess?.(fresh);
+            return fresh;
+        } catch (err: unknown) {
+            const normalized = err instanceof Error ? err : new Error(String(err));
+            callbacks.current.onError?.(normalized);
+            throw normalized;
+        }
+    }, []);
+
+    const query = useTanStackQuery<T, Error>({
+        queryKey,
+        queryFn,
+        staleTime: staleTimeMs,
+        enabled,
+        placeholderData: keepPreviousData ? keepPreviousDataFn : undefined,
+    });
+
+    const { data, refetch: refetchQuery } = query;
 
     const refetch = useCallback(
         async (forceRefresh = false): Promise<T | undefined> => {
             if (!enabled) return undefined;
-            setIsFetching(true);
             try {
-                const fresh = await queryCache.fetchWithCache(key, fetcherRef.current, {
-                    forceRefresh,
-                    staleTimeMs,
-                });
-                setError(null);
-                optionsRef.current.onSuccess?.(fresh);
-                return fresh;
-            } catch (err: unknown) {
-                const normalized = err instanceof Error ? err : new Error(String(err));
-                setError(normalized);
-                optionsRef.current.onError?.(normalized);
+                if (forceRefresh) {
+                    const result = await refetchQuery();
+                    return result.isError ? undefined : result.data;
+                }
+                return await queryClient.fetchQuery({ queryKey, queryFn, staleTime: staleTimeMs });
+            } catch {
                 return undefined;
-            } finally {
-                setIsFetching(false);
             }
         },
-        [key, enabled, staleTimeMs]
+        [enabled, queryClient, queryKey, queryFn, staleTimeMs, refetchQuery]
     );
-
-    useEffect(() => {
-        if (!enabled) return;
-
-        // Only a key change makes this result stale. The data landing flips
-        // isMissing and re-runs this effect, so a cleanup flag would drop the
-        // very result it was waiting for and leave isFetching stuck on.
-        if (!queryCache.has(key, false)) {
-            queryCache
-                .fetchWithCache(key, fetcherRef.current, { forceRefresh: false, staleTimeMs })
-                .then((fresh) => {
-                    if (keyRef.current === key) {
-                        setError(null);
-                        optionsRef.current.onSuccess?.(fresh);
-                    }
-                })
-                .catch((err) => {
-                    if (keyRef.current === key) {
-                        const normalized = err instanceof Error ? err : new Error(String(err));
-                        setError(normalized);
-                        optionsRef.current.onError?.(normalized);
-                    }
-                })
-                .finally(() => {
-                    if (keyRef.current === key) {
-                        setIsFetching(false);
-                    }
-                });
-        }
-    }, [key, enabled, staleTimeMs, isMissing]);
 
     const setData = useCallback(
         (dataOrUpdater: T | ((prev: T | undefined) => T)) => {
-            // Falls back to what's on screen, so an update made straight after an
-            // invalidation edits the shown list instead of starting from nothing.
-            const current = queryCache.get<T>(key, true) ?? data;
+            // Falls back to what's on screen, so an update made while showing
+            // placeholder data edits the visible list instead of starting from nothing.
+            const current = queryClient.getQueryData<T>(queryKey) ?? data;
             const next = typeof dataOrUpdater === "function"
                 ? (dataOrUpdater as (prev: T | undefined) => T)(current)
                 : dataOrUpdater;
-            queryCache.set(key, next, staleTimeMs);
+            queryClient.setQueryData<T>(queryKey, next);
         },
-        [key, staleTimeMs, data]
+        [queryClient, queryKey, data]
     );
 
     const hasData = data !== undefined;
-    const isLoading = !hasData && isFetching;
-    const isUpdating = hasData && isFetching;
 
     return {
         data,
-        isLoading,
-        isUpdating,
-        isPlaceholderData,
-        error,
+        isLoading: !hasData && query.isFetching,
+        isUpdating: hasData && query.isFetching,
+        isPlaceholderData: query.isPlaceholderData,
+        error: query.error ?? null,
         refetch,
         setData,
     };
