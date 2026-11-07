@@ -53,15 +53,24 @@ function sourceTitle(s: SourceSync): string {
   return `${SOURCE_LABELS[s.source]}: ${compactAge(s.ageMs)} ago${s.status === "error" ? ", last sync failed" : s.status === "stale" ? ", stale" : ""}`;
 }
 
+// The status on the right of a row. Which source has the problem shows as
+// the marker on its bar, so the text leaves it out to fit.
+function statusText({ state, newestAgeMs, oldestAgeMs }: SyncRow): string | null {
+  if (state === "error") return "Failing";
+  if (state === "stale") return oldestAgeMs != null ? `Stale: ${compactAge(oldestAgeMs)}` : "Stale";
+  if (state === "none") return "No sources";
+  if (state === "waiting" && newestAgeMs == null) return "Waiting";
+  return null;
+}
+
 // A tracker's sources as bars, with its status on the right.
 function SyncRowLine({ row, maxAgeMs }: { row: SyncRow; maxAgeMs: number }) {
-  const { tracker, sources, problems, newestAgeMs, oldestAgeMs, state } = row;
-  const status =
-    state === "none" ? "No sources" : state === "waiting" && newestAgeMs == null ? "Waiting" : problems[0]?.shortMessage ?? null;
+  const { tracker, sources, oldestAgeMs, state } = row;
+  const status = statusText(row);
   const statusClass = state === "error" || state === "stale" ? PROBLEM_ACCENT[state].text : "text-slate-500 dark:text-slate-400";
   return (
     <Link
-      to={problems.length ? `${trackerPath(tracker)}?edit=sources` : trackerPath(tracker)}
+      to={trackerPath(tracker)}
       className="flex items-center gap-2.5 min-w-0 w-full text-xs group"
       title={sources.map(sourceTitle).join("\n")}
     >
