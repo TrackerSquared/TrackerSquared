@@ -69,6 +69,7 @@ import { buttonClass } from "../components/ui/buttonStyles"
 import { Alert } from "../components/ui/Alert"
 import { Card } from "../components/ui/Card"
 import { PageShell } from "../components/ui/PageShell"
+import { Skeleton } from "../components/ui/Skeleton"
 
 // Heading icons for the stats sections, sized by StatSectionHeading.
 function PerformanceIcon() {
@@ -94,6 +95,8 @@ const ICON_UPLOAD = <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" strok
 const ICON_DOWNLOAD = <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.5v-2.25M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
 const ICON_TICKET = <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 0 1 0 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 0 1 0-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375Z" /></svg>
 const ICON_SCALE = <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M12 3v17.25m0 0c-1.472 0-2.882.265-4.185.75M12 20.25c1.472 0 2.882.265 4.185.75M18.75 4.97A48.416 48.416 0 0 0 12 4.5c-2.291 0-4.545.16-6.75.47m13.5 0c1.01.143 2.01.317 3 .52m-3-.52 2.62 10.726c.122.499-.106 1.028-.589 1.202a5.988 5.988 0 0 1-2.031.352 5.988 5.988 0 0 1-2.031-.352c-.483-.174-.711-.703-.59-1.202L18.75 4.971Zm-16.5.52c.99-.203 1.99-.377 3-.52m0 0 2.62 10.726c.122.499-.106 1.028-.589 1.202a5.989 5.989 0 0 1-2.031.352 5.989 5.989 0 0 1-2.031-.352c-.483-.174-.711-.703-.59-1.202L5.25 4.971Z" /></svg>
+const ICON_ARROW_UP = <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M4.5 10.5L12 3m0 0l7.5 7.5M12 3v18" /></svg>
+const ICON_ARROW_DOWN = <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 13.5L12 21m0 0l-7.5-7.5M12 21V3" /></svg>
 const ICON_SPARKLES = <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z" /></svg>
 
 
@@ -110,6 +113,49 @@ function HistoryIcon() {
         <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden>
             <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
         </svg>
+    )
+}
+
+// The range pills' presets, marking the one the settings default to.
+function trackerRangePresets(defaultRange: Parameters<typeof rangeFromSetting>[0]) {
+    const def = rangeFromSetting(defaultRange)
+    return TRACKER_RANGE_PRESETS.map((p) => (p.value === def ? { ...p, title: `${p.title} (default)` } : p))
+}
+
+type ChartPrefs = typeof HISTORY_CHART_DEFAULTS
+
+// The History section's heading: chart preferences only, nothing from the
+// tracker's data, so it shows while the page loads too.
+function HistoryHeading({ chartPrefs, setChartPrefs, canClear }: {
+    chartPrefs: ChartPrefs
+    setChartPrefs: (update: (prev: ChartPrefs) => ChartPrefs) => void
+    canClear: boolean
+}) {
+    return (
+        <StatSectionHeading
+            title="History"
+            icon={<HistoryIcon />}
+            tone="slate"
+            note="Click a metric to add or remove its line"
+            trailing={
+                <>
+                    {canClear && (
+                        <button
+                            type="button"
+                            onClick={() => setChartPrefs((prev) => ({ ...prev, metrics: [] }))}
+                            className="text-[11px] font-semibold text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                        >
+                            Clear
+                        </button>
+                    )}
+                    <MetricToggle
+                        options={ZOOM_OPTIONS}
+                        value={chartPrefs.zoomed ? "fit" : "zero"}
+                        onChange={(v) => setChartPrefs((prev) => ({ ...prev, zoomed: v === "fit" }))}
+                    />
+                </>
+            }
+        />
     )
 }
 
@@ -263,10 +309,7 @@ function TrackerDetailView({ id }: { id: number }) {
         selected: chartPrefs.metrics.includes(key),
         onToggle: () => setChartPrefs((prev) => ({ ...prev, metrics: toggleMetric(prev.metrics, key) })),
     })
-    const rangePresets = useMemo(() => {
-        const def = rangeFromSetting(defaultRange)
-        return TRACKER_RANGE_PRESETS.map((p) => (p.value === def ? { ...p, title: `${p.title} (default)` } : p))
-    }, [defaultRange])
+    const rangePresets = useMemo(() => trackerRangePresets(defaultRange), [defaultRange])
 
     // Edit drawer. ?edit=<tab> opens it, e.g. from a dashboard warning link.
     const [editTab, setEditTab] = useState<TrackerEditTab | null>(() => {
@@ -722,7 +765,7 @@ function TrackerDetailView({ id }: { id: number }) {
                 <div className={`grid grid-cols-2 lg:grid-cols-4 gap-4 ${statsDim}`}>
                     <HeroStat
                         label="Upload"
-                        icon={<svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M4.5 10.5L12 3m0 0l7.5 7.5M12 3v18" /></svg>}
+                        icon={ICON_ARROW_UP}
                         tone="emerald"
                         value={currentUpload != null ? bytesToString(currentUpload, settings.unitSystem) : "—"}
                         delta={<HeroDelta tone={uploadDelta.isPositive ? "emerald" : uploadDelta.isNegative ? "rose" : "neutral"}>{arrow(uploadDelta)}{uploadDelta.text}</HeroDelta>}
@@ -731,7 +774,7 @@ function TrackerDetailView({ id }: { id: number }) {
                     />
                     <HeroStat
                         label="Download"
-                        icon={<svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 13.5L12 21m0 0l-7.5-7.5M12 21V3" /></svg>}
+                        icon={ICON_ARROW_DOWN}
                         tone="indigo"
                         value={currentDownload != null ? bytesToString(currentDownload, settings.unitSystem) : "—"}
                         // More download isn't bad news, so a fall is neutral rather than red.
@@ -741,7 +784,7 @@ function TrackerDetailView({ id }: { id: number }) {
                     />
                     <HeroStat
                         label="Buffer"
-                        icon={<svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 5.625c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125" /></svg>}
+                        icon={ICON_DB}
                         tone="sky"
                         iconState={displayBufferBytes != null && displayBufferBytes < 0 ? "bad" : undefined}
                         value={formatBuffer(displayBufferBytes)}
@@ -760,7 +803,7 @@ function TrackerDetailView({ id }: { id: number }) {
                     />
                     <HeroStat
                         label="Ratio"
-                        icon={<svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" d="M12 3v17.25m0 0c-1.472 0-2.882.265-4.185.75M12 20.25c1.472 0 2.882.265 4.185.75M18.75 4.97A48.416 48.416 0 0012 4.5c-2.291 0-4.545.16-6.75.47m13.5 0c1.01.143 2.01.317 3 .52m-3-.52l2.62 10.726c.122.499-.106 1.028-.589 1.202a5.988 5.988 0 01-2.031.352 5.988 5.988 0 01-2.031-.352c-.483-.174-.711-.703-.59-1.202L18.75 4.971zm-16.5.52c.99-.203 1.99-.377 3-.52m0 0l2.62 10.726c.122.499-.106 1.028-.589 1.202a5.989 5.989 0 01-2.031.352 5.989 5.989 0 01-2.031-.352c-.483-.174-.711-.703-.59-1.202L5.25 4.971z" /></svg>}
+                        icon={ICON_SCALE}
                         tone="purple"
                         iconState={ratioIsGood ? "good" : "warn"}
                         value={currentRatioStr}
@@ -801,30 +844,7 @@ function TrackerDetailView({ id }: { id: number }) {
 
             {/* History: the metrics picked above, over the same range */}
             <section className="space-y-3">
-                <StatSectionHeading
-                    title="History"
-                    icon={<HistoryIcon />}
-                    tone="slate"
-                    note="Click a metric to add or remove its line"
-                    trailing={
-                        <>
-                            {chartMetrics.length > 0 && (
-                                <button
-                                    type="button"
-                                    onClick={() => setChartPrefs((prev) => ({ ...prev, metrics: [] }))}
-                                    className="text-[11px] font-semibold text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
-                                >
-                                    Clear
-                                </button>
-                            )}
-                            <MetricToggle
-                                options={ZOOM_OPTIONS}
-                                value={chartPrefs.zoomed ? "fit" : "zero"}
-                                onChange={(v) => setChartPrefs((prev) => ({ ...prev, zoomed: v === "fit" }))}
-                            />
-                        </>
-                    }
-                />
+                <HistoryHeading chartPrefs={chartPrefs} setChartPrefs={setChartPrefs} canClear={chartMetrics.length > 0} />
                 <Card className="p-4 sm:p-5">
                     {chartError ? (
                         <ErrorBanner message={`Failed to load chart data: ${chartError.message || "Unknown error"}`} onAction={refetchChart} />
@@ -926,55 +946,73 @@ function TrackerDetailView({ id }: { id: number }) {
 
 
 
+// The page before the tracker loads. Only the header and the figures wait on
+// data: the Back link, headings, range pills and chart controls are the real
+// ones, and work already (they keep their state in the URL and this browser,
+// so the page picks them up when it arrives).
 function TrackerDetailSkeleton() {
-    return (
-        <PageShell className="animate-skeleton">
-            <div className="h-4 w-32 bg-slate-200 dark:bg-slate-800 rounded"></div>
+    const { settings } = useSettings()
+    const defaultRange = settings.defaultDashboardRange || "1w"
+    const [range, setRange] = useUrlState("range", trackerRangeParam, rangeFromSetting(defaultRange))
+    const rangePresets = useMemo(() => trackerRangePresets(defaultRange), [defaultRange])
+    const [chartPrefs, setChartPrefs] = useStoredState(HISTORY_CHART_KEY, HISTORY_CHART_DEFAULTS, parseHistoryChartPrefs)
+    const heroes = [
+        { label: "Upload", icon: ICON_ARROW_UP, tone: "emerald" },
+        { label: "Download", icon: ICON_ARROW_DOWN, tone: "indigo" },
+        { label: "Buffer", icon: ICON_DB, tone: "sky" },
+        { label: "Ratio", icon: ICON_SCALE, tone: "purple" },
+    ] as const
 
-            {/* Header Skeleton: banner, overlapping avatar, name, sources */}
-            <Card className="overflow-hidden">
-                <div className="h-24 sm:h-28 bg-slate-100 dark:bg-slate-800/60" />
+    return (
+        <PageShell>
+            <div>
+                <BackLink />
+            </div>
+
+            {/* Header: banner, overlapping avatar, name, sources */}
+            <Card className="overflow-hidden" aria-hidden>
+                <Skeleton className="h-24 sm:h-28 rounded-none" />
                 <div className="px-5 sm:px-7 pb-5 sm:pb-6 flex flex-col sm:flex-row gap-x-5 gap-y-3">
-                    <div className="-mt-10 w-fit rounded-[28px] bg-white dark:bg-slate-900 p-1">
-                        <div className="w-20 h-20 rounded-3xl bg-slate-200 dark:bg-slate-800" />
+                    <div className="-mt-10 relative w-fit rounded-[28px] bg-white dark:bg-slate-900 p-1">
+                        <Skeleton className="w-20 h-20 rounded-3xl" />
                     </div>
                     <div className="flex-1 sm:pt-3 space-y-2.5">
-                        <div className="flex justify-between gap-3">
-                            <div className="space-y-2">
-                                <div className="h-8 w-48 bg-slate-200 dark:bg-slate-800 rounded-md" />
-                                <div className="h-4 w-64 bg-slate-100 dark:bg-slate-800/60 rounded" />
-                            </div>
-                            <div className="flex gap-2">
-                                <div className="h-8 w-18 bg-slate-100 dark:bg-slate-800/60 rounded-lg" />
-                                <div className="h-8 w-20 bg-slate-100 dark:bg-slate-800/60 rounded-lg" />
-                            </div>
+                        <div className="space-y-2">
+                            <Skeleton className="h-8 w-48 rounded-md" />
+                            <Skeleton className="h-4 w-64" />
                         </div>
-                        <div className="h-4 w-72 bg-slate-100 dark:bg-slate-800/60 rounded mt-3" />
+                        <Skeleton className="h-4 w-72 mt-3" />
                     </div>
                 </div>
             </Card>
 
-            {/* Stats Grid Skeleton */}
-            <div className="h-3 w-40 bg-slate-200 dark:bg-slate-800 rounded mx-1" />
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                {[1, 2, 3, 4].map((i) => (
-                    <Card key={i} className="p-5 space-y-3">
-                        <div className="flex justify-between items-center">
-                            <div className="h-3 w-16 bg-slate-200 dark:bg-slate-800 rounded"></div>
-                            <div className="w-5 h-5 bg-slate-100 dark:bg-slate-800/60 rounded-full"></div>
-                        </div>
-                        <div className="h-7 w-28 bg-slate-200 dark:bg-slate-800 rounded-md"></div>
-                        <div className="h-5 w-20 bg-slate-100 dark:bg-slate-800/60 rounded-md"></div>
-                        <div className="h-3 w-24 bg-slate-100 dark:bg-slate-800/60 rounded"></div>
-                    </Card>
-                ))}
+            <div className="space-y-3">
+                <StatSectionHeading
+                    title="Performance Metrics"
+                    icon={<PerformanceIcon />}
+                    trailing={<RangePills presets={rangePresets} value={range} onChange={setRange} />}
+                />
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    {heroes.map((h) => (
+                        <HeroStat
+                            key={h.label}
+                            label={h.label}
+                            icon={h.icon}
+                            tone={h.tone}
+                            value={<Skeleton className="h-8 sm:h-9 w-28 rounded-md" />}
+                            delta={<Skeleton className="h-5 w-20 rounded-md" />}
+                            prev={<Skeleton className="inline-block align-middle h-3 w-12" />}
+                        />
+                    ))}
+                </div>
             </div>
 
-            {/* History Skeleton */}
-            <div className="h-3 w-24 bg-slate-200 dark:bg-slate-800 rounded mx-1" />
-            <Card className="p-4 sm:p-5">
-                <div className="h-[300px] rounded-xl bg-slate-50 dark:bg-slate-800/40" />
-            </Card>
+            <section className="space-y-3">
+                <HistoryHeading chartPrefs={chartPrefs} setChartPrefs={setChartPrefs} canClear={chartPrefs.metrics.length > 0} />
+                <Card className="p-4 sm:p-5">
+                    <ChartPlaceholder loading>Loading history…</ChartPlaceholder>
+                </Card>
+            </section>
         </PageShell>
     )
 }

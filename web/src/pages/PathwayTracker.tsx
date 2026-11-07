@@ -19,6 +19,8 @@ import { parseTypes, routeStatus } from "../utils/pathwayRequirements";
 import { trackerPath } from "../utils/trackers";
 import { buttonClass } from "../components/ui/buttonStyles";
 import { PageShell } from "../components/ui/PageShell";
+import { Card } from "../components/ui/Card";
+import { Skeleton } from "../components/ui/Skeleton";
 
 // Descriptions longer than this are cut to two lines until expanded.
 const LONG_DESCRIPTION = 180;
@@ -125,6 +127,36 @@ function RecruitedFrom({ detail }: { detail: PathwayTrackerDetail }) {
     );
 }
 
+// The page before the tracker's details arrive. The name comes from the URL
+// (it has to match the dataset exactly), so the title and avatar are real;
+// the details and the cards' contents wait. Which cards come first depends
+// on membership, which isn't known yet, so they're plain section shells.
+function PathwayTrackerSkeleton({ name, links }: { name: string; links: PathwayLinks }) {
+    return (
+        <PageShell>
+            <BackLink />
+            <div className="flex items-start gap-4 min-w-0">
+                <PathwayAvatar name={name} links={links} size="lg" />
+                <div className="min-w-0 flex-1 space-y-1">
+                    <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">{name}</h1>
+                    <Skeleton className="h-3 w-40 my-0.5" />
+                    <Skeleton className="h-4 w-full max-w-xl" />
+                </div>
+            </div>
+            {[0, 1].map((i) => (
+                <Card key={i} as="section" aria-hidden className="p-6 sm:p-7 space-y-4">
+                    <div className="pb-3 border-b border-slate-100 dark:border-slate-800 space-y-1.5">
+                        <Skeleton className="h-5 w-36" />
+                        <Skeleton className="h-3 w-64" />
+                    </div>
+                    <SectionSkeleton />
+                    <SectionSkeleton />
+                </Card>
+            ))}
+        </PageShell>
+    );
+}
+
 // One tracker from the pathways dataset. What comes first depends on where
 // you stand: routes in if you're not a member, then what it recruits to.
 export function PathwayTracker() {
@@ -156,15 +188,7 @@ export function PathwayTracker() {
         );
     }
 
-    if (isLoading || !detail) {
-        return (
-            <PageShell>
-                <BackLink />
-                <SectionSkeleton />
-                <SectionSkeleton />
-            </PageShell>
-        );
-    }
+    if (isLoading || !detail) return <PathwayTrackerSkeleton name={name} links={links} />;
 
     return (
         <PageShell>
