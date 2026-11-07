@@ -18,6 +18,7 @@ import { useUrlState } from "../hooks/useUrlState";
 import { buttonClass } from "../components/ui/buttonStyles";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
+import { ErrorBanner } from "../components/ui/ErrorBanner";
 import { PageHeader } from "../components/ui/PageHeader";
 import { PageShell } from "../components/ui/PageShell";
 
@@ -44,6 +45,8 @@ export function Dashboard() {
     isLoading,
     isRefetching: isUpdating,
     isPlaceholderData,
+    error,
+    refetch,
   } = useQuery({ ...queries.trackers.withStats({ range }), placeholderData: keepPreviousData });
 
   // A new range keeps the last one's figures up, faded, until it lands.
@@ -58,7 +61,10 @@ export function Dashboard() {
     (id: WidgetId, w: number) => WIDGETS[id].fitRows?.(w, { trackersWithStats }),
     [trackersWithStats]
   );
-  const isEmpty = !isLoading && trackersWithStats.length === 0;
+  // A failed first load has no trackers either, but that isn't "no trackers
+  // yet": it says what went wrong instead, and the grid waits for a retry.
+  const failed = error != null && trackersWithStats.length === 0;
+  const isEmpty = !isLoading && !error && trackersWithStats.length === 0;
 
   return (
     <PageShell>
@@ -86,7 +92,7 @@ export function Dashboard() {
                 {!stacked && (
                   <Button
                     onClick={() => setEditing(true)}
-                    disabled={isEmpty}
+                    disabled={isEmpty || failed}
                     title="Choose which widgets show, where, and how big"
                   >
                     <span className="text-slate-500 dark:text-slate-400"><PencilIcon /></span>
@@ -106,7 +112,21 @@ export function Dashboard() {
         }
       />
 
-      {isEmpty ? (
+      {/* Also shown when a refetch fails over figures already on screen. */}
+      {error && (
+        <ErrorBanner
+          message={
+            <>
+              <strong className="font-bold">Error loading tracker stats: </strong>
+              {error.message || "Failed to load tracker stats"}
+            </>
+          }
+          actionLabel="Retry"
+          onAction={() => void refetch()}
+        />
+      )}
+
+      {failed ? null : isEmpty ? (
         <Card className="p-12 text-center">
           <h3 className="text-base font-semibold text-slate-800 dark:text-slate-100">No trackers yet</h3>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Connect your first tracker to fill the dashboard.</p>
