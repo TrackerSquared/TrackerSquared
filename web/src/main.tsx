@@ -6,7 +6,8 @@ import App from './App.tsx'
 import { queryClient } from './lib/queryClient.ts'
 import { startCachePersistence } from './lib/persistence.ts'
 import { migrateStorage } from './utils/storageMigrations.ts'
-import { matchRoute } from './routes.ts'
+import { matchRoute, prefetchLink } from './routes.ts'
+import { loadUserSettings } from './types/settings.ts'
 
 migrateStorage()
 
@@ -37,7 +38,17 @@ function render() {
 // restore and the render instead of following them.
 matchRoute(window.location.pathname)?.route.Page.preload().catch(() => {})
 
+// Start the opening page's requests too, so they run alongside its code
+// download rather than after it. This waits for the saved cache, so data
+// that's still fresh there isn't fetched again. The settings are read the
+// way SettingsProvider reads them, as the page picks its default range from them.
+function prefetchOpeningPage() {
+  prefetchLink(new URL(window.location.href), { queryClient, settings: loadUserSettings() })
+}
+
 // Rendering waits for the saved cache, so the first paint shows the last known
 // data rather than skeletons. Reading localStorage takes a few milliseconds,
 // and a failed restore is discarded, so this never holds the page up.
-startCachePersistence(queryClient).then(render, render)
+startCachePersistence(queryClient)
+  .then(prefetchOpeningPage, prefetchOpeningPage)
+  .then(render, render)
