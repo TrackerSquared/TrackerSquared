@@ -26,7 +26,8 @@ export interface BonusPointsSectionProps {
     isPositive: boolean;
     isNegative: boolean;
   };
-  isLoading?: boolean;
+  // Fades the cards while they show the previous range's figures.
+  dimClass?: string;
   // Makes the Bonus Points card a toggle for its line on the history chart.
   bonusChart?: ChartSelection;
 }
@@ -40,7 +41,7 @@ export function BonusPointsSection({
   currentBonus,
   prevBonus,
   bonusDelta,
-  isLoading,
+  dimClass = "",
   bonusChart,
 }: BonusPointsSectionProps) {
   const { settings } = useSettings();
@@ -162,7 +163,7 @@ export function BonusPointsSection({
       {/* Upload Conversion Grid */}
       {uploadConversion && uploadData && (
         <div className="space-y-3">
-          <div className={`grid grid-cols-1 sm:grid-cols-3 gap-2.5 transition-opacity duration-150 ${isLoading ? "opacity-60" : "opacity-100"}`}>
+          <div className={`grid grid-cols-1 sm:grid-cols-3 gap-2.5 ${dimClass}`}>
             {/* 1. Current Bonus Points, which also toggles its line on the history chart */}
             <div
               {...selectableProps(bonusChart, "Bonus Points")}
@@ -403,7 +404,7 @@ export function BonusPointsSection({
       {/* Tokens Conversion Grid (e.g. OPS) */}
       {tokensConversion && tokensData && (
         <div className="space-y-3">
-          <div className={`grid grid-cols-1 sm:grid-cols-3 gap-2.5 transition-opacity duration-150 ${isLoading ? "opacity-60" : "opacity-100"}`}>
+          <div className={`grid grid-cols-1 sm:grid-cols-3 gap-2.5 ${dimClass}`}>
             {/* 1. Current Bonus Points, which also toggles its line on the history chart */}
             <div
               {...selectableProps(bonusChart, "Bonus Points")}

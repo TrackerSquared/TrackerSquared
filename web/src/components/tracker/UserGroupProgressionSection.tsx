@@ -22,7 +22,8 @@ export interface UserGroupProgressionSectionProps {
   currentBonus?: number | null;
   currentUploads?: number | null;
   customMetrics?: Record<string, unknown>;
-  isLoading?: boolean;
+  // Fades the card while it shows the previous range's figures.
+  dimClass?: string;
   initialExpanded?: boolean;
 }
 
@@ -37,7 +38,7 @@ export function UserGroupProgressionSection({
   currentBonus,
   currentUploads,
   customMetrics,
-  isLoading,
+  dimClass = "",
   initialExpanded = false,
 }: UserGroupProgressionSectionProps) {
   const { settings } = useSettings();
@@ -56,7 +57,6 @@ export function UserGroupProgressionSection({
     progression,
     events,
     targets,
-    isLoading: isProgLoading,
     setTarget,
     removeTarget,
   } = useTrackerProgression(tracker.id);
@@ -246,9 +246,7 @@ export function UserGroupProgressionSection({
 
       {/* Main Container Card */}
       <div
-        className={`bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800 rounded-xl p-4 shadow-2xs space-y-3.5 ${
-          isLoading || isProgLoading ? "opacity-60" : "opacity-100"
-        }`}
+        className={`bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800 rounded-xl p-4 shadow-2xs space-y-3.5 ${dimClass}`}
       >
         {/* Collapsed Interactive Region: Only this part triggers hover and open/close */}
         <div

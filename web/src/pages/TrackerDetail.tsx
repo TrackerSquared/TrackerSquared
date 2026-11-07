@@ -899,7 +899,7 @@ function TrackerDetailView({ id, slug }: { id: number; slug: string }) {
                 currentBonus={currentBonus}
                 prevBonus={prevBonus}
                 bonusDelta={bonusDelta}
-                isLoading={isShowingPreviousRange}
+                dimClass={statsDim}
                 bonusChart={hasBonus ? chartToggle("bonus_points") : undefined}
             />
 
@@ -916,7 +916,7 @@ function TrackerDetailView({ id, slug }: { id: number; slug: string }) {
                     currentBonus={currentBonus}
                     currentUploads={currentUploads}
                     customMetrics={customMetrics}
-                    isLoading={isShowingPreviousRange}
+                    dimClass={statsDim}
                     initialExpanded={activeTab === "progression"}
                 />
             </div>
