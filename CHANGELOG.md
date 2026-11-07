@@ -4,6 +4,9 @@
 
 ### Added
 - Group Event History on dashboard opens the drawer rather than taking the user to the tracker
+- Refresh button back on tracker detail page
+
+### Fixed
 - Sync status widget updated to sort by longest source and display text correctly
 
 ## [0.1.3] - 2026-11-07

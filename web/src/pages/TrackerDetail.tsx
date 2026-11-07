@@ -371,7 +371,7 @@ function TrackerDetailView({ id, slug }: { id: number; slug: string }) {
         }
     }
 
-    // Syncing reloads everything on the page, so there's no separate Refresh button beside it.
+    // Syncing reloads everything on the page once it finishes.
     const { canSync, isSyncing: isSyncingSources, feedback: sourceSyncFeedback, sync: syncSources } =
         useSourceSync(id, sources, () => void handleRefresh())
 
@@ -698,7 +698,14 @@ function TrackerDetailView({ id, slug }: { id: number; slug: string }) {
                 actions={
                     <>
                         <IconButton variant="ghost" onClick={() => setEditTab("details")} icon={<PencilIcon />} aria-label="Edit tracker" />
-                        {canSync ? (
+                        <RefreshButton
+                            variant="ghost"
+                            onClick={handleRefresh}
+                            busy={isRefreshingAll}
+                            disabled={isSyncingSources}
+                            what="this tracker's data"
+                        />
+                        {canSync && (
                             <div className="relative">
                                 <IconButton
                                     variant="ghost"
@@ -721,9 +728,6 @@ function TrackerDetailView({ id, slug }: { id: number; slug: string }) {
                                     </div>
                                 )}
                             </div>
-                        ) : (
-                            // Nothing here can be fetched on demand, so reloading is all there is.
-                            <RefreshButton variant="ghost" onClick={handleRefresh} busy={isRefreshingAll} what="this tracker's data" />
                         )}
                     </>
                 }
