@@ -7,6 +7,7 @@ import { formatDate, formatTimestamp, getTimestampTooltip } from "../../utils/fo
 import { CHIP_CLASS, NEUTRAL_CHIP_COLORS } from "../ui/chipStyles";
 import { Card } from "../ui/Card";
 import { TrackerAvatar } from "../ui/TrackerAvatar";
+import { Skeleton } from "../ui/Skeleton";
 import { TrackerWarningButton } from "./TrackerWarningButton";
 
 // Full class names so Tailwind can find them. Stale and error use the warning
@@ -20,9 +21,12 @@ const STATUS_DOT: Record<Source["status"], { dot: string; label: string }> = {
 
 interface TrackerProfileHeaderProps {
   tracker: Tracker;
-  sources: Source[];
+  // Left out while they're unknown (the page is drawn from a cached tracker
+  // row that didn't carry them): the sources line is a skeleton and there's
+  // no warning, since neither can be worked out without them.
+  sources?: Source[];
   // Opens the edit drawer on its Sources tab.
-  onManageSources: () => void;
+  onManageSources?: () => void;
   // Opens the userscript drawer. Left out when the tracker has no userscript.
   onOpenUserscript?: () => void;
   // The page's buttons, top right.
@@ -53,15 +57,17 @@ export function TrackerProfileHeader({ tracker, sources, onManageSources, onOpen
                   for any font; centring depends on where the font places glyphs in the line box. */}
               <div className="flex items-baseline gap-2 min-w-0">
                 <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100 tracking-tight truncate">{tracker.name}</h1>
-                <TrackerWarningButton
-                  tracker={tracker}
-                  sources={sources}
-                  onManage={onManageSources}
-                  size="lg"
-                  // An icon-only button's baseline is its bottom edge; shifting by its
-                  // 2px padding puts the icon itself on the text baseline.
-                  className="translate-y-0.5"
-                />
+                {sources && (
+                  <TrackerWarningButton
+                    tracker={tracker}
+                    sources={sources}
+                    onManage={onManageSources}
+                    size="lg"
+                    // An icon-only button's baseline is its bottom edge; shifting by its
+                    // 2px padding puts the icon itself on the text baseline.
+                    className="translate-y-0.5"
+                  />
+                )}
                 {!tracker.is_active && (
                   <span className={`${CHIP_CLASS} ${NEUTRAL_CHIP_COLORS} self-center`} title="Paused: nothing syncs and no warnings are shown">
                     <span className="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-slate-500" />
@@ -100,7 +106,13 @@ export function TrackerProfileHeader({ tracker, sources, onManageSources, onOpen
             <div className="flex items-center gap-0.5 shrink-0 -ml-2 md:ml-0 md:-mr-2">{actions}</div>
           </div>
 
-          <SourcesLine sources={sources} onOpenUserscript={onOpenUserscript} />
+          {sources ? (
+            <SourcesLine sources={sources} onOpenUserscript={onOpenUserscript} />
+          ) : (
+            <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800" aria-hidden>
+              <Skeleton className="h-5 w-72" />
+            </div>
+          )}
         </div>
       </div>
     </Card>

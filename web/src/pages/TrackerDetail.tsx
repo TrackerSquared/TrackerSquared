@@ -52,7 +52,7 @@ import { calculateEffectiveBuffer } from "../utils/bonusConversion"
 import type { DataPointSource, QueryRange, Stats, TrackerStats } from "../types/tracker"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useMediaQuery } from "../hooks/useMediaQuery"
-import { cachedTrackerBySlug } from "../api/trackerCache"
+import { cachedTrackerBySlug, type CachedTracker } from "../api/trackerCache"
 import { prefetchTrackerSections } from "../api/queries"
 import { isNotFoundError } from "../api/client"
 import { NotTrackingPage } from "../components/tracker/NotTrackingPage"
@@ -391,10 +391,12 @@ function TrackerDetailView({ id, slug }: { id: number; slug: string }) {
         return <NotTrackingPage slug={slug} />
     }
 
-    // Only show full-page skeleton on initial mount when no data is in memory yet
+    // Nothing for this range yet. The cache usually knows the tracker itself
+    // (from the list, another range, or an earlier visit), so its header is
+    // drawn for real and only the figures wait.
     if (isLoading && !tracker) {
         return (
-            <TrackerDetailSkeleton />
+            <TrackerDetailSkeleton cached={cachedTrackerBySlug(queryClient, slug)} />
         )
     }
 
@@ -968,8 +970,9 @@ function TrackerDetailView({ id, slug }: { id: number; slug: string }) {
 // The page before the tracker loads. Only the header and the figures wait on
 // data: the Back link, headings, range pills and chart controls are the real
 // ones, and work already (they keep their state in the URL and this browser,
-// so the page picks them up when it arrives).
-function TrackerDetailSkeleton() {
+// so the page picks them up when it arrives). With a cached tracker the header
+// is the real one too, without its buttons.
+function TrackerDetailSkeleton({ cached }: { cached?: CachedTracker }) {
     const { settings } = useSettings()
     const defaultRange = settings.defaultDashboardRange || "1w"
     const [range, setRange] = useUrlState("range", trackerRangeParam, rangeFromSetting(defaultRange))
@@ -989,21 +992,25 @@ function TrackerDetailSkeleton() {
             </div>
 
             {/* Header: banner, overlapping avatar, name, sources */}
-            <Card className="overflow-hidden" aria-hidden>
-                <Skeleton className="h-24 sm:h-28 rounded-none" />
-                <div className="px-5 sm:px-7 pb-5 sm:pb-6 flex flex-col sm:flex-row gap-x-5 gap-y-3">
-                    <div className="-mt-10 relative w-fit rounded-[28px] bg-white dark:bg-slate-900 p-1">
-                        <Skeleton className="w-20 h-20 rounded-3xl" />
-                    </div>
-                    <div className="flex-1 sm:pt-3 space-y-2.5">
-                        <div className="space-y-2">
-                            <Skeleton className="h-8 w-48 rounded-md" />
-                            <Skeleton className="h-4 w-64" />
+            {cached ? (
+                <TrackerProfileHeader tracker={cached.tracker} sources={cached.sources} actions={null} />
+            ) : (
+                <Card className="overflow-hidden" aria-hidden>
+                    <Skeleton className="h-24 sm:h-28 rounded-none" />
+                    <div className="px-5 sm:px-7 pb-5 sm:pb-6 flex flex-col sm:flex-row gap-x-5 gap-y-3">
+                        <div className="-mt-10 relative w-fit rounded-[28px] bg-white dark:bg-slate-900 p-1">
+                            <Skeleton className="w-20 h-20 rounded-3xl" />
                         </div>
-                        <Skeleton className="h-4 w-72 mt-3" />
+                        <div className="flex-1 sm:pt-3 space-y-2.5">
+                            <div className="space-y-2">
+                                <Skeleton className="h-8 w-48 rounded-md" />
+                                <Skeleton className="h-4 w-64" />
+                            </div>
+                            <Skeleton className="h-4 w-72 mt-3" />
+                        </div>
                     </div>
-                </div>
-            </Card>
+                </Card>
+            )}
 
             <div className="space-y-3">
                 <StatSectionHeading
