@@ -12,25 +12,32 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks(id: string) {
-          if (id.includes('node_modules/recharts') || id.includes('node_modules/victory-vendor')) {
-            return 'vendor-charts';
-          }
-          if (
-            id.includes('node_modules/react/') ||
-            id.includes('node_modules/react-dom/') ||
-            id.includes('node_modules/react-router-dom/')
-          ) {
-            return 'vendor-react';
-          }
-          if (id.includes('node_modules/axios/')) {
-            return 'vendor-network';
-          }
-          if (id.includes('node_modules/motion') || id.includes('node_modules/framer-motion')) {
-            return 'vendor-motion';
-          }
+        // Each group also takes in the dependencies of the modules it captures,
+        // and a module shared by two groups goes to the one with the higher
+        // priority. Keep React above charts: recharts depends on React, and at
+        // equal priority (which the old manualChunks function gave every group)
+        // React ended up in vendor-charts, so every page loaded recharts.
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor-react',
+              test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/,
+              priority: 30,
+            },
+            { name: 'vendor-network', test: /node_modules[\\/]axios[\\/]/, priority: 20 },
+            {
+              name: 'vendor-motion',
+              test: /node_modules[\\/](motion|framer-motion|motion-dom|motion-utils)[\\/]/,
+              priority: 20,
+            },
+            {
+              name: 'vendor-charts',
+              test: /node_modules[\\/](recharts|victory-vendor|d3-[a-z-]+)[\\/]/,
+              priority: 10,
+            },
+          ],
         },
       },
     },
