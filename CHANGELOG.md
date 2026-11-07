@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- Improved frontend speed drastically
+    - preloading pages on hover
+    - use tanquery and better general caching
+    - smarter loading of assets and data
+
 ## [0.1.2] - 2026-11-06
 
 ### Added
@@ -20,4 +28,6 @@
 
 Moved repository to new clean repository.
 
+[0.1.2]: https://github.com/TrackerSquared/TrackerSquared/releases/tag/v0.1.1...v0.1.2
+[0.1.1]: https://github.com/TrackerSquared/TrackerSquared/releases/tag/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/TrackerSquared/TrackerSquared/releases/tag/v0.1.0
