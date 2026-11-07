@@ -3,6 +3,11 @@
 ## [Unreleased]
 
 ### Added
+- Group Event History on dashboard opens the drawer rather than taking the user to the tracker
+
+## [0.1.3] - 2026-11-07
+
+### Added
 - Improved frontend speed drastically
     - preloading pages on hover
     - use tanquery and better general caching

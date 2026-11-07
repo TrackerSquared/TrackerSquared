@@ -11,6 +11,8 @@ export interface Stat {
   tone?: "default" | "good" | "warn" | "bad";
   title?: string;
   to?: string;
+  // For a card that opens something on the page, such as a drawer, instead.
+  onClick?: () => void;
 }
 
 // Full class names so Tailwind can find them.
@@ -37,10 +39,15 @@ export function StatCards({ stats, w }: { stats: Stat[]; w: number }) {
         );
         const className =
           "min-w-0 flex flex-col justify-center gap-0.5 px-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800";
+        const interactive = `${className} hover:border-blue-300 dark:hover:border-blue-700 transition-colors`;
         return stat.to ? (
-          <Link key={stat.key} to={stat.to} title={stat.title} className={`${className} hover:border-blue-300 dark:hover:border-blue-700 transition-colors`}>
+          <Link key={stat.key} to={stat.to} title={stat.title} className={interactive}>
             {body}
           </Link>
+        ) : stat.onClick ? (
+          <button key={stat.key} type="button" onClick={stat.onClick} title={stat.title} className={`${interactive} text-left cursor-pointer`}>
+            {body}
+          </button>
         ) : (
           <div key={stat.key} title={stat.title} className={className}>
             {body}

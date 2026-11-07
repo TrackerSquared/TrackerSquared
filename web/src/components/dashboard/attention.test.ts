@@ -105,6 +105,18 @@ describe("syncRows", () => {
     );
     assert.deepEqual(row.sources.map((s) => [s.source, s.ageMs]), [["api", 2 * 3600_000], ["qui", null], ["userscript", 5 * 3600_000]]);
     assert.equal(row.newestAgeMs, 2 * 3600_000);
+    assert.equal(row.oldestAgeMs, 5 * 3600_000);
+  });
+
+  it("orders healthy trackers by their stalest source, not their freshest", () => {
+    const rows = syncRows(
+      [
+        tws("Steady", [{ last_sync: hoursAgo(10) }, { source: "userscript", last_sync: hoursAgo(10) }]),
+        tws("Lagging", [{ last_sync: hoursAgo(0.1) }, { source: "userscript", last_sync: hoursAgo(300) }]),
+      ],
+      NOW
+    );
+    assert.deepEqual(rows.map((r) => r.tracker.name), ["Lagging", "Steady"]);
   });
 
   it("counts a tracker with both failing and stale sources as failing", () => {
@@ -132,6 +144,20 @@ describe("syncStats", () => {
       { active: 4, outOfDate: 2, syncedLastHour: 1, userscriptsLastDay: 1, userscripts: 2 }
     );
     assert.equal(stats.stalest?.tracker.name, "B");
+  });
+
+  it("picks the stalest tracker by its stalest source", () => {
+    const stats = syncStats(
+      syncRows(
+        [
+          tws("Steady", [{ last_sync: hoursAgo(10) }]),
+          tws("Lagging", [{ last_sync: hoursAgo(0.1) }, { source: "userscript", last_sync: hoursAgo(300) }]),
+        ],
+        NOW
+      )
+    );
+    assert.equal(stats.stalest?.tracker.name, "Lagging");
+    assert.equal(stats.stalest?.ageMs, 300 * 3600_000);
   });
 });
 

@@ -55,7 +55,7 @@ function sourceTitle(s: SourceSync): string {
 
 // A tracker's sources as bars, with its status on the right.
 function SyncRowLine({ row, maxAgeMs }: { row: SyncRow; maxAgeMs: number }) {
-  const { tracker, sources, problems, newestAgeMs, state } = row;
+  const { tracker, sources, problems, newestAgeMs, oldestAgeMs, state } = row;
   const status =
     state === "none" ? "No sources" : state === "waiting" && newestAgeMs == null ? "Waiting" : problems[0]?.shortMessage ?? null;
   const statusClass = state === "error" || state === "stale" ? PROBLEM_ACCENT[state].text : "text-slate-500 dark:text-slate-400";
@@ -69,7 +69,7 @@ function SyncRowLine({ row, maxAgeMs }: { row: SyncRow; maxAgeMs: number }) {
       <span className="w-11 shrink-0 font-semibold text-slate-700 dark:text-slate-200 truncate group-hover:underline">{trackerLabel(tracker)}</span>
       <SourceBars sources={sources} maxAgeMs={maxAgeMs} />
       <span className={`w-24 shrink-0 text-right text-[11px] truncate ${status ? statusClass : "text-slate-500 dark:text-slate-400"}`}>
-        {status ?? (newestAgeMs != null && `${compactAge(newestAgeMs)} ago`)}
+        {status ?? (oldestAgeMs != null && `${compactAge(oldestAgeMs)} ago`)}
       </span>
     </Link>
   );
@@ -90,7 +90,7 @@ function SourceLegend() {
 }
 
 // Sync status for every active tracker: problems first (failing, stale,
-// waiting, no sources), then healthy trackers stalest first, each with its
+// waiting, no sources), then healthy trackers by their stalest source, each with its
 // sources as bars in their colours, filling up towards stale. One tracker per
 // row of height.
 //

@@ -63,13 +63,17 @@ export interface SyncRow {
   problems: SourceProblem[];
   // Age of the tracker's newest data from any source (ms); null if none.
   newestAgeMs: number | null;
+  // Age of its stalest source's data (ms), of the sources with any; null if
+  // none have. One source going quiet makes the whole tracker this stale.
+  oldestAgeMs: number | null;
   state: SyncState;
 }
 
 const STATE_ORDER: Record<SyncState, number> = { error: 0, stale: 1, waiting: 2, none: 3, ok: 4 };
 
 // Every active tracker's sync state: failing first, then stale, waiting for
-// a first sync, no sources, then healthy ones stalest first.
+// a first sync, no sources, then healthy ones stalest first, by their
+// stalest source.
 export function syncRows(trackersWithStats: TrackerWithStats[], now: number = Date.now()): SyncRow[] {
   return trackersWithStats
     .filter(({ tracker }) => tracker.is_active)
@@ -87,22 +91,25 @@ export function syncRows(trackersWithStats: TrackerWithStats[], now: number = Da
           : statuses.includes("new")
           ? "waiting"
           : "ok";
+      const syncs: SourceSync[] = DATA_SOURCES.flatMap((name) =>
+        sources
+          .filter((s) => s.source === name)
+          .map((s) => ({ source: s.source, status: s.status, ageMs: s.last_sync ? now - s.last_sync.getTime() : null }))
+      );
+      const ages = syncs.flatMap((s) => (s.ageMs == null ? [] : [s.ageMs]));
       return {
         tracker,
-        sources: DATA_SOURCES.flatMap((name) =>
-          sources
-            .filter((s) => s.source === name)
-            .map((s) => ({ source: s.source, status: s.status, ageMs: s.last_sync ? now - s.last_sync.getTime() : null }))
-        ),
+        sources: syncs,
         problems,
         newestAgeMs: newest ? now - newest.getTime() : null,
+        oldestAgeMs: ages.length ? Math.max(...ages) : null,
         state,
       };
     })
     .sort(
       (a, b) =>
         STATE_ORDER[a.state] - STATE_ORDER[b.state] ||
-        (b.newestAgeMs ?? Infinity) - (a.newestAgeMs ?? Infinity) ||
+        (b.oldestAgeMs ?? Infinity) - (a.oldestAgeMs ?? Infinity) ||
         a.tracker.name.localeCompare(b.tracker.name)
     );
 }
@@ -118,7 +125,7 @@ export interface SyncStats {
   // Userscript sources that sent data in the last day, of all of them.
   userscriptsLastDay: number;
   userscripts: number;
-  // The stalest tracker and how old its newest data is.
+  // The stalest tracker and how old its stalest source's data is.
   stalest: { tracker: Tracker; ageMs: number } | null;
 }
 
@@ -127,7 +134,7 @@ export function syncStats(rows: SyncRow[]): SyncStats {
   const userscripts = rows.flatMap((r) => r.sources.filter((s) => s.source === "userscript"));
   let stalest: SyncStats["stalest"] = null;
   for (const r of rows) {
-    if (r.newestAgeMs != null && (!stalest || r.newestAgeMs > stalest.ageMs)) stalest = { tracker: r.tracker, ageMs: r.newestAgeMs };
+    if (r.oldestAgeMs != null && (!stalest || r.oldestAgeMs > stalest.ageMs)) stalest = { tracker: r.tracker, ageMs: r.oldestAgeMs };
   }
   return {
     active: rows.length,

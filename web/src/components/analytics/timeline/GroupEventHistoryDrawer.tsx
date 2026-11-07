@@ -19,6 +19,9 @@ interface GroupEventHistoryDrawerProps {
   events: GroupEvent[];
   trackers: Tracker[];
   onEventUpdated: () => Promise<void> | void;
+  // When set, each opening filters to this tracker (and every event type), so
+  // a click on one tracker's change shows that tracker's history.
+  trackerId?: number;
 }
 
 export const GroupEventHistoryDrawer: FC<GroupEventHistoryDrawerProps> = ({
@@ -27,12 +30,25 @@ export const GroupEventHistoryDrawer: FC<GroupEventHistoryDrawerProps> = ({
   events,
   trackers,
   onEventUpdated,
+  trackerId,
 }) => {
   const [selectedTrackerId, setSelectedTrackerId] = useState<number | "all">("all");
   const [selectedType, setSelectedType] = useState<GroupEventType | "all">("all");
   const [editingEventId, setEditingEventId] = useState<number | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Applies trackerId as the drawer opens. Set during render rather than in an
+  // effect, so the first frame already shows the filtered list.
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    if (isOpen && trackerId !== undefined) {
+      setSelectedTrackerId(trackerId);
+      setSelectedType("all");
+      setEditingEventId(null);
+    }
+  }
 
   // Lookup tracker map by id
   const trackerMap = useMemo(() => {
@@ -136,7 +152,8 @@ export const GroupEventHistoryDrawer: FC<GroupEventHistoryDrawerProps> = ({
               return {
                 value: t.id,
                 name: t.name,
-                abbr: trackerLabel(t),
+                slug: t.slug,
+                label: t.definition?.abbr,
                 meta: count,
               };
             })}

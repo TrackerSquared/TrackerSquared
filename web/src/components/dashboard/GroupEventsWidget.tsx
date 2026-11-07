@@ -1,11 +1,11 @@
 import { queries } from "../../api/queries";
-import { useMemo } from "react";
-import { Link } from "react-router-dom";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSettings } from "../../context/SettingsContext";
 import type { GroupEvent, Tracker } from "../../types/tracker";
 import { formatTimestamp, getTimestampTooltip } from "../../utils/format";
-import { trackerLabel, trackerPath } from "../../utils/trackers";
+import { trackerLabel } from "../../utils/trackers";
+import { GroupEventHistoryDrawer } from "../analytics/timeline/GroupEventHistoryDrawer";
 import { TrackerAvatar } from "../ui/TrackerAvatar";
 import { DashboardTile } from "./DashboardTile";
 import { FittedList } from "./FittedList";
@@ -40,7 +40,17 @@ function DirectionMark({ event }: { event: GroupEvent }) {
 
 // One change: the new group, the tracker and when. Wide rows put each on
 // its own column and add how long the tracker spent in the group it left.
-function ChangeLine({ change: { event, heldMs }, tracker, wide }: { change: GroupChange; tracker?: Tracker; wide: boolean }) {
+function ChangeLine({
+  change: { event, heldMs },
+  tracker,
+  wide,
+  onOpen,
+}: {
+  change: GroupChange;
+  tracker?: Tracker;
+  wide: boolean;
+  onOpen: () => void;
+}) {
   const { settings } = useSettings();
   const name = tracker ? trackerLabel(tracker) : `Tracker #${event.tracker_id}`;
   const when = (
@@ -75,24 +85,31 @@ function ChangeLine({ change: { event, heldMs }, tracker, wide }: { change: Grou
       )}
     </>
   );
-  return tracker ? (
-    <Link to={trackerPath(tracker)} className="flex items-center gap-3 min-w-0 w-full h-full overflow-hidden -mx-3.5 px-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors">
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="flex items-center gap-3 min-w-0 w-full h-full overflow-hidden -mx-3.5 px-3.5 text-left cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
+    >
       {body}
-    </Link>
-  ) : (
-    <div className="flex items-center gap-3 w-full">{body}</div>
+    </button>
   );
 }
 
 // The latest promotions and demotions across all trackers, one per row of
-// height, each opening its tracker. From seven columns wide, each row shows
+// height, each opening the group event history filtered to its tracker. From
+// seven columns wide, each row shows
 // how long the tracker had been in the group it left.
 //
 // Short tiles show the key figures instead: the latest change, the last 30
 // days' promotions and demotions, and the tracker longest in its group.
 export function GroupEventsWidget({ trackersWithStats, loading, size }: WidgetProps) {
-  const { data, isLoading, error } = useQuery(queries.groupEvents.list());
-  const trackers = useMemo(() => new Map(trackersWithStats.map(({ tracker }) => [tracker.id, tracker])), [trackersWithStats]);
+  const { data, isLoading, error, refetch } = useQuery(queries.groupEvents.list());
+  const trackerList = useMemo(() => trackersWithStats.map(({ tracker }) => tracker), [trackersWithStats]);
+  const trackers = useMemo(() => new Map(trackerList.map((tracker) => [tracker.id, tracker])), [trackerList]);
+  // The tracker whose history the drawer shows, or null while it's closed.
+  const [historyFor, setHistoryFor] = useState<number | null>(null);
+  const openHistory = (trackerId: number) => setHistoryFor(trackerId);
   const changes = useMemo(() => groupChanges(data ?? []), [data]);
   const stats = useMemo(() => groupStats(data ?? [], new Set(trackers.keys())), [data, trackers]);
   const labelOf = (id: number) => {
@@ -101,9 +118,7 @@ export function GroupEventsWidget({ trackersWithStats, loading, size }: WidgetPr
   };
 
   const latest = stats.latest?.event;
-  const latestTracker = latest && trackers.get(latest.tracker_id);
   const longest = stats.longestHeld;
-  const longestTracker = longest && trackers.get(longest.trackerId);
   const figures: Stat[] = [
     ...(latest
       ? [
@@ -113,7 +128,7 @@ export function GroupEventsWidget({ trackersWithStats, loading, size }: WidgetPr
             value: latest.to_group,
             detail: `${labelOf(latest.tracker_id)} · ${latest.event_type === "promotion" ? "promoted" : "demoted"}`,
             tone: latest.event_type === "promotion" ? ("good" as const) : ("bad" as const),
-            to: latestTracker ? trackerPath(latestTracker) : undefined,
+            onClick: () => openHistory(latest.tracker_id),
           },
         ]
       : []),
@@ -126,7 +141,7 @@ export function GroupEventsWidget({ trackersWithStats, loading, size }: WidgetPr
             label: "Longest in group",
             value: compactAge(longest.ms),
             detail: `${labelOf(longest.trackerId)} · ${longest.group}`,
-            to: longestTracker ? trackerPath(longestTracker) : undefined,
+            onClick: () => openHistory(longest.trackerId),
           },
         ]
       : []),
@@ -153,9 +168,27 @@ export function GroupEventsWidget({ trackersWithStats, loading, size }: WidgetPr
         <FittedList
           items={changes}
           h={size.h}
-          render={(change) => <ChangeLine change={change} tracker={trackers.get(change.event.tracker_id)} wide={atLeast(size, { w: 7 })} />}
+          render={(change) => (
+            <ChangeLine
+              change={change}
+              tracker={trackers.get(change.event.tracker_id)}
+              wide={atLeast(size, { w: 7 })}
+              onOpen={() => openHistory(change.event.tracker_id)}
+            />
+          )}
         />
       )}
+
+      <GroupEventHistoryDrawer
+        isOpen={historyFor !== null}
+        onClose={() => setHistoryFor(null)}
+        events={data ?? []}
+        trackers={trackerList}
+        trackerId={historyFor ?? undefined}
+        onEventUpdated={async () => {
+          await refetch();
+        }}
+      />
     </DashboardTile>
   );
 }
