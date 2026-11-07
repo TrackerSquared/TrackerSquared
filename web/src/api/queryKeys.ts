@@ -50,6 +50,9 @@ export const queryKeys = {
         withStatsAll: ["trackers", "with_stats"] as const,
         withStats: ({ range = "1w", from, to }: StatsRange = {}) =>
             ["trackers", "with_stats", normalizeQueryRange(range), iso(from), iso(to)] as const,
+        // A tracker looked up by slug, for a tracker page whose id isn't known yet.
+        bySlug: (slug: string, range: QueryRange) =>
+            ["trackers", "by_slug", slug.trim().toLowerCase(), normalizeQueryRange(range)] as const,
     },
 
     tracker: {

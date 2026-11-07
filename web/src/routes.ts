@@ -5,7 +5,7 @@ import { queries } from "./api/queries";
 import type { QueryRange } from "./types/tracker";
 import type { UserSettings as Settings } from "./types/settings";
 import { TRACKERS_VIEWS, type TrackersView } from "./components/trackers/metricValues";
-import { findTrackerBySlug } from "./utils/trackers";
+import { cachedTrackerBySlug } from "./api/trackerCache";
 import { analyticsRangeParam, presetRangeParam, rangeFromSetting, trackerRangeParam } from "./utils/ranges";
 import { oneOfParam } from "./utils/viewState";
 
@@ -90,13 +90,20 @@ export const ROUTES: AppRoute[] = [
         Page: lazyPage(() => import("./pages/TrackerDetail"), (m) => m.TrackerDetail),
         prefetch: ({ queryClient, params, search, settings }) => {
             const range = urlRange(search, trackerRangeParam.parse, defaultRange(settings));
-            // The slug resolves through the tracker list, so that comes first.
-            void queryClient.fetchQuery(queries.trackers.list()).then((trackers) => {
-                const tracker = findTrackerBySlug(trackers, params.slug);
-                if (!tracker) return;
-                void queryClient.prefetchQuery(queries.tracker.stats(tracker.id, range));
-                void queryClient.prefetchQuery(queries.tracker.data(tracker.id, range));
-            }, () => {});
+            // Resolves the slug the way the page does: from the cache, else by
+            // fetching the tracker by slug. The sections' data is left for the
+            // page, so sweeping across tracker links stays cheap.
+            const slug = params.slug ?? "";
+            const cached = cachedTrackerBySlug(queryClient, slug);
+            if (cached) {
+                void queryClient.prefetchQuery(queries.tracker.stats(cached.tracker.id, range));
+                void queryClient.prefetchQuery(queries.tracker.data(cached.tracker.id, range));
+                return;
+            }
+            void queryClient.fetchQuery(queries.tracker.statsBySlug(slug, range)).then(
+                ({ tracker }) => void queryClient.prefetchQuery(queries.tracker.data(tracker.id, range)),
+                () => {}
+            );
         },
     },
     {

@@ -50,9 +50,11 @@ import { BonusPointsSection } from "../components/tracker/BonusPointsSection"
 import { UserGroupProgressionSection } from "../components/tracker/UserGroupProgressionSection"
 import { calculateEffectiveBuffer } from "../utils/bonusConversion"
 import type { DataPointSource, QueryRange, Stats, TrackerStats } from "../types/tracker"
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useMediaQuery } from "../hooks/useMediaQuery"
-import { findTrackerBySlug } from "../utils/trackers"
+import { cachedTrackerBySlug } from "../api/trackerCache"
+import { prefetchTrackerSections } from "../api/queries"
+import { isNotFoundError } from "../api/client"
 import { NotTrackingPage } from "../components/tracker/NotTrackingPage"
 import { useSourceSync } from "../hooks/useSourceSync"
 import { TrackerProfileHeader } from "../components/tracker/TrackerProfileHeader"
@@ -247,21 +249,28 @@ function formatMetricTitle(key: string): string {
         .replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
-// /trackers/:slug. Resolves the slug against the tracker list, then shows the
-// tracker by id (the rest of the API is still id-based).
+// /trackers/:slug. Works out the tracker's id, then shows the tracker by id
+// (the rest of the API is id-based). The id usually comes from the cache, as
+// the dashboard or tracker list has had this tracker already. Otherwise one
+// request fetches the tracker and its stats by slug, and the page goes on from
+// there, so there's never a trip for the whole tracker list first.
 export function TrackerDetail() {
     const { slug = "" } = useParams<{ slug: string }>()
-    const { data: trackers, error, refetch } = useQuery(queries.trackers.list())
-    const tracker = findTrackerBySlug(trackers, slug)
+    const { settings } = useSettings()
+    const [range] = useUrlState("range", trackerRangeParam, rangeFromSetting(settings.defaultDashboardRange || "1w"))
+    const queryClient = useQueryClient()
+    const cached = cachedTrackerBySlug(queryClient, slug)
+    const bySlug = useQuery({ ...queries.tracker.statsBySlug(slug, range), enabled: !cached })
+    const id = cached?.tracker.id ?? bySlug.data?.tracker.id
     // Names the page after the tracker, for Back links on pages opened from here.
-    usePageTitle(tracker?.name)
+    usePageTitle(cached?.tracker.name ?? bySlug.data?.tracker.name)
 
-    if (!trackers) {
-        if (error) return <TrackerLoadError message={error.message} onRetry={() => refetch()} />
+    if (id == null) {
+        if (isNotFoundError(bySlug.error)) return <NotTrackingPage slug={slug} />
+        if (bySlug.error) return <TrackerLoadError message={bySlug.error.message} onRetry={() => bySlug.refetch()} />
         return <TrackerDetailSkeleton />
     }
-    if (!tracker) return <NotTrackingPage slug={slug} />
-    return <TrackerDetailView id={tracker.id} />
+    return <TrackerDetailView id={id} slug={slug} />
 }
 
 // The most additional metric cards one row holds at the current screen width.
@@ -273,7 +282,8 @@ function useMetricsPerRow(): number {
     return xl ? 5 : lg ? 4 : md ? 3 : sm ? 2 : 1
 }
 
-function TrackerDetailView({ id }: { id: number }) {
+function TrackerDetailView({ id, slug }: { id: number; slug: string }) {
+    const queryClient = useQueryClient()
     const { settings } = useSettings()
     const metricsPerRow = useMetricsPerRow()
     const navigate = useNavigate()
@@ -289,6 +299,10 @@ function TrackerDetailView({ id }: { id: number }) {
     // stats object keeps every metric showing "—" without null checks everywhere.
     const hasData = loadedStats !== null
     const stats = loadedStats ?? emptyTrackerStats(id)
+
+    // The sections below mount once the tracker has loaded; start their
+    // requests now, alongside the tracker's own.
+    useEffect(() => prefetchTrackerSections(queryClient, id), [queryClient, id])
 
     useEffect(() => {
         if (activeTab === "progression" && !isLoading && tracker) {
@@ -370,6 +384,11 @@ function TrackerDetailView({ id }: { id: number }) {
         // can't look up directly, so only real sources are passed along.
         const pointSource = isDataSource(point.source) ? `&point_source=${point.source}` : ""
         navigate(`/datapoints?tracker_id=${id}&timestamp=${encodeURIComponent(point.timestamp.toISOString())}${pointSource}`)
+    }
+
+    // The id came from the cache, but the tracker has since been removed.
+    if (isNotFoundError(error)) {
+        return <NotTrackingPage slug={slug} />
     }
 
     // Only show full-page skeleton on initial mount when no data is in memory yet

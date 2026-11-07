@@ -1,4 +1,5 @@
-import { queryOptions } from "@tanstack/react-query";
+import { queryOptions, type QueryClient } from "@tanstack/react-query";
+import { retryUnlessNotFound } from "./client";
 import type { QueryRange, Resolution } from "../types/tracker";
 import type { DataPointFilterParams } from "../types/datapoints";
 import type { RouteFilters } from "../types/pathways";
@@ -52,7 +53,23 @@ export const queries = {
 
     tracker: {
         stats: (id: number, range: QueryRange) =>
-            queryOptions({ queryKey: queryKeys.tracker.stats(id, range), queryFn: () => getTrackerWithStats(id, { range }) }),
+            queryOptions({
+                queryKey: queryKeys.tracker.stats(id, range),
+                queryFn: () => getTrackerWithStats(id, { range }),
+                retry: retryUnlessNotFound,
+            }),
+        // The same tracker and stats, found by slug in one request. The result
+        // also fills the by-id entry above, which the page reads from then on.
+        statsBySlug: (slug: string, range: QueryRange) =>
+            queryOptions({
+                queryKey: queryKeys.trackers.bySlug(slug, range),
+                queryFn: async ({ client }) => {
+                    const result = await getTrackerWithStats(slug.trim(), { range });
+                    client.setQueryData(queryKeys.tracker.stats(result.tracker.id, range), result);
+                    return result;
+                },
+                retry: retryUnlessNotFound,
+            }),
         // The window ends when the fetch runs, so a refetch moves it up to now.
         data: (id: number, range: QueryRange, resolution: Resolution = "auto") =>
             queryOptions({
@@ -197,3 +214,20 @@ export const queries = {
             queryOptions({ queryKey: queryKeys.pathways.status(), queryFn: () => getPathwaysStatus(), staleTime: PATHWAYS_DATASET_STALE }),
     },
 };
+
+/**
+ * Starts every query the tracker page's sections run, as soon as the tracker's
+ * id is known. The sections only mount once the tracker has loaded, so without
+ * this their requests would wait for it. Fresh data isn't fetched again.
+ */
+export function prefetchTrackerSections(queryClient: QueryClient, id: number): void {
+    void queryClient.prefetchQuery(queries.tracker.sources(id));
+    void queryClient.prefetchQuery(queries.tracker.actions(id));
+    void queryClient.prefetchQuery(queries.tracker.automations(id));
+    void queryClient.prefetchQuery(queries.tracker.progression(id));
+    void queryClient.prefetchQuery(queries.tracker.groupEvents(id));
+    void queryClient.prefetchQuery(queries.tracker.targets(id));
+    void queryClient.prefetchQuery(queries.tracker.qui(id));
+    void queryClient.prefetchQuery(queries.tracker.prowlarrIndexers(id));
+    void queryClient.prefetchQuery(queries.prowlarr.syncProfiles());
+}

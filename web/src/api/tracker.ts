@@ -94,15 +94,16 @@ export async function getTracker(id: number): Promise<Tracker> {
     }
 }
 
+// Takes the tracker's id or its slug: the server resolves either.
 export async function getTrackerWithStats(
-    id: number,
+    idOrSlug: number | string,
     { range = "1w" }: { range?: QueryRange } = {}
 ): Promise<TrackerWithStats> {
     const normalizedRange = normalizeQueryRange(range);
     try {
         const params: Record<string, string> = { include_stats: "true" };
         if (normalizedRange) params.range = normalizedRange;
-        const { data } = await api.get<TrackerWithStatsDTO>(`/trackers/${id}`, { params });
+        const { data } = await api.get<TrackerWithStatsDTO>(`/trackers/${encodeURIComponent(idOrSlug)}`, { params });
         return parseTrackerWithStats(data);
     } catch (error) {
         console.error("failed to fetch tracker stats", error);

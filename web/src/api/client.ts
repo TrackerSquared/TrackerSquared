@@ -41,6 +41,15 @@ apiClient.interceptors.response.use(
     }
 );
 
+export function isNotFoundError(err: unknown): boolean {
+    return isAxiosError(err) && err.response?.status === 404;
+}
+
+// The client's default (one retry), minus a 404: asking again won't find it.
+export function retryUnlessNotFound(failureCount: number, err: Error): boolean {
+    return failureCount < 1 && !isNotFoundError(err);
+}
+
 export function getApiErrorMessage(err: unknown, fallback = "An unexpected error occurred"): string {
     if (axios.isAxiosError(err)) {
         return messageFromBody(err.response?.data) || err.message || fallback;
