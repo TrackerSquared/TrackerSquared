@@ -1,10 +1,68 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
+/**
+ * Starts downloading the Dashboard's code from the HTML when the app opens on
+ * "/" (the landing page), instead of waiting for the entry script to run and
+ * ask for it. Other pages don't fetch it early. It covers the Dashboard chunk
+ * and everything it imports that the entry doesn't already preload, such as
+ * vendor-charts.
+ */
+function preloadLandingPage(): Plugin {
+  return {
+    name: 'preload-landing-page',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, { bundle, chunk: entry }) {
+        if (!bundle || !entry) return
+
+        const chunks = Object.values(bundle).filter((c) => c.type === 'chunk')
+        const byFile = new Map(chunks.map((c) => [c.fileName, c]))
+        const page = chunks.find((c) => c.facadeModuleId?.endsWith('/src/pages/Dashboard.tsx'))
+        if (!page) throw new Error('preload-landing-page: no chunk for src/pages/Dashboard.tsx')
+
+        // A chunk plus everything it statically imports.
+        const withImports = (fileName: string, seen = new Set<string>()) => {
+          if (seen.has(fileName)) return seen
+          seen.add(fileName)
+          for (const dep of byFile.get(fileName)?.imports ?? []) withImports(dep, seen)
+          return seen
+        }
+        const alreadyLoaded = withImports(entry.fileName)
+        const scripts = [...withImports(page.fileName)].filter((f) => !alreadyLoaded.has(f))
+        const styles = scripts.flatMap((f) => [...(byFile.get(f)?.viteMetadata?.importedCss ?? [])])
+
+        // crossorigin matches the entry's own preloads, so the browser reuses
+        // these downloads when the page's dynamic import asks for them.
+        const files = JSON.stringify({ scripts, styles })
+        return [
+          {
+            tag: 'script',
+            injectTo: 'head',
+            children: `(function () {
+  if (location.pathname !== "/") return;
+  var f = ${files};
+  function add(rel, href, as) {
+    var l = document.createElement("link");
+    l.rel = rel; l.href = "/" + href; l.crossOrigin = "";
+    if (as) l.as = as;
+    document.head.appendChild(l);
+  }
+  f.scripts.forEach(function (s) { add("modulepreload", s); });
+  f.styles.forEach(function (s) { add("preload", s, "style"); });
+})();`,
+          },
+        ]
+      },
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), preloadLandingPage()],
   define: {
     // Tells a saved query cache which build wrote it (see src/lib/persistence.ts).
     __BUILD_ID__: JSON.stringify(new Date().toISOString()),
