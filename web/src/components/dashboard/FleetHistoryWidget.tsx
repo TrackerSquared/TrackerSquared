@@ -104,14 +104,14 @@ export function FleetHistoryWidget({ trackersWithStats, loading, range, size, op
   const metric: FleetMetric = choice === "buffer" && settings.combineBonusAndBuffer ? "effectiveBuffer" : choice;
   const span = SAMPLING[normalizeQueryRange(range)];
 
-  // Start where the server's stats for this range start, so the sparkline and
-  // the baseline below line up with the rest of the dashboard. The server works
-  // the start out as "now minus range", so it moves on every stats refetch; the
-  // key names only the range, and the fetch reads the start when it runs.
+  // The points are fetched alongside the stats rather than after them: the
+  // fetch works out the range's start itself, as the server does. The series
+  // still starts where the server's stats start, so the sparkline and the
+  // baseline below line up with the rest of the dashboard.
   const from = trackersWithStats.find((t) => t.stats)?.stats?.start.getTime() ?? null;
   const { data, isLoading, error } = useQuery({
-    ...queries.datapoints.fleet(range, { from: from ?? 0, resolution: span?.resolution ?? "auto" }),
-    enabled: Boolean(span) && from != null,
+    ...queries.datapoints.fleet(range, span?.resolution ?? "auto"),
+    enabled: Boolean(span),
     placeholderData: keepPreviousData,
   });
 
@@ -175,7 +175,7 @@ export function FleetHistoryWidget({ trackersWithStats, loading, range, size, op
       actions={<MetricToggle options={choices(settings.combineBonusAndBuffer)} value={choice} onChange={setChoice} />}
       flush={short}
     >
-      {/* Until the stats arrive there's no start to fetch from. */}
+      {/* The series needs both the points and the stats' baseline. */}
       {loading || (isLoading && !data) ? (
         <TileSkeleton size={size} shape="chart" />
       ) : !span || from == null ? (

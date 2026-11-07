@@ -119,13 +119,13 @@ export const queries = {
                 queryKey: queryKeys.datapoints.count(params),
                 queryFn: () => getDataPointsCount(params).catch(() => null),
             }),
-        // The whole fleet's points for a dashboard range. `from` is where the
-        // server's stats for that range start; it moves with the clock, so it
-        // isn't part of the key.
-        fleet: (range: QueryRange, { from, resolution }: { from: number; resolution: Resolution }) =>
+        // The whole fleet's points for a dashboard range. The start is worked
+        // out when the fetch runs, as now minus the range, the way the server
+        // works out where its stats start. So this needn't wait for the stats.
+        fleet: (range: QueryRange, resolution: Resolution) =>
             queryOptions({
                 queryKey: queryKeys.datapoints.fleet(range),
-                queryFn: () => listDataPoints({ resolution, from: new Date(from), limit: 5000 }),
+                queryFn: () => listDataPoints({ resolution, from: presetRangeStart(range, new Date()), limit: 5000 }),
             }),
     },
 
