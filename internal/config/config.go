@@ -4,13 +4,15 @@ package config
 import (
 	"encoding/hex"
 	"fmt"
-	"github.com/TrackerSquared/TrackerSquared/internal/platform/units"
 	"log/slog"
 	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+	"github.com/TrackerSquared/TrackerSquared/internal/platform/units"
 
 	"github.com/joho/godotenv"
 )
@@ -23,6 +25,7 @@ type AppConfig struct {
 	SecretKey            []byte
 	MinimumSyncFrequency time.Duration
 	BaseURL              string
+	AllowInsecure        bool
 }
 
 func New() (*AppConfig, error) {
@@ -81,6 +84,15 @@ func New() (*AppConfig, error) {
 	}
 	appConfig.BaseURL = url
 
+	allowInsecure := os.Getenv("ALLOW_INSECURE")
+	switch allowInsecure {
+	case "true":
+		appConfig.AllowInsecure = true
+	case "false":
+		appConfig.AllowInsecure = false
+	default:
+		return nil, fmt.Errorf("unknown ALLOW_INSECURE value %s: %w", allowInsecure, domain.ErrBadRequest)
+	}
 	return appConfig, nil
 }
 
