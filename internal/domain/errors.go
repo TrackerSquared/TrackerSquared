@@ -41,6 +41,7 @@ var (
 
 	ErrInvalidCredentials = errors.New("invalid credentials")
 	ErrMissingCredentials = errors.New("missing credentials")
+	ErrSessionExpired     = errors.New("session expired")
 
 	ErrNonMatchingMetric = errors.New("metric given doesnt match metric parsed")
 	ErrTooManyPaths      = errors.New("type only supports one path")
