@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"log"
 	"log/slog"
@@ -52,7 +53,6 @@ func main() {
 	defer db.Close()
 	slog.Info("Database successfully setup")
 
-
 	log.Printf("Database configured successfully")
 
 	iconStorage, err := icons.NewIconStorage("./icons", config.IconDir)
@@ -89,6 +89,8 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	userRepo := repository.NewUsersRepository(db)
+	sessionRepo := repository.NewSessionsRepository(db)
 
 	defRegistry, err := tracker.NewRegistry("./definitions", config.RegistryDir)
 	if err != nil {
@@ -156,10 +158,29 @@ func main() {
 	targetService := service.NewTargetService(targetRepo, progressionService, trackerService, notifService)
 	ingestionService := service.NewIngestionService(trackerService, dataPointService, evaluator, groupService, customMetricService, targetService, notifService, sourcesRepo, transactor)
 	syncService := service.NewSyncService(trackerService, dataPointService, clientFactory, ingestionService, sourcesRepo, credsService)
+	auth, err := service.NewAuthService(userRepo, sessionRepo, transactor)
+	if err != nil {
+		slog.Error("failed to start auth service", "error", err)
+		return
+	}
 
 	pathwaysService, err := service.NewPathwayService(defRegistry, progressionService)
 	if err != nil {
 		slog.Error("failed to start pathways service", "error", err)
+		return
+	}
+
+	if len(os.Args) > 1 {
+		if os.Args[1] != "reset-password" {
+			slog.Error("known command", "command", os.Args[1])
+			return
+		}
+		if len(os.Args) != 3 {
+			slog.Error("reset-password must be formatted as: reset-password <username>")
+			return
+		}
+		username := os.Args[2]
+		resetPassword(ctx, auth, username)
 		return
 	}
 
@@ -252,4 +273,22 @@ func main() {
 	}
 
 	log.Println("Application exited cleanly")
+}
+
+func resetPassword(ctx context.Context, auth *service.AuthService, username string) {
+	user, err := auth.GetUser(ctx)
+	if err != nil {
+		if errors.Is(err, domain.ErrNotFound) {
+			slog.Error("unknown user", "username", username)
+			return
+		}
+		slog.Error("failed to get user", "username", username, "error", err)
+		return
+	}
+	newPassword := rand.Text()
+	err = auth.SetPassword(ctx, user.ID, username, newPassword)
+	if err != nil {
+		slog.Error("failed to set new password", "error", err)
+	}
+	slog.Info("password updated")
 }

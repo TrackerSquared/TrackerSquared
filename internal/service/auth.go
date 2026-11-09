@@ -40,6 +40,10 @@ func NewAuthService(
 	}, nil
 }
 
+func (s *AuthService) GetUser(ctx context.Context) (domain.User, error) {
+	return s.users.Get(ctx)
+}
+
 func (s *AuthService) CreateUser(ctx context.Context, user domain.UserWithPassword) error {
 	if user.Username == "" {
 		return fmt.Errorf("username cannot be blank: %w", domain.ErrBadRequest)
@@ -109,8 +113,11 @@ func (s *AuthService) ChangePassword(ctx context.Context, username string, oldPa
 	if err != nil {
 		return err
 	}
+	return s.SetPassword(ctx, id, username, newPassword)
+}
 
-	hashPass, err := hashPassword(newPassword)
+func (s *AuthService) SetPassword(ctx context.Context, id int64, username string, password string) error {
+	hashPass, err := hashPassword(password)
 	if err != nil {
 		return err
 	}
