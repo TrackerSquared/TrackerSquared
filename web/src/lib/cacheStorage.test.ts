@@ -32,6 +32,13 @@ describe("shouldPersist", () => {
         assert.equal(shouldPersist(k.webhooks.list()), false);
     });
 
+    // Signing out wipes the saved cache, but the user's own details shouldn't
+    // be written there in the first place.
+    it("never saves who is signed in", () => {
+        assert.equal(shouldPersist(k.auth.me()), false);
+        assert.equal(shouldPersist(k.auth.status()), false);
+    });
+
     it("leaves out large lists", () => {
         assert.equal(shouldPersist(k.tracker.data(1, "1M")), false);
         assert.equal(shouldPersist(k.datapoints.list({ limit: 50 })), false);

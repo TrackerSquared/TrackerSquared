@@ -7,6 +7,7 @@ import { NavigationTracker } from "./components/layout/NavigationTracker"
 import { RootErrorBoundary } from "./components/layout/RootErrorBoundary"
 import { SettingsProvider } from "./context/SettingsProvider"
 import { NotificationProvider } from "./context/NotificationProvider"
+import { AuthGate } from "./components/auth/AuthGate"
 import { NotFoundPage, ROUTES } from "./routes"
 
 // Navigation runs in a transition (React Router does this), so while the next
@@ -38,23 +39,29 @@ function AnimatedRoutes() {
   )
 }
 
+// The sign-in gate sits inside the theme and motion settings, so the sign-in
+// screen looks like the app, and outside everything that talks to the server
+// (notifications, the router's pages and prefetching), so none of it runs
+// while signed out.
 function App() {
   return (
     <RootErrorBoundary>
       <SettingsProvider>
-        <NotificationProvider>
-          <div className="app-layout min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
-            {/* Honour the system's reduced-motion setting for every animation */}
-            <MotionConfig reducedMotion="user">
-              <BrowserRouter>
-                <NavigationTracker />
-                <NavigationPrefetcher />
-                <Navbar />
-                <AnimatedRoutes />
-              </BrowserRouter>
-            </MotionConfig>
-          </div>
-        </NotificationProvider>
+        <div className="app-layout min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
+          {/* Honour the system's reduced-motion setting for every animation */}
+          <MotionConfig reducedMotion="user">
+            <AuthGate>
+              <NotificationProvider>
+                <BrowserRouter>
+                  <NavigationTracker />
+                  <NavigationPrefetcher />
+                  <Navbar />
+                  <AnimatedRoutes />
+                </BrowserRouter>
+              </NotificationProvider>
+            </AuthGate>
+          </MotionConfig>
+        </div>
       </SettingsProvider>
     </RootErrorBoundary>
   )

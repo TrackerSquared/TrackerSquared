@@ -1,5 +1,5 @@
 import type { DataSource, Source, SourceDTO } from "../types/tracker"
-import apiClient, { isAxiosError } from "./client"
+import apiClient, { isAxiosError, signalUnauthorized } from "./client"
 import { sourcesChanged, sourcesSynced } from "./invalidation"
 
 const api = apiClient;
@@ -153,6 +153,8 @@ export async function syncTrackers(
 ): Promise<{ completed: boolean }> {
     const params = trackerIds.length ? `?ids=${trackerIds.join(",")}` : "";
     const response = await fetch(`/api/trackers/sync${params}`, { method: "POST", signal });
+    // Raw fetch skips the axios interceptor, so report an ended session here.
+    if (response.status === 401) signalUnauthorized();
     if (!response.ok || !response.body) {
         const message = (await response.text().catch(() => "")).trim();
         throw new Error(message || `Sync failed (${response.status})`);

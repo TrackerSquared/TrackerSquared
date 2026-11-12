@@ -9,8 +9,7 @@ import {
     type EntrySnapshot,
 } from "../../utils/navigationOrigins";
 import { routeLabel } from "../../utils/routeMeta";
-
-const APP_NAME = "Tracker²";
+import { APP_NAME } from "./BrandMark";
 
 // Records which page each history entry was opened from, for useBack, and
 // keeps the browser tab's title on the current page's name. Renders nothing;

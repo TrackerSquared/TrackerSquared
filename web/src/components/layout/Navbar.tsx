@@ -6,6 +6,7 @@ import { BellIcon, SettingsCogIcon } from "../notifications/NotificationIcons";
 import { NotificationDropdown } from "../notifications/NotificationDropdown";
 import { useNotification } from "../../context/NotificationContext";
 import { XIcon } from "../ui/icons";
+import { BrandMark } from "./BrandMark";
 
 export function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -68,9 +69,7 @@ export function Navbar() {
             state={NAV_ROOT_STATE}
             className="flex items-center gap-2.5 text-slate-900 dark:text-slate-100 font-bold text-lg tracking-tight hover:opacity-85 transition-opacity"
           >
-            <span className="w-7 h-7 rounded-md bg-blue-600 text-white flex items-center justify-center text-xs font-black shadow-xs">
-              T²
-            </span>
+            <BrandMark />
             <span>Tracker Squared</span>
           </Link>
 

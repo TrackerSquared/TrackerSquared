@@ -17,6 +17,7 @@ import { getGeneralSettingDefaults, getGeneralSettings, getWebhooks } from "./se
 import { getJobs } from "./jobs";
 import { getUserscripts } from "./userscripts";
 import { getVersion } from "./system";
+import { getAuthStatus, getMe } from "./auth";
 import { getJoinable, getPathwaysStatus, getPathwayTracker, getPathwayTrackers, getRoutesTo } from "./pathways";
 import { presetRangeStart } from "../utils/ranges";
 import { trackerChartWindow } from "../utils/trackerChart";
@@ -174,6 +175,14 @@ export const queries = {
 
     system: {
         version: () => queryOptions({ queryKey: queryKeys.system.version(), queryFn: () => getVersion() }),
+    },
+
+    auth: {
+        // Asked each time the sign-in screen opens, since setup may have
+        // happened elsewhere since.
+        status: () => queryOptions({ queryKey: queryKeys.auth.status(), queryFn: () => getAuthStatus(), staleTime: 0 }),
+        // Only changes on login, which starts from an empty cache anyway.
+        me: () => queryOptions({ queryKey: queryKeys.auth.me(), queryFn: () => getMe(), staleTime: Infinity }),
     },
 
     prowlarr: {

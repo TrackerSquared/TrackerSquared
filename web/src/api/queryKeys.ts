@@ -132,6 +132,12 @@ export const queryKeys = {
         version: () => ["system", "version"] as const,
     },
 
+    // Never persisted (see cacheStorage.ts), so the username isn't saved in the browser.
+    auth: {
+        status: () => ["auth", "status"] as const,
+        me: () => ["auth", "me"] as const,
+    },
+
     prowlarr: {
         all: ["prowlarr"] as const,
         status: () => ["prowlarr", "status"] as const,

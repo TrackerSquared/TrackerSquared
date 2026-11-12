@@ -8,10 +8,14 @@ interface SecretInputProps {
     onChange: (e: ChangeEvent<HTMLInputElement>) => void;
     placeholder?: string;
     mono?: boolean;
+    // "off" by default, as most secrets here belong to other services. Sign-in
+    // forms pass "current-password" or "new-password" so password managers work.
+    autoComplete?: string;
+    autoFocus?: boolean;
 }
 
 // A password-style input with an eye button to show what's been typed.
-export function SecretInput({ id, name, value, onChange, placeholder, mono = false }: SecretInputProps) {
+export function SecretInput({ id, name, value, onChange, placeholder, mono = false, autoComplete = "off", autoFocus }: SecretInputProps) {
     const [visible, setVisible] = useState(false);
 
     return (
@@ -23,7 +27,8 @@ export function SecretInput({ id, name, value, onChange, placeholder, mono = fal
                 value={value}
                 onChange={onChange}
                 placeholder={placeholder}
-                autoComplete="off"
+                autoComplete={autoComplete}
+                autoFocus={autoFocus}
                 className={`${INPUT_CLASS} pr-10 ${mono ? "font-mono" : ""}`}
             />
             <button

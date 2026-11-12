@@ -24,12 +24,34 @@ function messageFromBody(data: unknown): string | undefined {
     return undefined;
 }
 
+// What to do when the session has ended. authState.ts sets this, so this file
+// doesn't depend on React or the query cache.
+let unauthorizedHandler: (() => void) | null = null;
+
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+    unauthorizedHandler = handler;
+}
+
+// Reports a 401 from outside axios, such as a raw fetch.
+export function signalUnauthorized(): void {
+    unauthorizedHandler?.();
+}
+
+// A 401 from the login endpoint means wrong credentials, which the form shows.
+// From anywhere else it means there's no valid session.
+function endsSession(error: AxiosError): boolean {
+    return error.response?.status === 401 && error.config?.url !== "/auth/login";
+}
+
 /**
- * Global response interceptor for unified error formatting.
+ * Global response interceptor for unified error formatting, and for sending
+ * the app to the sign-in screen when the session has ended.
  */
 apiClient.interceptors.response.use(
     (response) => response,
     (error: AxiosError) => {
+        if (endsSession(error)) signalUnauthorized();
+
         const errorMsg =
             messageFromBody(error.response?.data) ||
             error.message ||
@@ -45,9 +67,19 @@ export function isNotFoundError(err: unknown): boolean {
     return isAxiosError(err) && err.response?.status === 404;
 }
 
-// The client's default (one retry), minus a 404: asking again won't find it.
+export function isUnauthorizedError(err: unknown): boolean {
+    return isAxiosError(err) && err.response?.status === 401;
+}
+
+// The client's default: one retry, but not for a 401, since the session has
+// ended and asking again gets the same answer.
+export function retryUnlessUnauthorized(failureCount: number, err: Error): boolean {
+    return failureCount < 1 && !isUnauthorizedError(err);
+}
+
+// The client's default, minus a 404 as well: asking again won't find it.
 export function retryUnlessNotFound(failureCount: number, err: Error): boolean {
-    return failureCount < 1 && !isNotFoundError(err);
+    return retryUnlessUnauthorized(failureCount, err) && !isNotFoundError(err);
 }
 
 export function getApiErrorMessage(err: unknown, fallback = "An unexpected error occurred"): string {
