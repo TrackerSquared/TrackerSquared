@@ -108,12 +108,30 @@ func (s *AuthService) Logout(ctx context.Context, token string) error {
 	return nil
 }
 
-func (s *AuthService) ChangePassword(ctx context.Context, username string, oldPassword string, newPassword string) error {
+func (s *AuthService) ChangePassword(ctx context.Context, username string, oldPassword string, newPassword string) (string, error) {
 	id, err := s.checkUserCredentials(ctx, domain.UserWithPassword{Username: username, Password: oldPassword})
 	if err != nil {
-		return err
+		return "", err
 	}
-	return s.SetPassword(ctx, id, username, newPassword)
+	var token string
+	err = s.transactor.WithinTx(ctx, func(ctx context.Context) error {
+		err := s.SetPassword(ctx, id, username, newPassword)
+		if err != nil {
+			return err
+		}
+		token, err = s.Login(ctx, domain.UserWithPassword{
+			Username: username,
+			Password: newPassword,
+		})
+		if err != nil {
+			return err
+		}
+		return nil
+	})
+	if err != nil {
+		return "", err
+	}
+	return token, nil
 }
 
 func (s *AuthService) SetPassword(ctx context.Context, id int64, username string, password string) error {

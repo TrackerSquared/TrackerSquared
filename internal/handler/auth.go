@@ -25,6 +25,8 @@ func NewAuthHandler(
 	}
 }
 
+const year_seconds = 31536000
+
 func (h *AuthHandler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/auth/login", h.login)
 	mux.HandleFunc("POST /api/auth/logout", h.logout)
@@ -55,7 +57,7 @@ func (h *AuthHandler) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	http.SetCookie(w, h.sessionCookie(token, 31536000))
+	http.SetCookie(w, h.sessionCookie(token, year_seconds))
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -156,20 +158,21 @@ func (h *AuthHandler) changePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = h.authService.ChangePassword(r.Context(), u.Username, passwords.OldPassword, passwords.NewPassword)
+	token, err := h.authService.ChangePassword(r.Context(), u.Username, passwords.OldPassword, passwords.NewPassword)
 	if err != nil {
 		if errors.Is(err, domain.ErrBadRequest) {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		if errors.Is(err, domain.ErrConflict) {
-			http.Error(w, "user already setup", http.StatusConflict)
+		if errors.Is(err, domain.ErrInvalidCredentials) {
+			http.Error(w, "password incorrect", http.StatusBadRequest)
 			return
 		}
 		slog.Debug("failed to change password", "error", err)
 		http.Error(w, "failed to change password", http.StatusInternalServerError)
 		return
 	}
+	http.SetCookie(w, h.sessionCookie(token, year_seconds))
 	w.WriteHeader(http.StatusNoContent)
 }
 
