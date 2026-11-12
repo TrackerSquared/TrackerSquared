@@ -1,6 +1,6 @@
 import { queries } from "../api/queries"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Link, useNavigate } from "react-router-dom"
+import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import { useBack } from "../hooks/useBack"
 import { addTracker, deleteTracker, getTracker, updateTracker } from "../api/tracker"
 import { useQuery } from "@tanstack/react-query"
@@ -74,6 +74,10 @@ const STEP_TEXT: Record<AddTrackerStep, { label: string; title: string; descript
     },
 }
 
+function openedFromWelcome(backTo: string): boolean {
+    return backTo === "/welcome" || backTo.startsWith("/welcome?")
+}
+
 // Step-by-step setup for a new tracker. The tracker is created (inactive) when
 // the details step is confirmed, so the later steps can save credentials,
 // sources and integrations against it. Cancelling or leaving the page deletes
@@ -107,9 +111,19 @@ export function AddTracker() {
         .filter((d) => !excludedDefinitionSlugs.includes(d.slug))
         .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }))
 
-    // Start on the first available tracker once both lists have loaded.
+    // ?definition=<slug> asks to start on that tracker (the welcome wizard's
+    // tracker list links here this way). One that doesn't exist or is already
+    // added can't be used, and the details step says so rather than quietly
+    // starting on another.
+    const [searchParams] = useSearchParams()
+    const requestedSlug = searchParams.get("definition")
+    const requestedDefinition = availableDefinitions.find((d) => d.slug === requestedSlug)
+    const requestUnavailable = requestedSlug !== null && existingTrackers !== undefined && definitions.length > 0 && !requestedDefinition
+
+    // Start on the requested tracker, or else the first available, once both
+    // lists have loaded.
     if (!details.definitionSlug && existingTrackers && availableDefinitions.length > 0) {
-        setDetails(detailsForDefinition(availableDefinitions[0]))
+        setDetails(detailsForDefinition(requestedDefinition ?? availableDefinitions[0]))
     }
     const allDefinitionsUsed = existingTrackers !== undefined && definitions.length > 0 && availableDefinitions.length === 0 && !tracker
 
@@ -215,9 +229,12 @@ export function AddTracker() {
             await updateTracker(tracker.id, { is_active: true })
             // The server only syncs active trackers, so this has to come after.
             if (syncOnFinish) await syncTrackerSources(tracker.id, sources)
-            // Replaces the wizard, so Back on the new tracker returns to
-            // wherever "Add Tracker" was clicked.
-            navigate(trackerPath(tracker), { replace: true })
+            // Opened from the welcome wizard: go back to its list of trackers
+            // to add the next one. Otherwise open the new tracker, replacing
+            // the wizard so Back on it returns to wherever "Add Tracker" was
+            // clicked.
+            if (back && openedFromWelcome(back.to)) back.go()
+            else navigate(trackerPath(tracker), { replace: true })
         } catch (err) {
             finishedRef.current = false
             setError(getApiErrorMessage(err, "Couldn't finish setting up the tracker."))
@@ -273,6 +290,13 @@ export function AddTracker() {
                     </div>
 
                     {error && <Alert tone="error">{error}</Alert>}
+
+                    {step === "details" && requestUnavailable && !allDefinitionsUsed && (
+                        <Alert tone="info">
+                            The tracker you picked ({requestedSlug}) isn't available, as it's either already added or has no
+                            definition. Choose another below.
+                        </Alert>
+                    )}
 
                     {step === "details" && allDefinitionsUsed && (
                         <Alert tone="info">

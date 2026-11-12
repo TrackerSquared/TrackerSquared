@@ -1,9 +1,9 @@
 // The welcome wizard's steps, in order. "account" is always done by the time
 // the wizard opens (it's the setup form), so it shows ticked and can't be
 // revisited.
-export type WelcomeStep = "account" | "integrations" | "notifications" | "done";
+export type WelcomeStep = "account" | "integrations" | "trackers" | "notifications" | "done";
 
-export const WELCOME_STEPS: readonly WelcomeStep[] = ["account", "integrations", "notifications", "done"];
+export const WELCOME_STEPS: readonly WelcomeStep[] = ["account", "integrations", "trackers", "notifications", "done"];
 
 export const WELCOME_STEP_TEXT: Record<WelcomeStep, { label: string; title: string; description: string }> = {
     account: {
@@ -16,6 +16,11 @@ export const WELCOME_STEP_TEXT: Record<WelcomeStep, { label: string; title: stri
         title: "Connect your services",
         description:
             "qui reads seeding stats from your torrent clients, and Prowlarr can keep its indexers in step with your trackers. Both are optional.",
+    },
+    trackers: {
+        label: "Trackers",
+        title: "Add your trackers",
+        description: "Set up each tracker you use. Each one opens the add tracker wizard, then comes back here for the next.",
     },
     notifications: {
         label: "Notifications",

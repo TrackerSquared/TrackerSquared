@@ -10,10 +10,12 @@ export function WelcomeSummary({ onEdit }: { onEdit: (step: WelcomeStep) => void
     const qui = useQuery(queries.qui.configured());
     const prowlarr = useQuery(queries.prowlarr.configured());
     const webhooks = useQuery(queries.webhooks.list());
+    const trackers = useQuery(queries.trackers.list());
+    const trackerCount = trackers.data?.length ?? null;
     const webhookCount = webhooks.data?.length ?? null;
 
     return (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <SummaryCard title="Account">
                 <SummaryItem state="done">{me.data ? `Signed in as ${me.data.username}` : "Signed in"}</SummaryItem>
             </SummaryCard>
@@ -23,6 +25,17 @@ export function WelcomeSummary({ onEdit }: { onEdit: (step: WelcomeStep) => void
                 </SummaryItem>
                 <SummaryItem state={prowlarr.data ? "done" : "off"}>
                     {prowlarr.data === undefined ? "Checking Prowlarr…" : prowlarr.data ? "Prowlarr set up" : "Prowlarr not set up"}
+                </SummaryItem>
+            </SummaryCard>
+            <SummaryCard title="Trackers" onEdit={() => onEdit("trackers")}>
+                <SummaryItem state={trackers.error ? "warn" : trackerCount ? "done" : "off"}>
+                    {trackers.error
+                        ? "Couldn't check trackers"
+                        : trackerCount === null
+                        ? "Checking trackers…"
+                        : trackerCount > 0
+                        ? `${trackerCount} tracker${trackerCount === 1 ? "" : "s"} added`
+                        : "No trackers yet"}
                 </SummaryItem>
             </SummaryCard>
             <SummaryCard title="Notifications" onEdit={() => onEdit("notifications")}>

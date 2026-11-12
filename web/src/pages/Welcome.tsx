@@ -15,13 +15,15 @@ import { PageShell } from "../components/ui/PageShell";
 import { NAV_ROOT_STATE } from "../utils/navigationOrigins";
 import { WELCOME_STEPS, WELCOME_STEP_TEXT, type WelcomeStep } from "../ui/onboarding/steps";
 import { WelcomeSummary } from "../ui/onboarding/WelcomeSummary";
+import { WelcomeTrackers } from "../ui/onboarding/WelcomeTrackers";
 
 const STEP_PARAM = oneOfParam<WelcomeStep>(WELCOME_STEPS);
 const INDICATOR_STEPS: WizardStep<WelcomeStep>[] = WELCOME_STEPS.map((id) => ({ id, label: WELCOME_STEP_TEXT[id].label }));
 const LOCKED: WelcomeStep[] = ["account"];
 
-// First-run setup after the account is created: the optional services, then a
-// summary. Every step reuses what Settings shows, so there's one way to set
+// First-run setup after the account is created: the optional services
+// first, so each tracker added next can be linked to them in its own wizard,
+// then trackers, notifications and a summary. Every step reuses what Settings shows, so there's one way to set
 // each thing up. Nothing is saved about the wizard itself; the summary reads
 // what's set up from the server, so it can be left and come back to at any
 // time (it lives at /welcome).
@@ -52,6 +54,7 @@ export function Welcome() {
             <WizardStepPanel stepKey={step} direction={direction} className="space-y-6">
                 <SettingsPanelHeader title={text.title} subtitle={text.description} />
                 {step === "integrations" && <IntegrationsSettingsPanel embedded />}
+                {step === "trackers" && <WelcomeTrackers />}
                 {step === "notifications" && <NotificationsSettingsPanel embedded />}
                 {step === "done" && <WelcomeSummary onEdit={goTo} />}
             </WizardStepPanel>
