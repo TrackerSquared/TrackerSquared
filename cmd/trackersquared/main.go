@@ -250,10 +250,12 @@ func main() {
 		authHandler,
 	)
 
+	cop := http.NewCrossOriginProtection()
+
 	port := ":8080"
 	server := http.Server{
 		Addr:         port,
-		Handler:      handler.RequireAuth(auth)(router),
+		Handler:      cop.Handler(handler.RequireAuth(auth)(router)),
 		ReadTimeout:  10 * time.Second,
 		WriteTimeout: 10 * time.Second,
 		IdleTimeout:  120 * time.Second,
