@@ -11,7 +11,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 	"github.com/TrackerSquared/TrackerSquared/internal/platform/units"
 
 	"github.com/joho/godotenv"
@@ -25,7 +24,7 @@ type AppConfig struct {
 	SecretKey            []byte
 	MinimumSyncFrequency time.Duration
 	BaseURL              string
-	AllowInsecure        bool
+	AllowInsecureCookies bool
 }
 
 func New() (*AppConfig, error) {
@@ -84,14 +83,14 @@ func New() (*AppConfig, error) {
 	}
 	appConfig.BaseURL = url
 
-	allowInsecure := os.Getenv("ALLOW_INSECURE")
+	allowInsecure := os.Getenv("ALLOW_INSECURE_COOKIES")
 	switch allowInsecure {
 	case "true":
-		appConfig.AllowInsecure = true
+		appConfig.AllowInsecureCookies = true
 	case "false":
-		appConfig.AllowInsecure = false
+		appConfig.AllowInsecureCookies = false
 	default:
-		return nil, fmt.Errorf("unknown ALLOW_INSECURE value %s: %w", allowInsecure, domain.ErrBadRequest)
+		appConfig.AllowInsecureCookies = false
 	}
 	return appConfig, nil
 }

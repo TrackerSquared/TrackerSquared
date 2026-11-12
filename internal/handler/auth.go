@@ -1,0 +1,135 @@
+package handler
+
+import (
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net/http"
+
+	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+	"github.com/TrackerSquared/TrackerSquared/internal/service"
+)
+
+type AuthHandler struct {
+	authService   *service.AuthService
+	allowInsecure bool
+}
+
+func NewAuthHandler(
+	authService *service.AuthService,
+	allowInsecure bool,
+) *AuthHandler {
+	return &AuthHandler{
+		authService:   authService,
+		allowInsecure: allowInsecure,
+	}
+}
+
+func (h *AuthHandler) RegisterRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("POST /api/auth/login", h.login)
+	mux.HandleFunc("POST /api/auth/logout", h.logout)
+	mux.HandleFunc("POST /api/auth/users", h.createUser)
+	mux.HandleFunc("GET /api/auth/me", h.me)
+}
+
+func (h *AuthHandler) login(w http.ResponseWriter, r *http.Request) {
+	var user domain.UserWithPassword
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+
+	if err := dec.Decode(&user); err != nil {
+		slog.Debug("invalid request body", "error", err)
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	token, err := h.authService.Login(r.Context(), user)
+	if err != nil {
+		if errors.Is(err, domain.ErrInvalidCredentials) {
+			http.Error(w, "bad credentials", http.StatusUnauthorized)
+			return
+		}
+		http.Error(w, "failed to login", http.StatusInternalServerError)
+		return
+	}
+
+	http.SetCookie(w, h.sessionCookie(token, 31536000))
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *AuthHandler) logout(w http.ResponseWriter, r *http.Request) {
+	cookie, err := r.Cookie("session")
+	if err != nil {
+		http.Error(w, "not logged in", http.StatusUnauthorized)
+		return
+	}
+
+	err = h.authService.Logout(r.Context(), cookie.Value)
+	if err != nil {
+		if errors.Is(err, domain.ErrNotFound) {
+			http.Error(w, "not logged in", http.StatusUnauthorized)
+			return
+		}
+		http.Error(w, "failed to logout", http.StatusInternalServerError)
+		return
+	}
+
+	http.SetCookie(w, h.sessionCookie("", -1))
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *AuthHandler) createUser(w http.ResponseWriter, r *http.Request) {
+	_, err := h.authService.GetUser(r.Context())
+	if !errors.Is(err, domain.ErrNotFound) && err != nil {
+		http.Error(w, "failed to check user", http.StatusInternalServerError)
+		return
+	}
+	if err == nil {
+		http.Error(w, "user already setup", http.StatusConflict)
+		return
+	}
+
+	var user domain.UserWithPassword
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+
+	if err = dec.Decode(&user); err != nil {
+		slog.Debug("invalid request body", "error", err)
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	err = h.authService.CreateUser(r.Context(), user)
+	if err != nil {
+		slog.Debug("failed to create user", "error", err)
+		http.Error(w, "failed to create user", http.StatusInternalServerError)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *AuthHandler) me(w http.ResponseWriter, r *http.Request) {
+	_, ok := UserIDFrom(r.Context())
+	if !ok {
+		http.Error(w, "not logged in", http.StatusUnauthorized)
+		return
+	}
+	user, err := h.authService.GetUser(r.Context())
+	if err != nil {
+		http.Error(w, "failed to get user", http.StatusInternalServerError)
+		return
+	}
+	sendJSON(w, http.StatusOK, user)
+}
+
+func (h *AuthHandler) sessionCookie(value string, age int) *http.Cookie {
+	return &http.Cookie{
+		Name:     "session",
+		Value:    value,
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   !h.allowInsecure,
+		SameSite: http.SameSiteStrictMode,
+		MaxAge:   age,
+	}
+}

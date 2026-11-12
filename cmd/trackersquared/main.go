@@ -204,6 +204,7 @@ func main() {
 	notificationHandler := handler.NewNotificationsHandler(notificationRepo, notificationBroker)
 	sourceHandler := handler.NewSourcesHandler(sourcesService, trackerService, syncService)
 	pathwaysHandler := handler.NewPathwaysHandler(pathwaysService)
+	authHandler := handler.NewAuthHandler(auth, config.AllowInsecureCookies)
 
 	trackers, err := trackerService.ListTrackers(ctx)
 	if err != nil {
@@ -226,30 +227,33 @@ func main() {
 	go schedulerService.Start(ctx)
 	slog.Info("scheduler started")
 
+	router := handler.NewRouter(
+		distFS,
+		trackerHandler,
+		credsHandler,
+		dataHandler,
+		definitionHandler,
+		iconsHandler,
+		actionHandler,
+		prowlarrHandler,
+		automationHandler,
+		jobsHandler,
+		userscriptHandler,
+		settingHandler,
+		quiHandler,
+		systemHandler,
+		groupHandler,
+		targetHandler,
+		notificationHandler,
+		sourceHandler,
+		pathwaysHandler,
+		authHandler,
+	)
+
 	port := ":8080"
 	server := http.Server{
-		Addr: port,
-		Handler: handler.NewRouter(
-			distFS,
-			trackerHandler,
-			credsHandler,
-			dataHandler,
-			definitionHandler,
-			iconsHandler,
-			actionHandler,
-			prowlarrHandler,
-			automationHandler,
-			jobsHandler,
-			userscriptHandler,
-			settingHandler,
-			quiHandler,
-			systemHandler,
-			groupHandler,
-			targetHandler,
-			notificationHandler,
-			sourceHandler,
-			pathwaysHandler,
-		),
+		Addr:         port,
+		Handler:      handler.RequireAuth(auth)(router),
 		ReadTimeout:  10 * time.Second,
 		WriteTimeout: 10 * time.Second,
 		IdleTimeout:  120 * time.Second,
@@ -289,6 +293,7 @@ func resetPassword(ctx context.Context, auth *service.AuthService, username stri
 	err = auth.SetPassword(ctx, user.ID, username, newPassword)
 	if err != nil {
 		slog.Error("failed to set new password", "error", err)
+		return
 	}
-	slog.Info("password updated")
+	slog.Info("password updated", "new_password", newPassword)
 }
