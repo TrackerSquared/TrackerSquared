@@ -1,7 +1,7 @@
-import { useEffect, useId, type ReactNode } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import type { ReactNode } from "react";
 import { useDelayedFlag } from "../../hooks/useDelayedFlag";
 import { Button } from "../ui/Button";
+import { Modal } from "./Modal";
 
 interface ConfirmDialogProps {
     isOpen: boolean;
@@ -20,7 +20,7 @@ interface ConfirmDialogProps {
 }
 
 // A centred confirmation modal. Escape and the backdrop cancel, unless the
-// action is already running.
+// action is already running. Built on Modal.
 export function ConfirmDialog({
     isOpen,
     title,
@@ -34,102 +34,51 @@ export function ConfirmDialog({
     onConfirm,
     onCancel,
 }: ConfirmDialogProps) {
-    const titleId = useId();
     const showBusy = useDelayedFlag(busy);
-
-    useEffect(() => {
-        if (!isOpen) return;
-        const onKeyDown = (e: KeyboardEvent) => {
-            if (e.key === "Escape" && !busy) {
-                e.preventDefault();
-                onCancel();
-            }
-        };
-        document.addEventListener("keydown", onKeyDown);
-        return () => document.removeEventListener("keydown", onKeyDown);
-    }, [isOpen, busy, onCancel]);
-
     const isDanger = tone === "danger";
 
     return (
-        <AnimatePresence>
-            {isOpen && (
-                <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.15 }}
-                    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
-                    onClick={() => !busy && onCancel()}
+        <Modal
+            isOpen={isOpen}
+            onClose={onCancel}
+            title={title}
+            subtitle={subtitle}
+            tone={tone}
+            locked={busy}
+            icon={
+                <svg fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
+                    {isDanger ? (
+                        <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"
+                        />
+                    ) : (
+                        <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z"
+                        />
+                    )}
+                </svg>
+            }
+        >
+            {children}
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+                <Button onClick={onCancel} disabled={busy}>
+                    Cancel
+                </Button>
+                <Button
+                    variant={isDanger ? "danger" : "primary"}
+                    onClick={onConfirm}
+                    disabled={confirmDisabled}
+                    busy={busy}
+                    autoFocus
                 >
-                    <motion.div
-                        initial={{ opacity: 0, scale: 0.96 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.96 }}
-                        transition={{ duration: 0.15 }}
-                        role="dialog"
-                        aria-modal="true"
-                        aria-labelledby={titleId}
-                        onClick={(e) => e.stopPropagation()}
-                        className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden"
-                    >
-                        <div className="p-6 space-y-4">
-                            <div
-                                className={`flex items-center gap-3 ${
-                                    isDanger ? "text-red-600 dark:text-red-400" : "text-blue-600 dark:text-blue-400"
-                                }`}
-                            >
-                                <div
-                                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
-                                        isDanger
-                                            ? "bg-red-50 dark:bg-red-950/50 border-red-100 dark:border-red-900/50"
-                                            : "bg-blue-50 dark:bg-blue-950/50 border-blue-100 dark:border-blue-900/50"
-                                    }`}
-                                >
-                                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
-                                        {isDanger ? (
-                                            <path
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                                d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"
-                                            />
-                                        ) : (
-                                            <path
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                                d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z"
-                                            />
-                                        )}
-                                    </svg>
-                                </div>
-                                <div>
-                                    <h3 id={titleId} className="text-base font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-                                        {title}
-                                    </h3>
-                                    {subtitle && <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</p>}
-                                </div>
-                            </div>
-
-                            {children}
-
-                            <div className="flex items-center justify-end gap-2.5 pt-2">
-                                <Button onClick={onCancel} disabled={busy}>
-                                    Cancel
-                                </Button>
-                                <Button
-                                    variant={isDanger ? "danger" : "primary"}
-                                    onClick={onConfirm}
-                                    disabled={confirmDisabled}
-                                    busy={busy}
-                                    autoFocus
-                                >
-                                    {showBusy && busyLabel ? busyLabel : confirmLabel}
-                                </Button>
-                            </div>
-                        </div>
-                    </motion.div>
-                </motion.div>
-            )}
-        </AnimatePresence>
+                    {showBusy && busyLabel ? busyLabel : confirmLabel}
+                </Button>
+            </div>
+        </Modal>
     );
 }

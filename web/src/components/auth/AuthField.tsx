@@ -10,11 +10,13 @@ interface AuthFieldProps {
     // Tells password managers what the field is: "username", "current-password" or "new-password".
     autoComplete: "username" | "current-password" | "new-password";
     autoFocus?: boolean;
+    // Shown but not editable, e.g. the signed-in username when changing the password.
+    readOnly?: boolean;
 }
 
 // One labelled field in the sign-in, setup and change password forms.
 // Password fields get the show/hide button from SecretInput.
-export function AuthField({ id, label, value, onChange, autoComplete, autoFocus }: AuthFieldProps) {
+export function AuthField({ id, label, value, onChange, autoComplete, autoFocus, readOnly }: AuthFieldProps) {
     const handleChange = (e: ChangeEvent<HTMLInputElement>) => onChange(e.target.value);
     return (
         <div className="space-y-1">
@@ -32,7 +34,8 @@ export function AuthField({ id, label, value, onChange, autoComplete, autoFocus 
                     autoCapitalize="none"
                     spellCheck={false}
                     autoFocus={autoFocus}
-                    className={INPUT_CLASS}
+                    readOnly={readOnly}
+                    className={`${INPUT_CLASS} read-only:bg-slate-50 dark:read-only:bg-slate-800/50 read-only:text-slate-500 dark:read-only:text-slate-400 read-only:cursor-default`}
                 />
             ) : (
                 <SecretInput id={id} name={id} value={value} onChange={handleChange} autoComplete={autoComplete} autoFocus={autoFocus} />

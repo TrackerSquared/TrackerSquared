@@ -13,9 +13,9 @@ import { Card } from "../components/ui/Card";
 import { PageHeader } from "../components/ui/PageHeader";
 import { PageShell } from "../components/ui/PageShell";
 
-type SettingsTab = "account" | "general" | "definitions" | "userscripts" | "integrations" | "notifications" | "jobs" | "about";
+type SettingsTab = "general" | "definitions" | "userscripts" | "integrations" | "notifications" | "jobs" | "account" | "about";
 
-const TAB_PARAM = oneOfParam<SettingsTab>(["account", "general", "definitions", "userscripts", "integrations", "notifications", "jobs", "about"]);
+const TAB_PARAM = oneOfParam<SettingsTab>(["general", "definitions", "userscripts", "integrations", "notifications", "jobs", "account", "about"]);
 const PANEL_PARAMS = ["def", "filter", "q"];
 
 interface TabItem {
@@ -26,16 +26,6 @@ interface TabItem {
 }
 
 const TABS: TabItem[] = [
-    {
-        id: "account",
-        label: "Account",
-        description: "Sign-in and API keys",
-        icon: () => (
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
-            </svg>
-        ),
-    },
     {
         id: "general",
         label: "General",
@@ -93,6 +83,16 @@ const TABS: TabItem[] = [
         ),
     },
     {
+        id: "account",
+        label: "Account",
+        description: "Sign-in and API keys",
+        icon: () => (
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+            </svg>
+        ),
+    },
+    {
         id: "about",
         label: "About",
         description: "Version and updates",
@@ -118,7 +118,7 @@ export function Settings() {
             <PageHeader
                 back
                 title="Settings"
-                subtitle="Your account, preferences, tracker definitions, integrations and background jobs."
+                subtitle="Preferences, tracker definitions, integrations, background jobs and your account."
             />
 
             {/* Mobile Tab Navigation */}
@@ -176,13 +176,13 @@ export function Settings() {
 
                 {/* Right Panel Content */}
                 <div className="flex-1 min-w-0 w-full">
-                    {activeTab === "account" && <AccountSettingsPanel />}
                     {activeTab === "general" && <GeneralSettingsPanel />}
                     {activeTab === "definitions" && <DefinitionsSettingsPanel />}
                     {activeTab === "userscripts" && <UserscriptsSettingsPanel />}
                     {activeTab === "integrations" && <IntegrationsSettingsPanel />}
                     {activeTab === "notifications" && <NotificationsSettingsPanel />}
                     {activeTab === "jobs" && <JobsSettingsPanel />}
+                    {activeTab === "account" && <AccountSettingsPanel />}
                     {activeTab === "about" && <AboutSettingsPanel />}
                 </div>
             </div>
