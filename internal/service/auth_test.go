@@ -302,7 +302,43 @@ func TestAuthLogoutUnknownTokenIsNotFound(t *testing.T) {
 // ---- ChangePassword ----
 
 func (e *authTestEnv) changePassword(oldPw, newPw string) error {
-	return e.svc.ChangePassword(e.ctx, testUser, oldPw, newPw)
+	_, err := e.svc.ChangePassword(e.ctx, testUser, oldPw, newPw)
+	return err
+}
+
+// The caller stays logged in: ChangePassword hands back a fresh session that
+// works, while every session from before the change stops working.
+func TestAuthChangePasswordReturnsWorkingSession(t *testing.T) {
+	e := newAuthEnvWithUser(t)
+	old := e.mustLogin()
+
+	token, err := e.svc.ChangePassword(e.ctx, testUser, testPass, "a brand new password")
+	if err != nil {
+		t.Fatalf("ChangePassword: %v", err)
+	}
+	if token == "" {
+		t.Fatal("ChangePassword returned an empty token")
+	}
+	if _, err := e.svc.ValidateSession(e.ctx, token); err != nil {
+		t.Errorf("new session = %v, want valid", err)
+	}
+	if _, err := e.svc.ValidateSession(e.ctx, old); err == nil {
+		t.Error("session from before the change still validates")
+	}
+	if n := e.sessionCount(); n != 1 {
+		t.Errorf("sessions = %d, want only the new one", n)
+	}
+}
+
+func TestAuthChangePasswordFailureReturnsNoSession(t *testing.T) {
+	e := newAuthEnvWithUser(t)
+	token, err := e.svc.ChangePassword(e.ctx, testUser, "wrong", "a brand new password")
+	if err == nil || token != "" {
+		t.Errorf("ChangePassword(wrong old) = %q, %v; want no token and an error", token, err)
+	}
+	if n := e.sessionCount(); n != 0 {
+		t.Errorf("failed change created %d sessions", n)
+	}
 }
 
 func TestAuthChangePassword(t *testing.T) {

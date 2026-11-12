@@ -47,7 +47,18 @@ type authEnv struct {
 	server http.Handler
 }
 
+// newAuthTestEnv returns an environment whose single user (authTestUser) already exists.
 func newAuthTestEnv(t *testing.T, allowInsecure bool) *authEnv {
+	t.Helper()
+	e := newEmptyAuthTestEnv(t, allowInsecure)
+	if err := e.svc.CreateUser(context.Background(), domain.UserWithPassword{Username: authTestUser, Password: authTestPass}); err != nil {
+		t.Fatalf("CreateUser: %v", err)
+	}
+	return e
+}
+
+// newEmptyAuthTestEnv returns a fresh install: no user has been set up yet.
+func newEmptyAuthTestEnv(t *testing.T, allowInsecure bool) *authEnv {
 	t.Helper()
 	db, err := database.NewDatabase(t.TempDir())
 	if err != nil {
@@ -63,10 +74,6 @@ func newAuthTestEnv(t *testing.T, allowInsecure bool) *authEnv {
 	if err != nil {
 		t.Fatalf("NewAuthService: %v", err)
 	}
-	if err := svc.CreateUser(context.Background(), domain.UserWithPassword{Username: authTestUser, Password: authTestPass}); err != nil {
-		t.Fatalf("CreateUser: %v", err)
-	}
-
 	dist := fstest.MapFS{
 		"index.html":    {Data: []byte("<html>spa</html>")},
 		"assets/app.js": {Data: []byte("console.log(1)")},
@@ -324,4 +331,168 @@ func TestCreateUserWhenUserExistsIsConflict(t *testing.T) {
 
 	rec := e.request(http.MethodPost, "/api/auth/users", loginBody("second", "another password"), cookie)
 	assertStatus(t, rec, http.StatusConflict)
+}
+
+// ---- status & first-run setup ----
+
+func setupRequired(t *testing.T, rec *httptest.ResponseRecorder) bool {
+	t.Helper()
+	assertStatus(t, rec, http.StatusOK)
+	got := decodeJSON[map[string]bool](t, rec)
+	v, ok := got["setup_required"]
+	if !ok {
+		t.Fatalf("status body %s has no setup_required", rec.Body.String())
+	}
+	return v
+}
+
+func TestStatusIsPublicAndReportsSetup(t *testing.T) {
+	fresh := newEmptyAuthTestEnv(t, false)
+	if !setupRequired(t, fresh.request(http.MethodGet, "/api/auth/status", "")) {
+		t.Error("fresh install: setup_required = false, want true")
+	}
+
+	done := newAuthTestEnv(t, false)
+	if setupRequired(t, done.request(http.MethodGet, "/api/auth/status", "")) {
+		t.Error("user exists: setup_required = true, want false")
+	}
+}
+
+func TestSetupCreatesFirstUserWithoutSession(t *testing.T) {
+	e := newEmptyAuthTestEnv(t, false)
+
+	rec := e.request(http.MethodPost, "/api/auth/users", loginBody(authTestUser, authTestPass))
+	assertStatus(t, rec, http.StatusNoContent)
+
+	if setupRequired(t, e.request(http.MethodGet, "/api/auth/status", "")) {
+		t.Error("setup_required still true after setup")
+	}
+	cookie := e.login()
+	assertStatus(t, e.request(http.MethodGet, "/api/test/whoami", "", cookie), http.StatusOK)
+}
+
+func TestSetupRejectsInvalidInputAsBadRequest(t *testing.T) {
+	cases := map[string]string{
+		"short password": loginBody(authTestUser, "ab"),
+		"empty username": loginBody("", authTestPass),
+		"malformed":      "not json",
+	}
+	for name, body := range cases {
+		t.Run(name, func(t *testing.T) {
+			e := newEmptyAuthTestEnv(t, false)
+			assertStatus(t, e.request(http.MethodPost, "/api/auth/users", body), http.StatusBadRequest)
+			if !setupRequired(t, e.request(http.MethodGet, "/api/auth/status", "")) {
+				t.Error("a rejected setup still created a user")
+			}
+		})
+	}
+}
+
+// Once set up, the public setup endpoint must not let anyone replace the user.
+func TestSetupAfterUserExistsIsConflictWithoutSession(t *testing.T) {
+	e := newAuthTestEnv(t, false)
+	rec := e.request(http.MethodPost, "/api/auth/users", loginBody("intruder", "another password"))
+	assertStatus(t, rec, http.StatusConflict)
+
+	if rec := e.request(http.MethodPost, "/api/auth/login", loginBody("intruder", "another password")); rec.Code != http.StatusUnauthorized {
+		t.Errorf("intruder login = %d, want 401", rec.Code)
+	}
+}
+
+// ---- change password ----
+
+func passwordBody(oldPw, newPw string) string {
+	b, _ := json.Marshal(map[string]string{"old_password": oldPw, "new_password": newPw})
+	return string(b)
+}
+
+func TestChangePasswordKeepsCallerLoggedInAndEndsOtherSessions(t *testing.T) {
+	e := newAuthTestEnv(t, false)
+	caller, other := e.login(), e.login()
+	const newPw = "a brand new password"
+
+	rec := e.request(http.MethodPost, "/api/auth/password", passwordBody(authTestPass, newPw), caller)
+	assertStatus(t, rec, http.StatusNoContent)
+
+	c := sessionCookie(rec)
+	if c == nil || c.Value == "" || c.MaxAge <= 0 {
+		t.Fatalf("change password cookie = %+v, want a new long-lived session cookie", c)
+	}
+	if !c.HttpOnly || !c.Secure {
+		t.Errorf("new session cookie flags: HttpOnly=%v Secure=%v, want both", c.HttpOnly, c.Secure)
+	}
+	fresh := &http.Cookie{Name: c.Name, Value: c.Value}
+
+	assertStatus(t, e.request(http.MethodGet, "/api/test/whoami", "", fresh), http.StatusOK)
+	assertStatus(t, e.request(http.MethodGet, "/api/test/whoami", "", caller), http.StatusUnauthorized)
+	assertStatus(t, e.request(http.MethodGet, "/api/test/whoami", "", other), http.StatusUnauthorized)
+
+	assertStatus(t, e.request(http.MethodPost, "/api/auth/login", loginBody(authTestUser, newPw)), http.StatusNoContent)
+	assertStatus(t, e.request(http.MethodPost, "/api/auth/login", loginBody(authTestUser, authTestPass)), http.StatusUnauthorized)
+}
+
+// A wrong current password is a form error, not "you're logged out": it must
+// not be 401 (the frontend treats 401 as a lost session) and must not end the session.
+func TestChangePasswordWrongCurrentPasswordIsBadRequest(t *testing.T) {
+	e := newAuthTestEnv(t, false)
+	cookie := e.login()
+
+	rec := e.request(http.MethodPost, "/api/auth/password", passwordBody("wrong", "a brand new password"), cookie)
+	assertStatus(t, rec, http.StatusBadRequest)
+	if sessionCookie(rec) != nil {
+		t.Error("failed change set a session cookie")
+	}
+	assertStatus(t, e.request(http.MethodGet, "/api/test/whoami", "", cookie), http.StatusOK)
+	assertStatus(t, e.request(http.MethodPost, "/api/auth/login", loginBody(authTestUser, authTestPass)), http.StatusNoContent)
+}
+
+func TestChangePasswordInvalidNewPasswordIsBadRequest(t *testing.T) {
+	e := newAuthTestEnv(t, false)
+	cookie := e.login()
+
+	for _, body := range []string{passwordBody(authTestPass, "ab"), passwordBody(authTestPass, strings.Repeat("a", 73)), "not json"} {
+		assertStatus(t, e.request(http.MethodPost, "/api/auth/password", body, cookie), http.StatusBadRequest)
+	}
+	assertStatus(t, e.request(http.MethodGet, "/api/test/whoami", "", cookie), http.StatusOK)
+}
+
+func TestChangePasswordRequiresSession(t *testing.T) {
+	e := newAuthTestEnv(t, false)
+	rec := e.request(http.MethodPost, "/api/auth/password", passwordBody(authTestPass, "a brand new password"))
+	assertStatus(t, rec, http.StatusUnauthorized)
+	assertStatus(t, e.request(http.MethodPost, "/api/auth/login", loginBody(authTestUser, authTestPass)), http.StatusNoContent)
+}
+
+// ---- rate limiting ----
+
+// After a burst of attempts, login is refused with 429 even with the right
+// password, so guessing can't be sped up by mixing in correct credentials.
+func TestLoginIsRateLimited(t *testing.T) {
+	e := newAuthTestEnv(t, false)
+	got429 := false
+	for i := 0; i < 20; i++ {
+		rec := e.request(http.MethodPost, "/api/auth/login", loginBody(authTestUser, "wrong password"))
+		if rec.Code == http.StatusTooManyRequests {
+			got429 = true
+			break
+		}
+	}
+	if !got429 {
+		t.Fatal("20 rapid failed logins never returned 429")
+	}
+	rec := e.request(http.MethodPost, "/api/auth/login", loginBody(authTestUser, authTestPass))
+	assertStatus(t, rec, http.StatusTooManyRequests)
+	if sessionCookie(rec) != nil {
+		t.Error("rate-limited login still set a session cookie")
+	}
+}
+
+// The limit is on logging in only: an existing session keeps working.
+func TestLoginRateLimitDoesNotAffectSessions(t *testing.T) {
+	e := newAuthTestEnv(t, false)
+	cookie := e.login()
+	for i := 0; i < 20; i++ {
+		e.request(http.MethodPost, "/api/auth/login", loginBody(authTestUser, "wrong password"))
+	}
+	assertStatus(t, e.request(http.MethodGet, "/api/test/whoami", "", cookie), http.StatusOK)
 }
