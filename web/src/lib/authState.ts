@@ -45,22 +45,26 @@ const channel = typeof BroadcastChannel === "undefined" ? null : new BroadcastCh
 if (channel) {
     channel.onmessage = (event: MessageEvent<AuthMessage>) => {
         if (event.data === "loggedOut") {
-            wipeSessionData();
-            setState("loggedOut");
+            signOutHere();
         } else if (event.data === "loggedIn") {
             setState("authed");
         }
     };
 }
 
+// Only the first report counts. The requests that were in flight when the
+// session ended all come back 401 too, and wiping again for each of them
+// would cancel the sign-in screen's own status check.
+function signOutHere(): boolean {
+    if (state === "loggedOut") return false;
+    wipeSessionData();
+    setState("loggedOut");
+    return true;
+}
+
 /** The session has ended (a 401, or the user logged out). */
 export function reportLoggedOut(): void {
-    // Wiped every time, not just the first: a request that was already in
-    // flight could have filled the cache again.
-    wipeSessionData();
-    if (state === "loggedOut") return;
-    setState("loggedOut");
-    channel?.postMessage("loggedOut" satisfies AuthMessage);
+    if (signOutHere()) channel?.postMessage("loggedOut" satisfies AuthMessage);
 }
 
 /** A login succeeded, so the browser now holds a session cookie. */

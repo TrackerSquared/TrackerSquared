@@ -7,6 +7,7 @@ import { NotificationDropdown } from "../notifications/NotificationDropdown";
 import { useNotification } from "../../context/NotificationContext";
 import { XIcon } from "../ui/icons";
 import { BrandMark } from "./BrandMark";
+import { MobileAccountSection, UserMenu } from "./UserMenu";
 
 export function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -79,7 +80,7 @@ export function Navbar() {
           </nav>
         </div>
 
-        {/* Right: Notifications Bell, Settings Cog, Mobile Hamburger */}
+        {/* Right: Notifications Bell, Settings Cog, Account Menu, Mobile Hamburger */}
         <div className="flex items-center gap-1.5 sm:gap-2">
           {/* Notifications Bell with Dropdown */}
           <div className="relative">
@@ -127,6 +128,11 @@ export function Navbar() {
             <SettingsCogIcon className="w-5 h-5 sm:w-6 sm:h-6" />
           </NavLink>
 
+          {/* Account menu; on mobile it's at the foot of the hamburger menu instead */}
+          <div className="hidden md:block">
+            <UserMenu />
+          </div>
+
           {/* Mobile Hamburger Toggle Button */}
           <div className="flex items-center md:hidden ml-1">
             <button
@@ -156,6 +162,7 @@ export function Navbar() {
           className="md:hidden border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-4 pt-2 pb-4 flex flex-col gap-1 shadow-lg animate-in slide-in-from-top-2 duration-150"
         >
           {navLinks}
+          <MobileAccountSection />
         </nav>
       )}
     </header>
