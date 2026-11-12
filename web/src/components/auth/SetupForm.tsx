@@ -9,8 +9,8 @@ import { Button } from "../ui/Button";
 import { AuthField } from "./AuthField";
 import { NewPasswordFields } from "./NewPasswordFields";
 
-// Where a new install goes once its account exists.
-const FIRST_PAGE = "/";
+// Where a new install goes once its account exists: the welcome wizard.
+const FIRST_PAGE = "/welcome";
 
 interface SetupFormProps {
     // Setup can't finish here, but signing in can: the account was created

@@ -56,7 +56,9 @@ async function loadQuiStatus(): Promise<QuiStatus> {
     }
 }
 
-export function IntegrationsSettingsPanel() {
+// `embedded` leaves out the tab's title row, for showing the cards inside
+// another page (the welcome wizard) that has its own heading.
+export function IntegrationsSettingsPanel({ embedded = false }: { embedded?: boolean }) {
     const prowlarrQuery = useQuery({ queryKey: queryKeys.prowlarr.status(), queryFn: loadProwlarrStatus, staleTime: 30_000 });
     const quiQuery = useQuery({ queryKey: queryKeys.qui.status(), queryFn: loadQuiStatus, staleTime: 30_000 });
     const [isProwlarrDrawerOpen, setIsProwlarrDrawerOpen] = useState(false);
@@ -88,11 +90,13 @@ export function IntegrationsSettingsPanel() {
 
     return (
         <div className="space-y-6">
-            <SettingsPanelHeader
-                title="Integrations"
-                subtitle="Services Tracker Squared can talk to."
-                actions={<RefreshButton onClick={handleRefresh} busy={isAnyLoading} what="integration status" />}
-            />
+            {!embedded && (
+                <SettingsPanelHeader
+                    title="Integrations"
+                    subtitle="Services Tracker Squared can talk to."
+                    actions={<RefreshButton onClick={handleRefresh} busy={isAnyLoading} what="integration status" />}
+                />
+            )}
 
             <IntegrationCard
                 logo="prowlarr"

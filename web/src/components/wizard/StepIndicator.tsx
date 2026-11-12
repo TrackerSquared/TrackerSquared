@@ -10,14 +10,18 @@ interface StepIndicatorProps<Id extends string> {
     current: Id;
     // Steps before the current one can be revisited.
     onSelect: (id: Id) => void;
+    // Steps that show as done but can't be revisited, like an account that's
+    // already been created.
+    locked?: readonly Id[];
 }
 
 const SPRING = { type: "spring", stiffness: 420, damping: 34 } as const;
 
-// Numbered steps across the top of the add tracker wizard, joined by short
-// fixed-length lines. Choosing a different tracker can add or remove the API
-// and Userscript steps; those animate in and out, and the rest slide over.
-export function StepIndicator<Id extends string>({ steps, current, onSelect }: StepIndicatorProps<Id>) {
+// Numbered steps across the top of a wizard, joined by short fixed-length
+// lines. Steps can come and go (choosing a different tracker adds or removes
+// the API and Userscript steps); those animate in and out, and the rest
+// slide over.
+export function StepIndicator<Id extends string>({ steps, current, onSelect, locked = [] }: StepIndicatorProps<Id>) {
     const currentIndex = steps.findIndex((s) => s.id === current);
 
     return (
@@ -26,6 +30,7 @@ export function StepIndicator<Id extends string>({ steps, current, onSelect }: S
                 {steps.map((step, i) => {
                     const isCurrent = i === currentIndex;
                     const isDone = i < currentIndex;
+                    const canSelect = isDone && !locked.includes(step.id);
                     return (
                         <motion.li
                             key={step.id}
@@ -47,10 +52,10 @@ export function StepIndicator<Id extends string>({ steps, current, onSelect }: S
                             <button
                                 type="button"
                                 onClick={() => onSelect(step.id)}
-                                disabled={!isDone}
+                                disabled={!canSelect}
                                 aria-current={isCurrent ? "step" : undefined}
                                 className={`flex items-center gap-2 px-1.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-colors ${
-                                    isDone ? "cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800" : "cursor-default"
+                                    canSelect ? "cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800" : "cursor-default"
                                 } ${
                                     isCurrent
                                         ? "text-blue-600 dark:text-blue-400"

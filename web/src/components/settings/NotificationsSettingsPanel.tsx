@@ -36,7 +36,9 @@ function maskUrl(raw: string): string {
 
 type Feedback = { ok: boolean; message: string };
 
-export function NotificationsSettingsPanel() {
+// `embedded` leaves out the tab's title row, for showing the webhooks inside
+// another page (the welcome wizard) that has its own heading.
+export function NotificationsSettingsPanel({ embedded = false }: { embedded?: boolean }) {
     const webhooksQuery = useQuery(queries.webhooks.list());
     const webhooks = webhooksQuery.data ?? [];
     const [isAdding, setIsAdding] = useState(false);
@@ -97,7 +99,9 @@ export function NotificationsSettingsPanel() {
 
     return (
         <div className="space-y-6">
-            <SettingsPanelHeader title="Notifications" subtitle="Every notification the app creates is also sent to each webhook here." />
+            {!embedded && (
+                <SettingsPanelHeader title="Notifications" subtitle="Every notification the app creates is also sent to each webhook here." />
+            )}
 
             <SectionCard
                 title="Webhooks"

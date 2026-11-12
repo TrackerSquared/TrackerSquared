@@ -27,6 +27,7 @@ const ROUTES: readonly RouteMeta[] = [
     { path: "/pathways/tracker/:name", label: ({ name }) => name ?? "Tracker", parent: "/pathways/browse" },
     { path: "/pathways", label: "Pathways" },
     { path: "/settings", label: "Settings" },
+    { path: "/welcome", label: "Welcome" },
 ];
 
 function find(pathname: string) {

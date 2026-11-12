@@ -170,6 +170,10 @@ export const ROUTES: AppRoute[] = [
         path: "/settings",
         Page: lazyPage(() => import("./pages/Settings"), (m) => m.Settings),
     },
+    {
+        path: "/welcome",
+        Page: lazyPage(() => import("./pages/Welcome"), (m) => m.Welcome),
+    },
 ];
 
 export const NotFoundPage = lazyPage(() => import("./pages/NotFound"), (m) => m.NotFound);

@@ -1,5 +1,4 @@
 import { queries } from "../../api/queries";
-import { type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTrackerQui } from "../../hooks/useTrackerQui";
 import type { Definition, Source, Tracker } from "../../types/tracker";
@@ -7,6 +6,7 @@ import { formatCooldown } from "../../utils/binaryUnits";
 import { TrackerAvatar } from "../../components/ui/TrackerAvatar";
 import type { TrackerDetailsValue } from "../tracker-settings/trackerDetails";
 import type { AddTrackerStep } from "./steps";
+import { SummaryCard, SummaryItem, type SummaryItemState } from "../../components/wizard/SummaryParts";
 
 interface SummaryStepProps {
     tracker: Tracker;
@@ -20,48 +20,7 @@ interface SummaryStepProps {
     onEdit: (step: AddTrackerStep) => void;
 }
 
-// "done" is set up, "warn" is probably a mistake, "off" is simply not used.
-type ItemState = "done" | "warn" | "off";
-
-const STATE_STYLES: Record<ItemState, { icon: string; className: string }> = {
-    done: { icon: "✓", className: "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300" },
-    warn: { icon: "!", className: "bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300" },
-    off: { icon: "–", className: "bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500" },
-};
-
-function Item({ state, children }: { state: ItemState; children: ReactNode }) {
-    const style = STATE_STYLES[state];
-    return (
-        <li className="flex items-center gap-2.5 text-xs">
-            <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-black shrink-0 ${style.className}`}>
-                {style.icon}
-            </span>
-            <span className={state === "off" ? "text-slate-500 dark:text-slate-400" : "text-slate-800 dark:text-slate-200 font-medium"}>
-                {children}
-            </span>
-        </li>
-    );
-}
-
-function Card({ title, step, onEdit, children }: { title: string; step: AddTrackerStep; onEdit: (s: AddTrackerStep) => void; children: ReactNode }) {
-    return (
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/30 p-4">
-            <div className="flex items-center justify-between mb-3">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">{title}</h3>
-                <button
-                    type="button"
-                    onClick={() => onEdit(step)}
-                    className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
-                >
-                    Edit
-                </button>
-            </div>
-            <ul className="space-y-2">{children}</ul>
-        </div>
-    );
-}
-
-function sourceItem(sources: Source[], name: Source["source"], label: string): { state: ItemState; text: string } {
+function sourceItem(sources: Source[], name: Source["source"], label: string): { state: SummaryItemState; text: string } {
     const s = sources.find((x) => x.source === name);
     if (!s) return { state: "off", text: `${label} off` };
     return { state: "done", text: name === "userscript" ? `${label} on` : `${label} every ${formatCooldown(s.frequency)}` };
@@ -110,20 +69,20 @@ export function SummaryStep({ tracker, details, definition, sources, hasCredenti
             {/* What it collects from */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 {includesApi && (
-                    <Card title="API" step="api" onEdit={onEdit}>
-                        <Item state={hasCredentials ? "done" : api.state === "done" ? "warn" : "off"}>
+                    <SummaryCard title="API" onEdit={() => onEdit("api")}>
+                        <SummaryItem state={hasCredentials ? "done" : api.state === "done" ? "warn" : "off"}>
                             {hasCredentials ? "Credentials saved" : "No credentials saved"}
-                        </Item>
-                        <Item state={api.state}>{api.text}</Item>
-                    </Card>
+                        </SummaryItem>
+                        <SummaryItem state={api.state}>{api.text}</SummaryItem>
+                    </SummaryCard>
                 )}
                 {includesUserscript && (
-                    <Card title="Userscript" step="userscript" onEdit={onEdit}>
-                        <Item state={userscript.state}>{userscript.text}</Item>
-                    </Card>
+                    <SummaryCard title="Userscript" onEdit={() => onEdit("userscript")}>
+                        <SummaryItem state={userscript.state}>{userscript.text}</SummaryItem>
+                    </SummaryCard>
                 )}
-                <Card title="Integrations" step="integrations" onEdit={onEdit}>
-                    <Item state={qui.error ? "warn" : quiDomains ? "done" : quiSync.state === "done" ? "warn" : "off"}>
+                <SummaryCard title="Integrations" onEdit={() => onEdit("integrations")}>
+                    <SummaryItem state={qui.error ? "warn" : quiDomains ? "done" : quiSync.state === "done" ? "warn" : "off"}>
                         {qui.error
                             ? "Couldn't check qui"
                             : quiDomains === null
@@ -131,9 +90,9 @@ export function SummaryStep({ tracker, details, definition, sources, hasCredenti
                             : quiDomains > 0
                             ? `qui linked (${quiDomains} domain${quiDomains === 1 ? "" : "s"})`
                             : "qui not linked"}
-                    </Item>
-                    <Item state={quiSync.state}>{quiSync.text}</Item>
-                    <Item state={indexersQuery.error ? "warn" : indexerCount ? "done" : "off"}>
+                    </SummaryItem>
+                    <SummaryItem state={quiSync.state}>{quiSync.text}</SummaryItem>
+                    <SummaryItem state={indexersQuery.error ? "warn" : indexerCount ? "done" : "off"}>
                         {indexersQuery.error
                             ? "Couldn't check Prowlarr"
                             : indexerCount === null
@@ -141,8 +100,8 @@ export function SummaryStep({ tracker, details, definition, sources, hasCredenti
                             : indexerCount > 0
                             ? `${indexerCount} Prowlarr indexer${indexerCount === 1 ? "" : "s"}`
                             : "No Prowlarr indexers"}
-                    </Item>
-                </Card>
+                    </SummaryItem>
+                </SummaryCard>
             </div>
 
         </div>

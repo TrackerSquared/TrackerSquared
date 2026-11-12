@@ -2,7 +2,6 @@ import { queries } from "../api/queries"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { useBack } from "../hooks/useBack"
-import { AnimatePresence, motion } from "motion/react"
 import { addTracker, deleteTracker, getTracker, updateTracker } from "../api/tracker"
 import { useQuery } from "@tanstack/react-query"
 import { syncTrackerSources } from "../api/sources"
@@ -17,7 +16,6 @@ import { TrackerDetailsFields } from "../ui/tracker-settings/TrackerDetailsField
 import { CredentialsForm } from "../ui/tracker-settings/CredentialsForm"
 import { SourceToggle } from "../ui/tracker-settings/SourceToggle"
 import { SourceSwitch } from "../ui/tracker-settings/SourceSwitch"
-import { AnimatedHeight } from "../components/common/AnimatedHeight"
 import {
     detailsForDefinition,
     toCreateInput,
@@ -31,7 +29,10 @@ import { Button } from "../components/ui/Button"
 import { TrackerQuiSection } from "../ui/qui/TrackerQuiSection"
 import { TrackerProwlarrSection } from "../ui/prowlarr/TrackerProwlarrSection"
 import { UserscriptDrawer } from "../ui/UserscriptDrawer"
-import { StepIndicator, type WizardStep } from "../ui/add-tracker/StepIndicator"
+import { StepIndicator, type WizardStep } from "../components/wizard/StepIndicator"
+import { WizardStepPanel } from "../components/wizard/WizardStepPanel"
+import { WizardFooter } from "../components/wizard/WizardFooter"
+import { useStepDirection } from "../hooks/useStepDirection"
 import { SummaryStep } from "../ui/add-tracker/SummaryStep"
 import type { AddTrackerStep } from "../ui/add-tracker/steps"
 import { trackerPath } from "../utils/trackers"
@@ -73,14 +74,6 @@ const STEP_TEXT: Record<AddTrackerStep, { label: string; title: string; descript
     },
 }
 
-// Each step slides in from the side it's travelling towards: forward from the
-// right, back from the left. `dir` is +1 forward, -1 back.
-const STEP_VARIANTS = {
-    enter: (dir: number) => ({ opacity: 0, x: dir * 24 }),
-    center: { opacity: 1, x: 0 },
-    exit: (dir: number) => ({ opacity: 0, x: dir * -24 }),
-}
-
 // Step-by-step setup for a new tracker. The tracker is created (inactive) when
 // the details step is confirmed, so the later steps can save credentials,
 // sources and integrations against it. Cancelling or leaving the page deletes
@@ -92,7 +85,6 @@ export function AddTracker() {
     const { hasUserscript } = useUserscripts()
 
     const [step, setStep] = useState<AddTrackerStep>("details")
-    const [direction, setDirection] = useState(1)
     const [details, setDetails] = useState<TrackerDetailsValue>(() => detailsForDefinition(undefined))
     const [tracker, setTracker] = useState<Tracker | null>(null)
     const [hasCredentials, setHasCredentials] = useState(false)
@@ -133,6 +125,7 @@ export function AddTracker() {
         return ids.map((id) => ({ id, label: STEP_TEXT[id].label }))
     }, [includesApi, includesUserscript])
     const stepIndex = steps.findIndex((s) => s.id === step)
+    const direction = useStepDirection(stepIndex)
 
     // Leaving the page any other way than Finish discards the half-made tracker.
     // Creation only happens on Next, so StrictMode's mount/unmount in dev is harmless.
@@ -164,7 +157,6 @@ export function AddTracker() {
 
     const goTo = (next: AddTrackerStep) => {
         setError(null)
-        setDirection(steps.findIndex((s) => s.id === next) >= stepIndex ? 1 : -1)
         setStep(next)
         window.scrollTo({ top: 0 })
     }
@@ -245,200 +237,186 @@ export function AddTracker() {
             </div>
 
             <Card className="p-5 space-y-4">
-                {/* Grows or shrinks to each step's height instead of jumping */}
-                <AnimatedHeight>
-                    <AnimatePresence mode="wait" initial={false} custom={direction}>
-                        <motion.div
-                            key={step}
-                            custom={direction}
-                            variants={STEP_VARIANTS}
-                            initial="enter"
-                            animate="center"
-                            exit="exit"
-                            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                            className="space-y-4"
-                        >
-                            <div className="flex items-start justify-between gap-3">
-                                <div>
-                                    <div className="flex items-center gap-1.5">
-                                        <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">{text.title}</h2>
-                                        {step === "userscript" && (
-                                            <button
-                                                type="button"
-                                                onClick={() => tracker && userscript.showHelp(tracker.slug, tracker.name)}
-                                                aria-label="How to install the userscript"
-                                                title="How to install the userscript"
-                                                className="w-7 h-7 shrink-0 flex items-center justify-center rounded-full text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                                            >
-                                                <svg className="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" strokeWidth="1.8" stroke="currentColor" aria-hidden>
-                                                <path strokeLinecap="round" strokeLinejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z" />
-                                            </svg>
-                                            </button>
-                                        )}
-                                    </div>
-                                    <p className={HELP_CLASS}>{text.description}</p>
-                                </div>
-                                {tracker && step === "api" && (
-                                    <SourceSwitch trackerId={tracker.id} name="api" label="API sync" source={sourceOf("api")} onChanged={refreshSources} />
-                                )}
-                                {tracker && step === "userscript" && (
-                                    <SourceSwitch
-                                        trackerId={tracker.id}
-                                        name="userscript"
-                                        label="Userscript sync"
-                                        source={sourceOf("userscript")}
-                                        onChanged={refreshSources}
-                                    />
+                <WizardStepPanel stepKey={step} direction={direction}>
+                    <div className="flex items-start justify-between gap-3">
+                        <div>
+                            <div className="flex items-center gap-1.5">
+                                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">{text.title}</h2>
+                                {step === "userscript" && (
+                                    <button
+                                        type="button"
+                                        onClick={() => tracker && userscript.showHelp(tracker.slug, tracker.name)}
+                                        aria-label="How to install the userscript"
+                                        title="How to install the userscript"
+                                        className="w-7 h-7 shrink-0 flex items-center justify-center rounded-full text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                                    >
+                                        <svg className="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" strokeWidth="1.8" stroke="currentColor" aria-hidden>
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z" />
+                                    </svg>
+                                    </button>
                                 )}
                             </div>
+                            <p className={HELP_CLASS}>{text.description}</p>
+                        </div>
+                        {tracker && step === "api" && (
+                            <SourceSwitch trackerId={tracker.id} name="api" label="API sync" source={sourceOf("api")} onChanged={refreshSources} />
+                        )}
+                        {tracker && step === "userscript" && (
+                            <SourceSwitch
+                                trackerId={tracker.id}
+                                name="userscript"
+                                label="Userscript sync"
+                                source={sourceOf("userscript")}
+                                onChanged={refreshSources}
+                            />
+                        )}
+                    </div>
 
-                            {error && <Alert tone="error">{error}</Alert>}
+                    {error && <Alert tone="error">{error}</Alert>}
 
-                            {step === "details" && allDefinitionsUsed && (
+                    {step === "details" && allDefinitionsUsed && (
+                        <Alert tone="info">
+                            Every supported tracker has already been added. To track another site, add a
+                            definition for it in Settings → Definitions.
+                        </Alert>
+                    )}
+
+                    {step === "details" && !allDefinitionsUsed && (
+                        <TrackerDetailsFields
+                            value={details}
+                            onChange={setDetails}
+                            definitions={definitions}
+                            excludeDefinitionSlugs={excludedDefinitionSlugs}
+                            // Created on the first Next; after that its type is fixed.
+                            lockDefinition={tracker !== null}
+                            allowAutoJoinDate
+                            showActive={false}
+                            disabled={busy}
+                        />
+                    )}
+
+                    {step === "api" && tracker && (
+                        <div className="space-y-5">
+                            <CredentialsForm tracker={tracker} onSaved={() => setHasCredentials(true)} onSavedSecretChange={setHasCredentials} />
+                            {sourceOf("api") && !hasCredentials && (
+                                <p className={`${HELP_CLASS} text-amber-700 dark:text-amber-300`}>
+                                    API sync is on, but no credentials are saved yet, so it won't be able to sign in.
+                                </p>
+                            )}
+                        </div>
+                    )}
+
+                    {step === "userscript" && tracker && (
+                        <div className="space-y-4">
+                            <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <p className="text-xs text-slate-600 dark:text-slate-300">
+                                    Needs a userscript manager such as Tampermonkey or Violentmonkey. Unsure? Use the{" "}
+                                    <span className="font-semibold">?</span> above for step-by-step help.
+                                </p>
+                                <Button
+                                    variant="primary"
+                                    className="shrink-0"
+                                    onClick={() => window.location.assign(userscript.installUrl(tracker.slug))}
+                                >
+                                    Install userscript
+                                </Button>
+                            </div>
+                            <UserscriptDrawer {...userscript.drawerProps} />
+                        </div>
+                    )}
+
+                    {step === "integrations" && tracker && (
+                        <div className="space-y-5">
+                            {integrations && !integrations.qui && !integrations.prowlarr && (
                                 <Alert tone="info">
-                                    Every supported tracker has already been added. To track another site, add a
-                                    definition for it in Settings → Definitions.
+                                    Neither qui nor Prowlarr is connected yet. Connect them in{" "}
+                                    <Link to="/settings?tab=integrations" className="font-semibold underline">
+                                        Settings → Integrations
+                                    </Link>{" "}
+                                    and link this tracker later, or skip this step.
                                 </Alert>
                             )}
-
-                            {step === "details" && !allDefinitionsUsed && (
-                                <TrackerDetailsFields
-                                    value={details}
-                                    onChange={setDetails}
-                                    definitions={definitions}
-                                    excludeDefinitionSlugs={excludedDefinitionSlugs}
-                                    // Created on the first Next; after that its type is fixed.
-                                    lockDefinition={tracker !== null}
-                                    allowAutoJoinDate
-                                    showActive={false}
-                                    disabled={busy}
+                            {integrations?.qui !== false && (
+                                <TrackerQuiSection
+                                    trackerId={tracker.id}
+                                    trackerName={tracker.name}
+                                    trackerUrl={tracker.url}
+                                    onSourceChange={refreshSources}
                                 />
                             )}
-
-                            {step === "api" && tracker && (
-                                <div className="space-y-5">
-                                    <CredentialsForm tracker={tracker} onSaved={() => setHasCredentials(true)} onSavedSecretChange={setHasCredentials} />
-                                    {sourceOf("api") && !hasCredentials && (
-                                        <p className={`${HELP_CLASS} text-amber-700 dark:text-amber-300`}>
-                                            API sync is on, but no credentials are saved yet, so it won't be able to sign in.
-                                        </p>
-                                    )}
-                                </div>
+                            {integrations?.prowlarr !== false && (
+                                <TrackerProwlarrSection trackerId={tracker.id} trackerName={tracker.name} trackerUrl={tracker.url} />
                             )}
+                        </div>
+                    )}
 
-                            {step === "userscript" && tracker && (
-                                <div className="space-y-4">
-                                    <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                        <p className="text-xs text-slate-600 dark:text-slate-300">
-                                            Needs a userscript manager such as Tampermonkey or Violentmonkey. Unsure? Use the{" "}
-                                            <span className="font-semibold">?</span> above for step-by-step help.
-                                        </p>
-                                        <Button
-                                            variant="primary"
-                                            className="shrink-0"
-                                            onClick={() => window.location.assign(userscript.installUrl(tracker.slug))}
-                                        >
-                                            Install userscript
-                                        </Button>
-                                    </div>
-                                    <UserscriptDrawer {...userscript.drawerProps} />
-                                </div>
-                            )}
-
-                            {step === "integrations" && tracker && (
-                                <div className="space-y-5">
-                                    {integrations && !integrations.qui && !integrations.prowlarr && (
-                                        <Alert tone="info">
-                                            Neither qui nor Prowlarr is connected yet. Connect them in{" "}
-                                            <Link to="/settings?tab=integrations" className="font-semibold underline">
-                                                Settings → Integrations
-                                            </Link>{" "}
-                                            and link this tracker later, or skip this step.
-                                        </Alert>
-                                    )}
-                                    {integrations?.qui !== false && (
-                                        <TrackerQuiSection
-                                            trackerId={tracker.id}
-                                            trackerName={tracker.name}
-                                            trackerUrl={tracker.url}
-                                            onSourceChange={refreshSources}
-                                        />
-                                    )}
-                                    {integrations?.prowlarr !== false && (
-                                        <TrackerProwlarrSection trackerId={tracker.id} trackerName={tracker.name} trackerUrl={tracker.url} />
-                                    )}
-                                </div>
-                            )}
-
-                            {step === "sources" && tracker && (
-                                <div className="space-y-3">
-                                    {(["api", "qui", "userscript"] as const)
-                                        .filter((name) => (name === "api" ? includesApi : name === "userscript" ? includesUserscript : true))
-                                        .map((name) => (
-                                            <SourceToggle
-                                                key={name}
-                                                trackerId={tracker.id}
-                                                name={name}
-                                                source={sourceOf(name)}
-                                                onChanged={refreshSources}
-                                                canSyncNow={false}
-                                            />
-                                        ))}
-                                </div>
-                            )}
-
-                            {step === "summary" && tracker && (
-                                <div className="space-y-4">
-                                    <SummaryStep
-                                        tracker={tracker}
-                                        details={details}
-                                        definition={definition}
-                                        sources={sources}
-                                        hasCredentials={hasCredentials}
-                                        includesApi={includesApi}
-                                        includesUserscript={includesUserscript}
-                                        onEdit={goTo}
+                    {step === "sources" && tracker && (
+                        <div className="space-y-3">
+                            {(["api", "qui", "userscript"] as const)
+                                .filter((name) => (name === "api" ? includesApi : name === "userscript" ? includesUserscript : true))
+                                .map((name) => (
+                                    <SourceToggle
+                                        key={name}
+                                        trackerId={tracker.id}
+                                        name={name}
+                                        source={sourceOf(name)}
+                                        onChanged={refreshSources}
+                                        canSyncNow={false}
                                     />
-                                    {canSyncOnFinish && (
-                                        <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer select-none">
-                                            <input
-                                                type="checkbox"
-                                                checked={syncOnFinish}
-                                                onChange={(e) => setSyncOnFinish(e.target.checked)}
-                                                className="w-3.5 h-3.5 rounded text-blue-600 border-slate-300 dark:border-slate-600 focus:ring-blue-500 cursor-pointer"
-                                            />
-                                            Sync now when finished, so the tracker page has data straight away
-                                        </label>
-                                    )}
-                                </div>
+                                ))}
+                        </div>
+                    )}
+
+                    {step === "summary" && tracker && (
+                        <div className="space-y-4">
+                            <SummaryStep
+                                tracker={tracker}
+                                details={details}
+                                definition={definition}
+                                sources={sources}
+                                hasCredentials={hasCredentials}
+                                includesApi={includesApi}
+                                includesUserscript={includesUserscript}
+                                onEdit={goTo}
+                            />
+                            {canSyncOnFinish && (
+                                <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer select-none">
+                                    <input
+                                        type="checkbox"
+                                        checked={syncOnFinish}
+                                        onChange={(e) => setSyncOnFinish(e.target.checked)}
+                                        className="w-3.5 h-3.5 rounded text-blue-600 border-slate-300 dark:border-slate-600 focus:ring-blue-500 cursor-pointer"
+                                    />
+                                    Sync now when finished, so the tracker page has data straight away
+                                </label>
                             )}
-                        </motion.div>
-                    </AnimatePresence>
-                </AnimatedHeight>
+                        </div>
+                    )}
+                </WizardStepPanel>
             </Card>
 
-            {/* Footer: stays in view on long steps */}
-            <div className="sticky bottom-0 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-3 bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-sm border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
-                <Button onClick={handleCancel} disabled={busy}>
-                    Cancel
-                </Button>
-                <div className="flex items-center gap-2">
-                    {stepIndex > 0 && (
-                        <Button onClick={() => goTo(steps[stepIndex - 1].id)} disabled={busy}>
-                            Back
-                        </Button>
-                    )}
-                    {step === "summary" ? (
-                        <Button variant="primary" onClick={handleFinish} disabled={busy}>
-                            {busy ? "Finishing..." : "Finish"}
-                        </Button>
-                    ) : (
-                        <Button variant="primary" onClick={handleNext} disabled={busy || (step === "details" && !definition)}>
-                            {busy ? "Saving..." : step === "sources" ? "Next: Review" : "Next"}
-                        </Button>
-                    )}
-                </div>
-            </div>
+            <WizardFooter
+                start={
+                    <Button onClick={handleCancel} disabled={busy}>
+                        Cancel
+                    </Button>
+                }
+            >
+                {stepIndex > 0 && (
+                    <Button onClick={() => goTo(steps[stepIndex - 1].id)} disabled={busy}>
+                        Back
+                    </Button>
+                )}
+                {step === "summary" ? (
+                    <Button variant="primary" onClick={handleFinish} disabled={busy}>
+                        {busy ? "Finishing..." : "Finish"}
+                    </Button>
+                ) : (
+                    <Button variant="primary" onClick={handleNext} disabled={busy || (step === "details" && !definition)}>
+                        {busy ? "Saving..." : step === "sources" ? "Next: Review" : "Next"}
+                    </Button>
+                )}
+            </WizardFooter>
         </PageShell>
     )
 }

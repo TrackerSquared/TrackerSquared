@@ -130,10 +130,15 @@ export function Dashboard() {
         <Card className="p-12 text-center">
           <h3 className="text-base font-semibold text-slate-800 dark:text-slate-100">No trackers yet</h3>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Connect your first tracker to fill the dashboard.</p>
-          <Link to="/trackers/new" className={`${buttonClass("primary")} mt-4`}>
-            <PlusIcon />
-            Add Tracker
-          </Link>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <Link to="/trackers/new" className={buttonClass("primary")}>
+              <PlusIcon />
+              Add Tracker
+            </Link>
+            <Link to="/welcome" className={buttonClass("secondary")}>
+              Guided setup
+            </Link>
+          </div>
         </Card>
       ) : (
         <DashboardGrid
