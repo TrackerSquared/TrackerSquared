@@ -5,14 +5,17 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 	"github.com/TrackerSquared/TrackerSquared/internal/service"
+	"golang.org/x/time/rate"
 )
 
 type AuthHandler struct {
 	authService   *service.AuthService
 	allowInsecure bool
+	limiter       *rate.Limiter
 }
 
 func NewAuthHandler(
@@ -22,10 +25,11 @@ func NewAuthHandler(
 	return &AuthHandler{
 		authService:   authService,
 		allowInsecure: allowInsecure,
+		limiter:       rate.NewLimiter(rate.Every(10*time.Second), 5),
 	}
 }
 
-const year_seconds = 31536000
+const yearSeconds = 31536000
 
 func (h *AuthHandler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/auth/login", h.login)
@@ -37,6 +41,11 @@ func (h *AuthHandler) RegisterRoutes(mux *http.ServeMux) {
 }
 
 func (h *AuthHandler) login(w http.ResponseWriter, r *http.Request) {
+	if !h.limiter.Allow() {
+		http.Error(w, http.StatusText(http.StatusTooManyRequests), http.StatusTooManyRequests)
+		return
+	}
+
 	var user domain.UserWithPassword
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
@@ -57,7 +66,7 @@ func (h *AuthHandler) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	http.SetCookie(w, h.sessionCookie(token, year_seconds))
+	http.SetCookie(w, h.sessionCookie(token, yearSeconds))
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -172,7 +181,7 @@ func (h *AuthHandler) changePassword(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "failed to change password", http.StatusInternalServerError)
 		return
 	}
-	http.SetCookie(w, h.sessionCookie(token, year_seconds))
+	http.SetCookie(w, h.sessionCookie(token, yearSeconds))
 	w.WriteHeader(http.StatusNoContent)
 }
 
