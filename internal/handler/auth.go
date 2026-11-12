@@ -30,6 +30,8 @@ func (h *AuthHandler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/auth/logout", h.logout)
 	mux.HandleFunc("POST /api/auth/users", h.createUser)
 	mux.HandleFunc("GET /api/auth/me", h.me)
+	mux.HandleFunc("GET /api/auth/status", h.status)
+	mux.HandleFunc("POST /api/auth/password", h.changePassword)
 }
 
 func (h *AuthHandler) login(w http.ResponseWriter, r *http.Request) {
@@ -101,6 +103,14 @@ func (h *AuthHandler) createUser(w http.ResponseWriter, r *http.Request) {
 
 	err = h.authService.CreateUser(r.Context(), user)
 	if err != nil {
+		if errors.Is(err, domain.ErrBadRequest) {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		if errors.Is(err, domain.ErrConflict) {
+			http.Error(w, "user already setup", http.StatusConflict)
+			return
+		}
 		slog.Debug("failed to create user", "error", err)
 		http.Error(w, "failed to create user", http.StatusInternalServerError)
 		return
@@ -120,6 +130,60 @@ func (h *AuthHandler) me(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sendJSON(w, http.StatusOK, user)
+}
+
+func (h *AuthHandler) changePassword(w http.ResponseWriter, r *http.Request) {
+	u, err := h.authService.GetUser(r.Context())
+	if err != nil {
+		if errors.Is(err, domain.ErrNotFound) {
+			http.Error(w, "user not setup", http.StatusNotFound)
+			return
+		}
+		http.Error(w, "failed to get user", http.StatusInternalServerError)
+		return
+	}
+
+	var passwords struct {
+		OldPassword string `json:"old_password"`
+		NewPassword string `json:"new_password"`
+	}
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+
+	if err = dec.Decode(&passwords); err != nil {
+		slog.Debug("invalid request body", "error", err)
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	err = h.authService.ChangePassword(r.Context(), u.Username, passwords.OldPassword, passwords.NewPassword)
+	if err != nil {
+		if errors.Is(err, domain.ErrBadRequest) {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		if errors.Is(err, domain.ErrConflict) {
+			http.Error(w, "user already setup", http.StatusConflict)
+			return
+		}
+		slog.Debug("failed to change password", "error", err)
+		http.Error(w, "failed to change password", http.StatusInternalServerError)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *AuthHandler) status(w http.ResponseWriter, r *http.Request) {
+	_, err := h.authService.GetUser(r.Context())
+	if !errors.Is(err, domain.ErrNotFound) && err != nil {
+		http.Error(w, "failed to check user", http.StatusInternalServerError)
+		return
+	}
+	if err == nil {
+		sendJSON(w, http.StatusOK, map[string]bool{"setup_required": false})
+		return
+	}
+	sendJSON(w, http.StatusOK, map[string]bool{"setup_required": true})
 }
 
 func (h *AuthHandler) sessionCookie(value string, age int) *http.Cookie {

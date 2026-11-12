@@ -52,7 +52,9 @@ func UserIDFrom(ctx context.Context) (int64, bool) {
 }
 
 func isPublic(r *http.Request) bool {
-	if r.URL.Path == "/api/auth/login" || (r.URL.Path == "/api/auth/users" && r.Method == http.MethodPost) {
+	if r.URL.Path == "/api/auth/login" ||
+		(r.URL.Path == "/api/auth/users" && r.Method == http.MethodPost) ||
+		r.URL.Path == "/api/auth/status" {
 		return true
 	}
 	if strings.HasPrefix(r.URL.Path, "/userscripts") {

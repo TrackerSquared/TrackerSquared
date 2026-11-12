@@ -89,8 +89,10 @@ func New() (*AppConfig, error) {
 		appConfig.AllowInsecureCookies = true
 	case "false":
 		appConfig.AllowInsecureCookies = false
-	default:
+	case "":
 		appConfig.AllowInsecureCookies = false
+	default:
+		fmt.Errorf("bad ALLOW_INSECURE_COOKIES value: %s", allowInsecure)
 	}
 	return appConfig, nil
 }
