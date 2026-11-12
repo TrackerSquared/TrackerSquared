@@ -2,7 +2,7 @@ import { describe, it, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { AxiosError, type AxiosAdapter, type InternalAxiosRequestConfig } from "axios";
 import apiClient, { isUnauthorizedError, retryUnlessNotFound, retryUnlessUnauthorized, setUnauthorizedHandler } from "./client.ts";
-import { loginErrorMessage } from "../components/auth/authErrors.ts";
+import { changePasswordErrorMessage, loginErrorMessage } from "../components/auth/authErrors.ts";
 
 // Answers every request with this status and body, as the server would.
 function respondWith(status: number, data: unknown = ""): AxiosAdapter {
@@ -90,5 +90,21 @@ describe("login error messages", () => {
         const err = errorWithStatus(400);
         err.response!.data = "Invalid request body";
         assert.equal(loginErrorMessage(err), "Invalid request body");
+    });
+});
+
+describe("change password error messages", () => {
+    function badRequest(text: string): AxiosError {
+        const err = errorWithStatus(400);
+        err.response!.data = `${text}\n`;
+        return err;
+    }
+
+    it("explains a wrong current password plainly", () => {
+        assert.equal(changePasswordErrorMessage(badRequest("password incorrect")), "Your current password is wrong.");
+    });
+
+    it("shows the server's reason a new password was refused", () => {
+        assert.equal(changePasswordErrorMessage(badRequest("password too short")), "password too short");
     });
 });

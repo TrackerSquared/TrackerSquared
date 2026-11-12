@@ -14,3 +14,16 @@ export function loginErrorMessage(err: unknown): string {
     }
     return getApiErrorMessage(err, "Couldn't sign in.");
 }
+
+// What a failed password change says. A wrong current password comes back as
+// a 400 (not 401, so it doesn't end the session) with this exact text; any
+// other 400 is about the new password, and its text says what's wrong.
+const WRONG_CURRENT_PASSWORD = "password incorrect";
+
+export function changePasswordErrorMessage(err: unknown): string {
+    const message = getApiErrorMessage(err, "Couldn't change the password.");
+    if (isAxiosError(err) && err.response?.status === 400 && message === WRONG_CURRENT_PASSWORD) {
+        return "Your current password is wrong.";
+    }
+    return message;
+}
