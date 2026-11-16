@@ -209,7 +209,7 @@ export const GroupEventHistoryDrawer: FC<GroupEventHistoryDrawerProps> = ({
             const trackerInfo = trackerMap.get(ev.tracker_id);
             const trackerName = trackerInfo?.tracker.name || `Tracker #${ev.tracker_id}`;
             const trackerAbbr = trackerInfo ? trackerLabel(trackerInfo.tracker) : trackerName;
-            const color = colors.get(ev.tracker_id) ?? "#64748b";
+            const color = colors.get(ev.tracker_id) ?? "var(--fg-muted)";
             const badge = getEventBadgeInfo(ev.event_type);
             const isEditing = editingEventId === ev.id;
             const eventDate = new Date(ev.timestamp);

@@ -2,6 +2,8 @@
 // metric cards double as the chart's legend: clicking one adds or removes its
 // line. Custom metrics have no history, so they aren't here.
 
+import { metricColor } from "../../utils/metricColors";
+
 export type HistoryMetricKey =
   | "upload"
   | "download"
@@ -22,7 +24,7 @@ export type HistoryUnit = "bytes" | "ratio" | "count" | "points" | "duration";
 export interface HistoryMetric {
   key: HistoryMetricKey;
   label: string;
-  // Line colour; matches the tone of the metric's card.
+  // Line colour, as a CSS colour (see utils/metricColors).
   color: string;
   unit: HistoryUnit;
   // Metrics on the same axis share a scale. Bytes share one and ratios share
@@ -35,19 +37,19 @@ export interface HistoryMetric {
 }
 
 export const HISTORY_METRICS: Record<HistoryMetricKey, HistoryMetric> = {
-  upload: { key: "upload", label: "Upload", color: "#10b981", unit: "bytes", axis: "bytes" },
-  download: { key: "download", label: "Download", color: "#6366f1", unit: "bytes", axis: "bytes" },
-  buffer: { key: "buffer", label: "Buffer", color: "#0ea5e9", unit: "bytes", axis: "bytes" },
-  raw_buffer: { key: "raw_buffer", label: "Raw Buffer", color: "#0284c7", unit: "bytes", axis: "bytes", dashed: true },
-  ratio: { key: "ratio", label: "Ratio", color: "#a855f7", unit: "ratio", axis: "ratio", line: true },
-  required_ratio: { key: "required_ratio", label: "Req. Ratio", color: "#ef4444", unit: "ratio", axis: "ratio", line: true, dashed: true },
-  bonus_points: { key: "bonus_points", label: "Bonus Points", color: "#f59e0b", unit: "points", axis: "bonus_points" },
-  seeding: { key: "seeding", label: "Seeding", color: "#0d9488", unit: "count", axis: "seeding" },
-  seedsize: { key: "seedsize", label: "Seed Size", color: "#06b6d4", unit: "bytes", axis: "bytes" },
-  uploads: { key: "uploads", label: "Uploads", color: "#8b5cf6", unit: "count", axis: "uploads" },
-  snatched: { key: "snatched", label: "Snatched", color: "#f43f5e", unit: "count", axis: "snatched" },
-  tokens: { key: "tokens", label: "Tokens", color: "#d97706", unit: "count", axis: "tokens" },
-  average_seedtime: { key: "average_seedtime", label: "Avg Seedtime", color: "#d946ef", unit: "duration", axis: "average_seedtime", line: true },
+  upload: { key: "upload", label: "Upload", color: metricColor("upload"), unit: "bytes", axis: "bytes" },
+  download: { key: "download", label: "Download", color: metricColor("download"), unit: "bytes", axis: "bytes" },
+  buffer: { key: "buffer", label: "Buffer", color: metricColor("buffer"), unit: "bytes", axis: "bytes" },
+  raw_buffer: { key: "raw_buffer", label: "Raw Buffer", color: metricColor("raw_buffer"), unit: "bytes", axis: "bytes", dashed: true },
+  ratio: { key: "ratio", label: "Ratio", color: metricColor("ratio"), unit: "ratio", axis: "ratio", line: true },
+  required_ratio: { key: "required_ratio", label: "Req. Ratio", color: metricColor("required_ratio"), unit: "ratio", axis: "ratio", line: true, dashed: true },
+  bonus_points: { key: "bonus_points", label: "Bonus Points", color: metricColor("bonus_points"), unit: "points", axis: "bonus_points" },
+  seeding: { key: "seeding", label: "Seeding", color: metricColor("seeding"), unit: "count", axis: "seeding" },
+  seedsize: { key: "seedsize", label: "Seed Size", color: metricColor("seedsize"), unit: "bytes", axis: "bytes" },
+  uploads: { key: "uploads", label: "Uploads", color: metricColor("uploads"), unit: "count", axis: "uploads" },
+  snatched: { key: "snatched", label: "Snatched", color: metricColor("snatched"), unit: "count", axis: "snatched" },
+  tokens: { key: "tokens", label: "Tokens", color: metricColor("tokens"), unit: "count", axis: "tokens" },
+  average_seedtime: { key: "average_seedtime", label: "Avg Seedtime", color: metricColor("average_seedtime"), unit: "duration", axis: "average_seedtime", line: true },
 };
 
 function isHistoryMetricKey(value: unknown): value is HistoryMetricKey {

@@ -6,6 +6,8 @@ import { useSettings } from "../../context/SettingsContext";
 import type { BonusConversionTarget, QueryRange, Resolution, Stats } from "../../types/tracker";
 import type { UnitSystemOption } from "../../types/settings";
 import { bytesToString, formatBuffer, formatDate, formatDeltaBytes, formatDeltaNumber } from "../../utils/format";
+import { metricColor } from "../../utils/metricColors";
+import { toneStyle } from "../../utils/theme";
 import { fleetSeries, type FleetMetric } from "../../utils/fleetSeries";
 import { normalizeQueryRange, rangeLabel } from "../../utils/ranges";
 import { DashboardTile } from "./DashboardTile";
@@ -47,18 +49,21 @@ function parseChoice(options: WidgetProps["options"]): Choice {
   return CHOICES.find((c) => c === metric) ?? "buffer";
 }
 
-// Full class names and colours per choice.
-const COLORS: Record<Choice, { stroke: string; text: string }> = {
-  buffer: { stroke: "#0ea5e9", text: "text-sky-600 dark:text-sky-400" },
-  upload: { stroke: "#10b981", text: "text-emerald-600 dark:text-emerald-400" },
-  bonus: { stroke: "#f59e0b", text: "text-amber-600 dark:text-amber-400" },
+// The line colour per choice: the metric's own colour.
+const COLORS: Record<Choice, string> = {
+  buffer: metricColor("buffer"),
+  upload: metricColor("upload"),
+  bonus: metricColor("bonus_points"),
 };
 
-const PULSE_ICON = (
-  <svg fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125h3.75l2.25-6 4.5 12 2.25-6H21" />
-  </svg>
-);
+// The tile's icon, tinted with the chosen metric's colour.
+function PulseIcon({ color }: { color: string }) {
+  return (
+    <svg fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" className="text-tone-fg" style={toneStyle(color)} aria-hidden>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125h3.75l2.25-6 4.5 12 2.25-6H21" />
+    </svg>
+  );
+}
 
 function formatValue(metric: FleetMetric, value: number, unitSystem: UnitSystemOption): string {
   if (metric === "bonus") return Math.round(value).toLocaleString();
@@ -87,7 +92,7 @@ function extremes(series: { timestamp: number; value: number }[]): Extremes | nu
 }
 
 function Tip({ children }: { children: ReactNode }) {
-  return <div className="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] shadow-md space-y-0.5">{children}</div>;
+  return <div className="px-2.5 py-1.5 rounded-lg bg-inverse text-on-inverse text-[11px] shadow-md space-y-0.5">{children}</div>;
 }
 
 // The fleet's total buffer, upload or bonus over the range: the latest figure,
@@ -169,8 +174,7 @@ export function FleetHistoryWidget({ trackersWithStats, loading, range, size, op
   return (
     <DashboardTile
       title="Fleet history"
-      icon={PULSE_ICON}
-      iconClassName={color.text}
+      icon={<PulseIcon color={color} />}
       badge={<span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">{rangeLabel(range)}</span>}
       actions={<MetricToggle options={choices(settings.combineBonusAndBuffer)} value={choice} onChange={setChoice} />}
       flush={short}
@@ -215,26 +219,26 @@ export function FleetHistoryWidget({ trackersWithStats, loading, range, size, op
                 <AreaChart data={series} margin={{ top: 4, right: 4, bottom: 0, left: 4 }}>
                   <defs>
                     <linearGradient id={`fleet-fill-${metric}`} x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor={color.stroke} stopOpacity={0.3} />
-                      <stop offset="100%" stopColor={color.stroke} stopOpacity={0} />
+                      <stop offset="0%" stopColor={color} stopOpacity={0.3} />
+                      <stop offset="100%" stopColor={color} stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <XAxis dataKey="timestamp" type="number" domain={["dataMin", "dataMax"]} hide />
                   <YAxis domain={["dataMin", "dataMax"]} hide />
                   <Tooltip
-                    cursor={{ stroke: color.stroke, strokeOpacity: 0.4 }}
+                    cursor={{ stroke: color, strokeOpacity: 0.4 }}
                     content={({ active, payload }) => {
                       const point = active ? payload?.[0]?.payload : undefined;
                       if (!point) return null;
                       return (
                         <Tip>
                           <div className="font-semibold">{fmt(point.value)}</div>
-                          <div className="text-slate-300">{formatDate(new Date(point.timestamp), true)}</div>
+                          <div className="text-on-inverse/70">{formatDate(new Date(point.timestamp), true)}</div>
                         </Tip>
                       );
                     }}
                   />
-                  <Area type="monotone" dataKey="value" stroke={color.stroke} strokeWidth={2} fill={`url(#fleet-fill-${metric})`} isAnimationActive={false} />
+                  <Area type="monotone" dataKey="value" stroke={color} strokeWidth={2} fill={`url(#fleet-fill-${metric})`} isAnimationActive={false} />
                 </AreaChart>
             </ResponsiveContainer>
           </div>

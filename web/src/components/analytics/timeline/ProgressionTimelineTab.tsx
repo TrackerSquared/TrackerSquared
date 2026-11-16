@@ -153,7 +153,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
             timestamp: joinTime,
             title: `Joined ${tracker.name}`,
             subtitle: tracker.platform ? `Platform: ${tracker.platform}` : "Tracker account created",
-            color: colors.get(tracker.id) ?? "#64748b",
+            color: colors.get(tracker.id) ?? "var(--fg-muted)",
           });
         }
       }
@@ -166,7 +166,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
       const trackerInfo = trackerMap.get(ev.tracker_id);
       const trackerName = trackerInfo?.tracker.name || `Tracker #${ev.tracker_id}`;
       const trackerAbbr = trackerInfo ? trackerLabel(trackerInfo.tracker) : trackerName;
-      const color = colors.get(ev.tracker_id) ?? "#64748b";
+      const color = colors.get(ev.tracker_id) ?? "var(--fg-muted)";
 
       // Look up target user group in tracker definition for perks/tier
       const targetGroupDef = trackerInfo?.tracker.definition?.user_groups?.find(
@@ -211,7 +211,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
           const trackerInfo = trackerMap.get(target.tracker_id);
           const trackerName = trackerInfo?.tracker.name || `Tracker #${target.tracker_id}`;
           const trackerAbbr = trackerInfo ? trackerLabel(trackerInfo.tracker) : trackerName;
-          const color = colors.get(target.tracker_id) ?? "#64748b";
+          const color = colors.get(target.tracker_id) ?? "var(--fg-muted)";
 
           // If milestone target, find perks in definition
           const milestoneDef = trackerInfo?.tracker.definition?.milestones?.find(

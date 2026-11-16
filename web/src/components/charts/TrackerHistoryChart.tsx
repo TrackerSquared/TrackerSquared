@@ -5,6 +5,7 @@ import { bytesToString, formatDate, formatRatio } from "../../utils/format"
 import { useSettings } from "../../context/SettingsContext"
 import { formatUnitTick, formatUnitValue } from "../../utils/metricFormat"
 import { calculateEffectiveBuffer, getBestConversionRate } from "../../utils/bonusConversion"
+import { CHART_AXIS_COLOR, GRID_PROPS } from "./chartTheme"
 import { axisOrder, type HistoryMetric, type HistoryMetricKey } from "../tracker/historyMetrics"
 
 export interface TrackerHistoryChartProps {
@@ -35,31 +36,31 @@ function HistoryTooltip({ active, payload, label, metrics, combineBonus }: Toolt
     const date = label ? new Date(label) : point.timestamp
 
     return (
-        <div className="bg-slate-900/95 backdrop-blur-md text-white px-4 py-3 rounded-xl shadow-xl border border-slate-800 text-xs min-w-52 space-y-2.5 z-50">
-            <div className="font-semibold text-slate-300 border-b border-slate-800 pb-1.5">{formatDate(date, true)}</div>
+        <div className="bg-inverse/95 backdrop-blur-md text-on-inverse px-4 py-3 rounded-xl shadow-xl border border-on-inverse/10 text-xs min-w-52 space-y-2.5 z-50">
+            <div className="font-semibold text-on-inverse/85 border-b border-on-inverse/10 pb-1.5">{formatDate(date, true)}</div>
             <div className="space-y-1.5">
                 {metrics.map((m) => {
                     const val = point[m.key]
                     return (
                         <div key={m.key}>
                             <div className="flex items-center justify-between gap-4">
-                                <span className="flex items-center gap-1.5 text-slate-400">
+                                <span className="flex items-center gap-1.5 text-on-inverse/60">
                                     <span className="w-2 h-2 rounded-full" style={{ backgroundColor: m.color }} />
                                     {m.label}
                                 </span>
-                                <span className="font-semibold text-slate-100">{val != null ? formatUnitValue(m.unit, val, settings.unitSystem) : "—"}</span>
+                                <span className="font-semibold">{val != null ? formatUnitValue(m.unit, val, settings.unitSystem) : "—"}</span>
                             </div>
                             {/* Combined buffer: say how much of it is bonus points. */}
                             {m.key === "buffer" && combineBonus && point.bonusBuffer != null && point.bonusBuffer > 0 && (
                                 <div className="flex items-center justify-between gap-4 text-[11px] pl-3.5">
-                                    <span className="text-slate-500">of which bonus</span>
-                                    <span className="font-semibold text-amber-400">+{bytesToString(point.bonusBuffer, settings.unitSystem)}</span>
+                                    <span className="text-on-inverse/50">of which bonus</span>
+                                    <span className="font-semibold text-warning">+{bytesToString(point.bonusBuffer, settings.unitSystem)}</span>
                                 </div>
                             )}
                         </div>
                     )
                 })}
-                <div className="pt-2 border-t border-slate-800/90 text-[10px] text-blue-400 font-medium flex items-center justify-between">
+                <div className="pt-2 border-t border-on-inverse/10 text-[10px] text-on-inverse/60 font-medium flex items-center justify-between">
                     <span>Click point to view/edit</span>
                     <span>↗</span>
                 </div>
@@ -85,8 +86,8 @@ function axisDomain(isZoomed: boolean) {
 // axes picked are drawn, left then right.
 export function TrackerHistoryChart({ data, metrics, bonusConversion, isZoomed = true, height = 340, onPointClick }: TrackerHistoryChartProps) {
     const { settings } = useSettings()
-    const isDark = typeof document !== "undefined" ? document.documentElement.classList.contains("dark") : settings.theme === "dark"
-    const dotFill = isDark ? "#0f172a" : "#ffffff"
+    // Dots are filled with the card colour so they read as hollow.
+    const dotFill = "var(--surface)"
 
     const uploadConversion = bonusConversion?.upload
     const bestRate = uploadConversion ? getBestConversionRate(uploadConversion) : 0
@@ -152,16 +153,16 @@ export function TrackerHistoryChart({ data, metrics, bonusConversion, isZoomed =
                         ))}
                     </defs>
 
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="currentColor" className="text-slate-100 dark:text-slate-800/70" />
+                    <CartesianGrid {...GRID_PROPS} />
 
                     <XAxis
                         dataKey="timestampNum"
                         type="number"
                         domain={["dataMin", "dataMax"]}
                         tickFormatter={formatXAxis}
-                        tick={{ fontSize: 11, fill: "#94a3b8" }}
+                        tick={{ fontSize: 11, fill: CHART_AXIS_COLOR }}
                         tickLine={false}
-                        axisLine={{ stroke: "currentColor", className: "text-slate-200 dark:text-slate-700" }}
+                        axisLine={{ stroke: "var(--line-strong)" }}
                         dy={8}
                     />
 
@@ -177,7 +178,7 @@ export function TrackerHistoryChart({ data, metrics, bonusConversion, isZoomed =
                                 domain={domain}
                                 tickFormatter={(v: number) => formatUnitTick(unit, v, settings.unitSystem)}
                                 // One metric on the axis: its ticks take its colour.
-                                tick={{ fontSize: 11, fill: onAxis.length === 1 ? onAxis[0].color : "#94a3b8" }}
+                                tick={{ fontSize: 11, fill: onAxis.length === 1 ? onAxis[0].color : CHART_AXIS_COLOR }}
                                 tickLine={false}
                                 axisLine={false}
                                 width={unit === "bytes" ? 75 : 50}
@@ -187,7 +188,7 @@ export function TrackerHistoryChart({ data, metrics, bonusConversion, isZoomed =
 
                     <Tooltip
                         content={<HistoryTooltip metrics={metrics} combineBonus={combineBonus} />}
-                        cursor={{ stroke: "currentColor", className: "text-slate-300 dark:text-slate-600", strokeWidth: 1, strokeDasharray: "4 4" }}
+                        cursor={{ stroke: "var(--line-emphasis)", strokeWidth: 1, strokeDasharray: "4 4" }}
                     />
 
                     {metrics.map((m) => {

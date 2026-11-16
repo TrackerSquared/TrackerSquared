@@ -1,20 +1,29 @@
-/**
- * Color palette and theme tokens for Tracker² visualization and charts.
- */
+import type { CSSProperties } from "react";
+
+// The colours trackers are told apart by in charts. The values are the
+// --viz-* variables in themes/tokens.css, so they are CSS var() strings: fine
+// in a style or an SVG stroke or fill, but not something to do maths on.
 export const TRACKER_PALETTE = [
-    "#2563eb", // blue-600
-    "#10b981", // emerald-500
-    "#8b5cf6", // violet-500
-    "#f59e0b", // amber-500
-    "#06b6d4", // cyan-500
-    "#ec4899", // pink-500
-    "#f97316", // orange-500
-    "#14b8a6", // teal-500
-    "#6366f1", // indigo-500
-    "#84cc16", // lime-500
-    "#e11d48", // rose-600
-    "#a855f7", // purple-500
+    "var(--viz-1)",
+    "var(--viz-2)",
+    "var(--viz-3)",
+    "var(--viz-4)",
+    "var(--viz-5)",
+    "var(--viz-6)",
+    "var(--viz-7)",
+    "var(--viz-8)",
+    "var(--viz-9)",
+    "var(--viz-10)",
+    "var(--viz-11)",
+    "var(--viz-12)",
 ] as const;
+
+// For an element coloured by its data (a metric, a tracker) rather than by a
+// role: sets --tone so bg-tone, text-tone-fg, bg-tone-soft and ring-tone-line
+// work on it and inside it.
+export function toneStyle(color: string): CSSProperties {
+    return { "--tone": color } as CSSProperties;
+}
 
 export function getTrackerColor(index: number): string {
     return TRACKER_PALETTE[Math.abs(index) % TRACKER_PALETTE.length];

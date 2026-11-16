@@ -40,7 +40,7 @@ import { RangePills } from "../common/RangePills";
 import { MetricToggle } from "../dashboard/MetricToggle";
 import { ChartTooltip, ChartTooltipRow } from "../charts/ChartTooltip";
 import { Sparkline } from "../charts/Sparkline";
-import { AXIS_PROPS, GRID_PROPS } from "../charts/chartTheme";
+import { AXIS_PROPS, CHART_AXIS_COLOR, GRID_PROPS } from "../charts/chartTheme";
 import { CHIP_CLASS } from "../ui/chipStyles";
 import { ErrorBanner } from "../ui/ErrorBanner";
 import { SectionCard, SectionEmpty } from "../ui/SectionCard";
@@ -73,6 +73,9 @@ const DATA_OPTIONS = [
     { value: "change" as const, label: "Change", title: "How much it changed in each interval" },
     { value: "total" as const, label: "Total", title: "The value at each point in time" },
 ];
+
+// The fleet total is drawn in the accent colour; each tracker has its own.
+const FLEET_COLOR = "var(--accent)";
 
 const BUCKET_NAMES: Record<TrendResolution, string> = { "1h": "hour", "6h": "6 hours", "1d": "day", "1w": "week", "1m": "month" };
 
@@ -256,13 +259,13 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                 dataKey="t"
                 height={22}
                 travellerWidth={8}
-                stroke="#94a3b8"
+                stroke={CHART_AXIS_COLOR}
                 fill="transparent"
                 tickFormatter={(v: number) => formatTimeTick(v, resolution)}
             />
         ) : null;
     const prevLine = showPrev ? (
-        <Line type="linear" dataKey="prev" stroke="#94a3b8" strokeWidth={2} strokeDasharray="5 4" dot={false} connectNulls isAnimationActive={false} />
+        <Line type="linear" dataKey="prev" stroke={CHART_AXIS_COLOR} strokeWidth={2} strokeDasharray="5 4" dot={false} connectNulls isAnimationActive={false} />
     ) : null;
     const yAxis = <YAxis tickFormatter={tick} width={80} domain={["auto", "auto"]} {...AXIS_PROPS} />;
 
@@ -278,14 +281,14 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                     <ChartTooltip title={dateOf(row.t!)}>
                         <ChartTooltipRow label={isChange ? `Change this ${bucketName}` : def.label} value={fmt(isChange ? row.fleetChange : row.fleet)} />
                         {!isChange && row.fleetChange != null && <ChartTooltipRow label={`Change this ${bucketName}`} value={fmt(row.fleetChange, true)} />}
-                        {showPrev && <ChartTooltipRow label="Same point, period before" color="#94a3b8" value={fmt(row.prev)} />}
+                        {showPrev && <ChartTooltipRow label="Same point, period before" color={CHART_AXIS_COLOR} value={fmt(row.prev)} />}
                         {isChange && bucket && bucket.estimated.length > 0 && (
-                            <p className="text-[10px] text-slate-400 pt-1 max-w-56">
+                            <p className="text-[10px] text-on-inverse/60 pt-1 max-w-56">
                                 Includes an estimated share for {bucket.estimated.map(nameOf).join(", ")}, spread from their next reading
                             </p>
                         )}
                         {!isChange && bucket && bucket.carried.length > 0 && (
-                            <p className="text-[10px] text-slate-400 pt-1 max-w-56">
+                            <p className="text-[10px] text-on-inverse/60 pt-1 max-w-56">
                                 Last known value used for {bucket.carried.map(nameOf).join(", ")}
                             </p>
                         )}
@@ -320,7 +323,7 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                             ))}
                         </div>
                         {entries.some((e) => e.estimated) && (
-                            <p className="text-[10px] text-slate-400 pt-1 max-w-56">Estimated shares are spread evenly from the tracker's next reading</p>
+                            <p className="text-[10px] text-on-inverse/60 pt-1 max-w-56">Estimated shares are spread evenly from the tracker's next reading</p>
                         )}
                     </ChartTooltip>
                 );
@@ -334,7 +337,7 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
         chart = (
             <BarChart data={rows} stackOffset="sign" margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                 <CartesianGrid {...GRID_PROPS} />
-                <ReferenceLine y={0} stroke="#94a3b8" opacity={0.6} />
+                <ReferenceLine y={0} stroke={CHART_AXIS_COLOR} opacity={0.6} />
                 {xAxis}
                 {yAxis}
                 {compareTooltip}
@@ -357,7 +360,7 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
         chart = (
             <LineChart data={rows} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                 <CartesianGrid {...GRID_PROPS} />
-                {isChange && <ReferenceLine y={0} stroke="#94a3b8" strokeDasharray="3 3" opacity={0.5} />}
+                {isChange && <ReferenceLine y={0} stroke={CHART_AXIS_COLOR} strokeDasharray="3 3" opacity={0.5} />}
                 {xAxis}
                 {yAxis}
                 {compareTooltip}
@@ -400,13 +403,13 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
         chart = (
             <ComposedChart data={rows} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                 <CartesianGrid {...GRID_PROPS} />
-                <ReferenceLine y={0} stroke="#94a3b8" opacity={0.6} />
+                <ReferenceLine y={0} stroke={CHART_AXIS_COLOR} opacity={0.6} />
                 {xAxis}
                 {yAxis}
                 {fleetTooltip}
                 <Bar dataKey="fleetChange" radius={[3, 3, 0, 0]} maxBarSize={28} isAnimationActive={false}>
                     {rows.map((r) => (
-                        <Cell key={r.t} fill={(r.fleetChange ?? 0) < 0 ? "#f43f5e" : "#2563eb"} />
+                        <Cell key={r.t} fill={(r.fleetChange ?? 0) < 0 ? "var(--danger)" : FLEET_COLOR} />
                     ))}
                 </Bar>
                 {prevLine}
@@ -418,15 +421,15 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
             <ComposedChart data={rows} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                 <defs>
                     <linearGradient id="trendFleetFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#2563eb" stopOpacity={0.3} />
-                        <stop offset="95%" stopColor="#2563eb" stopOpacity={0} />
+                        <stop offset="5%" stopColor={FLEET_COLOR} stopOpacity={0.3} />
+                        <stop offset="95%" stopColor={FLEET_COLOR} stopOpacity={0} />
                     </linearGradient>
                 </defs>
                 <CartesianGrid {...GRID_PROPS} />
                 {xAxis}
                 {yAxis}
                 {fleetTooltip}
-                <Area type="monotone" dataKey="fleet" stroke="#2563eb" strokeWidth={2.5} fill="url(#trendFleetFill)" connectNulls isAnimationActive={false} />
+                <Area type="monotone" dataKey="fleet" stroke={FLEET_COLOR} strokeWidth={2.5} fill="url(#trendFleetFill)" connectNulls isAnimationActive={false} />
                 {prevLine}
                 {brush}
             </ComposedChart>
@@ -529,9 +532,9 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                                     <span
                                         className="w-2 h-2 rounded-full shrink-0 border-2"
                                         style={{
-                                            borderColor: shown ? colorOf.get(tracker.id) : "#94a3b8",
+                                            borderColor: shown ? colorOf.get(tracker.id) : "var(--fg-subtle)",
                                             // A hollow dot marks a tracker that reports in under half the intervals.
-                                            backgroundColor: isSparse(tracker.id) ? "transparent" : shown ? colorOf.get(tracker.id) : "#94a3b8",
+                                            backgroundColor: isSparse(tracker.id) ? "transparent" : shown ? colorOf.get(tracker.id) : "var(--fg-subtle)",
                                         }}
                                     />
                                     {trackerLabel(tracker)}
