@@ -5,7 +5,7 @@ import { PROBLEM_ACCENT } from "../ui/chipStyles";
 // Only states worth noticing get an orb: paused, stale and failing. Healthy
 // trackers stay quiet.
 const ORBS = {
-  paused: { fill: "bg-slate-400 dark:bg-slate-500", label: "Paused" },
+  paused: { fill: "bg-fg-subtle", label: "Paused" },
   stale: { fill: PROBLEM_ACCENT.stale.fill, label: "Stale" },
   error: { fill: PROBLEM_ACCENT.error.fill, label: "Failing" },
 };
@@ -29,7 +29,7 @@ interface TrackerStatusOrbProps {
 export function TrackerStatusOrb({
   health,
   children,
-  ringClass = "ring-white dark:ring-slate-900",
+  ringClass = "ring-surface",
 }: TrackerStatusOrbProps) {
   const orb = orbFor(health);
   return (

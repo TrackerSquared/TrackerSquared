@@ -26,15 +26,15 @@ interface TrackerWarningsListProps {
 // tracker. Shared by the warnings popover and the dashboard's attention tile.
 export function TrackerWarningsList({ entries, linkTrackers, onNavigate, showNames, detail }: TrackerWarningsListProps) {
   return (
-    <ul className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+    <ul className="divide-y divide-line-subtle text-xs">
       {entries.map(({ tracker, problems }) => {
         const details = (
           <span className="min-w-0 flex-1">
             {showNames && (
-              <span className="block font-semibold text-slate-800 dark:text-slate-200 truncate">{tracker.name}</span>
+              <span className="block font-semibold text-fg truncate">{tracker.name}</span>
             )}
             {problems.map((p) => (
-              <span key={p.source} className="block text-slate-600 dark:text-slate-300" title={p.message}>
+              <span key={p.source} className="block text-fg-secondary" title={p.message}>
                 {detail === "short" ? p.shortMessage : `${SOURCE_LABELS[p.source]}: ${p.message}`}
               </span>
             ))}
@@ -48,7 +48,7 @@ export function TrackerWarningsList({ entries, linkTrackers, onNavigate, showNam
           <li
             key={tracker.id}
             className={`flex items-start gap-2.5 px-3.5 py-2.5 ${
-              linkTrackers ? "hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors" : ""
+              linkTrackers ? "hover:bg-muted transition-colors" : ""
             }`}
           >
             <span className={`mt-1 w-2 h-2 rounded-full shrink-0 ${PROBLEM_ACCENT[problems[0].status].fill}`} />
@@ -65,7 +65,7 @@ export function TrackerWarningsList({ entries, linkTrackers, onNavigate, showNam
                 target="_blank"
                 rel="noreferrer"
                 title={`Open ${tracker.name} so the userscript can send fresh stats`}
-                className="shrink-0 inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg font-semibold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors"
+                className="shrink-0 inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg font-semibold text-accent-fg hover:bg-accent-soft transition-colors"
               >
                 Visit site <span aria-hidden>↗</span>
               </a>

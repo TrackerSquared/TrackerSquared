@@ -45,72 +45,72 @@ export function BonusTierDrawerCard({
   if (totalTiers === 1) {
     const singleTier = tiers[0];
     return (
-      <div className="bg-slate-50/70 hover:bg-white dark:bg-slate-900/60 dark:hover:bg-slate-800 border border-slate-200/70 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700 rounded-xl p-4 shadow-2xs hover:shadow-xs transition-all space-y-3">
+      <div className="bg-well hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-4 shadow-2xs hover:shadow-xs transition-all space-y-3">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 border border-amber-100/80 dark:border-amber-900/40 flex items-center justify-center shrink-0 shadow-2xs">
+            <div className="w-6 h-6 rounded-lg bg-warning-soft text-warning-fg border border-warning-line flex items-center justify-center shrink-0 shadow-2xs">
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
               </svg>
             </div>
-            <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+            <h3 className="text-xs font-bold text-fg-muted uppercase tracking-wider">
               Bonus Exchange Rate
             </h3>
           </div>
-          <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+          <div className="text-xs text-fg-muted font-medium">
             <span>Rate: </span>
-            <span className="font-bold text-slate-800 dark:text-slate-200">
+            <span className="font-bold text-fg">
               {singleTier.rateStr} {singleTier.rateUnit}
             </span>
           </div>
         </div>
 
         {/* Stats Content without dots */}
-        <div className="pt-2 border-t border-slate-200/60 dark:border-slate-700/50">
-          <div className="bg-white/80 dark:bg-slate-900/80 rounded-xl p-3.5 sm:p-4 border border-slate-200/70 dark:border-slate-800 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+        <div className="pt-2 border-t border-line-strong">
+          <div className="bg-surface/80 rounded-xl p-3.5 sm:p-4 border border-line shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
             {/* Column 1: Exchange Item & Cost */}
             <div className="min-w-[150px] space-y-0.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-fg-subtle">
                 Exchange Item
               </span>
-              <div className="text-base sm:text-lg font-black text-slate-900 dark:text-slate-100 tracking-tight">
+              <div className="text-base sm:text-lg font-black text-fg tracking-tight">
                 {singleTier.rewardStr}
               </div>
-              <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <div className="text-xs font-semibold text-fg-muted">
                 {singleTier.points.toLocaleString()} BP
               </div>
             </div>
 
             {/* Column 2: Effective Rate */}
             <div className="min-w-[140px] space-y-0.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-fg-subtle">
                 Effective Rate
               </span>
-              <div className="text-sm font-bold text-slate-800 dark:text-slate-200">
+              <div className="text-sm font-bold text-fg">
                 {singleTier.rateStr}{" "}
-                <span className="text-xs font-normal text-slate-400">{singleTier.rateUnit}</span>
+                <span className="text-xs font-normal text-fg-subtle">{singleTier.rateUnit}</span>
               </div>
-              <div className="text-xs text-slate-400 font-medium">Standard Rate</div>
+              <div className="text-xs text-fg-subtle font-medium">Standard Rate</div>
             </div>
 
             {/* Column 3: Purchasable Balance */}
             <div className="min-w-[140px] space-y-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-fg-subtle">
                 Purchasable Balance
               </span>
               <div>
                 {singleTier.isUnlocked ? (
                   <div className="space-y-0.5">
-                    <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-md ring-1 ring-emerald-500/20">
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-success-strong bg-success-soft px-2 py-0.5 rounded-md ring-1 ring-success/20">
                       <span>{singleTier.timesHit}x Affordable</span>
                     </span>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                    <div className="text-[11px] text-fg-muted font-medium">
                       Yields {singleTier.totalValuePurchasedStr}
                     </div>
                   </div>
                 ) : (
-                  <span className="inline-flex items-center text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md">
+                  <span className="inline-flex items-center text-xs font-semibold text-fg-muted bg-muted px-2 py-0.5 rounded-md">
                     0x (Not yet unlocked)
                   </span>
                 )}
@@ -120,20 +120,20 @@ export function BonusTierDrawerCard({
             {/* Column 4: Closeness & Progress */}
             <div className="min-w-[180px] md:max-w-[220px] flex-1 space-y-1.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-slate-500 dark:text-slate-400">
+                <span className="font-medium text-fg-muted">
                   {singleTier.isUnlocked ? "To Next Multiple" : "Tier Progress"}
                 </span>
-                <span className="font-bold text-slate-800 dark:text-slate-200">
+                <span className="font-bold text-fg">
                   {singleTier.isUnlocked
                     ? `${singleTier.nextHitProgressPct}%`
                     : `${singleTier.progressPct}%`}
                 </span>
               </div>
 
-              <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+              <div className="w-full bg-muted h-2 rounded-full overflow-hidden">
                 <div
                   className={`h-full rounded-full transition-all duration-300 ${
-                    singleTier.isUnlocked ? "bg-emerald-500" : "bg-amber-500"
+                    singleTier.isUnlocked ? "bg-success" : "bg-warning"
                   }`}
                   style={{
                     width: `${
@@ -145,14 +145,14 @@ export function BonusTierDrawerCard({
                 />
               </div>
 
-              <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+              <div className="flex items-center justify-between text-[11px] text-fg-muted">
                 <span>
                   {singleTier.isUnlocked
                     ? `${singleTier.pointsToNextHit.toLocaleString()} BP to next`
                     : `${singleTier.neededPoints.toLocaleString()} BP needed`}
                 </span>
                 {singleTier.etaStr && (
-                  <span className="font-semibold text-amber-600 dark:text-amber-400">
+                  <span className="font-semibold text-warning-fg">
                     {singleTier.etaStr}
                   </span>
                 )}
@@ -168,7 +168,7 @@ export function BonusTierDrawerCard({
   return (
     <div
       onClick={() => setIsExpanded((prev) => !prev)}
-      className="bg-slate-50/70 hover:bg-white dark:bg-slate-900/60 dark:hover:bg-slate-800 border border-slate-200/70 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700 rounded-xl p-4 shadow-2xs hover:shadow-xs transition-all duration-300 space-y-3.5 cursor-pointer select-none group"
+      className="bg-well hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-4 shadow-2xs hover:shadow-xs transition-all duration-300 space-y-3.5 cursor-pointer select-none group"
       role="button"
       tabIndex={0}
       onKeyDown={(e) => {
@@ -184,26 +184,26 @@ export function BonusTierDrawerCard({
       <div className="flex items-center justify-between">
         {/* Left: Star Badge & Title */}
         <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 border border-amber-100/80 dark:border-amber-900/40 flex items-center justify-center shrink-0 shadow-2xs">
+          <div className="w-6 h-6 rounded-lg bg-warning-soft text-warning-fg border border-warning-line flex items-center justify-center shrink-0 shadow-2xs">
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
             </svg>
           </div>
-          <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+          <h3 className="text-xs font-bold text-fg-muted uppercase tracking-wider">
             Bonus Exchange Rates
           </h3>
         </div>
 
         {/* Right: Best Rate & Simple Chevron Arrow */}
         <div className="flex items-center gap-3">
-          <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+          <div className="text-xs text-fg-muted font-medium">
             <span>Best Rate: </span>
-            <span className="font-bold text-slate-800 dark:text-slate-200">
+            <span className="font-bold text-fg">
               {bestRateStr} {bestRateUnit}
             </span>
           </div>
 
-          <div className="text-slate-400 dark:text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-200 transition-colors p-0.5">
+          <div className="text-fg-muted group-hover:text-fg-secondary transition-colors p-0.5">
             <ChevronDownIcon className={`w-4 h-4 transition-transform duration-200 ${
                 isExpanded ? "rotate-180" : ""
               }`} strokeWidth={2.5} />
@@ -218,10 +218,10 @@ export function BonusTierDrawerCard({
         }`}
       >
         <div className="overflow-hidden">
-          <div className="pt-2 pb-1 border-t border-slate-200/60 dark:border-slate-700/50">
+          <div className="pt-2 pb-1 border-t border-line-strong">
             <div className="relative flex items-center justify-between px-2 sm:px-6 overflow-x-auto py-2">
               {/* Connecting horizontal line */}
-              <div className="absolute left-6 right-6 top-5 h-0.5 bg-slate-200 dark:bg-slate-700 z-0" />
+              <div className="absolute left-6 right-6 top-5 h-0.5 bg-track z-0" />
 
               {/* Milestone Dots */}
               {tiers.map((tier) => {
@@ -235,10 +235,10 @@ export function BonusTierDrawerCard({
                     <div
                       className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-transform group-hover/dot:scale-115 ${
                         tier.isUnlocked
-                          ? "bg-emerald-500 text-white shadow-xs"
+                          ? "bg-success text-on-solid shadow-xs"
                           : tier.isNextTarget
-                          ? "bg-amber-500 text-white ring-2 ring-amber-500/30 shadow-2xs"
-                          : "bg-white dark:bg-slate-800 text-slate-400 border-2 border-slate-300 dark:border-slate-600"
+                          ? "bg-warning text-on-solid ring-2 ring-warning/30 shadow-2xs"
+                          : "bg-raised text-fg-subtle border-2 border-line-emphasis"
                       }`}
                     >
                       {tier.isUnlocked ? (
@@ -250,14 +250,14 @@ export function BonusTierDrawerCard({
 
                     {/* Label under dot */}
                     <div className="mt-1.5 flex flex-col items-center text-center">
-                      <span className="text-xs font-bold text-slate-800 dark:text-slate-200 whitespace-nowrap">
+                      <span className="text-xs font-bold text-fg whitespace-nowrap">
                         {tier.rewardStr}
                       </span>
-                      <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500 whitespace-nowrap">
+                      <span className="text-[11px] font-medium text-fg-subtle whitespace-nowrap">
                         {tier.points >= 1000 ? `${(tier.points / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 })}k` : tier.points} BP
                       </span>
                       {tier.isNextTarget && (
-                        <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 whitespace-nowrap mt-0.5">
+                        <span className="text-[10px] font-bold text-warning-fg whitespace-nowrap mt-0.5">
                           {tier.neededPoints.toLocaleString()} needed
                         </span>
                       )}
@@ -277,11 +277,11 @@ export function BonusTierDrawerCard({
         }`}
       >
         <div className="overflow-hidden">
-          <div className="pt-3 border-t border-slate-200/60 dark:border-slate-700/50 space-y-3">
+          <div className="pt-3 border-t border-line-strong space-y-3">
             <div className="relative pl-7 sm:pl-9 space-y-3.5">
               {/* Connected Vertical Timeline Track */}
               <div
-                className={`absolute left-3 sm:left-4 top-4 bottom-4 w-0.5 bg-slate-200 dark:bg-slate-700 z-0 ${
+                className={`absolute left-3 sm:left-4 top-4 bottom-4 w-0.5 bg-track z-0 ${
                   isExpanded ? "animate-expand-track" : ""
                 }`}
               />
@@ -299,10 +299,10 @@ export function BonusTierDrawerCard({
                     <div
                       className={`absolute -left-7 sm:-left-9 top-3.5 w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center text-xs font-bold z-10 transition-all duration-200 ${
                         tier.isUnlocked
-                          ? "bg-emerald-500 text-white shadow-xs"
+                          ? "bg-success text-on-solid shadow-xs"
                           : tier.isNextTarget
-                          ? "bg-amber-500 text-white ring-2 ring-amber-500/30 shadow-2xs"
-                          : "bg-white dark:bg-slate-800 text-slate-400 border-2 border-slate-300 dark:border-slate-600"
+                          ? "bg-warning text-on-solid ring-2 ring-warning/30 shadow-2xs"
+                          : "bg-raised text-fg-subtle border-2 border-line-emphasis"
                       }`}
                     >
                       {tier.isUnlocked ? (
@@ -313,63 +313,63 @@ export function BonusTierDrawerCard({
                     </div>
 
                     {/* Tier Row Card */}
-                    <div className="flex-1 bg-white/80 dark:bg-slate-900/80 rounded-xl p-3.5 sm:p-4 border border-slate-200/70 dark:border-slate-800 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 hover:border-slate-300 dark:hover:border-slate-700 transition-colors">
+                    <div className="flex-1 bg-surface/80 rounded-xl p-3.5 sm:p-4 border border-line shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 hover:border-line-emphasis transition-colors">
                       {/* Column 1: Tier Identity & Reward */}
                       <div className="min-w-[150px] space-y-0.5">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-fg-subtle">
                             Tier {tier.tierIndex}
                           </span>
                           {tier.isBestRate && (
-                            <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 px-1.5 py-0.2 rounded ring-1 ring-amber-500/20">
+                            <span className="text-[10px] font-bold text-warning-strong bg-warning-soft px-1.5 py-0.2 rounded ring-1 ring-warning/20">
                               ★ Best Rate
                             </span>
                           )}
                         </div>
-                        <div className="text-base sm:text-lg font-black text-slate-900 dark:text-slate-100 tracking-tight">
+                        <div className="text-base sm:text-lg font-black text-fg tracking-tight">
                           {tier.rewardStr}
                         </div>
-                        <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                        <div className="text-xs font-semibold text-fg-muted">
                           {tier.points.toLocaleString()} BP
                         </div>
                       </div>
 
                       {/* Column 2: Rate & Efficiency */}
                       <div className="min-w-[140px] space-y-0.5">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-fg-subtle">
                           Effective Rate
                         </span>
-                        <div className="text-sm font-bold text-slate-800 dark:text-slate-200">
-                          {tier.rateStr} <span className="text-xs font-normal text-slate-400">{tier.rateUnit}</span>
+                        <div className="text-sm font-bold text-fg">
+                          {tier.rateStr} <span className="text-xs font-normal text-fg-subtle">{tier.rateUnit}</span>
                         </div>
                         <div className="text-xs">
                           {tier.efficiencyPct > 0 ? (
-                            <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                            <span className="font-semibold text-success-fg">
                               +{tier.efficiencyPct}% vs Base Tier
                             </span>
                           ) : (
-                            <span className="font-medium text-slate-400">Baseline Rate</span>
+                            <span className="font-medium text-fg-subtle">Baseline Rate</span>
                           )}
                         </div>
                       </div>
 
                       {/* Column 3: Times Hit / Affordable */}
                       <div className="min-w-[140px] space-y-1">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-fg-subtle">
                           Purchasable Balance
                         </span>
                         <div>
                           {tier.isUnlocked ? (
                             <div className="space-y-0.5">
-                              <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-md ring-1 ring-emerald-500/20">
+                              <span className="inline-flex items-center gap-1 text-xs font-bold text-success-strong bg-success-soft px-2 py-0.5 rounded-md ring-1 ring-success/20">
                                 <span>{tier.timesHit}x Affordable</span>
                               </span>
-                              <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                              <div className="text-[11px] text-fg-muted font-medium">
                                 Yields {tier.totalValuePurchasedStr}
                               </div>
                             </div>
                           ) : (
-                            <span className="inline-flex items-center text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md">
+                            <span className="inline-flex items-center text-xs font-semibold text-fg-muted bg-muted px-2 py-0.5 rounded-md">
                               0x (Not yet unlocked)
                             </span>
                           )}
@@ -379,23 +379,23 @@ export function BonusTierDrawerCard({
                       {/* Column 4: Closeness & Progress / ETA */}
                       <div className="min-w-[180px] md:max-w-[220px] flex-1 space-y-1.5">
                         <div className="flex items-center justify-between text-xs">
-                          <span className="font-medium text-slate-500 dark:text-slate-400">
+                          <span className="font-medium text-fg-muted">
                             {tier.isUnlocked ? "To Next Multiple" : "Tier Progress"}
                           </span>
-                          <span className="font-bold text-slate-800 dark:text-slate-200">
+                          <span className="font-bold text-fg">
                             {tier.isUnlocked ? `${tier.nextHitProgressPct}%` : `${tier.progressPct}%`}
                           </span>
                         </div>
 
                         {/* Progress Bar */}
-                        <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                        <div className="w-full bg-muted h-2 rounded-full overflow-hidden">
                           <div
                             className={`h-full rounded-full transition-all duration-300 ${
                               tier.isUnlocked
-                                ? "bg-emerald-500"
+                                ? "bg-success"
                                 : tier.isNextTarget
-                                ? "bg-amber-500"
-                                : "bg-slate-400 dark:bg-slate-600"
+                                ? "bg-warning"
+                                : "bg-fg-subtle"
                             }`}
                             style={{
                               width: `${tier.isUnlocked ? tier.nextHitProgressPct : tier.progressPct}%`,
@@ -403,14 +403,14 @@ export function BonusTierDrawerCard({
                           />
                         </div>
 
-                        <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                        <div className="flex items-center justify-between text-[11px] text-fg-muted">
                           <span>
                             {tier.isUnlocked
                               ? `${tier.pointsToNextHit.toLocaleString()} BP to next`
                               : `${tier.neededPoints.toLocaleString()} BP needed`}
                           </span>
                           {tier.etaStr && (
-                            <span className="font-semibold text-amber-600 dark:text-amber-400">
+                            <span className="font-semibold text-warning-fg">
                               {tier.etaStr}
                             </span>
                           )}

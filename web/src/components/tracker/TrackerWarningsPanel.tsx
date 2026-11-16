@@ -30,9 +30,9 @@ export function TrackerWarningsPanel({ entries, position, panelRef, linkTrackers
       // Stops clicks bubbling (through the portal) to clickable cards and rows.
       onClick={(e) => e.stopPropagation()}
       style={{ top: position.top, left: position.left, width: WARNINGS_PANEL_WIDTH }}
-      className="fixed z-50 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden text-xs"
+      className="fixed z-50 rounded-xl bg-surface border border-line shadow-xl overflow-hidden text-xs"
     >
-      <div className="px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 font-bold text-slate-800 dark:text-slate-200 truncate">
+      <div className="px-3.5 py-2.5 border-b border-line-subtle font-bold text-fg truncate">
         {title}
       </div>
       <div className="max-h-80 overflow-y-auto">
@@ -44,7 +44,7 @@ export function TrackerWarningsPanel({ entries, position, panelRef, linkTrackers
           detail={entries.length > 1 ? "short" : "full"}
         />
       </div>
-      <div className="px-3.5 py-2 bg-slate-50/80 dark:bg-slate-950/40 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+      <div className="px-3.5 py-2 bg-well border-t border-line-subtle flex justify-end">
         {footer}
       </div>
     </div>,

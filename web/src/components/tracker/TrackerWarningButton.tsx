@@ -26,7 +26,7 @@ export function TrackerWarningButton({ tracker, sources, onManage, size = "md", 
   if (problems.length === 0) return null;
 
   const accent = PROBLEM_ACCENT[problems[0].status];
-  const footerClass = "font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer";
+  const footerClass = "font-semibold text-accent-fg hover:underline cursor-pointer";
 
   return (
     <>
@@ -41,7 +41,7 @@ export function TrackerWarningButton({ tracker, sources, onManage, size = "md", 
         aria-haspopup="dialog"
         aria-label={`${tracker.name}: ${problems.length} source${problems.length === 1 ? "" : "s"} need attention`}
         title="Source problems: click for details"
-        className={`inline-flex items-center justify-center shrink-0 rounded-md p-0.5 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer ${accent.icon} ${className}`}
+        className={`inline-flex items-center justify-center shrink-0 rounded-md p-0.5 hover:bg-muted transition-colors cursor-pointer ${accent.icon} ${className}`}
       >
         <svg className={ICON_SIZES[size]} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
           <path

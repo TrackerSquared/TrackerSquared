@@ -23,7 +23,7 @@ export function TrackerTags({ tracker, sources, className = "" }: TrackerTagsPro
       )}
       {!tracker.is_active && (
         <span className={`${CHIP_CLASS} ${NEUTRAL_CHIP_COLORS}`} title="Paused: nothing syncs and no warnings are shown">
-          <span className="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-slate-500" />
+          <span className="w-1.5 h-1.5 rounded-full bg-fg-subtle" />
           Inactive
         </span>
       )}

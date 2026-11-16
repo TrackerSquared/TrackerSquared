@@ -12,6 +12,7 @@ const TOKENISED = [
   'src/components/ui/**/*.{ts,tsx}',
   'src/components/common/**/*.{ts,tsx}',
   'src/components/charts/**/*.{ts,tsx}',
+  'src/components/tracker/**/*.{ts,tsx}',
   'src/components/tracker/historyMetrics.ts',
   'src/utils/theme.ts',
   'src/utils/metricRegistry.ts',

@@ -2,6 +2,7 @@ import { memo } from "react";
 import { formatTimestamp } from "../../utils/format";
 import { useSettings } from "../../context/SettingsContext";
 import { CHIP_CLASS } from "../ui/chipStyles";
+import { RANK_COLOR, toneStyle } from "../../utils/theme";
 
 export interface UserGroupBadgeProps {
   groupName?: string | null;
@@ -46,20 +47,21 @@ export const UserGroupBadge = memo(function UserGroupBadge({
   // Visual variants
   const variantClasses = {
     default:
-      "bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 ring-1 ring-indigo-600/20 dark:ring-indigo-500/30 shadow-2xs",
+      "bg-tone-soft text-tone-fg ring-1 ring-tone-line shadow-2xs",
     subtle:
-      "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 ring-1 ring-slate-200 dark:ring-slate-700",
+      "bg-muted text-fg-secondary ring-1 ring-line-strong",
     header:
-      "bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/40 dark:to-indigo-950/40 text-blue-700 dark:text-blue-300 ring-1 ring-blue-500/25 shadow-2xs font-bold",
+      "bg-gradient-to-r from-accent-soft to-tone-soft text-accent-strong ring-1 ring-focus/25 shadow-2xs font-bold",
   }[variant];
 
   return (
     <span
       className={`inline-flex items-center rounded-full shrink-0 select-none cursor-default transition-colors ${sizeClasses} ${variantClasses} ${className}`}
+      style={toneStyle(RANK_COLOR)}
       title={tooltip}
     >
       {/* Tier Shield Icon */}
-      <span className="w-1.5 h-1.5 rounded-full bg-blue-500 dark:bg-blue-400 shrink-0" />
+      <span className="w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
 
       {/* Main Group Name */}
       <span className="truncate">{groupName}</span>

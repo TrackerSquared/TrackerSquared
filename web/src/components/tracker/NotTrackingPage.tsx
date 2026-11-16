@@ -35,10 +35,10 @@ export function NotTrackingPage({ slug }: { slug: string }) {
                 <div className="flex justify-center mb-5">
                     <TrackerAvatar slug={definition.slug} label={definition.abbr} name={definition.name} size="lg" variant="blue" />
                 </div>
-                <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 mb-2">
+                <h2 className="text-xl font-bold text-fg mb-2">
                     You're not tracking {definition.name}
                 </h2>
-                <p className="text-sm text-slate-500 dark:text-slate-400 mb-6 leading-relaxed">
+                <p className="text-sm text-fg-muted mb-6 leading-relaxed">
                     {pathwaysEntry
                         ? "Add it to start tracking your stats, or see how you could get an invite."
                         : "Add it to start tracking your stats."}

@@ -19,6 +19,7 @@ import { useTrackerData } from "../hooks/useTrackerData"
 import { CountBadge } from "../components/ui/SectionCard"
 import { StatSectionHeading } from "../components/tracker/StatSectionHeading"
 import { MetricCard, MetricChip } from "../components/tracker/MetricCard"
+import { metricColor } from "../utils/metricColors"
 import { balancedRowSizes } from "../components/tracker/metricRows"
 
 import { TrackerHistoryChart } from "../components/charts/TrackerHistoryChart"
@@ -137,7 +138,7 @@ function HistoryHeading({ chartPrefs, setChartPrefs, canClear }: {
         <StatSectionHeading
             title="History"
             icon={<HistoryIcon />}
-            tone="slate"
+            tone="neutral"
             note="Click a metric to add or remove its line"
             trailing={
                 <>
@@ -554,7 +555,7 @@ function TrackerDetailView({ id, slug }: { id: number; slug: string }) {
             chart: chartToggle("raw_buffer"),
             label: "Raw Buffer",
             icon: ICON_DB,
-            tone: "sky",
+            color: metricColor("raw_buffer"),
             value: formatBuffer(currentBufferBytes),
             prev: formatBuffer(prevBufferBytes),
             delta: formatDeltaBytes(deltaBufferBytes, settings.unitSystem),
@@ -562,18 +563,18 @@ function TrackerDetailView({ id, slug }: { id: number; slug: string }) {
     }
     if (showBonusInSecondary) {
         addCard("bonus", {
-            chart: chartToggle("bonus_points"), label: "Bonus Points", icon: ICON_STAR, tone: "amber", value: fmtCount(currentBonus), prev: fmtCount(prevBonus), delta: bonusDelta })
+            chart: chartToggle("bonus_points"), label: "Bonus Points", icon: ICON_STAR, color: metricColor("bonus_points"), value: fmtCount(currentBonus), prev: fmtCount(prevBonus), delta: bonusDelta })
     }
     if (hasSeeding) {
         addCard("seeding", {
-            chart: chartToggle("seeding"), label: "Seeding", icon: ICON_GLOBE, tone: "teal", value: fmtCount(currentSeeding, "torrents"), prev: fmtCount(prevSeeding), delta: seedingDelta })
+            chart: chartToggle("seeding"), label: "Seeding", icon: ICON_GLOBE, color: metricColor("seeding"), value: fmtCount(currentSeeding, "torrents"), prev: fmtCount(prevSeeding), delta: seedingDelta })
     }
     if (hasSeedsize) {
         addCard("seedsize", {
             chart: chartToggle("seedsize"),
             label: "Seed Size",
             icon: ICON_DB,
-            tone: "cyan",
+            color: metricColor("seedsize"),
             value: currentSeedsize != null ? bytesToString(currentSeedsize, settings.unitSystem) : "—",
             prev: prevSeedsize != null ? bytesToString(prevSeedsize, settings.unitSystem) : "—",
             delta: seedsizeDelta,
@@ -581,15 +582,15 @@ function TrackerDetailView({ id, slug }: { id: number; slug: string }) {
     }
     if (hasUploads) {
         addCard("uploads", {
-            chart: chartToggle("uploads"), label: "Uploads", icon: ICON_UPLOAD, tone: "violet", value: fmtCount(currentUploads, "torrents"), prev: fmtCount(prevUploads), delta: uploadsDelta })
+            chart: chartToggle("uploads"), label: "Uploads", icon: ICON_UPLOAD, color: metricColor("uploads"), value: fmtCount(currentUploads, "torrents"), prev: fmtCount(prevUploads), delta: uploadsDelta })
     }
     if (hasSnatched) {
         addCard("snatched", {
-            chart: chartToggle("snatched"), label: "Snatched", icon: ICON_DOWNLOAD, tone: "rose", value: fmtCount(currentSnatched, "torrents"), prev: fmtCount(prevSnatched), delta: snatchedDelta })
+            chart: chartToggle("snatched"), label: "Snatched", icon: ICON_DOWNLOAD, color: metricColor("snatched"), value: fmtCount(currentSnatched, "torrents"), prev: fmtCount(prevSnatched), delta: snatchedDelta })
     }
     if (hasTokens) {
         addCard("tokens", {
-            chart: chartToggle("tokens"), label: "Tokens", icon: ICON_TICKET, tone: "amber", value: fmtCount(currentTokens, "tokens"), prev: fmtCount(prevTokens), delta: tokensDelta })
+            chart: chartToggle("tokens"), label: "Tokens", icon: ICON_TICKET, color: metricColor("tokens"), value: fmtCount(currentTokens, "tokens"), prev: fmtCount(prevTokens), delta: tokensDelta })
     }
     if (hasRequiredRatio) {
         const meetsRequired = currentRequiredRatio != null && currentRatioNum >= currentRequiredRatio
@@ -597,17 +598,17 @@ function TrackerDetailView({ id, slug }: { id: number; slug: string }) {
             chart: chartToggle("required_ratio"),
             label: "Req. Ratio",
             icon: ICON_SCALE,
-            tone: "rose",
+            color: metricColor("required_ratio"),
             value: currentRequiredRatio != null ? currentRequiredRatio.toFixed(2) : "—",
             prev: prevRequiredRatio != null ? prevRequiredRatio.toFixed(2) : "—",
             // A rising requirement is bad news, so its colours run the other way.
             chips: (
                 <div className="flex items-center gap-1 shrink-0">
                     {currentRequiredRatio != null && (
-                        <MetricChip tone={meetsRequired ? "emerald" : "rose"}>{meetsRequired ? "✓ OK" : "⚠ Below"}</MetricChip>
+                        <MetricChip tone={meetsRequired ? "success" : "danger"}>{meetsRequired ? "✓ OK" : "⚠ Below"}</MetricChip>
                     )}
                     {prevRequiredRatio != null && !requiredRatioDelta.isZero && (
-                        <MetricChip tone={requiredRatioDelta.isPositive ? "rose" : "emerald"}>{requiredRatioDelta.text}</MetricChip>
+                        <MetricChip tone={requiredRatioDelta.isPositive ? "danger" : "success"}>{requiredRatioDelta.text}</MetricChip>
                     )}
                 </div>
             ),
@@ -618,13 +619,13 @@ function TrackerDetailView({ id, slug }: { id: number; slug: string }) {
             chart: chartToggle("average_seedtime"),
             label: "Avg Seedtime",
             icon: <ClockIcon strokeWidth={2.2} />,
-            tone: "fuchsia",
+            color: metricColor("average_seedtime"),
             value: currentAvgSeedtime != null ? formatDuration(currentAvgSeedtime) : "—",
             valueTitle: formatDetailedDuration(currentAvgSeedtime),
             prev: prevAvgSeedtime != null ? formatDuration(prevAvgSeedtime) : "—",
             prevTitle: formatDetailedDuration(prevAvgSeedtime),
             delta: avgSeedtimeDelta,
-            upTone: "emerald",
+            upTone: "success",
         })
     }
 
@@ -660,7 +661,7 @@ function TrackerDetailView({ id, slug }: { id: number; slug: string }) {
             label: formatMetricTitle(key),
             labelTitle: key,
             icon: ICON_SPARKLES,
-            tone: "purple",
+            color: metricColor("custom"),
             value: formatCustomMetricValue(customMetrics[key], customMetricDefs[key], settings.unitSystem),
         })
     }
@@ -791,26 +792,26 @@ function TrackerDetailView({ id, slug }: { id: number; slug: string }) {
                     <HeroStat
                         label="Upload"
                         icon={ICON_ARROW_UP}
-                        tone="emerald"
+                        color={metricColor("upload")}
                         value={currentUpload != null ? bytesToString(currentUpload, settings.unitSystem) : "—"}
-                        delta={<HeroDelta tone={uploadDelta.isPositive ? "emerald" : uploadDelta.isNegative ? "rose" : "neutral"}>{arrow(uploadDelta)}{uploadDelta.text}</HeroDelta>}
+                        delta={<HeroDelta tone={uploadDelta.isPositive ? "success" : uploadDelta.isNegative ? "danger" : "neutral"}>{arrow(uploadDelta)}{uploadDelta.text}</HeroDelta>}
                         prev={prevUpload != null ? bytesToString(prevUpload, settings.unitSystem) : "—"}
                         chart={chartToggle("upload")}
                     />
                     <HeroStat
                         label="Download"
                         icon={ICON_ARROW_DOWN}
-                        tone="indigo"
+                        color={metricColor("download")}
                         value={currentDownload != null ? bytesToString(currentDownload, settings.unitSystem) : "—"}
                         // More download isn't bad news, so a fall is neutral rather than red.
-                        delta={<HeroDelta tone={downloadDelta.isPositive ? "indigo" : "neutral"}>{arrow(downloadDelta)}{downloadDelta.text}</HeroDelta>}
+                        delta={<HeroDelta tone={downloadDelta.isPositive ? undefined : "neutral"}>{arrow(downloadDelta)}{downloadDelta.text}</HeroDelta>}
                         prev={prevDownload != null ? bytesToString(prevDownload, settings.unitSystem) : "—"}
                         chart={chartToggle("download")}
                     />
                     <HeroStat
                         label="Buffer"
                         icon={ICON_DB}
-                        tone="sky"
+                        color={metricColor("buffer")}
                         iconState={displayBufferBytes != null && displayBufferBytes < 0 ? "bad" : undefined}
                         value={formatBuffer(displayBufferBytes)}
                         valueClassName={
@@ -822,21 +823,21 @@ function TrackerDetailView({ id, slug }: { id: number; slug: string }) {
                                 ? "text-slate-700 dark:text-slate-300"
                                 : "text-rose-600 dark:text-rose-400"
                         }
-                        delta={<HeroDelta tone={bufferDelta.isPositive ? "emerald" : bufferDelta.isNegative ? "rose" : "neutral"}>{arrow(bufferDelta)}{bufferDelta.text}</HeroDelta>}
+                        delta={<HeroDelta tone={bufferDelta.isPositive ? "success" : bufferDelta.isNegative ? "danger" : "neutral"}>{arrow(bufferDelta)}{bufferDelta.text}</HeroDelta>}
                         prev={formatBuffer(displayPrevBufferBytes)}
                         chart={chartToggle("buffer")}
                     />
                     <HeroStat
                         label="Ratio"
                         icon={ICON_SCALE}
-                        tone="purple"
+                        color={metricColor("ratio")}
                         iconState={ratioIsGood ? "good" : "warn"}
                         value={currentRatioStr}
                         valueClassName={
                             currentRatioStr === "—" ? "text-slate-400 dark:text-slate-500" : ratioIsGood ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"
                         }
                         delta={
-                            <HeroDelta tone={deltaRatio !== null && deltaRatio > 0 ? "emerald" : deltaRatio !== null && deltaRatio < 0 ? "rose" : "neutral"}>
+                            <HeroDelta tone={deltaRatio !== null && deltaRatio > 0 ? "success" : deltaRatio !== null && deltaRatio < 0 ? "danger" : "neutral"}>
                                 {deltaRatio === null ? "—" : deltaRatio > 0 ? `↑ +${deltaRatio.toFixed(2)}` : deltaRatio < 0 ? `↓ ${deltaRatio.toFixed(2)}` : "±0.00"}
                             </HeroDelta>
                         }
@@ -852,7 +853,7 @@ function TrackerDetailView({ id, slug }: { id: number; slug: string }) {
                             as="h3"
                             title="Additional Tracker Metrics"
                             icon={<AdditionalMetricsIcon />}
-                            tone="slate"
+                            tone="neutral"
                             trailing={<CountBadge count={secondaryCards.length} noun="metric" />}
                         />
 
@@ -983,10 +984,10 @@ function TrackerDetailSkeleton({ cached }: { cached?: CachedTracker }) {
     const rangePresets = useMemo(() => trackerRangePresets(defaultRange), [defaultRange])
     const [chartPrefs, setChartPrefs] = useStoredState(HISTORY_CHART_KEY, HISTORY_CHART_DEFAULTS, parseHistoryChartPrefs)
     const heroes = [
-        { label: "Upload", icon: ICON_ARROW_UP, tone: "emerald" },
-        { label: "Download", icon: ICON_ARROW_DOWN, tone: "indigo" },
-        { label: "Buffer", icon: ICON_DB, tone: "sky" },
-        { label: "Ratio", icon: ICON_SCALE, tone: "purple" },
+        { label: "Upload", icon: ICON_ARROW_UP, color: metricColor("upload") },
+        { label: "Download", icon: ICON_ARROW_DOWN, color: metricColor("download") },
+        { label: "Buffer", icon: ICON_DB, color: metricColor("buffer") },
+        { label: "Ratio", icon: ICON_SCALE, color: metricColor("ratio") },
     ] as const
 
     return (
@@ -1028,7 +1029,7 @@ function TrackerDetailSkeleton({ cached }: { cached?: CachedTracker }) {
                             key={h.label}
                             label={h.label}
                             icon={h.icon}
-                            tone={h.tone}
+                            color={h.color}
                             value={<Skeleton className="h-8 sm:h-9 w-28 rounded-md" />}
                             delta={<Skeleton className="h-5 w-20 rounded-md" />}
                             prev={<Skeleton className="inline-block align-middle h-3 w-12" />}

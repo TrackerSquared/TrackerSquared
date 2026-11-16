@@ -17,6 +17,8 @@ export const METRIC_COLOR_DEFAULTS = {
     snatched: "#f43f5e",
     tokens: "#d97706",
     average_seedtime: "#d946ef",
+    // Custom metrics, which have no colour of their own.
+    custom: "#a855f7",
 } as const;
 
 export type MetricColorKey = keyof typeof METRIC_COLOR_DEFAULTS;

@@ -18,6 +18,10 @@ export const TRACKER_PALETTE = [
     "var(--viz-12)",
 ] as const;
 
+// Identity colours for things that are neither a metric nor a tracker.
+export const RANK_COLOR = "var(--viz-9)"; // user groups and pinned targets
+export const MILESTONE_COLOR = "var(--viz-12)";
+
 // For an element coloured by its data (a metric, a tracker) rather than by a
 // role: sets --tone so bg-tone, text-tone-fg, bg-tone-soft and ring-tone-line
 // work on it and inside it.

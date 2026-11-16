@@ -7,6 +7,7 @@ import { getGroupTypeInfo } from "../../utils/groupUtils";
 import { MilestoneRibbon } from "./MilestoneRibbon";
 import { MetricIcon, UnlockIcon } from "./ProgressionIcons";
 import { UnlockPill } from "./UnlockPill";
+import { RANK_COLOR, toneStyle } from "../../utils/theme";
 import { ChevronDownIcon, ChevronUpIcon, XIcon } from "../ui/icons";
 
 interface ProgressionRoadmapDrawerProps {
@@ -430,24 +431,24 @@ export function ProgressionRoadmapDrawer({
         onClick={() => setSelectedGroupName(group.name)}
         className={`relative w-full max-w-[380px] h-[88px] min-h-[88px] max-h-[88px] px-3.5 py-2.5 rounded-xl text-left border flex flex-col justify-between transition-all duration-300 cursor-pointer select-none ${
           isCenter
-            ? "ring-2 ring-blue-500 dark:ring-blue-400 shadow-sm z-10 opacity-100 bg-white dark:bg-slate-900"
+            ? "ring-2 ring-focus shadow-sm z-10 opacity-100 bg-surface"
             : isImmediate
-            ? "opacity-80 hover:opacity-100 shadow-2xs bg-white/90 dark:bg-slate-900/90"
+            ? "opacity-80 hover:opacity-100 shadow-2xs bg-surface/90"
             : isTwoAway
-            ? "opacity-45 hover:opacity-75 shadow-2xs bg-white/70 dark:bg-slate-900/70"
+            ? "opacity-45 hover:opacity-75 shadow-2xs bg-surface/70"
             : "opacity-0 pointer-events-none"
         } ${
           isCurrent
-            ? "border-emerald-400 dark:border-emerald-600 bg-blue-50/50 dark:bg-blue-950/40"
+            ? "border-success bg-accent-soft/50"
             : isMet
-            ? "border-emerald-300 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-950/30"
-            : "border-slate-200 dark:border-slate-800"
+            ? "border-success-line bg-success-soft/40"
+            : "border-line"
         }`}
         title={`Click to inspect ${group.name} (Tier ${group.tier})`}
       >
         {/* Pinned pushpin indicator */}
         {isPinned && (
-          <div className="absolute -top-1.5 -right-1.5 w-4.5 h-4.5 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-xs">
+          <div className="absolute -top-1.5 -right-1.5 w-4.5 h-4.5 rounded-full bg-tone text-on-solid flex items-center justify-center shadow-xs" style={toneStyle(RANK_COLOR)}>
             <svg className="w-2.5 h-2.5" viewBox="0 0 24 24" fill="currentColor">
               <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a1 1 0 0 0 1-1V3a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z" />
             </svg>
@@ -460,19 +461,19 @@ export function ProgressionRoadmapDrawer({
             <span
               className={`w-5 h-5 rounded-md text-[10px] font-black flex items-center justify-center shrink-0 ${
                 isCurrent
-                  ? "bg-blue-600 text-white shadow-2xs"
+                  ? "bg-accent text-on-solid shadow-2xs"
                   : isMet
-                  ? "bg-emerald-500 text-white"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
+                  ? "bg-success text-on-solid"
+                  : "bg-muted text-fg-muted border border-line-strong"
               }`}
             >
               {isMet ? "✓" : group.tier}
             </span>
-            <span className={`text-xs font-bold truncate ${isCenter ? "text-slate-900 dark:text-slate-100" : "text-slate-700 dark:text-slate-300"}`}>
+            <span className={`text-xs font-bold truncate ${isCenter ? "text-fg" : "text-fg-secondary"}`}>
               {group.name}
             </span>
             {isCurrent && (
-              <span className="px-1.5 py-0.2 rounded-md text-[9px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 ring-1 ring-blue-500/20 shrink-0">
+              <span className="px-1.5 py-0.2 rounded-md text-[9px] font-bold bg-accent-soft text-accent-strong ring-1 ring-focus/20 shrink-0">
                 Current
               </span>
             )}
@@ -481,7 +482,7 @@ export function ProgressionRoadmapDrawer({
           {/* Top Right: Unlocks icons + Status */}
           <div className="flex items-center gap-1.5 shrink-0">
             {group.unlocks && group.unlocks.length > 0 && (
-              <div className="flex items-center gap-1 text-amber-500 dark:text-amber-400">
+              <div className="flex items-center gap-1 text-warning-fg">
                 {group.unlocks.map((u, i) => (
                   <span key={i} title={getUnlockInfo(u).title} className="inline-flex items-center">
                     <UnlockIcon unlockType={u.type} className="w-3.5 h-3.5" />
@@ -490,7 +491,7 @@ export function ProgressionRoadmapDrawer({
               </div>
             )}
             {(isMet || isCurrent) && (
-              <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+              <span className="text-[10px] font-bold text-success-fg">
                 ✓
               </span>
             )}
@@ -507,8 +508,8 @@ export function ProgressionRoadmapDrawer({
                   title={`${r.label}: ${r.detailedRequiredText || r.requiredText} (Current: ${r.detailedCurrentText || r.currentText})`}
                   className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded truncate font-medium ${
                     r.isMet
-                      ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300"
-                      : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                      ? "bg-success-soft text-success-strong"
+                      : "bg-muted text-fg-muted"
                   }`}
                 >
                   <MetricIcon metricKey={r.key} className="w-3 h-3 shrink-0 opacity-75" />
@@ -516,19 +517,19 @@ export function ProgressionRoadmapDrawer({
                 </span>
               ))}
               {reqs.length > 4 && (
-                <span className="text-[9px] text-slate-400 shrink-0">
+                <span className="text-[9px] text-fg-subtle shrink-0">
                   +{reqs.length - 4}
                 </span>
               )}
             </>
           ) : getGroupTypeInfo(group) ? (
-            <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+            <span className="text-[10px] text-fg-muted truncate">
               {getGroupTypeInfo(group)?.note || getGroupTypeInfo(group)?.title}
             </span>
           ) : group.tier > 0 ? (
-            <span className="text-[10px] text-slate-400 italic">Special rank</span>
+            <span className="text-[10px] text-fg-subtle italic">Special rank</span>
           ) : (
-            <span className="text-[10px] text-slate-400 italic">Base rank</span>
+            <span className="text-[10px] text-fg-subtle italic">Base rank</span>
           )}
         </div>
       </button>
@@ -552,14 +553,14 @@ export function ProgressionRoadmapDrawer({
         onClick={() => handleNodeClick(group)}
         className={`relative w-full max-w-[390px] p-3 rounded-xl text-left border transition-all duration-200 cursor-pointer select-none hover:scale-[1.01] hover:shadow-2xs ${
           isCurrent
-            ? "bg-blue-50/60 dark:bg-blue-950/40 border-emerald-400 dark:border-emerald-600 text-slate-900 dark:text-slate-100"
+            ? "bg-accent-soft/60 border-success text-fg"
             : isMet
-            ? "bg-emerald-50/50 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200"
-            : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200"
+            ? "bg-success-soft/50 border-success-line text-success-strong"
+            : "bg-surface border-line text-fg"
         }`}
       >
         {isPinned && (
-          <div className="absolute -top-1.5 -right-1.5 w-4.5 h-4.5 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-xs">
+          <div className="absolute -top-1.5 -right-1.5 w-4.5 h-4.5 rounded-full bg-tone text-on-solid flex items-center justify-center shadow-xs" style={toneStyle(RANK_COLOR)}>
             <svg className="w-2.5 h-2.5" viewBox="0 0 24 24" fill="currentColor">
               <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a1 1 0 0 0 1-1V3a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z" />
             </svg>
@@ -571,17 +572,17 @@ export function ProgressionRoadmapDrawer({
             <span
               className={`w-5 h-5 rounded-md text-[10px] font-black flex items-center justify-center shrink-0 ${
                 isCurrent
-                  ? "bg-blue-600 text-white shadow-2xs"
+                  ? "bg-accent text-on-solid shadow-2xs"
                   : isMet
-                  ? "bg-emerald-500 text-white"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
+                  ? "bg-success text-on-solid"
+                  : "bg-muted text-fg-muted border border-line-strong"
               }`}
             >
               {isMet ? "✓" : group.tier}
             </span>
             <span className="text-xs font-bold truncate">{group.name}</span>
             {isCurrent && (
-              <span className="px-1.5 py-0.2 rounded-md text-[9px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 ring-1 ring-blue-500/20 shrink-0">
+              <span className="px-1.5 py-0.2 rounded-md text-[9px] font-bold bg-accent-soft text-accent-strong ring-1 ring-focus/20 shrink-0">
                 Current
               </span>
             )}
@@ -590,7 +591,7 @@ export function ProgressionRoadmapDrawer({
           {/* Top Right: Unlocks icons + Status */}
           <div className="flex items-center gap-1.5 shrink-0">
             {group.unlocks && group.unlocks.length > 0 && (
-              <div className="flex items-center gap-1 text-amber-500 dark:text-amber-400">
+              <div className="flex items-center gap-1 text-warning-fg">
                 {group.unlocks.map((u, i) => (
                   <span key={i} title={getUnlockInfo(u).title} className="inline-flex items-center">
                     <UnlockIcon unlockType={u.type} className="w-3.5 h-3.5" />
@@ -599,7 +600,7 @@ export function ProgressionRoadmapDrawer({
               </div>
             )}
             {(isMet || isCurrent) && (
-              <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+              <span className="text-[10px] font-bold text-success-fg">
                 ✓
               </span>
             )}
@@ -614,8 +615,8 @@ export function ProgressionRoadmapDrawer({
                 title={`${r.label}: ${r.detailedRequiredText || r.requiredText} (Current: ${r.detailedCurrentText || r.currentText})`}
                 className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-medium ${
                   r.isMet
-                    ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/50 dark:border-emerald-800/40"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200/50 dark:border-slate-700/40"
+                    ? "bg-success-soft text-success-strong border border-success-line"
+                    : "bg-muted text-fg-muted border border-line-strong"
                 }`}
               >
                 <MetricIcon metricKey={r.key} className="w-3 h-3 shrink-0 opacity-75" />
@@ -623,21 +624,21 @@ export function ProgressionRoadmapDrawer({
               </span>
             ))}
             {reqs.length > 4 && (
-              <span className="text-[9px] text-slate-400 self-center">
+              <span className="text-[9px] text-fg-subtle self-center">
                 +{reqs.length - 4}
               </span>
             )}
           </div>
         ) : typeInfo ? (
-          <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 block truncate">
+          <span className="text-[10px] text-fg-muted mt-1 block truncate">
             {typeInfo.note || typeInfo.title}
           </span>
         ) : group.tier > 0 ? (
-          <span className="text-[10px] text-slate-400 dark:text-slate-500 italic mt-1 block">
+          <span className="text-[10px] text-fg-subtle italic mt-1 block">
             Special rank
           </span>
         ) : (
-          <span className="text-[10px] text-slate-400 dark:text-slate-500 italic mt-1 block">
+          <span className="text-[10px] text-fg-subtle italic mt-1 block">
             Base rank
           </span>
         )}
@@ -658,32 +659,32 @@ export function ProgressionRoadmapDrawer({
     return (
       <>
         {/* Header Row */}
-        <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800 shrink-0">
+        <div className="flex items-start justify-between gap-3 pb-3 border-b border-line-subtle shrink-0">
           <div className="space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-lg sm:text-xl font-black text-slate-900 dark:text-slate-100">
+              <span className="text-lg sm:text-xl font-black text-fg">
                 {group.name}
               </span>
               {isSelectedCurrent && (
-                <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 ring-1 ring-blue-500/20 shrink-0">
+                <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-accent-soft text-accent-strong ring-1 ring-focus/20 shrink-0">
                   Current
                 </span>
               )}
-              <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+              <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-muted text-fg-muted">
                 Tier {group.tier}
               </span>
               {group.track && (
-                <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300">
+                <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-accent-soft text-accent-strong">
                   {group.track}
                 </span>
               )}
               {isSelectedMet && !isSelectedCurrent && (
-                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300">
+                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-success-soft text-success-strong">
                   ✓ Unlocked
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-400 dark:text-slate-500">
+            <p className="text-xs text-fg-subtle">
               {isSelectedCurrent
                 ? "You currently satisfy all criteria and hold active permissions for this rank."
                 : isSelectedMet
@@ -702,7 +703,8 @@ export function ProgressionRoadmapDrawer({
                   <button
                     type="button"
                     onClick={() => onRemoveTarget?.(pinnedTarget.id)}
-                    className="w-8 h-8 rounded-lg flex items-center justify-center bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 ring-1 ring-indigo-500/30 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-rose-600 transition-colors cursor-pointer"
+                    style={toneStyle(RANK_COLOR)}
+                    className="w-8 h-8 rounded-lg flex items-center justify-center bg-tone-soft text-tone-fg ring-1 ring-tone-line hover:bg-danger-soft hover:text-danger-fg transition-colors cursor-pointer"
                     title="Pinned target (click to unpin)"
                     aria-label="Pinned target (click to unpin)"
                   >
@@ -714,7 +716,7 @@ export function ProgressionRoadmapDrawer({
                   <button
                     type="button"
                     onClick={() => onSetTarget?.(group.name)}
-                    className="w-8 h-8 rounded-lg flex items-center justify-center bg-slate-100 hover:bg-blue-50 dark:bg-slate-800 dark:hover:bg-blue-950/50 text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+                    className="w-8 h-8 rounded-lg flex items-center justify-center bg-muted hover:bg-accent-soft text-fg-muted hover:text-accent-fg border border-line-strong transition-colors cursor-pointer"
                     title="Set as target goal"
                     aria-label="Set as target goal"
                   >
@@ -732,7 +734,7 @@ export function ProgressionRoadmapDrawer({
               <button
                 type="button"
                 onClick={handleShowAllTracks}
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60 transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-fg-subtle hover:text-fg-secondary bg-raised hover:bg-muted border border-line-strong transition-colors cursor-pointer"
                 title="Close details and show all tracks"
               >
                 <XIcon className="w-4 h-4 fill-none" strokeWidth={2.2} />
@@ -744,18 +746,18 @@ export function ProgressionRoadmapDrawer({
         {/* Requirements Section (Natural content height, zero scrolling) */}
         <div className="space-y-3 flex-1">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-fg-subtle">
               Required Criteria
             </span>
             {reqItems.length > 0 && (
-              <span className="text-xs text-slate-400 dark:text-slate-500 font-medium">
+              <span className="text-xs text-fg-subtle font-medium">
                 {(isSelectedMet ? reqItems.length : reqItems.filter((i) => i.isMet).length)} of {reqItems.length} criteria satisfied
               </span>
             )}
           </div>
 
           {typeInfo && (
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-fg-muted">
               {typeInfo.note || "Purchasable rank."}
             </p>
           )}
@@ -771,8 +773,8 @@ export function ProgressionRoadmapDrawer({
                     key={item.key}
                     className={`px-4 py-2.5 rounded-xl border flex items-center justify-between text-xs transition-colors ${
                       isRowMet
-                        ? "bg-emerald-50/30 dark:bg-emerald-950/20 border-emerald-200/60 dark:border-emerald-900/40"
-                        : "bg-slate-50/70 dark:bg-slate-800/40 border-slate-200/70 dark:border-slate-800"
+                        ? "bg-success-soft/30 border-success-line"
+                        : "bg-well border-line"
                     }`}
                   >
                     {/* Left: Indicator + Metric Name + Target */}
@@ -780,18 +782,18 @@ export function ProgressionRoadmapDrawer({
                       <span
                         className={`w-6 h-6 rounded-lg flex items-center justify-center text-[10px] font-bold shrink-0 ${
                           isRowMet
-                            ? "bg-emerald-500 text-white shadow-2xs"
-                            : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
+                            ? "bg-success text-on-solid shadow-2xs"
+                            : "bg-muted text-fg-muted border border-line-strong"
                         }`}
                       >
                         {isRowMet ? "✓" : <MetricIcon metricKey={item.key} className="w-3.5 h-3.5" />}
                       </span>
                       <div className="min-w-0">
-                        <div className="font-bold text-slate-800 dark:text-slate-200 text-xs sm:text-sm truncate">
+                        <div className="font-bold text-fg text-xs sm:text-sm truncate">
                           {item.label}
                         </div>
-                        <div className="text-[11px] text-slate-400 dark:text-slate-500" title={item.detailedRequiredText}>
-                          Required: <strong className="font-semibold text-slate-600 dark:text-slate-300">{item.requiredText}</strong>
+                        <div className="text-[11px] text-fg-subtle" title={item.detailedRequiredText}>
+                          Required: <strong className="font-semibold text-fg-secondary">{item.requiredText}</strong>
                         </div>
                       </div>
                     </div>
@@ -801,24 +803,24 @@ export function ProgressionRoadmapDrawer({
                       className="flex flex-col items-end gap-1 shrink-0 ml-4"
                       title={`${item.detailedCurrentText || item.currentText} of ${item.detailedRequiredText || item.requiredText}${!isRowMet && (item.detailedDiffText || item.diffText) ? ` (${item.detailedDiffText || item.diffText})` : ""}`}
                     >
-                      <div className="w-28 sm:w-40 md:w-48 bg-slate-200 dark:bg-slate-700/80 h-2 rounded-full overflow-hidden">
+                      <div className="w-28 sm:w-40 md:w-48 bg-track h-2 rounded-full overflow-hidden">
                         <div
                           className={`h-full rounded-full transition-all duration-300 ${
-                            isRowMet ? "bg-emerald-500" : "bg-blue-500"
+                            isRowMet ? "bg-success" : "bg-accent"
                           }`}
                           style={{ width: `${pct}%` }}
                         />
                       </div>
                       <div
-                        className="text-[11px] text-slate-400 dark:text-slate-500 font-medium"
+                        className="text-[11px] text-fg-subtle font-medium"
                         title={item.detailedCurrentText ? `Current: ${item.detailedCurrentText}` : `Current: ${item.currentText}`}
                       >
                         {isRowMet ? "Current: " : "Remaining: "}
                         <strong
                           className={`font-semibold ${
                             isRowMet
-                              ? "text-emerald-600 dark:text-emerald-400"
-                              : "text-slate-600 dark:text-slate-300"
+                              ? "text-success-fg"
+                              : "text-fg-secondary"
                           }`}
                         >
                           {isRowMet ? item.currentText : (item.remainingText || item.currentText)}
@@ -831,23 +833,23 @@ export function ProgressionRoadmapDrawer({
             </div>
           ) : !typeInfo ? (
             group.tier > 0 ? (
-              <div className="p-6 rounded-xl bg-slate-50/70 dark:bg-slate-800/30 border border-slate-200/60 dark:border-slate-800 text-center space-y-1.5 my-auto">
-                <div className="text-sm font-bold text-slate-800 dark:text-slate-200">
+              <div className="p-6 rounded-xl bg-well border border-line text-center space-y-1.5 my-auto">
+                <div className="text-sm font-bold text-fg">
                   No Statistical Criteria
                 </div>
-                <p className="text-xs text-slate-400 dark:text-slate-500 max-w-sm mx-auto">
+                <p className="text-xs text-fg-subtle max-w-sm mx-auto">
                   No specific statistical prerequisites are required for this rank.
                 </p>
               </div>
             ) : (
-              <div className="p-6 rounded-xl bg-slate-50/70 dark:bg-slate-800/30 border border-slate-200/60 dark:border-slate-800 text-center space-y-1.5 my-auto">
-                <div className="w-8 h-8 rounded-full bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto mb-2 font-bold">
+              <div className="p-6 rounded-xl bg-well border border-line text-center space-y-1.5 my-auto">
+                <div className="w-8 h-8 rounded-full bg-accent-soft text-accent-fg flex items-center justify-center mx-auto mb-2 font-bold">
                   ✓
                 </div>
-                <div className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                <div className="text-sm font-bold text-fg">
                   Base Membership Rank
                 </div>
-                <p className="text-xs text-slate-400 dark:text-slate-500 max-w-sm mx-auto">
+                <p className="text-xs text-fg-subtle max-w-sm mx-auto">
                   This is the foundational entry rank. All members begin here without statistical prerequisites.
                 </p>
               </div>
@@ -857,11 +859,11 @@ export function ProgressionRoadmapDrawer({
           {/* anyOf alternatives */}
           {group.requirements?.any_of &&
             group.requirements.any_of.length > 0 && (
-              <div className="pt-3 border-t border-dashed border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 space-y-2">
-                <span className="text-[11px] font-bold uppercase text-slate-400">
+              <div className="pt-3 border-t border-dashed border-line text-xs text-fg-muted space-y-2">
+                <span className="text-[11px] font-bold uppercase text-fg-subtle">
                   Alternative Criteria (Any Of):
                 </span>
-                <div className="space-y-1.5 pl-2.5 border-l-2 border-slate-200 dark:border-slate-700">
+                <div className="space-y-1.5 pl-2.5 border-l-2 border-line-strong">
                   {group.requirements.any_of.map((anyReq, idx) => {
                     const anyItems = formatRequirementsList(
                       anyReq,
@@ -872,15 +874,15 @@ export function ProgressionRoadmapDrawer({
                     return (
                       <div key={idx} className="flex items-center gap-2 flex-wrap">
                         {idx > 0 && (
-                          <span className="font-bold text-amber-500 text-[10px]">OR</span>
+                          <span className="font-bold text-warning text-[10px]">OR</span>
                         )}
                         {anyItems.map((ai) => (
                           <span
                             key={ai.key}
                             className={`font-medium px-2 py-0.5 rounded text-xs ${
                               ai.isMet
-                                ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400"
-                                : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                                ? "bg-success-soft text-success-fg"
+                                : "bg-muted text-fg-secondary"
                             }`}
                           >
                             {ai.label} &gt;= {ai.requiredText} {ai.isMet ? "✓" : `(${ai.currentText})`}
@@ -896,8 +898,8 @@ export function ProgressionRoadmapDrawer({
 
         {/* Perks & Privileges (Compact pills without subtext) */}
         {group.unlocks && group.unlocks.length > 0 && (
-          <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 space-y-1.5 shrink-0">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block">
+          <div className="pt-3 border-t border-line-subtle space-y-1.5 shrink-0">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-fg-subtle block">
               Perks & Privileges
             </span>
             <div className="flex flex-wrap gap-1.5">
@@ -912,13 +914,13 @@ export function ProgressionRoadmapDrawer({
   };
 
   return (
-    <div className="pt-3 border-t border-slate-200/60 dark:border-slate-700/50 space-y-4">
+    <div className="pt-3 border-t border-line-strong space-y-4">
       
       {/* Header Bar */}
       <div className="flex items-center justify-between px-1">
         <div className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-blue-500" />
-          <h3 className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
+          <span className="w-2 h-2 rounded-full bg-accent" />
+          <h3 className="text-xs font-bold text-fg-muted uppercase tracking-wider">
             Career Progression Tree
           </h3>
         </div>
@@ -936,11 +938,11 @@ export function ProgressionRoadmapDrawer({
           >
             {/* If multi-track mode, navigation bar with "All Tracks" button and quick track switcher */}
             {hasMultipleTracks ? (
-              <div className="w-full flex items-center justify-between gap-2 pb-2 mb-1 border-b border-slate-200/70 dark:border-slate-800 shrink-0">
+              <div className="w-full flex items-center justify-between gap-2 pb-2 mb-1 border-b border-line shrink-0">
                 <button
                   type="button"
                   onClick={handleShowAllTracks}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-accent-fg hover:text-accent-strong transition-colors cursor-pointer"
                 >
                   <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
@@ -949,7 +951,7 @@ export function ProgressionRoadmapDrawer({
                 </button>
 
                 {/* Track Switcher */}
-                <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700">
+                <div className="flex items-center gap-1 bg-muted p-0.5 rounded-lg border border-line-strong">
                   {availableTracks.map((t) => (
                     <button
                       key={t}
@@ -957,8 +959,8 @@ export function ProgressionRoadmapDrawer({
                       onClick={() => handleFocusTrack(t)}
                       className={`px-2 py-0.5 text-[10px] font-bold rounded-md transition-all cursor-pointer ${
                         focusedTrack === t
-                          ? "bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-2xs"
-                          : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                          ? "bg-raised text-accent-fg shadow-2xs"
+                          : "text-fg-muted hover:text-fg-secondary"
                       }`}
                     >
                       {t.replace(/ Path$/, "")}
@@ -970,10 +972,10 @@ export function ProgressionRoadmapDrawer({
               <div className="flex items-center justify-center gap-1.5 pb-2 shrink-0">
                 <span
                   className={`w-2 h-2 rounded-full ${
-                    userCurrentTrack === sideBySideTrack ? "bg-blue-500" : "bg-slate-400"
+                    userCurrentTrack === sideBySideTrack ? "bg-accent" : "bg-fg-subtle"
                   }`}
                 />
-                <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                <h4 className="text-xs font-bold text-fg-secondary uppercase tracking-wider">
                   {sideBySideTrack}
                 </h4>
               </div>
@@ -987,15 +989,15 @@ export function ProgressionRoadmapDrawer({
                 onClick={handleMoveUp}
                 className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${
                   centerIndex === 0
-                    ? "text-slate-300 dark:text-slate-700 cursor-not-allowed opacity-30"
-                    : "text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/50 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-2xs cursor-pointer select-none"
+                    ? "text-fg-faint cursor-not-allowed opacity-30"
+                    : "text-fg-muted hover:text-accent-fg hover:bg-accent-soft bg-muted border border-line-strong shadow-2xs cursor-pointer select-none"
                 }`}
                 aria-label="Previous rank"
                 title={centerIndex > 0 ? `Move up to ${fullPathTiers[centerIndex - 1]?.name}` : "At earliest rank"}
               >
                 <ChevronUpIcon className="w-4 h-4" strokeWidth={2.5} />
               </button>
-              <div className="w-0.5 flex-1 min-h-[8px] bg-slate-300 dark:bg-slate-700" />
+              <div className="w-0.5 flex-1 min-h-[8px] bg-track" />
             </div>
 
             {/* Viewport for Vertical Conveyor Belt (5 visible cards, strictly 2 up and 2 down around center) */}
@@ -1023,7 +1025,7 @@ export function ProgressionRoadmapDrawer({
                       <div
                         className={`w-0.5 shrink-0 transition-colors duration-200 ${
                           idx < fullPathTiers.length - 1
-                            ? "bg-slate-300 dark:bg-slate-700"
+                            ? "bg-track"
                             : "bg-transparent"
                         }`}
                         style={{ height: `${CONVEYOR_GAP}px` }}
@@ -1036,15 +1038,15 @@ export function ProgressionRoadmapDrawer({
 
             {/* DOWN ICON BUTTON */}
             <div className="flex flex-col items-center w-full shrink-0">
-              <div className="w-0.5 flex-1 min-h-[8px] bg-slate-300 dark:bg-slate-700" />
+              <div className="w-0.5 flex-1 min-h-[8px] bg-track" />
               <button
                 type="button"
                 disabled={centerIndex >= fullPathTiers.length - 1}
                 onClick={handleMoveDown}
                 className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${
                   centerIndex >= fullPathTiers.length - 1
-                    ? "text-slate-300 dark:text-slate-700 cursor-not-allowed opacity-30"
-                    : "text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/50 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-2xs cursor-pointer select-none"
+                    ? "text-fg-faint cursor-not-allowed opacity-30"
+                    : "text-fg-muted hover:text-accent-fg hover:bg-accent-soft bg-muted border border-line-strong shadow-2xs cursor-pointer select-none"
                 }`}
                 aria-label="Next rank"
                 title={
@@ -1057,7 +1059,7 @@ export function ProgressionRoadmapDrawer({
               </button>
 
               {/* Conveyor Belt Reel Position Indicator */}
-              <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500 pt-1">
+              <span className="text-[10px] font-semibold text-fg-subtle pt-1">
                 Rank {centerIndex + 1} of {fullPathTiers.length}
               </span>
             </div>
@@ -1082,7 +1084,7 @@ export function ProgressionRoadmapDrawer({
                     : "opacity-0 transition-opacity duration-200"
                 }`}
               >
-                <div className="bg-white/95 dark:bg-slate-900/95 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-xs h-full min-h-[550px] flex flex-col justify-start space-y-5 overflow-hidden">
+                <div className="bg-surface/95 rounded-2xl p-5 sm:p-6 border border-line shadow-xs h-full min-h-[550px] flex flex-col justify-start space-y-5 overflow-hidden">
                   {renderInspectorContent(outgoingGroup)}
                 </div>
               </div>
@@ -1102,7 +1104,7 @@ export function ProgressionRoadmapDrawer({
                     : ""
                 }`}
               >
-                <div className="bg-white/95 dark:bg-slate-900/95 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-xs h-full min-h-[550px] flex flex-col justify-start space-y-5 overflow-hidden">
+                <div className="bg-surface/95 rounded-2xl p-5 sm:p-6 border border-line shadow-xs h-full min-h-[550px] flex flex-col justify-start space-y-5 overflow-hidden">
                   {renderInspectorContent(displayedGroup)}
                 </div>
               </div>
@@ -1123,10 +1125,10 @@ export function ProgressionRoadmapDrawer({
                   <button
                     type="button"
                     onClick={() => setIsTrunkUnfolded(true)}
-                    className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 transition-colors shadow-2xs flex items-center gap-2 cursor-pointer select-none"
+                    className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-success-soft text-success-strong border border-success-line hover:bg-success-line transition-colors shadow-2xs flex items-center gap-2 cursor-pointer select-none"
                     title="Click to unfold individual completed ranks"
                   >
-                    <span className="w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px] font-bold">
+                    <span className="w-4 h-4 rounded-full bg-success text-on-solid flex items-center justify-center text-[10px] font-bold">
                       ✓
                     </span>
                     <span>{completedTrunk.length} Completed Ranks</span>
@@ -1135,7 +1137,7 @@ export function ProgressionRoadmapDrawer({
                 ) : (
                   <div className="flex flex-col items-center space-y-0 w-full">
                     <div
-                      className="pb-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1 cursor-pointer"
+                      className="pb-1 text-[11px] font-semibold text-success-strong flex items-center gap-1 cursor-pointer"
                       onClick={() => setIsTrunkUnfolded(false)}
                     >
                       <span>Fold Completed Ranks</span>
@@ -1143,14 +1145,14 @@ export function ProgressionRoadmapDrawer({
                     </div>
                     {completedTrunk.map((tier, idx) => (
                       <Fragment key={tier.name}>
-                        {idx > 0 && <div className="w-0.5 h-4 bg-emerald-400 dark:bg-emerald-600" />}
+                        {idx > 0 && <div className="w-0.5 h-4 bg-success" />}
                         {renderAllTracksNode(tier)}
                       </Fragment>
                     ))}
                   </div>
                 )}
 
-                <div className="w-0.5 h-5 bg-slate-300 dark:bg-slate-700" />
+                <div className="w-0.5 h-5 bg-track" />
               </div>
             )}
 
@@ -1159,13 +1161,13 @@ export function ProgressionRoadmapDrawer({
               <div className="flex flex-col items-center space-y-0 w-full">
                 {activeTrunk.map((tier, idx) => (
                   <Fragment key={tier.name}>
-                    {idx > 0 && <div className="w-0.5 h-5 bg-slate-300 dark:bg-slate-700" />}
+                    {idx > 0 && <div className="w-0.5 h-5 bg-track" />}
                     {renderAllTracksNode(tier)}
                   </Fragment>
                 ))}
 
                 {availableTracks.length > 1 && (
-                  <div className="w-0.5 h-5 bg-slate-300 dark:bg-slate-700" />
+                  <div className="w-0.5 h-5 bg-track" />
                 )}
               </div>
             )}
@@ -1183,7 +1185,7 @@ export function ProgressionRoadmapDrawer({
                       y2="14"
                       stroke="currentColor"
                       strokeWidth="2"
-                      className="text-slate-300 dark:text-slate-700"
+                      className="text-fg-faint"
                     />
                     <line
                       x1={`${(1 / (2 * availableTracks.length)) * 100}%`}
@@ -1192,7 +1194,7 @@ export function ProgressionRoadmapDrawer({
                       y2="14"
                       stroke="currentColor"
                       strokeWidth="2"
-                      className="text-slate-300 dark:text-slate-700"
+                      className="text-fg-faint"
                     />
                     {availableTracks.map((_, i) => {
                       const xPct = `${((2 * i + 1) / (2 * availableTracks.length)) * 100}%`;
@@ -1205,7 +1207,7 @@ export function ProgressionRoadmapDrawer({
                           y2="32"
                           stroke="currentColor"
                           strokeWidth="2"
-                          className="text-slate-300 dark:text-slate-700"
+                          className="text-fg-faint"
                         />
                       );
                     })}
@@ -1232,14 +1234,14 @@ export function ProgressionRoadmapDrawer({
                         <div className="flex items-center justify-center gap-1.5 pb-3">
                           <span
                             className={`w-2 h-2 rounded-full ${
-                              isTrackActive ? "bg-blue-500" : "bg-slate-400"
+                              isTrackActive ? "bg-accent" : "bg-fg-subtle"
                             }`}
                           />
-                          <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                          <h4 className="text-xs font-bold text-fg-secondary uppercase tracking-wider">
                             {trackName}
                           </h4>
                           {isTrackActive && (
-                            <span className="text-[9px] font-bold text-blue-700 dark:text-blue-300 bg-blue-100 dark:bg-blue-900/60 px-1.5 py-0.2 rounded-full">
+                            <span className="text-[9px] font-bold text-accent-strong bg-accent-soft px-1.5 py-0.2 rounded-full">
                               Your Track
                             </span>
                           )}
@@ -1250,7 +1252,7 @@ export function ProgressionRoadmapDrawer({
                           {trackTiers.map((tier, idx) => (
                             <Fragment key={tier.name}>
                               {idx > 0 && (
-                                <div className="w-0.5 h-4 bg-slate-300 dark:bg-slate-700" />
+                                <div className="w-0.5 h-4 bg-track" />
                               )}
                               {renderAllTracksNode(tier)}
                             </Fragment>
@@ -1268,7 +1270,7 @@ export function ProgressionRoadmapDrawer({
 
       {/* Full-width Lifetime Milestones Ribbon below (if present) */}
       {milestones && milestones.length > 0 && (
-        <div className="w-full pt-4 border-t border-slate-200/60 dark:border-slate-800">
+        <div className="w-full pt-4 border-t border-line">
           <MilestoneRibbon
             milestones={milestones}
             currentStats={currentStats}

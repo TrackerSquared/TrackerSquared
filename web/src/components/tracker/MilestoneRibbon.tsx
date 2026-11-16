@@ -4,6 +4,7 @@ import { useSettings } from "../../context/SettingsContext";
 import { formatRequirementsList } from "../../utils/benefitRegistry";
 import { MetricIcon } from "./ProgressionIcons";
 import { UnlockPill } from "./UnlockPill";
+import { MILESTONE_COLOR, RANK_COLOR, toneStyle } from "../../utils/theme";
 
 interface MilestoneRibbonProps {
   milestones?: Milestone[];
@@ -33,7 +34,7 @@ export function MilestoneRibbon({
   onSetTarget,
   onRemoveTarget,
   definitionName,
-  className = "pt-4 border-t border-slate-200/60 dark:border-slate-800",
+  className = "pt-4 border-t border-line",
 }: MilestoneRibbonProps) {
   const { settings } = useSettings();
 
@@ -69,20 +70,20 @@ export function MilestoneRibbon({
   }
 
   return (
-    <div className={`${className} space-y-2.5`}>
+    <div className={`${className} space-y-2.5`} style={toneStyle(MILESTONE_COLOR)}>
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="w-5 h-5 rounded-md bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold text-xs border border-purple-200/60 dark:border-purple-900/40 shadow-2xs">
+          <div className="w-5 h-5 rounded-md bg-tone-soft text-tone-fg flex items-center justify-center font-bold text-xs border border-tone-line shadow-2xs">
             <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 18.75h-9m9 0a3 3 0 0 1 3 3h-15a3 3 0 0 1 3-3m9 0v-3.375c0-.621-.503-1.125-1.125-1.125h-.871M7.5 18.75v-3.375c0-.621.504-1.125 1.125-1.125h.872m5.004 0H8.496m5.004 0V9.75a3.75 3.75 0 0 0-7.5 0v4.5m10.5-2.25a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z" />
             </svg>
           </div>
-          <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+          <h4 className="text-xs font-bold text-fg-secondary uppercase tracking-wider">
             Lifetime Milestones & Unlocks
           </h4>
         </div>
-        <span className="text-xs text-slate-400 dark:text-slate-500 font-medium">
+        <span className="text-xs text-fg-subtle font-medium">
           {evaluatedMilestones.filter((m) => m.isCompleted).length} of {evaluatedMilestones.length} satisfied
         </span>
       </div>
@@ -95,8 +96,8 @@ export function MilestoneRibbon({
               key={milestone.name}
               className={`px-3.5 py-2.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 transition-all ${
                 isCompleted
-                  ? "bg-emerald-50/30 dark:bg-emerald-950/20 border-emerald-200/70 dark:border-emerald-900/40 shadow-2xs"
-                  : "bg-white dark:bg-slate-900 border-slate-200/70 dark:border-slate-800 shadow-2xs"
+                  ? "bg-success-soft/30 border-success-line shadow-2xs"
+                  : "bg-surface border-line shadow-2xs"
               }`}
             >
               {/* Left: Indicator Icon + Milestone Name */}
@@ -104,8 +105,8 @@ export function MilestoneRibbon({
                 <span
                   className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${
                     isCompleted
-                      ? "bg-emerald-500 text-white shadow-2xs"
-                      : "bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400 border border-purple-200/60 dark:border-purple-900/40"
+                      ? "bg-success text-on-solid shadow-2xs"
+                      : "bg-tone-soft text-tone-fg border border-tone-line"
                   }`}
                 >
                   {isCompleted ? (
@@ -117,10 +118,10 @@ export function MilestoneRibbon({
                   )}
                 </span>
                 <div className="min-w-0">
-                  <h5 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 tracking-tight truncate">
+                  <h5 className="text-xs sm:text-sm font-bold text-fg tracking-tight truncate">
                     {milestone.name}
                   </h5>
-                  <span className="text-[10px] text-slate-400 dark:text-slate-500 font-medium block truncate">
+                  <span className="text-[10px] text-fg-subtle font-medium block truncate">
                     {isCompleted
                       ? "Milestone completed"
                       : `${requirements.filter((r) => r.isMet).length} of ${requirements.length} met (${avgProgress}%)`}
@@ -136,8 +137,8 @@ export function MilestoneRibbon({
                     title={`${r.label}: ${r.detailedRequiredText || r.requiredText} (Current: ${r.detailedCurrentText || r.currentText})`}
                     className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium border ${
                       r.isMet
-                        ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200/50 dark:border-emerald-800/40"
-                        : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200/50 dark:border-slate-700/40"
+                        ? "bg-success-soft text-success-strong border-success-line"
+                        : "bg-muted text-fg-muted border border-line-strong"
                     }`}
                   >
                     <MetricIcon metricKey={r.key} className="w-3 h-3 shrink-0 opacity-75" />
@@ -148,7 +149,7 @@ export function MilestoneRibbon({
                 {/* Unlock Perks */}
                 {milestone.unlocks && milestone.unlocks.length > 0 && (
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <div className="h-3 w-px bg-slate-200 dark:bg-slate-700 mx-0.5" />
+                    <div className="h-3 w-px bg-track mx-0.5" />
                     {milestone.unlocks.map((u, i) => (
                       <UnlockPill key={i} unlock={u} definitionName={definitionName} />
                     ))}
@@ -164,13 +165,13 @@ export function MilestoneRibbon({
                     className="hidden sm:flex flex-col items-end gap-1 shrink-0"
                     title={`${avgProgress}% completed (${requirements.filter((r) => r.isMet).length} of ${requirements.length} satisfied)`}
                   >
-                    <div className="w-20 md:w-28 bg-slate-200 dark:bg-slate-700/80 h-1.5 rounded-full overflow-hidden">
+                    <div className="w-20 md:w-28 bg-track h-1.5 rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-purple-500 rounded-full transition-all duration-300"
+                        className="h-full bg-tone rounded-full transition-all duration-300"
                         style={{ width: `${avgProgress}%` }}
                       />
                     </div>
-                    <span className="text-[10px] text-slate-400 dark:text-slate-500 font-medium">
+                    <span className="text-[10px] text-fg-subtle font-medium">
                       {avgProgress}%
                     </span>
                   </div>
@@ -178,14 +179,15 @@ export function MilestoneRibbon({
 
                 {/* Status Badge or Target Button */}
                 {isCompleted ? (
-                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300 shrink-0">
+                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-success-soft text-success-strong shrink-0">
                     ✓ Met
                   </span>
                 ) : pinnedTarget ? (
                   <button
                     type="button"
                     onClick={() => onRemoveTarget?.(pinnedTarget.id)}
-                    className="w-7 h-7 rounded-lg flex items-center justify-center bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 ring-1 ring-indigo-500/30 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-rose-600 transition-colors cursor-pointer shrink-0"
+                    style={toneStyle(RANK_COLOR)}
+                    className="w-7 h-7 rounded-lg flex items-center justify-center bg-tone-soft text-tone-fg ring-1 ring-tone-line hover:bg-danger-soft hover:text-danger-fg transition-colors cursor-pointer shrink-0"
                     title="Pinned target (click to unpin)"
                     aria-label="Pinned target (click to unpin)"
                   >
@@ -197,7 +199,7 @@ export function MilestoneRibbon({
                   <button
                     type="button"
                     onClick={() => onSetTarget?.(milestone.name)}
-                    className="w-7 h-7 rounded-lg flex items-center justify-center bg-slate-100 hover:bg-blue-50 dark:bg-slate-800 dark:hover:bg-blue-950/50 text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer shrink-0"
+                    className="w-7 h-7 rounded-lg flex items-center justify-center bg-muted hover:bg-accent-soft text-fg-muted hover:text-accent-fg border border-line-strong transition-colors cursor-pointer shrink-0"
                     title="Set as target goal"
                     aria-label="Set as target goal"
                   >

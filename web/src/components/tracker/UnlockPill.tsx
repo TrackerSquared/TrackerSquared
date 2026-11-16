@@ -7,11 +7,11 @@ import { UnlockIcon } from "./ProgressionIcons";
 
 const SIZES = {
     xs: {
-        pill: "gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium border-slate-200/50 dark:border-slate-700/40",
+        pill: "gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium border-line-strong",
         icon: "w-3 h-3",
     },
     sm: {
-        pill: "gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border-slate-200/70 dark:border-slate-700/60",
+        pill: "gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border-line-strong",
         icon: "w-3.5 h-3.5",
     },
 };
@@ -29,10 +29,10 @@ export function UnlockPill({ unlock, definitionName, size = "xs" }: UnlockPillPr
     const { findByName } = usePathwayTrackers();
     const info = getUnlockInfo(unlock);
     const styles = SIZES[size];
-    const className = `inline-flex items-center border bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 ${styles.pill}`;
+    const className = `inline-flex items-center border bg-well text-fg-secondary ${styles.pill}`;
     const content = (
         <>
-            <UnlockIcon unlockType={unlock.type} className={`${styles.icon} text-amber-500 dark:text-amber-400`} />
+            <UnlockIcon unlockType={unlock.type} className={`${styles.icon} text-warning-fg`} />
             <span>{info.title}</span>
         </>
     );
@@ -45,7 +45,7 @@ export function UnlockPill({ unlock, definitionName, size = "xs" }: UnlockPillPr
                 // The pill can sit inside a clickable row or card.
                 onClick={(e) => e.stopPropagation()}
                 title={`${info.description} See where ${pathwayName} recruits to.`}
-                className={`${className} hover:border-blue-300 dark:hover:border-blue-700 hover:text-blue-700 dark:hover:text-blue-300 transition-colors`}
+                className={`${className} hover:border-accent-line hover:text-accent-strong transition-colors`}
             >
                 {content}
             </Link>
