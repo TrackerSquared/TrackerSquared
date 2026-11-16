@@ -95,7 +95,7 @@ export function DefinitionList({
                     }
                 />
             ) : (
-                <ul className="-mx-2 divide-y divide-slate-100 dark:divide-slate-800">
+                <ul className="-mx-2 divide-y divide-line-subtle">
                     {shown.map((def) => {
                         const urls = def.default_urls ?? [];
                         return (
@@ -103,26 +103,26 @@ export function DefinitionList({
                                 <button
                                     type="button"
                                     onClick={() => onOpen(def)}
-                                    className="w-full flex items-center gap-3 px-2 py-2.5 rounded-xl text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer"
+                                    className="w-full flex items-center gap-3 px-2 py-2.5 rounded-xl text-left hover:bg-muted transition-colors cursor-pointer"
                                 >
                                     <TrackerAvatar slug={def.slug} label={def.abbr} name={def.name} size="xs" iconKey={iconKey} />
                                     <span className="flex-1 min-w-0">
                                         <span className="flex items-center gap-2 min-w-0">
-                                            <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">{def.name || def.slug}</span>
+                                            <span className="text-sm font-semibold text-fg truncate">{def.name || def.slug}</span>
                                             {urls.length > 0 && (
-                                                <span className="hidden sm:inline text-[11px] text-slate-400 dark:text-slate-500 truncate" title={urls.join(", ")}>
+                                                <span className="hidden sm:inline text-[11px] text-fg-subtle truncate" title={urls.join(", ")}>
                                                     {urls.join(" · ")}
                                                 </span>
                                             )}
                                         </span>
-                                        <span className="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                        <span className="block text-[11px] text-fg-muted mt-0.5">
                                             {dataSources(def, hasUserscript(def.slug))}
                                         </span>
                                     </span>
                                     {inUse.has(def.slug) && (
-                                        <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 shrink-0">In use</span>
+                                        <span className="text-[11px] font-medium text-fg-muted shrink-0">In use</span>
                                     )}
-                                    <ChevronRightIcon className="w-4 h-4 text-slate-300 dark:text-slate-600 shrink-0" strokeWidth={2} />
+                                    <ChevronRightIcon className="w-4 h-4 text-fg-faint shrink-0" strokeWidth={2} />
                                 </button>
                             </li>
                         );

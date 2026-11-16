@@ -126,7 +126,7 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
     return (
         <div className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <h5 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+                <h5 className="text-xs font-bold text-fg uppercase tracking-wider">
                     Rank Progression Ladder
                 </h5>
                 <Button
@@ -140,8 +140,8 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
             </div>
 
             {groups.length === 0 ? (
-                <div className="p-8 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/80 text-center space-y-2">
-                    <p className="text-xs font-bold text-slate-800 dark:text-slate-200">No User Groups Configured</p>
+                <div className="p-8 rounded-2xl border border-dashed border-line bg-well text-center space-y-2">
+                    <p className="text-xs font-bold text-fg">No User Groups Configured</p>
                     <div className="pt-1">
                         <Button
                             variant="primary"
@@ -154,10 +154,10 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
                     </div>
                 </div>
             ) : (
-                <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xs">
+                <div className="overflow-x-auto rounded-xl border border-line shadow-2xs">
                     <table className="w-full text-left border-collapse text-xs">
                         <thead>
-                            <tr className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-semibold text-[11px]">
+                            <tr className="bg-well border-b border-line-strong text-fg-secondary font-semibold text-[11px]">
                                 <th className="py-2.5 px-3 w-16 text-center">Tier</th>
                                 <th className="py-2.5 px-3 min-w-[150px]">Rank Name</th>
                                 <th className="py-2.5 px-2 w-28">Track</th>
@@ -170,7 +170,7 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
                                 <th className="py-2.5 px-3 w-20 text-right">Actions</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
+                        <tbody className="divide-y divide-line-subtle bg-surface">
                             {groups.map((group, idx) => {
                                 const unlockCount = (group.unlocks || []).length;
                                 const hasDemotion = Boolean(
@@ -182,7 +182,7 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
                                 return (
                                     <tr
                                         key={group.id}
-                                        className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors"
+                                        className="hover:bg-muted transition-colors"
                                     >
                                         {/* Tier */}
                                         <td className="py-2 px-2 text-center">
@@ -273,7 +273,7 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
                                                 <button
                                                     type="button"
                                                     onClick={() => setEditingUnlocksIdx(idx)}
-                                                    className="px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer border bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-800/60 hover:bg-blue-100 dark:hover:bg-blue-900/60"
+                                                    className="px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer border bg-accent-soft text-accent-strong border-accent-line hover:bg-accent-line"
                                                     title={`${unlockCount} Perks`}
                                                 >
                                                     {unlockCount} Perks
@@ -282,7 +282,7 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
                                                 <button
                                                     type="button"
                                                     onClick={() => setEditingUnlocksIdx(idx)}
-                                                    className="p-1 rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer inline-flex items-center justify-center"
+                                                    className="p-1 rounded text-fg-subtle hover:text-fg-secondary hover:bg-muted transition-colors cursor-pointer inline-flex items-center justify-center"
                                                     title="Add Perks"
                                                 >
                                                     <PlusIcon className="w-3.5 h-3.5" strokeWidth={2.5} />
@@ -296,7 +296,7 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
                                                 <button
                                                     type="button"
                                                     onClick={() => setEditingDemotionIdx(idx)}
-                                                    className="px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer border bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60 hover:bg-amber-100 dark:hover:bg-amber-900/60"
+                                                    className="px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer border bg-warning-soft text-warning-strong border-warning-line hover:bg-warning-line"
                                                     title="Demotion Active"
                                                 >
                                                     Demotion Active
@@ -305,7 +305,7 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
                                                 <button
                                                     type="button"
                                                     onClick={() => setEditingDemotionIdx(idx)}
-                                                    className="p-1 rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer inline-flex items-center justify-center"
+                                                    className="p-1 rounded text-fg-subtle hover:text-fg-secondary hover:bg-muted transition-colors cursor-pointer inline-flex items-center justify-center"
                                                     title="Add Demotion"
                                                 >
                                                     <PlusIcon className="w-3.5 h-3.5" strokeWidth={2.5} />
@@ -320,7 +320,7 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
                                                     type="button"
                                                     disabled={idx === 0}
                                                     onClick={() => handleMoveGroup(idx, "up")}
-                                                    className="p-1 rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 disabled:opacity-20 cursor-pointer"
+                                                    className="p-1 rounded text-fg-subtle hover:text-fg-secondary disabled:opacity-20 cursor-pointer"
                                                     title="Move up"
                                                 >
                                                     ▲
@@ -329,7 +329,7 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
                                                     type="button"
                                                     disabled={idx === groups.length - 1}
                                                     onClick={() => handleMoveGroup(idx, "down")}
-                                                    className="p-1 rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 disabled:opacity-20 cursor-pointer"
+                                                    className="p-1 rounded text-fg-subtle hover:text-fg-secondary disabled:opacity-20 cursor-pointer"
                                                     title="Move down"
                                                 >
                                                     ▼
@@ -337,7 +337,7 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
                                                 <button
                                                     type="button"
                                                     onClick={() => handleDeleteGroup(idx)}
-                                                    className="p-1 rounded text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
+                                                    className="p-1 rounded text-fg-subtle hover:text-danger-fg cursor-pointer"
                                                     title="Delete group"
                                                 >
                                                     ✕
@@ -354,16 +354,16 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
 
             {/* UNLOCKS / PERKS MODAL */}
             {activeGroupForUnlocks && editingUnlocksIdx !== null && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
-                    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl max-w-lg w-full p-5 space-y-4">
-                        <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-                            <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay backdrop-blur-xs animate-in fade-in duration-150">
+                    <div className="bg-surface rounded-2xl border border-line shadow-xl max-w-lg w-full p-5 space-y-4">
+                        <div className="flex items-center justify-between pb-3 border-b border-line-subtle">
+                            <h4 className="text-sm font-bold text-fg">
                                 Privileges & Perks: {activeGroupForUnlocks.name || `Tier ${activeGroupForUnlocks.tier}`}
                             </h4>
                             <button
                                 type="button"
                                 onClick={() => setEditingUnlocksIdx(null)}
-                                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"
+                                className="text-fg-subtle hover:text-fg-secondary p-1"
                             >
                                 ✕
                             </button>
@@ -371,14 +371,14 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
 
                         <div className="space-y-3 max-h-[60vh] overflow-y-auto">
                             {(activeGroupForUnlocks.unlocks || []).length === 0 ? (
-                                <div className="p-6 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 text-center text-xs text-slate-400 dark:text-slate-500">
+                                <div className="p-6 rounded-xl border border-dashed border-line-strong text-center text-xs text-fg-subtle">
                                     No privileges configured for this rank yet.
                                 </div>
                             ) : (
                                 (activeGroupForUnlocks.unlocks || []).map((unlock) => (
                                     <div
                                         key={unlock.id}
-                                        className="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/50 space-y-2"
+                                        className="p-3 rounded-xl border border-line-strong bg-well space-y-2"
                                     >
                                         <div className="flex items-center gap-2">
                                             <div className="flex-1">
@@ -405,7 +405,7 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
                                                 onClick={() =>
                                                     handleDeleteUnlock(editingUnlocksIdx, unlock.id)
                                                 }
-                                                className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
+                                                className="p-1.5 text-fg-subtle hover:text-danger-fg cursor-pointer"
                                                 title="Delete perk"
                                             >
                                                 ✕
@@ -428,7 +428,7 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
 
                                         <div className="flex items-center justify-between gap-4 pt-1">
                                             <div className="flex items-center gap-2">
-                                                <label className="text-[11px] text-slate-600 dark:text-slate-300 font-medium">
+                                                <label className="text-[11px] text-fg-secondary font-medium">
                                                     Count / Quantity:
                                                 </label>
                                                 <input
@@ -445,7 +445,7 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
                                                 />
                                             </div>
 
-                                            <label className="flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+                                            <label className="flex items-center gap-1.5 text-[11px] text-fg-secondary cursor-pointer select-none">
                                                 <input
                                                     type="checkbox"
                                                     checked={Boolean(unlock.one_time)}
@@ -454,7 +454,7 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
                                                             one_time: e.target.checked,
                                                         })
                                                     }
-                                                    className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                                    className="rounded border-line-emphasis accent-accent focus:ring-focus"
                                                 />
                                                 <span>One-time award</span>
                                             </label>
@@ -464,7 +464,7 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
                             )}
                         </div>
 
-                        <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
+                        <div className="flex items-center justify-between pt-3 border-t border-line-subtle">
                             <Button
                                 size="sm"
                                 icon={<PlusIcon />}
@@ -486,16 +486,16 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
 
             {/* DEMOTION CRITERIA MODAL */}
             {activeGroupForDemotion && editingDemotionIdx !== null && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
-                    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl max-w-md w-full p-5 space-y-4">
-                        <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-                            <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay backdrop-blur-xs animate-in fade-in duration-150">
+                    <div className="bg-surface rounded-2xl border border-line shadow-xl max-w-md w-full p-5 space-y-4">
+                        <div className="flex items-center justify-between pb-3 border-b border-line-subtle">
+                            <h4 className="text-sm font-bold text-fg">
                                 Demotion Rules: {activeGroupForDemotion.name || `Tier ${activeGroupForDemotion.tier}`}
                             </h4>
                             <button
                                 type="button"
                                 onClick={() => setEditingDemotionIdx(null)}
-                                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"
+                                className="text-fg-subtle hover:text-fg-secondary p-1"
                             >
                                 ✕
                             </button>
@@ -503,7 +503,7 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
 
                         <div className="space-y-3">
                             <div>
-                                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                                <label className="block text-xs font-semibold text-fg-secondary mb-1">
                                     Max Ratio for Demotion
                                 </label>
                                 <input
@@ -520,7 +520,7 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                                <label className="block text-xs font-semibold text-fg-secondary mb-1">
                                     Minimum Required Upload
                                 </label>
                                 <input
@@ -537,7 +537,7 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
                             </div>
                         </div>
 
-                        <div className="flex items-center justify-end pt-3 border-t border-slate-100 dark:border-slate-800">
+                        <div className="flex items-center justify-end pt-3 border-t border-line-subtle">
                             <Button
                                 variant="primary"
                                 size="sm"

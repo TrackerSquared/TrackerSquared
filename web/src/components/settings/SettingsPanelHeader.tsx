@@ -13,8 +13,8 @@ export function SettingsPanelHeader({ title, subtitle, actions }: SettingsPanelH
     return (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="min-w-0">
-                <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 tracking-tight">{title}</h2>
-                {subtitle && <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</p>}
+                <h2 className="text-lg font-bold text-fg tracking-tight">{title}</h2>
+                {subtitle && <p className="text-xs text-fg-muted mt-0.5">{subtitle}</p>}
             </div>
             {actions && <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>}
         </div>

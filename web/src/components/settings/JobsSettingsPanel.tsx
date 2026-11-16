@@ -26,7 +26,7 @@ const CATEGORIES: Record<string, { label: string; icon?: ReactNode }> = {
 const EVERY_CELL = "w-16 shrink-0 text-right";
 const LAST_CELL = "hidden md:block w-24 shrink-0 text-right";
 const NEXT_CELL = "w-24 shrink-0 text-right";
-const HEADER_TEXT = "whitespace-nowrap text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500";
+const HEADER_TEXT = "whitespace-nowrap text-[10px] font-semibold uppercase tracking-wider text-fg-subtle";
 
 // Go's zero time, sent for a job that has never run.
 function isUnset(date: string): boolean {
@@ -59,7 +59,7 @@ export function JobsSettingsPanel() {
 
     const time = (date: string, fallback: string) =>
         isUnset(date) ? (
-            <span className="text-slate-400 dark:text-slate-500">{fallback}</span>
+            <span className="text-fg-subtle">{fallback}</span>
         ) : (
             <span title={getTimestampTooltip(date, settings.timeFormat)}>{formatTimestamp(date, settings.timeFormat)}</span>
         );
@@ -71,7 +71,7 @@ export function JobsSettingsPanel() {
             time(date, "—")
         );
 
-    const linkClass = "hover:text-blue-600 dark:hover:text-blue-400 hover:underline";
+    const linkClass = "hover:text-accent-fg hover:underline";
 
     // What the job runs for, shown under its type.
     const subject = (job: Job): ReactNode => {
@@ -127,33 +127,33 @@ export function JobsSettingsPanel() {
                     !jobsQuery.error && <SectionEmpty message="Nothing is scheduled. Adding a tracker with an API, or an automation, schedules its job." />
                 ) : (
                     <div className="-mx-2">
-                        <div className={`flex items-center gap-3 px-2 pb-2 border-b border-slate-100 dark:border-slate-800 ${HEADER_TEXT}`}>
+                        <div className={`flex items-center gap-3 px-2 pb-2 border-b border-line-subtle ${HEADER_TEXT}`}>
                             <span className="flex-1 min-w-0">Job</span>
                             <span className={EVERY_CELL}>Every</span>
                             <span className={LAST_CELL}>Last run</span>
                             <span className={NEXT_CELL}>Next run</span>
                         </div>
-                        <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                        <ul className="divide-y divide-line-subtle">
                             {jobs.map((job) => (
                                 // TODO(backend): a "Run now" button could go at the end of this
                                 // row once POST /api/jobs/{id}/run exists.
-                                <li key={job.id} className="flex items-center gap-3 px-2 py-2.5 text-xs text-slate-600 dark:text-slate-300">
+                                <li key={job.id} className="flex items-center gap-3 px-2 py-2.5 text-xs text-fg-secondary">
                                     <span className="flex-1 min-w-0 flex items-center gap-2.5">
-                                        <span className="w-4 shrink-0 flex text-slate-400 dark:text-slate-500 [&>svg]:w-4 [&>svg]:h-4">
+                                        <span className="w-4 shrink-0 flex text-fg-subtle [&>svg]:w-4 [&>svg]:h-4">
                                             {CATEGORIES[job.category]?.icon}
                                         </span>
                                         <span className="min-w-0">
-                                            <span className="block text-sm font-semibold text-slate-900 dark:text-slate-100">
+                                            <span className="block text-sm font-semibold text-fg">
                                                 {CATEGORIES[job.category]?.label ?? job.category}
                                             </span>
-                                            <span className="block text-[11px] text-slate-500 dark:text-slate-400 truncate">{subject(job)}</span>
+                                            <span className="block text-[11px] text-fg-muted truncate">{subject(job)}</span>
                                         </span>
                                     </span>
                                     <span className={`${EVERY_CELL} tabular-nums`}>
                                         {job.cooldown_seconds === -1 ? "Once" : formatDuration(job.cooldown_seconds)}
                                     </span>
                                     <span className={`${LAST_CELL} tabular-nums`}>{time(job.last_run, "Never")}</span>
-                                    <span className={`${NEXT_CELL} tabular-nums font-semibold text-slate-800 dark:text-slate-200`}>{nextRun(job.next_run)}</span>
+                                    <span className={`${NEXT_CELL} tabular-nums font-semibold text-fg`}>{nextRun(job.next_run)}</span>
                                 </li>
                             ))}
                         </ul>

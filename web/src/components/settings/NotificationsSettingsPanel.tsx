@@ -127,7 +127,7 @@ export function NotificationsSettingsPanel({ embedded = false }: { embedded?: bo
                         <SectionEmpty message="No webhooks yet. Add one to get notifications in Discord, Telegram, Gotify or anywhere that takes a web request." />
                     )
                 ) : (
-                    <ul className="-mx-2 divide-y divide-slate-100 dark:divide-slate-800">
+                    <ul className="-mx-2 divide-y divide-line-subtle">
                         {webhooks.map((w) => {
                             const result = feedback[w.name];
                             return (
@@ -135,15 +135,15 @@ export function NotificationsSettingsPanel({ embedded = false }: { embedded?: bo
                                     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                                         <div className="flex-1 min-w-48">
                                             <div className="flex items-center gap-2 min-w-0">
-                                                <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">{w.name}</span>
+                                                <span className="text-sm font-semibold text-fg truncate">{w.name}</span>
                                                 <span className={`${CHIP_CLASS} ${NEUTRAL_CHIP_COLORS}`}>{SERVICE_LABELS[detectWebhookService(w.url)]}</span>
                                             </div>
                                             <div className="flex items-center gap-2 mt-0.5 text-[11px]">
-                                                <span className="font-mono text-slate-400 dark:text-slate-500 truncate">{maskUrl(w.url)}</span>
+                                                <span className="font-mono text-fg-subtle truncate">{maskUrl(w.url)}</span>
                                                 <button
                                                     type="button"
                                                     onClick={() => handleCopy(w.name, w.url)}
-                                                    className="inline-flex items-center gap-1 font-semibold text-slate-400 dark:text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer"
+                                                    className="inline-flex items-center gap-1 font-semibold text-fg-subtle hover:text-accent-fg cursor-pointer"
                                                     title="Copy the full URL"
                                                 >
                                                     {copiedName === w.name && <CheckIcon className="w-3 h-3" />}

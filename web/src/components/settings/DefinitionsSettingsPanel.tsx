@@ -662,7 +662,7 @@ export function DefinitionsSettingsPanel() {
                 </svg>
             ),
             badge: (
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-muted text-fg-secondary border border-line-strong">
                     {formMetrics.length}
                 </span>
             ),
@@ -679,8 +679,8 @@ export function DefinitionsSettingsPanel() {
                 <span
                     className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
                         steps.length === 0
-                            ? "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700"
-                            : "bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-800/60"
+                            ? "bg-muted text-fg-muted border-line-strong"
+                            : "bg-accent-soft text-accent-strong border-accent-line"
                     }`}
                 >
                     {steps.length === 0 ? "0" : steps.length}
@@ -699,8 +699,8 @@ export function DefinitionsSettingsPanel() {
                 <span
                     className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
                         userGroups.length > 0
-                            ? "bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-800/60"
-                            : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700"
+                            ? "bg-accent-soft text-accent-strong border-accent-line"
+                            : "bg-muted text-fg-muted border-line-strong"
                     }`}
                 >
                     {userGroups.length}
@@ -719,8 +719,8 @@ export function DefinitionsSettingsPanel() {
                 <span
                     className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
                         milestones.length > 0
-                            ? "bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-800/60"
-                            : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700"
+                            ? "bg-accent-soft text-accent-strong border-accent-line"
+                            : "bg-muted text-fg-muted border-line-strong"
                     }`}
                 >
                     {milestones.length}
@@ -739,8 +739,8 @@ export function DefinitionsSettingsPanel() {
                 <span
                     className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
                         (bonusConversion.upload.tiers.length + bonusConversion.tokens.tiers.length) > 0
-                            ? "bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-800/60"
-                            : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700"
+                            ? "bg-accent-soft text-accent-strong border-accent-line"
+                            : "bg-muted text-fg-muted border-line-strong"
                     }`}
                 >
                     {bonusConversion.upload.tiers.length + bonusConversion.tokens.tiers.length}
@@ -767,7 +767,7 @@ export function DefinitionsSettingsPanel() {
             {isEditorOpen ? (
                 <Card className="overflow-hidden space-y-6 p-6 animate-in fade-in duration-150">
                     {/* Editor Navigation Bar */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-line-subtle">
                         <div className="flex items-center gap-3">
                             <IconButton
                                 size="sm"
@@ -780,11 +780,11 @@ export function DefinitionsSettingsPanel() {
                                 }
                             />
                             <div className="flex items-center gap-2">
-                                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                                <h3 className="text-base font-bold text-fg">
                                     {isCreatingNew ? "New Tracker Definition" : `Edit Definition: ${formName || selectedDefSlug}`}
                                 </h3>
                                 {selectedDefSlug && (
-                                    <span className="px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800/60">
+                                    <span className="px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-accent-soft text-accent-strong border border-accent-line">
                                         {selectedDefSlug}
                                     </span>
                                 )}
@@ -792,7 +792,7 @@ export function DefinitionsSettingsPanel() {
                                     <button
                                         type="button"
                                         onClick={() => handleOpenUserscript(selectedDefSlug, formName || selectedDefSlug)}
-                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 hover:text-emerald-800 transition-colors cursor-pointer shadow-2xs"
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold text-success-strong bg-success-soft border border-success-line hover:bg-success-line transition-colors cursor-pointer shadow-2xs"
                                     >
                                         <span>Userscript Available</span>
                                         <span className="text-[11px]">↗</span>
@@ -802,14 +802,14 @@ export function DefinitionsSettingsPanel() {
                         </div>
 
                         {/* View Switcher Pill: UI Form vs Plain YAML */}
-                        <div className="flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold">
+                        <div className="flex items-center p-1 rounded-xl bg-muted border border-line-strong text-xs font-semibold">
                             <button
                                 type="button"
                                 onClick={() => switchMode("ui")}
                                 className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
                                     editorMode === "ui"
-                                        ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs"
-                                        : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                                        ? "bg-surface text-fg shadow-xs"
+                                        : "text-fg-muted hover:text-fg"
                                 }`}
                             >
                                 UI Form View
@@ -819,8 +819,8 @@ export function DefinitionsSettingsPanel() {
                                 onClick={() => switchMode("yaml")}
                                 className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
                                     editorMode === "yaml"
-                                        ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs"
-                                        : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                                        ? "bg-surface text-fg shadow-xs"
+                                        : "text-fg-muted hover:text-fg"
                                 }`}
                             >
                                 Plain YAML Editor
@@ -843,17 +843,17 @@ export function DefinitionsSettingsPanel() {
                     {/* PLAIN YAML EDITOR */}
                     {editorMode === "yaml" ? (
                         <div className="space-y-4">
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-600 dark:text-slate-400">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-well border border-line rounded-xl text-xs text-fg-muted">
                                 <div className="flex items-center gap-2">
-                                    <span className="font-semibold text-slate-800 dark:text-slate-200">YAML Definition</span>
-                                    <span className="text-slate-400 dark:text-slate-500">•</span>
+                                    <span className="font-semibold text-fg">YAML Definition</span>
+                                    <span className="text-fg-subtle">•</span>
                                     <span>
                                         Supports Go templates (e.g.{" "}
-                                        <code className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-1 py-0.5 rounded font-mono text-[11px] text-blue-700 dark:text-blue-400">
+                                        <code className="bg-raised border border-line-strong px-1 py-0.5 rounded font-mono text-[11px] text-accent-strong">
                                             &#123;&#123; .APIKey &#125;&#125;
                                         </code>
                                         ,{" "}
-                                        <code className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-1 py-0.5 rounded font-mono text-[11px] text-blue-700 dark:text-blue-400">
+                                        <code className="bg-raised border border-line-strong px-1 py-0.5 rounded font-mono text-[11px] text-accent-strong">
                                             &#123;&#123; .Vars.variable &#125;&#125;
                                         </code>
                                         )
@@ -868,7 +868,7 @@ export function DefinitionsSettingsPanel() {
                                         setTimeout(() => setSaveSuccess(null), 2000);
                                     }}
                                 >
-                                    <svg className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
+                                    <svg className="w-3.5 h-3.5 text-fg-muted" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
                                     </svg>
                                     Copy YAML
@@ -876,12 +876,12 @@ export function DefinitionsSettingsPanel() {
                             </div>
 
                             {loadingYaml ? (
-                                <div className="p-16 text-center text-xs text-slate-400 dark:text-slate-500 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl flex items-center justify-center gap-2">
-                                    <SpinnerIcon className="w-4 h-4 text-blue-600" />
+                                <div className="p-16 text-center text-xs text-fg-subtle bg-well border border-line rounded-xl flex items-center justify-center gap-2">
+                                    <SpinnerIcon className="w-4 h-4 text-accent-fg" />
                                     Loading YAML source...
                                 </div>
                             ) : (
-                                <div className="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xs focus-within:ring-2 focus-within:ring-blue-500">
+                                <div className="relative rounded-xl overflow-hidden border border-line-strong bg-surface shadow-xs focus-within:ring-2 focus-within:ring-focus">
                                     <textarea
                                         rows={22}
                                         value={yamlCode}
@@ -899,7 +899,7 @@ export function DefinitionsSettingsPanel() {
                                             }
                                         }}
                                         spellCheck={false}
-                                        className="w-full p-4 font-mono text-xs leading-relaxed text-slate-800 dark:text-slate-100 bg-slate-50/40 dark:bg-slate-950/50 resize-y focus:outline-none focus:bg-white dark:focus:bg-slate-900 placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                                        className="w-full p-4 font-mono text-xs leading-relaxed text-fg bg-well resize-y focus:outline-none focus:bg-surface placeholder:text-fg-subtle"
                                         placeholder="# Paste or type YAML definition here..."
                                     />
                                 </div>
@@ -983,7 +983,7 @@ export function DefinitionsSettingsPanel() {
                     )}
 
                     {/* Bottom Save / Actions Bar */}
-                    <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                    <div className="pt-4 border-t border-line-subtle flex items-center justify-between">
                         <Button
                             onClick={handleBackToList}
                         >

@@ -90,7 +90,7 @@ export function MilestonesSection({ milestones, setMilestones }: MilestonesSecti
     return (
         <div className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <h5 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+                <h5 className="text-xs font-bold text-fg uppercase tracking-wider">
                     Tracker Milestones & Achievements
                 </h5>
                 <Button
@@ -104,8 +104,8 @@ export function MilestonesSection({ milestones, setMilestones }: MilestonesSecti
             </div>
 
             {milestones.length === 0 ? (
-                <div className="p-8 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/80 text-center space-y-2">
-                    <p className="text-xs font-bold text-slate-800 dark:text-slate-200">No Milestones Configured</p>
+                <div className="p-8 rounded-2xl border border-dashed border-line bg-well text-center space-y-2">
+                    <p className="text-xs font-bold text-fg">No Milestones Configured</p>
                     <div className="pt-1">
                         <Button
                             variant="primary"
@@ -118,10 +118,10 @@ export function MilestonesSection({ milestones, setMilestones }: MilestonesSecti
                     </div>
                 </div>
             ) : (
-                <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xs">
+                <div className="overflow-x-auto rounded-xl border border-line shadow-2xs">
                     <table className="w-full text-left border-collapse text-xs">
                         <thead>
-                            <tr className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-semibold text-[11px]">
+                            <tr className="bg-well border-b border-line-strong text-fg-secondary font-semibold text-[11px]">
                                 <th className="py-2.5 px-3 min-w-[180px]">Milestone Name</th>
                                 <th className="py-2.5 px-2 w-28">Upload Req</th>
                                 <th className="py-2.5 px-2 w-24">Ratio Req</th>
@@ -131,13 +131,13 @@ export function MilestonesSection({ milestones, setMilestones }: MilestonesSecti
                                 <th className="py-2.5 px-3 w-16 text-right">Actions</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
+                        <tbody className="divide-y divide-line-subtle bg-surface">
                             {milestones.map((ms, idx) => {
                                 const unlockCount = (ms.unlocks || []).length;
                                 return (
                                     <tr
                                         key={ms.id}
-                                        className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors"
+                                        className="hover:bg-muted transition-colors"
                                     >
                                         {/* Name */}
                                         <td className="py-2 px-3">
@@ -203,7 +203,7 @@ export function MilestonesSection({ milestones, setMilestones }: MilestonesSecti
                                                 <button
                                                     type="button"
                                                     onClick={() => setEditingUnlocksIdx(idx)}
-                                                    className="px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer border bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-800/60 hover:bg-blue-100 dark:hover:bg-blue-900/60"
+                                                    className="px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer border bg-accent-soft text-accent-strong border-accent-line hover:bg-accent-line"
                                                     title={`${unlockCount} Unlocks`}
                                                 >
                                                     {unlockCount} Unlocks
@@ -212,7 +212,7 @@ export function MilestonesSection({ milestones, setMilestones }: MilestonesSecti
                                                 <button
                                                     type="button"
                                                     onClick={() => setEditingUnlocksIdx(idx)}
-                                                    className="p-1 rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer inline-flex items-center justify-center"
+                                                    className="p-1 rounded text-fg-subtle hover:text-fg-secondary hover:bg-muted transition-colors cursor-pointer inline-flex items-center justify-center"
                                                     title="Add Unlock"
                                                 >
                                                     <PlusIcon className="w-3.5 h-3.5" strokeWidth={2.5} />
@@ -225,7 +225,7 @@ export function MilestonesSection({ milestones, setMilestones }: MilestonesSecti
                                             <button
                                                 type="button"
                                                 onClick={() => handleDeleteMilestone(idx)}
-                                                className="p-1 rounded text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
+                                                className="p-1 rounded text-fg-subtle hover:text-danger-fg cursor-pointer"
                                                 title="Delete milestone"
                                             >
                                                 ✕
@@ -241,16 +241,16 @@ export function MilestonesSection({ milestones, setMilestones }: MilestonesSecti
 
             {/* UNLOCKS / PERKS MODAL FOR MILESTONE */}
             {activeMilestoneForUnlocks && editingUnlocksIdx !== null && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
-                    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl max-w-lg w-full p-5 space-y-4">
-                        <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-                            <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay backdrop-blur-xs animate-in fade-in duration-150">
+                    <div className="bg-surface rounded-2xl border border-line shadow-xl max-w-lg w-full p-5 space-y-4">
+                        <div className="flex items-center justify-between pb-3 border-b border-line-subtle">
+                            <h4 className="text-sm font-bold text-fg">
                                 Unlocks for Milestone: {activeMilestoneForUnlocks.name || "Untitled Milestone"}
                             </h4>
                             <button
                                 type="button"
                                 onClick={() => setEditingUnlocksIdx(null)}
-                                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"
+                                className="text-fg-subtle hover:text-fg-secondary p-1"
                             >
                                 ✕
                             </button>
@@ -258,14 +258,14 @@ export function MilestonesSection({ milestones, setMilestones }: MilestonesSecti
 
                         <div className="space-y-3 max-h-[60vh] overflow-y-auto">
                             {(activeMilestoneForUnlocks.unlocks || []).length === 0 ? (
-                                <div className="p-6 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 text-center text-xs text-slate-400 dark:text-slate-500">
+                                <div className="p-6 rounded-xl border border-dashed border-line-strong text-center text-xs text-fg-subtle">
                                     No privileges configured for this milestone yet.
                                 </div>
                             ) : (
                                 (activeMilestoneForUnlocks.unlocks || []).map((unlock) => (
                                     <div
                                         key={unlock.id}
-                                        className="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/50 space-y-2"
+                                        className="p-3 rounded-xl border border-line-strong bg-well space-y-2"
                                     >
                                         <div className="flex items-center gap-2">
                                             <div className="flex-1">
@@ -292,7 +292,7 @@ export function MilestonesSection({ milestones, setMilestones }: MilestonesSecti
                                                 onClick={() =>
                                                     handleDeleteUnlock(editingUnlocksIdx, unlock.id)
                                                 }
-                                                className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
+                                                className="p-1.5 text-fg-subtle hover:text-danger-fg cursor-pointer"
                                                 title="Delete perk"
                                             >
                                                 ✕
@@ -315,7 +315,7 @@ export function MilestonesSection({ milestones, setMilestones }: MilestonesSecti
 
                                         <div className="flex items-center justify-between gap-4 pt-1">
                                             <div className="flex items-center gap-2">
-                                                <label className="text-[11px] text-slate-600 dark:text-slate-300 font-medium">
+                                                <label className="text-[11px] text-fg-secondary font-medium">
                                                     Count / Quantity:
                                                 </label>
                                                 <input
@@ -332,7 +332,7 @@ export function MilestonesSection({ milestones, setMilestones }: MilestonesSecti
                                                 />
                                             </div>
 
-                                            <label className="flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+                                            <label className="flex items-center gap-1.5 text-[11px] text-fg-secondary cursor-pointer select-none">
                                                 <input
                                                     type="checkbox"
                                                     checked={Boolean(unlock.one_time)}
@@ -341,7 +341,7 @@ export function MilestonesSection({ milestones, setMilestones }: MilestonesSecti
                                                             one_time: e.target.checked,
                                                         })
                                                     }
-                                                    className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                                    className="rounded border-line-emphasis accent-accent focus:ring-focus"
                                                 />
                                                 <span>One-time award</span>
                                             </label>
@@ -351,7 +351,7 @@ export function MilestonesSection({ milestones, setMilestones }: MilestonesSecti
                             )}
                         </div>
 
-                        <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
+                        <div className="flex items-center justify-between pt-3 border-t border-line-subtle">
                             <Button
                                 size="sm"
                                 icon={<PlusIcon />}

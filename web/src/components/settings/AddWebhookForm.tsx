@@ -52,7 +52,7 @@ export function AddWebhookForm({ onSaved, onCancel }: AddWebhookFormProps) {
     return (
         <form
             onSubmit={handleSubmit}
-            className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 space-y-4"
+            className="p-4 rounded-xl bg-well border border-line-subtle space-y-4"
         >
             {errorMsg && (
                 <Alert tone="error" onDismiss={() => setErrorMsg(null)}>
@@ -62,7 +62,7 @@ export function AddWebhookForm({ onSaved, onCancel }: AddWebhookFormProps) {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <label className="space-y-1">
-                    <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Name</span>
+                    <span className="block text-xs font-semibold text-fg-secondary">Name</span>
                     <input
                         type="text"
                         value={name}
@@ -72,7 +72,7 @@ export function AddWebhookForm({ onSaved, onCancel }: AddWebhookFormProps) {
                     />
                 </label>
                 <label className="space-y-1 sm:col-span-2">
-                    <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300">URL</span>
+                    <span className="block text-xs font-semibold text-fg-secondary">URL</span>
                     <input
                         type="text"
                         value={url}
@@ -95,7 +95,7 @@ export function AddWebhookForm({ onSaved, onCancel }: AddWebhookFormProps) {
                                 href="https://containrrr.dev/shoutrrr/latest/services/overview/"
                                 target="_blank"
                                 rel="noreferrer"
-                                className="font-semibold text-blue-600 dark:text-blue-400 hover:underline"
+                                className="font-semibold text-accent-fg hover:underline"
                             >
                                 Shoutrrr's format
                             </a>
@@ -107,10 +107,10 @@ export function AddWebhookForm({ onSaved, onCancel }: AddWebhookFormProps) {
                                     <button
                                         type="button"
                                         onClick={() => setUrl(f.example)}
-                                        className="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 text-left cursor-pointer transition-colors"
+                                        className="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg bg-surface border border-line-strong hover:border-line-emphasis text-left cursor-pointer transition-colors"
                                     >
-                                        <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">{f.service}</span>
-                                        <code className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{f.example}</code>
+                                        <span className="text-xs font-semibold text-fg-secondary">{f.service}</span>
+                                        <code className="text-[11px] text-fg-muted truncate">{f.example}</code>
                                     </button>
                                 </li>
                             ))}

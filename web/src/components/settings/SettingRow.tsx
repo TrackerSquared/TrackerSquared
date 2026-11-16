@@ -20,23 +20,23 @@ export function SettingRow({ label, help, preview, status, error, children }: Se
         <div className="py-4 first:pt-0 last:pb-0 space-y-1.5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="min-w-0 sm:max-w-md">
-                    <div className="text-sm font-semibold text-slate-800 dark:text-slate-200">{label}</div>
-                    {help && <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{help}</p>}
+                    <div className="text-sm font-semibold text-fg">{label}</div>
+                    {help && <p className="text-xs text-fg-muted mt-0.5">{help}</p>}
                 </div>
                 <div className="flex flex-wrap items-center gap-3 shrink-0">
                     {preview && (
-                        <span className="text-xs font-semibold tabular-nums text-slate-500 dark:text-slate-400">{preview}</span>
+                        <span className="text-xs font-semibold tabular-nums text-fg-muted">{preview}</span>
                     )}
                     {children}
                     {status}
                 </div>
             </div>
-            {error && <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 sm:text-right">{error}</p>}
+            {error && <p className="text-[11px] font-semibold text-danger-fg sm:text-right">{error}</p>}
         </div>
     );
 }
 
 // The list a group of SettingRows sits in.
 export function SettingRows({ children }: { children: ReactNode }) {
-    return <div className="divide-y divide-slate-100 dark:divide-slate-800">{children}</div>;
+    return <div className="divide-y divide-line-subtle">{children}</div>;
 }

@@ -130,8 +130,8 @@ export function ScrapingPipelineSection({
             </div>
 
             {steps.length === 0 ? (
-                <div className="p-6 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/80 text-center space-y-3">
-                    <p className="text-xs font-bold text-slate-800 dark:text-slate-200">No Pipeline Steps (Manual Sync)</p>
+                <div className="p-6 rounded-2xl border border-dashed border-line bg-well text-center space-y-3">
+                    <p className="text-xs font-bold text-fg">No Pipeline Steps (Manual Sync)</p>
                     <div>
                         <Button
                             variant="primary"
@@ -156,13 +156,13 @@ export function ScrapingPipelineSection({
                                     onClick={() => setActiveStepIndex(idx)}
                                     className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs transition-all cursor-pointer whitespace-nowrap ${
                                         isActive
-                                            ? "bg-blue-600 text-white font-semibold shadow-xs"
-                                            : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-slate-200 border border-slate-200 dark:border-slate-700 font-medium"
+                                            ? "bg-accent text-on-solid font-semibold shadow-xs"
+                                            : "bg-muted text-fg-muted hover:bg-track hover:text-fg border border-line-strong font-medium"
                                     }`}
                                 >
                                     <span
                                         className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                                            isActive ? "bg-white/20 text-white" : "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
+                                            isActive ? "bg-on-solid/20 text-on-solid" : "bg-track text-fg-secondary"
                                         }`}
                                     >
                                         {idx + 1}
@@ -174,8 +174,8 @@ export function ScrapingPipelineSection({
                                                 e.stopPropagation();
                                                 handleDeleteStep(idx);
                                             }}
-                                            className={`p-0.5 rounded hover:bg-black/10 transition-colors ${
-                                                isActive ? "text-white/80 hover:text-white" : "text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400"
+                                            className={`p-0.5 rounded hover:bg-inverse/10 transition-colors ${
+                                                isActive ? "text-on-solid/80 hover:text-on-solid" : "text-fg-subtle hover:text-danger-fg"
                                             }`}
                                             title="Delete step"
                                         >
@@ -189,12 +189,12 @@ export function ScrapingPipelineSection({
 
                     {/* Active Step Content */}
                     {currentStep && (
-                        <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/80 space-y-6">
+                        <div className="p-4 sm:p-5 rounded-2xl border border-line bg-well space-y-6">
                             {/* Step Identification */}
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-line">
                                 <div className="flex-1 max-w-sm">
-                                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                                        Step Identifier <span className="text-rose-500">*</span>
+                                    <label className="block text-xs font-semibold text-fg-secondary mb-1">
+                                        Step Identifier <span className="text-danger-fg">*</span>
                                     </label>
                                     <input
                                         type="text"
@@ -218,13 +218,13 @@ export function ScrapingPipelineSection({
 
                             {/* Step Request */}
                             <div className="space-y-4">
-                                <h5 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+                                <h5 className="text-xs font-bold text-fg uppercase tracking-wider">
                                     Request Details
                                 </h5>
                                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
                                     <div className="sm:col-span-3">
-                                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                                            Endpoint Path <span className="text-rose-500">*</span>
+                                        <label className="block text-xs font-semibold text-fg-secondary mb-1">
+                                            Endpoint Path <span className="text-danger-fg">*</span>
                                         </label>
                                         <input
                                             type="text"
@@ -236,7 +236,7 @@ export function ScrapingPipelineSection({
                                     </div>
 
                                     <div>
-                                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">HTTP Method</label>
+                                        <label className="block text-xs font-semibold text-fg-secondary mb-1">HTTP Method</label>
                                         <CustomSelect
                                             value={currentStep.reqMethod}
                                             onChange={(val) => updateCurrentStep({ reqMethod: val })}
@@ -249,7 +249,7 @@ export function ScrapingPipelineSection({
                                 {/* Headers */}
                                 <div className="space-y-2">
                                     <div className="flex items-center justify-between">
-                                        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Request Headers</label>
+                                        <label className="text-xs font-semibold text-fg-secondary">Request Headers</label>
                                         <button
                                             type="button"
                                             onClick={() =>
@@ -257,7 +257,7 @@ export function ScrapingPipelineSection({
                                                     reqHeaders: [...(currentStep.reqHeaders || []), { key: "", value: "" }],
                                                 })
                                             }
-                                            className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 text-xs font-semibold cursor-pointer"
+                                            className="text-accent-fg hover:text-accent-strong text-xs font-semibold cursor-pointer"
                                         >
                                             + Add Header
                                         </button>
@@ -293,7 +293,7 @@ export function ScrapingPipelineSection({
                                                         reqHeaders: (currentStep.reqHeaders || []).filter((_, i) => i !== idx),
                                                     })
                                                 }
-                                                className="text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 p-1 cursor-pointer"
+                                                className="text-fg-subtle hover:text-danger-fg p-1 cursor-pointer"
                                                 title="Remove header"
                                             >
                                                 ✕
@@ -305,7 +305,7 @@ export function ScrapingPipelineSection({
                                 {/* Query Parameters */}
                                 <div className="space-y-2">
                                     <div className="flex items-center justify-between">
-                                        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Query Parameters</label>
+                                        <label className="text-xs font-semibold text-fg-secondary">Query Parameters</label>
                                         <button
                                             type="button"
                                             onClick={() =>
@@ -313,7 +313,7 @@ export function ScrapingPipelineSection({
                                                     reqQueryParams: [...(currentStep.reqQueryParams || []), { key: "", value: "" }],
                                                 })
                                             }
-                                            className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 text-xs font-semibold cursor-pointer"
+                                            className="text-accent-fg hover:text-accent-strong text-xs font-semibold cursor-pointer"
                                         >
                                             + Add Parameter
                                         </button>
@@ -349,7 +349,7 @@ export function ScrapingPipelineSection({
                                                         reqQueryParams: (currentStep.reqQueryParams || []).filter((_, i) => i !== idx),
                                                     })
                                                 }
-                                                className="text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 p-1 cursor-pointer"
+                                                className="text-fg-subtle hover:text-danger-fg p-1 cursor-pointer"
                                                 title="Remove param"
                                             >
                                                 ✕
@@ -360,9 +360,9 @@ export function ScrapingPipelineSection({
                             </div>
 
                             {/* Chained Step Exports */}
-                            <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+                            <div className="pt-4 border-t border-line space-y-3">
                                 <div className="flex items-center justify-between">
-                                    <h5 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+                                    <h5 className="text-xs font-bold text-fg uppercase tracking-wider">
                                         Exported Variables (Chained Steps)
                                     </h5>
                                     <button
@@ -372,14 +372,14 @@ export function ScrapingPipelineSection({
                                                 exports: [...(currentStep.exports || []), { key: "", value: "" }],
                                             })
                                         }
-                                        className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 text-xs font-semibold cursor-pointer shrink-0"
+                                        className="text-accent-fg hover:text-accent-strong text-xs font-semibold cursor-pointer shrink-0"
                                     >
                                         + Add Export
                                     </button>
                                 </div>
 
                                 {(currentStep.exports || []).length === 0 ? (
-                                    <div className="p-3 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 text-center text-xs text-slate-400 dark:text-slate-500">
+                                    <div className="p-3 rounded-xl border border-dashed border-line-strong text-center text-xs text-fg-subtle">
                                         No variables exported from this step.
                                     </div>
                                 ) : (
@@ -397,7 +397,7 @@ export function ScrapingPipelineSection({
                                                     placeholder="Variable Name (e.g. userId)"
                                                     className={`${inputClass("sm")} flex-1 font-mono`}
                                                 />
-                                                <span className="text-xs text-slate-400 dark:text-slate-500">=</span>
+                                                <span className="text-xs text-fg-subtle">=</span>
                                                 <input
                                                     type="text"
                                                     value={exp.value}
@@ -416,7 +416,7 @@ export function ScrapingPipelineSection({
                                                             exports: (currentStep.exports || []).filter((_, i) => i !== idx),
                                                         })
                                                     }
-                                                    className="text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 p-1 cursor-pointer"
+                                                    className="text-fg-subtle hover:text-danger-fg p-1 cursor-pointer"
                                                     title="Remove export"
                                                 >
                                                     ✕
@@ -428,8 +428,8 @@ export function ScrapingPipelineSection({
                             </div>
 
                             {/* Step Response Extractor Section */}
-                            <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4">
-                                <h5 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+                            <div className="pt-4 border-t border-line space-y-4">
+                                <h5 className="text-xs font-bold text-fg uppercase tracking-wider">
                                     Standard Field Extractors for '{currentStep.name}'
                                 </h5>
 
@@ -442,14 +442,14 @@ export function ScrapingPipelineSection({
                                                 key={field.key}
                                                 className={`p-3 rounded-xl border transition-all ${
                                                     isConfigured
-                                                        ? "border-blue-200 dark:border-blue-800/80 bg-white dark:bg-slate-900 shadow-xs ring-1 ring-blue-50 dark:ring-blue-900/30"
-                                                        : "border-slate-200/80 dark:border-slate-700 bg-white/70 dark:bg-slate-800/80"
+                                                        ? "border-accent-line bg-surface shadow-xs ring-1 ring-accent-soft"
+                                                        : "border-line-strong bg-raised/70"
                                                 } space-y-2`}
                                             >
                                                 <div className="flex items-center justify-between">
-                                                    <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">{field.label}</span>
+                                                    <span className="text-xs font-semibold text-fg">{field.label}</span>
                                                     {isConfigured && (
-                                                        <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400">
+                                                        <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-accent-soft text-accent-strong">
                                                             Mapped
                                                         </span>
                                                     )}
@@ -476,10 +476,10 @@ export function ScrapingPipelineSection({
                             </div>
 
                             {/* Custom Metrics Extractions Builder */}
-                            <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4">
+                            <div className="pt-4 border-t border-line space-y-4">
                                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                     <div className="flex items-center gap-2">
-                                        <h5 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+                                        <h5 className="text-xs font-bold text-fg uppercase tracking-wider">
                                             Custom Metrics Extractions
                                         </h5>
                                         <span className={`${CHIP_CLASS} ${NEUTRAL_CHIP_COLORS}`}>
@@ -497,12 +497,12 @@ export function ScrapingPipelineSection({
                                 </div>
 
                                 {(currentStep.response.custom || []).length === 0 ? (
-                                    <div className="p-4 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 text-center text-xs text-slate-400 dark:text-slate-500">
+                                    <div className="p-4 rounded-xl border border-dashed border-line-strong text-center text-xs text-fg-subtle">
                                         No custom metrics for this step yet.
                                     </div>
                                 ) : (
                                     <div className="space-y-2">
-                                        <div className="hidden sm:grid sm:grid-cols-12 gap-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400 px-3 py-1">
+                                        <div className="hidden sm:grid sm:grid-cols-12 gap-2 text-[11px] font-semibold text-fg-muted px-3 py-1">
                                             <div className="sm:col-span-4">Metric Key (Identifier)</div>
                                             <div className="sm:col-span-3">Data Type</div>
                                             <div className="sm:col-span-4">JSON Path</div>
@@ -512,7 +512,7 @@ export function ScrapingPipelineSection({
                                         {(currentStep.response.custom || []).map((cm) => (
                                             <div
                                                 key={cm.id}
-                                                className="p-3 sm:p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center"
+                                                className="p-3 sm:p-2 rounded-xl border border-line-strong bg-surface grid grid-cols-1 sm:grid-cols-12 gap-2 items-center"
                                             >
                                                 <div className="sm:col-span-4">
                                                     <input

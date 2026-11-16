@@ -94,22 +94,22 @@ export function BonusConversionSection({
     return (
         <div className="space-y-6">
             {/* Header Tabs: Upload vs Tokens */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
-                <div className="flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-line-subtle">
+                <div className="flex items-center p-1 rounded-xl bg-muted border border-line-strong text-xs font-semibold">
                     <button
                         type="button"
                         onClick={() => setActiveTab("upload")}
                         className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg transition-all cursor-pointer ${
                             activeTab === "upload"
-                                ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs"
-                                : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                                ? "bg-surface text-fg shadow-xs"
+                                : "text-fg-muted hover:text-fg"
                         }`}
                     >
                         <span>Upload Store</span>
                         {bonusConversion.upload.enabled && (
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-success" />
                         )}
-                        <span className="px-1.5 py-0.2 rounded text-[10px] bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                        <span className="px-1.5 py-0.2 rounded text-[10px] bg-track text-fg-secondary">
                             {uploadCount}
                         </span>
                     </button>
@@ -118,34 +118,34 @@ export function BonusConversionSection({
                         onClick={() => setActiveTab("tokens")}
                         className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg transition-all cursor-pointer ${
                             activeTab === "tokens"
-                                ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs"
-                                : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                                ? "bg-surface text-fg shadow-xs"
+                                : "text-fg-muted hover:text-fg"
                         }`}
                     >
                         <span>Tokens Store</span>
                         {bonusConversion.tokens.enabled && (
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-success" />
                         )}
-                        <span className="px-1.5 py-0.2 rounded text-[10px] bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                        <span className="px-1.5 py-0.2 rounded text-[10px] bg-track text-fg-secondary">
                             {tokensCount}
                         </span>
                     </button>
                 </div>
 
-                <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer select-none">
+                <label className="flex items-center gap-2 text-xs font-semibold text-fg-secondary cursor-pointer select-none">
                     <input
                         type="checkbox"
                         checked={currentTarget.enabled}
                         onChange={(e) => handleToggleEnabled(e.target.checked)}
-                        className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                        className="rounded border-line-emphasis accent-accent focus:ring-focus"
                     />
                     <span>Enable {activeTab === "upload" ? "Upload Store" : "Token Store"}</span>
                 </label>
             </div>
 
             {!currentTarget.enabled ? (
-                <div className="p-8 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/80 text-center space-y-2">
-                    <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                <div className="p-8 rounded-2xl border border-dashed border-line bg-well text-center space-y-2">
+                    <p className="text-xs font-bold text-fg">
                         {activeTab === "upload" ? "Upload Conversion Store Disabled" : "Tokens Conversion Store Disabled"}
                     </p>
                     <div className="pt-1">
@@ -162,7 +162,7 @@ export function BonusConversionSection({
                 <div className="space-y-6">
                     {/* Store Note */}
                     <div>
-                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                        <label className="block text-xs font-semibold text-fg-secondary mb-1">
                             Store Note / Description
                         </label>
                         <input
@@ -177,11 +177,11 @@ export function BonusConversionSection({
                     {/* Tiers Table */}
                     <div className="space-y-3">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <h5 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+                            <h5 className="text-xs font-bold text-fg uppercase tracking-wider">
                                 Exchange Tiers
                             </h5>
                             <div className="flex items-center gap-1.5 flex-wrap self-start sm:self-auto">
-                                <span className="text-[11px] text-slate-400 dark:text-slate-500 mr-1">Presets:</span>
+                                <span className="text-[11px] text-fg-subtle mr-1">Presets:</span>
                                 {activeTab === "upload" ? (
                                     <>
                                         {["1GiB", "10GiB", "25GiB", "50GiB", "100GiB", "1TiB"].map((p) => (
@@ -189,7 +189,7 @@ export function BonusConversionSection({
                                                 key={p}
                                                 type="button"
                                                 onClick={() => handleAddTier(p)}
-                                                className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-blue-50 dark:hover:bg-blue-950/40 hover:text-blue-600 hover:border-blue-300 transition-colors cursor-pointer"
+                                                className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-muted text-fg-secondary border border-line-strong hover:bg-accent-soft hover:text-accent-fg hover:border-accent-line transition-colors cursor-pointer"
                                             >
                                                 +{p}
                                             </button>
@@ -202,7 +202,7 @@ export function BonusConversionSection({
                                                 key={p}
                                                 type="button"
                                                 onClick={() => handleAddTier(p)}
-                                                className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-blue-50 dark:hover:bg-blue-950/40 hover:text-blue-600 hover:border-blue-300 transition-colors cursor-pointer"
+                                                className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-muted text-fg-secondary border border-line-strong hover:bg-accent-soft hover:text-accent-fg hover:border-accent-line transition-colors cursor-pointer"
                                             >
                                                 +{p} tokens
                                             </button>
@@ -221,14 +221,14 @@ export function BonusConversionSection({
                         </div>
 
                         {currentTarget.tiers.length === 0 ? (
-                            <div className="p-6 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 text-center text-xs text-slate-400 dark:text-slate-500">
-                                No exchange tiers defined yet. Click <span className="font-semibold text-blue-600 dark:text-blue-400">+ Add Tier</span> or use presets above.
+                            <div className="p-6 rounded-xl border border-dashed border-line-strong text-center text-xs text-fg-subtle">
+                                No exchange tiers defined yet. Click <span className="font-semibold text-accent-fg">+ Add Tier</span> or use presets above.
                             </div>
                         ) : (
-                            <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xs">
+                            <div className="overflow-x-auto rounded-xl border border-line shadow-2xs">
                                 <table className="w-full text-left border-collapse text-xs">
                                     <thead>
-                                        <tr className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-semibold text-[11px]">
+                                        <tr className="bg-well border-b border-line-strong text-fg-secondary font-semibold text-[11px]">
                                             <th className="py-2.5 px-3 w-16 text-center">#</th>
                                             <th className="py-2.5 px-3 min-w-[150px]">Points Cost</th>
                                             <th className="py-2.5 px-3 min-w-[150px]">
@@ -237,10 +237,10 @@ export function BonusConversionSection({
                                             <th className="py-2.5 px-3 w-16 text-right">Action</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
+                                    <tbody className="divide-y divide-line-subtle bg-surface">
                                         {currentTarget.tiers.map((tier, idx) => (
-                                            <tr key={tier.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
-                                                <td className="py-2 px-3 text-center font-mono text-slate-400 dark:text-slate-500">
+                                            <tr key={tier.id} className="hover:bg-muted">
+                                                <td className="py-2 px-3 text-center font-mono text-fg-subtle">
                                                     {idx + 1}
                                                 </td>
                                                 <td className="py-2 px-3">
@@ -275,7 +275,7 @@ export function BonusConversionSection({
                                                     <button
                                                         type="button"
                                                         onClick={() => handleDeleteTier(tier.id)}
-                                                        className="p-1 rounded text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
+                                                        className="p-1 rounded text-fg-subtle hover:text-danger-fg cursor-pointer"
                                                         title="Delete tier"
                                                     >
                                                         ✕
@@ -290,14 +290,14 @@ export function BonusConversionSection({
                     </div>
 
                     {/* Exchange Limits & Rules */}
-                    <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
-                        <h5 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+                    <div className="pt-4 border-t border-line-subtle space-y-3">
+                        <h5 className="text-xs font-bold text-fg uppercase tracking-wider">
                             Purchase Eligibility & Limits
                         </h5>
 
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                             <div>
-                                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                                <label className="block text-xs font-semibold text-fg-secondary mb-1">
                                     Ratio Above
                                 </label>
                                 <input
@@ -310,7 +310,7 @@ export function BonusConversionSection({
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                                <label className="block text-xs font-semibold text-fg-secondary mb-1">
                                     Upload Above
                                 </label>
                                 <input
@@ -323,7 +323,7 @@ export function BonusConversionSection({
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                                <label className="block text-xs font-semibold text-fg-secondary mb-1">
                                     Max Buffer Cap
                                 </label>
                                 <input

@@ -103,7 +103,7 @@ export function DataFreshnessSettings() {
 
     return (
         <SectionCard title="Data freshness" subtitle="When a source counts as stale. Saved on the server when you leave a field.">
-            {loadError && <p className="text-xs text-rose-600 dark:text-rose-400">{loadError}</p>}
+            {loadError && <p className="text-xs text-danger-fg">{loadError}</p>}
             {!values && !loadError && <SectionSkeleton />}
 
             {values && (
@@ -178,15 +178,15 @@ function FreshnessRow({ label, help, state, isDefault, defaultLabel, onReset, ch
             error={state?.kind === "error" ? state.message : undefined}
             status={
                 <span className="flex items-center gap-3 text-[11px] font-semibold">
-                    {state?.kind === "saving" && <span className="text-slate-400">Saving...</span>}
-                    {state?.kind === "saved" && <span className="text-emerald-600 dark:text-emerald-400">{state.message ?? "Saved"}</span>}
-                    {!state && isDefault && <span className="text-slate-400 dark:text-slate-500 font-medium">Default</span>}
+                    {state?.kind === "saving" && <span className="text-fg-subtle">Saving...</span>}
+                    {state?.kind === "saved" && <span className="text-success-fg">{state.message ?? "Saved"}</span>}
+                    {!state && isDefault && <span className="text-fg-subtle font-medium">Default</span>}
                     {isDefault !== true && (
                         <button
                             type="button"
                             onClick={onReset}
                             disabled={state?.kind === "saving"}
-                            className="text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                            className="text-fg-muted hover:text-accent-fg cursor-pointer disabled:opacity-50 whitespace-nowrap"
                             title="Go back to the server's default"
                         >
                             Reset{defaultLabel ? ` to ${defaultLabel}` : ""}

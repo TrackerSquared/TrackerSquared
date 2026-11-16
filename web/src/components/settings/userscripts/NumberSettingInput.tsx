@@ -31,7 +31,7 @@ export function NumberSettingInput({ value, onCommit, unit, className = "", min 
                 onBlur={() => setDraft(null)}
                 className={className}
             />
-            <span className="text-xs text-slate-400 dark:text-slate-500">{unit}</span>
+            <span className="text-xs text-fg-subtle">{unit}</span>
         </div>
     );
 }

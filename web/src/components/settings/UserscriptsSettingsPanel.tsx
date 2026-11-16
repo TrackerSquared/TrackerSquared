@@ -265,15 +265,15 @@ export function UserscriptsSettingsPanel() {
             />
 
             <Collapse open={showGuide}>
-                <Card className="p-5 text-xs text-slate-600 dark:text-slate-300">
-                    <ol className="space-y-2 list-decimal pl-4 marker:font-semibold marker:text-slate-400">
+                <Card className="p-5 text-xs text-fg-secondary">
+                    <ol className="space-y-2 list-decimal pl-4 marker:font-semibold marker:text-fg-subtle">
                         <li>
                             Install a userscript manager such as{" "}
-                            <a href="https://www.tampermonkey.net/" target="_blank" rel="noreferrer" className="font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+                            <a href="https://www.tampermonkey.net/" target="_blank" rel="noreferrer" className="font-semibold text-accent-fg hover:underline">
                                 Tampermonkey
                             </a>{" "}
                             or{" "}
-                            <a href="https://violentmonkey.github.io/" target="_blank" rel="noreferrer" className="font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+                            <a href="https://violentmonkey.github.io/" target="_blank" rel="noreferrer" className="font-semibold text-accent-fg hover:underline">
                                 Violentmonkey
                             </a>
                             .
@@ -287,9 +287,9 @@ export function UserscriptsSettingsPanel() {
             {/* The settings new installs get; one line until edited. */}
             <Card className="px-5 py-3.5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <p className="text-xs text-slate-500 dark:text-slate-400 min-w-0">
-                        <span className="font-semibold text-slate-800 dark:text-slate-200">Defaults</span>
-                        <span className="mx-2 text-slate-300 dark:text-slate-600">|</span>
+                    <p className="text-xs text-fg-muted min-w-0">
+                        <span className="font-semibold text-fg">Defaults</span>
+                        <span className="mx-2 text-fg-faint">|</span>
                         {defaultsSummary}
                     </p>
                     <DisclosureToggle open={editingDefaults} onToggle={() => setEditingDefaults((v) => !v)}>
@@ -297,7 +297,7 @@ export function UserscriptsSettingsPanel() {
                     </DisclosureToggle>
                 </div>
                 <Collapse open={editingDefaults}>
-                    <div className="pt-4 mt-3.5 border-t border-slate-100 dark:border-slate-800 space-y-4">
+                    <div className="pt-4 mt-3.5 border-t border-line-subtle space-y-4">
                         <SettingRows>
                             {USERSCRIPT_FIELDS.map((field) => (
                                 <SettingRow key={field.defaultKey} label={field.label} help={field.help}>
@@ -311,7 +311,7 @@ export function UserscriptsSettingsPanel() {
                             ))}
                         </SettingRows>
                         <div className="flex items-center justify-between gap-3">
-                            <p className="text-[11px] text-slate-400 dark:text-slate-500">Used for new installs. Saved in this browser.</p>
+                            <p className="text-[11px] text-fg-subtle">Used for new installs. Saved in this browser.</p>
                             <Button
                                 size="sm"
                                 variant="ghost"
@@ -356,7 +356,7 @@ export function UserscriptsSettingsPanel() {
                         }
                     />
                 ) : (
-                    <ul className="-mx-2 divide-y divide-slate-100 dark:divide-slate-800">
+                    <ul className="-mx-2 divide-y divide-line-subtle">
                         {displayedScripts.map((script) => {
                             const slugKey = script.slug;
                             const installed = installedScripts[slugKey];
@@ -376,14 +376,14 @@ export function UserscriptsSettingsPanel() {
                                                 {tracker ? (
                                                     <Link
                                                         to={trackerPath(tracker)}
-                                                        className="text-sm font-semibold text-slate-900 dark:text-slate-100 hover:text-blue-600 dark:hover:text-blue-400 truncate"
+                                                        className="text-sm font-semibold text-fg hover:text-accent-fg truncate"
                                                     >
                                                         {tracker.name}
                                                     </Link>
                                                 ) : (
-                                                    <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">{script.name}</span>
+                                                    <span className="text-sm font-semibold text-fg truncate">{script.name}</span>
                                                 )}
-                                                <span className="text-[11px] text-slate-400 dark:text-slate-500 shrink-0">v{script.version}</span>
+                                                <span className="text-[11px] text-fg-subtle shrink-0">v{script.version}</span>
                                                 {effectiveParams.isCustom && (
                                                     <span className={`${CHIP_CLASS} ${NEUTRAL_CHIP_COLORS}`} title="This tracker uses its own settings">
                                                         Custom
@@ -407,7 +407,7 @@ export function UserscriptsSettingsPanel() {
                                                 aria-label={`Settings for ${script.name}`}
                                                 aria-expanded={isExpanded}
                                                 onClick={() => setExpandedTracker(isExpanded ? null : slugKey)}
-                                                className={isExpanded ? "text-slate-900 dark:text-slate-100 bg-slate-100 dark:bg-slate-800" : ""}
+                                                className={isExpanded ? "text-fg bg-muted" : ""}
                                                 icon={<CogIcon />}
                                             />
                                             <Button size="sm" variant={isUpToDate ? "secondary" : "primary"} onClick={install} className="w-24">
@@ -417,7 +417,7 @@ export function UserscriptsSettingsPanel() {
                                     </div>
 
                                     <Collapse open={isExpanded}>
-                                        <div className="mx-2 mb-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 space-y-4">
+                                        <div className="mx-2 mb-3 p-4 rounded-xl bg-well border border-line-subtle space-y-4">
                                             <SettingRows>
                                                 {USERSCRIPT_FIELDS.map((field) => {
                                                     const browserValue = installed?.[field.overrideKey];

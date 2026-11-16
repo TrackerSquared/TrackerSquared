@@ -135,22 +135,22 @@ export function QuiConfigDrawer({
         >
             {/* Presets summary when connected */}
             {connected && (
-                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200/80 dark:border-slate-800 space-y-3">
+                <div className="p-4 rounded-xl bg-well border border-line space-y-3">
                     <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-slate-700 dark:text-slate-200">Available qui Tracker Presets</span>
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                        <span className="text-xs font-bold text-fg-secondary">Available qui Tracker Presets</span>
+                        <span className="text-[11px] text-fg-muted font-medium">
                             {configurationsCount} preset{configurationsCount === 1 ? "" : "s"} loaded
                         </span>
                     </div>
 
                     {configurationKeys.length === 0 ? (
-                        <p className="text-xs text-slate-400 dark:text-slate-500 italic">No tracker presets configured in qui.</p>
+                        <p className="text-xs text-fg-subtle italic">No tracker presets configured in qui.</p>
                     ) : (
                         <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-1">
                             {configurationKeys.map((key) => (
                                 <span
                                     key={key}
-                                    className="inline-flex items-center px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-medium text-slate-700 dark:text-slate-200 shadow-2xs font-mono"
+                                    className="inline-flex items-center px-2 py-0.5 rounded-md bg-raised border border-line-strong text-[11px] font-medium text-fg-secondary shadow-2xs font-mono"
                                 >
                                     {key}
                                 </span>

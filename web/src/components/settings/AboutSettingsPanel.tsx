@@ -31,20 +31,20 @@ export function AboutSettingsPanel() {
                     <div>
                         {isLoading ? (
                             <div className="space-y-1.5">
-                                <div className="h-5 w-20 bg-slate-200 dark:bg-slate-800 rounded animate-skeleton" />
-                                <div className="h-3 w-28 bg-slate-200 dark:bg-slate-800 rounded animate-skeleton" />
+                                <div className="h-5 w-20 bg-track rounded animate-skeleton" />
+                                <div className="h-3 w-28 bg-track rounded animate-skeleton" />
                             </div>
                         ) : error ? (
-                            <p className="text-sm text-slate-500 dark:text-slate-400">Couldn't load the version.</p>
+                            <p className="text-sm text-fg-muted">Couldn't load the version.</p>
                         ) : (
                             <>
                                 <div className="flex items-center gap-2">
-                                    <span className="text-lg font-black tracking-tight text-slate-900 dark:text-slate-100">
+                                    <span className="text-lg font-black tracking-tight text-fg">
                                         {formatVersion(version?.version)}
                                     </span>
                                     {version && <UpdateStatus version={version} />}
                                 </div>
-                                <p className="text-[11px] text-slate-500 dark:text-slate-400">{formatCommit(version?.commit)}</p>
+                                <p className="text-[11px] text-fg-muted">{formatCommit(version?.commit)}</p>
                             </>
                         )}
                     </div>
@@ -96,17 +96,17 @@ function WhatsNew({ entries }: { entries?: ChangelogEntry[] }) {
     if (!entries || entries.length === 0) return null;
     return (
         <SectionCard title="What's new">
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="divide-y divide-line-subtle">
                 {entries.slice(0, 3).map((entry) => (
                     <div key={entry.version} className="py-4 first:pt-0 last:pb-0 space-y-2">
                         <div className="flex items-baseline gap-2">
-                            <span className="text-sm font-bold text-slate-900 dark:text-slate-100">{formatVersion(entry.version)}</span>
-                            <span className="text-[11px] text-slate-400 dark:text-slate-500">{entry.date}</span>
+                            <span className="text-sm font-bold text-fg">{formatVersion(entry.version)}</span>
+                            <span className="text-[11px] text-fg-subtle">{entry.date}</span>
                         </div>
                         {Object.entries(entry.sections).map(([heading, items]) => (
                             <div key={heading}>
-                                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">{heading}</p>
-                                <ul className="mt-1 list-disc pl-4 space-y-0.5 text-xs text-slate-600 dark:text-slate-300">
+                                <p className="text-[10px] font-semibold uppercase tracking-wider text-fg-subtle">{heading}</p>
+                                <ul className="mt-1 list-disc pl-4 space-y-0.5 text-xs text-fg-secondary">
                                     {items.map((item, i) => (
                                         <li key={i}>{item}</li>
                                     ))}

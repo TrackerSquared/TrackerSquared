@@ -36,7 +36,7 @@ export function AccountSettingsPanel() {
                     <>
                         <SettingRows>
                             <SettingRow label="Username" help={`Created ${formatDate(me.data.created_at)}`}>
-                                <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">{me.data.username}</span>
+                                <span className="text-sm font-semibold text-fg">{me.data.username}</span>
                             </SettingRow>
                             <SettingRow label="Password" help="Changing it signs out every other browser and device.">
                                 <Button size="sm" onClick={() => setChangingPassword(true)}>

@@ -109,8 +109,8 @@ export function GeneralInfoSection({
             {/* Top Row: slug, display name and abbreviation */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                        Slug <span className="text-rose-500">*</span>
+                    <label className="block text-xs font-semibold text-fg-secondary mb-1">
+                        Slug <span className="text-danger-fg">*</span>
                     </label>
                     <input
                         type="text"
@@ -121,7 +121,7 @@ export function GeneralInfoSection({
                         aria-describedby="definition-slug-help"
                         className={`${inputClass("md")} w-full font-mono`}
                     />
-                    <p id="definition-slug-help" className="mt-1 text-[10px] text-slate-400 dark:text-slate-500">
+                    <p id="definition-slug-help" className="mt-1 text-[10px] text-fg-subtle">
                         {isCreatingNew
                             ? "Lowercase letters, numbers, - and _. Used in URLs; can't be changed later."
                             : "Used in URLs; can't be changed."}
@@ -129,8 +129,8 @@ export function GeneralInfoSection({
                 </div>
 
                 <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                        Tracker Display Name <span className="text-rose-500">*</span>
+                    <label className="block text-xs font-semibold text-fg-secondary mb-1">
+                        Tracker Display Name <span className="text-danger-fg">*</span>
                     </label>
                     <input
                         type="text"
@@ -142,7 +142,7 @@ export function GeneralInfoSection({
                 </div>
 
                 <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-fg-secondary mb-1">
                         Abbreviation
                     </label>
                     <input
@@ -152,16 +152,16 @@ export function GeneralInfoSection({
                         placeholder="e.g. HDT"
                         className={`${inputClass("md")} w-full font-mono`}
                     />
-                    <p className="mt-1 text-[10px] text-slate-400 dark:text-slate-500">Short label shown on badges. Doesn't need to be unique.</p>
+                    <p className="mt-1 text-[10px] text-fg-subtle">Short label shown on badges. Doesn't need to be unique.</p>
                 </div>
             </div>
 
             {/* Tracker Favicon / Icon */}
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-3">
+            <div className="p-4 rounded-xl bg-well border border-line space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-3.5">
                         {stagedIconPreview ? (
-                            <div className="w-11 h-11 rounded-xl bg-white dark:bg-slate-800 shadow-2xs flex items-center justify-center shrink-0 overflow-hidden ring-1 ring-inset ring-black/10 dark:ring-white/10">
+                            <div className="w-11 h-11 rounded-xl bg-raised shadow-2xs flex items-center justify-center shrink-0 overflow-hidden ring-1 ring-inset ring-fg/10">
                                 <img src={stagedIconPreview} alt="Staged Icon" className="w-full h-full object-cover select-none block" />
                             </div>
                         ) : (
@@ -175,12 +175,12 @@ export function GeneralInfoSection({
                             />
                         )}
                         <div>
-                            <h5 className="text-xs font-bold text-slate-800 dark:text-slate-200">Tracker Favicon</h5>
+                            <h5 className="text-xs font-bold text-fg">Tracker Favicon</h5>
                         </div>
                     </div>
 
                     <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
-                        <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-xs shadow-xs transition-colors cursor-pointer disabled:opacity-50">
+                        <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line-strong bg-raised hover:bg-muted text-fg-secondary font-semibold text-xs shadow-xs transition-colors cursor-pointer disabled:opacity-50">
                             <input
                                 type="file"
                                 accept=".png,.ico,.svg,.webp,.jpg,.jpeg,image/png,image/x-icon,image/svg+xml,image/webp,image/jpeg"
@@ -189,9 +189,9 @@ export function GeneralInfoSection({
                                 className="hidden"
                             />
                             {uploadingIcon ? (
-                                <SpinnerIcon className="w-3.5 h-3.5 text-blue-600" />
+                                <SpinnerIcon className="w-3.5 h-3.5 text-accent-fg" />
                             ) : (
-                                <svg className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
+                                <svg className="w-3.5 h-3.5 text-fg-muted" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
                                 </svg>
                             )}
@@ -213,13 +213,13 @@ export function GeneralInfoSection({
                 </div>
 
                 {iconError && (
-                    <div className="text-[11px] text-rose-600 dark:text-rose-400 flex items-center gap-1.5 mt-1 font-medium">
+                    <div className="text-[11px] text-danger-fg flex items-center gap-1.5 mt-1 font-medium">
                         <span>⚠</span>
                         <span>{iconError}</span>
                     </div>
                 )}
                 {iconSuccess && (
-                    <div className="text-[11px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 mt-1 font-medium">
+                    <div className="text-[11px] text-success-fg flex items-center gap-1.5 mt-1 font-medium">
                         <span>✓</span>
                         <span>{iconSuccess}</span>
                     </div>
@@ -230,19 +230,19 @@ export function GeneralInfoSection({
             <div className="space-y-2">
                 <div className="flex items-center justify-between">
                     <div>
-                        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Default Allowed URLs</label>
+                        <label className="text-xs font-semibold text-fg-secondary">Default Allowed URLs</label>
                     </div>
                     <button
                         type="button"
                         onClick={() => setFormUrls([...formUrls, ""])}
-                        className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 text-xs font-semibold cursor-pointer"
+                        className="text-accent-fg hover:text-accent-strong text-xs font-semibold cursor-pointer"
                     >
                         + Add URL
                     </button>
                 </div>
                 {formUrls.length === 0 ? (
-                    <div className="p-3 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 text-center text-xs text-slate-400 dark:text-slate-500">
-                        No URLs configured. Click <span className="font-semibold text-blue-600 dark:text-blue-400">+ Add URL</span> to add one.
+                    <div className="p-3 rounded-xl border border-dashed border-line-strong text-center text-xs text-fg-subtle">
+                        No URLs configured. Click <span className="font-semibold text-accent-fg">+ Add URL</span> to add one.
                     </div>
                 ) : (
                     <div className="space-y-2">
@@ -265,7 +265,7 @@ export function GeneralInfoSection({
                                         const copy = formUrls.filter((_, i) => i !== idx);
                                         setFormUrls(copy.length > 0 ? copy : [""]);
                                     }}
-                                    className="text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 p-1 cursor-pointer"
+                                    className="text-fg-subtle hover:text-danger-fg p-1 cursor-pointer"
                                     title="Remove URL"
                                 >
                                     ✕
@@ -277,13 +277,13 @@ export function GeneralInfoSection({
             </div>
 
             {/* Supported Metrics Section */}
-            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
+            <div className="pt-4 border-t border-line-subtle space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                        <h4 className="text-xs font-semibold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+                        <h4 className="text-xs font-semibold text-fg uppercase tracking-wider">
                             Supported Metrics
                         </h4>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800/60">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-accent-soft text-accent-strong border border-accent-line">
                             {formMetrics.length} of {AVAILABLE_METRICS.length} Enabled
                         </span>
                     </div>
@@ -292,7 +292,7 @@ export function GeneralInfoSection({
                             <button
                                 type="button"
                                 onClick={handleInferMetricsFromSteps}
-                                className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 font-medium px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-1 text-fg-muted hover:text-accent-fg font-medium px-2 py-1 rounded-lg hover:bg-muted transition-colors cursor-pointer"
                                 title="Automatically detect metrics from mapped response fields in pipeline steps"
                             >
                                 <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
@@ -304,15 +304,15 @@ export function GeneralInfoSection({
                         <button
                             type="button"
                             onClick={handleSelectAllMetrics}
-                            className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-semibold px-2 py-1 transition-colors cursor-pointer"
+                            className="text-accent-fg hover:text-accent-strong font-semibold px-2 py-1 transition-colors cursor-pointer"
                         >
                             Select All
                         </button>
-                        <span className="text-slate-300 dark:text-slate-600">|</span>
+                        <span className="text-fg-faint">|</span>
                         <button
                             type="button"
                             onClick={handleResetToRequiredMetrics}
-                            className="text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 font-medium px-2 py-1 transition-colors cursor-pointer"
+                            className="text-fg-muted hover:text-danger-fg font-medium px-2 py-1 transition-colors cursor-pointer"
                             title="Reset to only required metrics (Upload & Download)"
                         >
                             Reset
@@ -334,18 +334,18 @@ export function GeneralInfoSection({
                                 onClick={() => toggleMetric(metricKey)}
                                 className={`flex items-center gap-2.5 px-3 py-2 rounded-xl border text-left transition-all select-none ${
                                     isRequired
-                                        ? "border-blue-300 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/40 cursor-default"
+                                        ? "border-accent-line bg-accent-soft/50 cursor-default"
                                         : isSelected
-                                        ? "border-blue-400 dark:border-blue-700 bg-blue-50/20 dark:bg-blue-950/30 shadow-2xs ring-1 ring-blue-400/30 cursor-pointer"
-                                        : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50/50 dark:hover:bg-slate-700/60 cursor-pointer"
+                                        ? "border-focus bg-accent-soft/20 shadow-2xs ring-1 ring-focus/30 cursor-pointer"
+                                        : "border-line-strong bg-raised hover:border-line-emphasis hover:bg-muted cursor-pointer"
                                 }`}
                             >
                                 <div className="shrink-0">
                                     <div
                                         className={`w-4 h-4 rounded flex items-center justify-center transition-colors ${
                                             isRequired || isSelected
-                                                ? "bg-blue-600 text-white"
-                                                : "border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800"
+                                                ? "bg-accent text-on-solid"
+                                                : "border border-line-emphasis bg-raised"
                                         }`}
                                     >
                                         {(isSelected || isRequired) && (
@@ -354,15 +354,15 @@ export function GeneralInfoSection({
                                     </div>
                                 </div>
                                 <div className="min-w-0 flex-1 flex items-center justify-between gap-1">
-                                    <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
+                                    <span className="text-xs font-semibold text-fg truncate">
                                         {config?.label || metricKey}
                                     </span>
                                     {isRequired ? (
-                                        <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 shrink-0">
+                                        <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-accent-soft text-accent-strong shrink-0">
                                             Required
                                         </span>
                                     ) : (
-                                        <span className="text-[10px] font-mono text-slate-400 dark:text-slate-500 shrink-0">
+                                        <span className="text-[10px] font-mono text-fg-subtle shrink-0">
                                             {metricKey}
                                         </span>
                                     )}

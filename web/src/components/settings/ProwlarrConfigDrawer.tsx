@@ -140,24 +140,24 @@ export function ProwlarrConfigDrawer({
         >
             {/* Sync Profiles & Indexer summary when connected */}
             {connected && (
-                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200/80 dark:border-slate-800 space-y-3">
+                <div className="p-4 rounded-xl bg-well border border-line space-y-3">
                     <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-slate-700 dark:text-slate-200">Configured Sync Profiles</span>
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                        <span className="text-xs font-bold text-fg-secondary">Configured Sync Profiles</span>
+                        <span className="text-[11px] text-fg-muted font-medium">
                             {indexerCount} indexer{indexerCount === 1 ? "" : "s"} found
                         </span>
                     </div>
 
                     {profiles.length === 0 ? (
-                        <p className="text-xs text-slate-400 dark:text-slate-500 italic">No sync profiles found in Prowlarr.</p>
+                        <p className="text-xs text-fg-subtle italic">No sync profiles found in Prowlarr.</p>
                     ) : (
                         <div className="flex flex-wrap gap-2">
                             {profiles.map((prof) => (
                                 <span
                                     key={prof.id}
-                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-2xs"
+                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-raised border border-line-strong text-xs font-semibold text-fg-secondary shadow-2xs"
                                 >
-                                    <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+                                    <span className="w-1.5 h-1.5 rounded-full bg-accent" />
                                     <span>{prof.name}</span>
                                 </span>
                             ))}

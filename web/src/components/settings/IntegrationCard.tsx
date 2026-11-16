@@ -54,17 +54,17 @@ export function IntegrationCard({ logo, name, description, state, open, onOpenCh
                         toggle();
                     }
                 }}
-                className="group p-5 sm:p-6 cursor-pointer select-none hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                className="group p-5 sm:p-6 cursor-pointer select-none hover:bg-muted transition-colors"
             >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
                         <IntegrationLogo name={logo} size="md" />
                         <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 tracking-tight">{name}</h3>
+                                <h3 className="text-base font-bold text-fg tracking-tight">{name}</h3>
                                 {statusChip(state)}
                             </div>
-                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                            <p className="text-xs text-fg-muted mt-0.5 truncate">
                                 {state.url ? <span className="font-mono">{state.url}</span> : description}
                             </p>
                         </div>
@@ -82,7 +82,7 @@ export function IntegrationCard({ logo, name, description, state, open, onOpenCh
                             </a>
                         )}
                         <ChevronDownIcon
-                            className={`w-4 h-4 text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+                            className={`w-4 h-4 text-fg-subtle group-hover:text-fg-secondary transition-transform duration-200 ${open ? "rotate-180" : ""}`}
                             strokeWidth={2.5}
                         />
                     </div>
