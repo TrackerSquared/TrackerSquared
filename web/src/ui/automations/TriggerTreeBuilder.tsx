@@ -28,6 +28,12 @@ import {
 } from "../../utils/format"
 import { CustomSelect, type CustomSelectOption } from "../../components/common/CustomSelect"
 import { inputClass } from "../../components/ui/formStyles"
+import { toneStyle } from "../../utils/theme"
+
+// OR groups and sub-groups get a colour of their own, apart from AND (the
+// accent) and NOT (danger); time triggers get another.
+const OR_COLOR = "var(--viz-12)"
+const TIME_COLOR = "var(--viz-9)"
 
 // Metrics that can be compared directly, and the ones that can be watched for change.
 const METRIC_OPTIONS: CustomSelectOption<MetricType>[] = [
@@ -166,22 +172,22 @@ function GroupNode({
 
     const borderStyle =
         group.operator === "AND"
-            ? "border-l-4 border-l-blue-500 bg-blue-50/20 dark:bg-blue-950/20"
+            ? "border-l-4 border-l-accent bg-accent-soft/20"
             : group.operator === "OR"
-            ? "border-l-4 border-l-purple-500 bg-purple-50/20 dark:bg-purple-950/20"
-            : "border-l-4 border-l-rose-500 bg-rose-50/20 dark:bg-rose-950/20"
+            ? "border-l-4 border-l-tone bg-tone-soft/20"
+            : "border-l-4 border-l-danger bg-danger-soft/20"
 
     const displayTriggers = isNot ? [triggersList[0] || DEFAULT_LEAF] : triggersList
 
     return (
-        <div className={`rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 space-y-3 ${borderStyle}`}>
+        <div className={`rounded-xl border border-line p-3.5 space-y-3 ${borderStyle}`} style={toneStyle(OR_COLOR)}>
             {/* Group Header */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/60 dark:border-slate-800/60">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-line">
                 <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                    <span className="text-xs font-bold text-fg-muted uppercase tracking-wider">
                         Match:
                     </span>
-                    <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-0.5 shadow-2xs">
+                    <div className="inline-flex rounded-lg border border-line-strong bg-raised p-0.5 shadow-2xs">
                         {(["AND", "OR", "NOT"] as LogicalOperator[]).map((op) => (
                             <button
                                 key={op}
@@ -190,11 +196,11 @@ function GroupNode({
                                 className={`px-2.5 py-1 text-xs font-bold rounded-md transition-all cursor-pointer ${
                                     group.operator === op
                                         ? op === "AND"
-                                            ? "bg-blue-600 text-white shadow-xs"
+                                            ? "bg-accent text-on-solid shadow-xs"
                                             : op === "OR"
-                                            ? "bg-purple-600 text-white shadow-xs"
-                                            : "bg-rose-600 text-white shadow-xs"
-                                        : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700/60"
+                                            ? "bg-tone text-on-solid shadow-xs"
+                                            : "bg-danger text-on-solid shadow-xs"
+                                        : "text-fg-muted hover:text-fg hover:bg-muted"
                                 }`}
                             >
                                 {op}
@@ -207,7 +213,7 @@ function GroupNode({
                     <button
                         type="button"
                         onClick={onDelete}
-                        className="text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 p-1 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer self-start sm:self-center"
+                        className="text-fg-subtle hover:text-danger-fg p-1 rounded-md hover:bg-muted transition cursor-pointer self-start sm:self-center"
                         title="Remove group"
                     >
                         ✕
@@ -235,7 +241,7 @@ function GroupNode({
                                 depth={depth + 1}
                             />
                         ) : (
-                            <div className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800/80 shadow-2xs">
+                            <div className="p-3 bg-surface rounded-xl border border-line shadow-2xs">
                                 <LeafNode
                                     leaf={childTrigger as LeafTrigger}
                                     onChange={(u) => handleChildChange(index, u)}
@@ -258,7 +264,7 @@ function GroupNode({
                     <button
                         type="button"
                         onClick={handleAddCondition}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 bg-white dark:bg-slate-900 hover:bg-blue-50 dark:hover:bg-blue-950/40 border border-slate-200 dark:border-slate-800 hover:border-blue-200 dark:hover:border-blue-800/60 rounded-lg shadow-2xs transition cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-accent-fg bg-surface hover:bg-accent-soft border border-line hover:border-accent-line rounded-lg shadow-2xs transition cursor-pointer"
                     >
                         <span>+ Condition</span>
                     </button>
@@ -266,7 +272,7 @@ function GroupNode({
                         <button
                             type="button"
                             onClick={handleAddSubGroup}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-purple-600 dark:text-purple-400 bg-white dark:bg-slate-900 hover:bg-purple-50 dark:hover:bg-purple-950/40 border border-slate-200 dark:border-slate-800 hover:border-purple-200 dark:hover:border-purple-800/60 rounded-lg shadow-2xs transition cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-tone-fg bg-surface hover:bg-tone-soft border border-line hover:border-tone-line rounded-lg shadow-2xs transition cursor-pointer"
                         >
                             <span>+ Sub-Group</span>
                         </button>
@@ -275,7 +281,7 @@ function GroupNode({
                         <button
                             type="button"
                             onClick={handleAddChangeTrigger}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 border border-slate-200 dark:border-slate-800 hover:border-emerald-200 dark:hover:border-emerald-800/60 rounded-lg shadow-2xs transition cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-success-strong bg-surface hover:bg-success-soft border border-line hover:border-success-line rounded-lg shadow-2xs transition cursor-pointer"
                         >
                             <span>+ Delta</span>
                         </button>
@@ -434,18 +440,18 @@ function ChangeNode({
     }
 
     return (
-        <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/60 p-3.5 space-y-3 border-l-4 border-l-emerald-500 bg-emerald-50/20 dark:bg-emerald-950/20">
+        <div className="rounded-xl border border-success-line p-3.5 space-y-3 border-l-4 border-l-success bg-success-soft/20" style={toneStyle(OR_COLOR)}>
             {/* Change Header */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-emerald-100 dark:border-emerald-900/40">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-success-line">
                 <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shadow-2xs">
-                        <span className="font-mono font-black text-emerald-700 dark:text-emerald-400">Δ</span>
+                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-bold bg-success-soft text-success-strong border border-success-line shadow-2xs">
+                        <span className="font-mono font-black text-success-strong">Δ</span>
                         <span>DELTA</span>
                     </span>
 
                     {/* Comparison Mode Settings (Option 1: Unified Dropdown) */}
                     <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Compare against:</span>
+                        <span className="text-xs text-fg-muted font-medium">Compare against:</span>
                         <CustomSelect
                             value={isCustomInputActive ? "custom" : rawAmount}
                             onChange={handleSelectTimeframe}
@@ -468,7 +474,7 @@ function ChangeNode({
                                 placeholder="e.g. 12h, 2d"
                                 value={customDuration}
                                 onChange={(e) => handleCustomDurationChange(e.target.value)}
-                                className="w-24 px-2.5 py-1 text-xs font-bold font-mono text-emerald-950 dark:text-emerald-200 bg-white dark:bg-slate-800 border border-emerald-300 dark:border-emerald-700 rounded-lg shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                className="w-24 px-2.5 py-1 text-xs font-bold font-mono text-success-strong bg-raised border border-success-line rounded-lg shadow-2xs focus:outline-none focus:ring-2 focus:ring-focus"
                             />
                         )}
                     </div>
@@ -478,7 +484,7 @@ function ChangeNode({
                     <button
                         type="button"
                         onClick={onDelete}
-                        className="text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 p-1 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer self-start sm:self-center"
+                        className="text-fg-subtle hover:text-danger-fg p-1 rounded-md hover:bg-muted transition cursor-pointer self-start sm:self-center"
                         title="Remove delta"
                     >
                         ✕
@@ -489,10 +495,10 @@ function ChangeNode({
             {/* Inner Group (always AND, OR, or NOT group) */}
             <div className="space-y-2.5">
                 <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                    <span className="text-xs font-bold text-fg-muted uppercase tracking-wider">
                         Match:
                     </span>
-                    <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-0.5 shadow-2xs">
+                    <div className="inline-flex rounded-lg border border-line-strong bg-raised p-0.5 shadow-2xs">
                         {(["AND", "OR", "NOT"] as LogicalOperator[]).map((op) => (
                             <button
                                 key={op}
@@ -501,11 +507,11 @@ function ChangeNode({
                                 className={`px-2.5 py-1 text-xs font-bold rounded-md transition-all cursor-pointer ${
                                     innerGroup.operator === op
                                         ? op === "AND"
-                                            ? "bg-blue-600 text-white shadow-xs"
+                                            ? "bg-accent text-on-solid shadow-xs"
                                             : op === "OR"
-                                            ? "bg-purple-600 text-white shadow-xs"
-                                            : "bg-rose-600 text-white shadow-xs"
-                                        : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700/60"
+                                            ? "bg-tone text-on-solid shadow-xs"
+                                            : "bg-danger text-on-solid shadow-xs"
+                                        : "text-fg-muted hover:text-fg hover:bg-muted"
                                 }`}
                             >
                                 {op}
@@ -526,7 +532,7 @@ function ChangeNode({
                                     isChangeContext={true}
                                 />
                             ) : !isChangeTrigger(child) ? (
-                                <div className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800/80 shadow-2xs">
+                                <div className="p-3 bg-surface rounded-xl border border-line shadow-2xs">
                                     <LeafNode
                                         leaf={child as LeafTrigger}
                                         onChange={(u) => handleChildChange(index, u)}
@@ -544,7 +550,7 @@ function ChangeNode({
                         <button
                             type="button"
                             onClick={handleAddCondition}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/80 rounded-lg shadow-2xs transition cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-success-strong bg-surface hover:bg-success-soft border border-success-line rounded-lg shadow-2xs transition cursor-pointer"
                         >
                             <span>+ Condition</span>
                         </button>
@@ -552,7 +558,7 @@ function ChangeNode({
                             <button
                                 type="button"
                                 onClick={handleAddSubGroup}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-purple-600 dark:text-purple-400 bg-white dark:bg-slate-900 hover:bg-purple-50 dark:hover:bg-purple-950/40 border border-slate-200 dark:border-slate-800 hover:border-purple-200 dark:hover:border-purple-800/60 rounded-lg shadow-2xs transition cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-tone-fg bg-surface hover:bg-tone-soft border border-line hover:border-tone-line rounded-lg shadow-2xs transition cursor-pointer"
                             >
                                 <span>+ Sub-Group</span>
                             </button>
@@ -733,7 +739,7 @@ function LeafNode({ leaf, onChange, onDelete, isChangeContext = false }: LeafNod
 
                 {/* Amount / Value Input */}
                 {isTriggerTime ? (
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5" style={toneStyle(TIME_COLOR)}>
                         <input
                             type="datetime-local"
                             value={dateTimeInput}
@@ -744,13 +750,13 @@ function LeafNode({ leaf, onChange, onDelete, isChangeContext = false }: LeafNod
                                     onChange({ ...leaf, amount: toBackendDateTime(val) })
                                 }
                             }}
-                            className="px-2.5 py-1 text-xs font-bold text-indigo-950 dark:text-indigo-200 bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-800 rounded-lg shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500 font-sans cursor-pointer"
+                            className="px-2.5 py-1 text-xs font-bold text-tone-fg bg-raised border border-tone-line rounded-lg shadow-2xs focus:outline-none focus:ring-2 focus:ring-focus font-sans cursor-pointer"
                         />
                         <div className="flex items-center gap-1">
                             <button
                                 type="button"
                                 onClick={() => addQuickTime(3600 * 1000)}
-                                className="px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 rounded-md border border-indigo-200/80 dark:border-indigo-800/80 transition cursor-pointer shadow-2xs"
+                                className="px-2 py-0.5 text-[10px] font-bold text-tone-fg bg-tone-soft hover:bg-tone-line rounded-md border border-tone-line transition cursor-pointer shadow-2xs"
                                 title="Add 1 hour"
                             >
                                 +1h
@@ -758,7 +764,7 @@ function LeafNode({ leaf, onChange, onDelete, isChangeContext = false }: LeafNod
                             <button
                                 type="button"
                                 onClick={() => addQuickTime(6 * 3600 * 1000)}
-                                className="px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 rounded-md border border-indigo-200/80 dark:border-indigo-800/80 transition cursor-pointer shadow-2xs"
+                                className="px-2 py-0.5 text-[10px] font-bold text-tone-fg bg-tone-soft hover:bg-tone-line rounded-md border border-tone-line transition cursor-pointer shadow-2xs"
                                 title="Add 6 hours"
                             >
                                 +6h
@@ -766,7 +772,7 @@ function LeafNode({ leaf, onChange, onDelete, isChangeContext = false }: LeafNod
                             <button
                                 type="button"
                                 onClick={() => addQuickTime(24 * 3600 * 1000)}
-                                className="px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 rounded-md border border-indigo-200/80 dark:border-indigo-800/80 transition cursor-pointer shadow-2xs"
+                                className="px-2 py-0.5 text-[10px] font-bold text-tone-fg bg-tone-soft hover:bg-tone-line rounded-md border border-tone-line transition cursor-pointer shadow-2xs"
                                 title="Add 1 day"
                             >
                                 +1d
@@ -774,7 +780,7 @@ function LeafNode({ leaf, onChange, onDelete, isChangeContext = false }: LeafNod
                             <button
                                 type="button"
                                 onClick={() => addQuickTime(7 * 24 * 3600 * 1000)}
-                                className="px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 rounded-md border border-indigo-200/80 dark:border-indigo-800/80 transition cursor-pointer shadow-2xs"
+                                className="px-2 py-0.5 text-[10px] font-bold text-tone-fg bg-tone-soft hover:bg-tone-line rounded-md border border-tone-line transition cursor-pointer shadow-2xs"
                                 title="Add 1 week"
                             >
                                 +1w
@@ -814,7 +820,7 @@ function LeafNode({ leaf, onChange, onDelete, isChangeContext = false }: LeafNod
                 <button
                     type="button"
                     onClick={onDelete}
-                    className="text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 p-1 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 transition self-end sm:self-center cursor-pointer"
+                    className="text-fg-subtle hover:text-danger-fg p-1 rounded-md hover:bg-muted transition self-end sm:self-center cursor-pointer"
                     title="Remove condition"
                 >
                     ✕

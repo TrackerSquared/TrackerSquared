@@ -64,14 +64,14 @@ export function ProwlarrIndexerCard({
         <div
             className={`w-full rounded-2xl p-4 sm:p-5 border transition-all shadow-2xs hover:shadow-xs ${
                 indexer.enable
-                    ? "bg-white dark:bg-slate-900 border-slate-200/90 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
-                    : "bg-slate-50/70 dark:bg-slate-950/60 border-slate-200/70 dark:border-slate-800/70 opacity-90 hover:opacity-100 hover:bg-white dark:hover:bg-slate-900"
+                    ? "bg-surface border-line hover:border-line-emphasis"
+                    : "bg-well border-line opacity-90 hover:opacity-100 hover:bg-surface"
             }`}
         >
             <div className="flex flex-col lg:flex-row items-center justify-between gap-4 lg:gap-0">
                 {/* 1. Identity & Status (All the way to the left) */}
                 <div className="flex flex-col items-start text-left space-y-1 w-full lg:w-56 xl:w-64 shrink-0 min-w-0 lg:pr-4">
-                    <h3 className="font-bold text-slate-900 dark:text-slate-100 text-sm tracking-tight truncate max-w-full" title={displayName}>
+                    <h3 className="font-bold text-fg text-sm tracking-tight truncate max-w-full" title={displayName}>
                         {displayName}
                     </h3>
                     {primaryUrl && (
@@ -79,7 +79,7 @@ export function ProwlarrIndexerCard({
                             href={primaryUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-xs text-slate-400 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors truncate max-w-full"
+                            className="inline-flex items-center gap-1 text-xs text-fg-muted hover:text-accent-fg transition-colors truncate max-w-full"
                         >
                             <span className="truncate">{primaryUrl}</span>
                             <span className="text-[10px]">↗</span>
@@ -88,13 +88,13 @@ export function ProwlarrIndexerCard({
                     <span
                         className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${
                             indexer.enable
-                                ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-600/20 dark:ring-emerald-500/30"
-                                : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 ring-1 ring-slate-400/20 dark:ring-slate-700/50"
+                                ? "bg-success-soft text-success-strong ring-1 ring-success-line"
+                                : "bg-muted text-fg-muted ring-1 ring-line-strong"
                         }`}
                     >
                         <span
                             className={`w-1.5 h-1.5 rounded-full ${
-                                indexer.enable ? "bg-emerald-500 animate-pulse" : "bg-slate-400 dark:bg-slate-600"
+                                indexer.enable ? "bg-success animate-pulse" : "bg-fg-subtle"
                             }`}
                         />
                         {indexer.enable ? "Active" : "Inactive"}
@@ -104,8 +104,8 @@ export function ProwlarrIndexerCard({
                 {/* Middle 3 sections (Equally Spread & Centered) */}
                 <div className="w-full flex-1 grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-0 items-center">
                     {/* 2. Sync Profile */}
-                    <div className="flex flex-col items-center justify-center text-center space-y-1.5 lg:px-3 lg:border-l lg:border-slate-200/60 dark:lg:border-slate-800/80">
-                        <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">
+                    <div className="flex flex-col items-center justify-center text-center space-y-1.5 lg:px-3 lg:border-l lg:border-line">
+                        <span className="text-[10px] font-bold text-fg-subtle uppercase tracking-wider block">
                             Sync Profile
                         </span>
                         <div className="relative inline-flex items-center">
@@ -119,27 +119,27 @@ export function ProwlarrIndexerCard({
                             />
                             {isProfileRunning && (
                                 <div className="absolute -right-5 top-1/2 -translate-y-1/2">
-                                    <SpinnerIcon className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                                    <SpinnerIcon className="w-3.5 h-3.5 text-accent-fg" />
                                 </div>
                             )}
                         </div>
-                        <span className="text-[11px] text-slate-400 dark:text-slate-400 font-medium block">
+                        <span className="text-[11px] text-fg-muted font-medium block">
                             {syncProfile?.minimumSeeders ?? 0} min seeders
                         </span>
                     </div>
 
                     {/* 3. RSS Feed */}
-                    <div className="flex flex-col items-center justify-center text-center space-y-1.5 sm:border-l sm:border-slate-200/60 dark:sm:border-slate-800/80 px-3">
-                        <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">
+                    <div className="flex flex-col items-center justify-center text-center space-y-1.5 sm:border-l sm:border-line px-3">
+                        <span className="text-[10px] font-bold text-fg-subtle uppercase tracking-wider block">
                             RSS Feed
                         </span>
                         <div>
                             {syncProfile?.enableRss ? (
-                                <span className="w-22 inline-flex items-center justify-center text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 py-1 rounded-lg border border-emerald-200/60 dark:border-emerald-900/50 shadow-2xs">
+                                <span className="w-22 inline-flex items-center justify-center text-xs font-semibold text-success-strong bg-success-soft py-1 rounded-lg border border-success-line shadow-2xs">
                                     ✓ Enabled
                                 </span>
                             ) : (
-                                <span className="w-22 inline-flex items-center justify-center text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 py-1 rounded-lg border border-slate-200/60 dark:border-slate-700/60">
+                                <span className="w-22 inline-flex items-center justify-center text-xs font-medium text-fg-muted bg-muted py-1 rounded-lg border border-line-strong">
                                     ✕ Disabled
                                 </span>
                             )}
@@ -147,16 +147,16 @@ export function ProwlarrIndexerCard({
                     </div>
 
                     {/* 4. Search Modes */}
-                    <div className="flex flex-col items-center justify-center text-center space-y-1.5 sm:border-l sm:border-slate-200/60 dark:sm:border-slate-800/80 px-3">
-                        <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">
+                    <div className="flex flex-col items-center justify-center text-center space-y-1.5 sm:border-l sm:border-line px-3">
+                        <span className="text-[10px] font-bold text-fg-subtle uppercase tracking-wider block">
                             Search Modes
                         </span>
                         <div className="flex flex-col items-center gap-1">
                             <span
                                 className={`w-22 text-center justify-center inline-flex items-center text-[11px] font-semibold py-0.5 rounded-lg border ${
                                     syncProfile?.enableAutomaticSearch
-                                        ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-200/70 dark:border-emerald-900/50 shadow-2xs"
-                                        : "bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border-slate-200/60 dark:border-slate-700/60"
+                                        ? "bg-success-soft text-success-strong border-success-line shadow-2xs"
+                                        : "bg-muted text-fg-subtle border-line-strong"
                                 }`}
                             >
                                 {syncProfile?.enableAutomaticSearch ? "✓ Auto" : "✕ Auto"}
@@ -164,8 +164,8 @@ export function ProwlarrIndexerCard({
                             <span
                                 className={`w-22 text-center justify-center inline-flex items-center text-[11px] font-semibold py-0.5 rounded-lg border ${
                                     syncProfile?.enableInteractiveSearch
-                                        ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-200/70 dark:border-emerald-900/50 shadow-2xs"
-                                        : "bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border-slate-200/60 dark:border-slate-700/60"
+                                        ? "bg-success-soft text-success-strong border-success-line shadow-2xs"
+                                        : "bg-muted text-fg-subtle border-line-strong"
                                 }`}
                             >
                                 {syncProfile?.enableInteractiveSearch ? "✓ Search" : "✕ Search"}
@@ -175,9 +175,9 @@ export function ProwlarrIndexerCard({
                 </div>
 
                 {/* 5. Actions (All the way to the right) */}
-                <div className="flex flex-col items-center sm:items-end w-full lg:w-32 xl:w-36 shrink-0 lg:border-l lg:border-slate-200/60 dark:lg:border-slate-800/80 lg:pl-4">
+                <div className="flex flex-col items-center sm:items-end w-full lg:w-32 xl:w-36 shrink-0 lg:border-l lg:border-line lg:pl-4">
                     <div className="flex flex-col items-center space-y-1.5">
-                        <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">
+                        <span className="text-[10px] font-bold text-fg-subtle uppercase tracking-wider block">
                             Actions
                         </span>
                         <div className="flex flex-col items-center gap-1.5 w-full">

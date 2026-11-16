@@ -245,17 +245,17 @@ function LinkQuiContent({
 
                     {/* Section 1: Presets from qui */}
                     <div className="space-y-2.5">
-                        <label className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider block">
+                        <label className="text-xs font-bold text-fg uppercase tracking-wider block">
                             1. Select Announce Domain(s)
                         </label>
 
                         {isLoading ? (
-                            <div className="h-20 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800 animate-skeleton" />
+                            <div className="h-20 bg-well rounded-xl border border-line-subtle animate-skeleton" />
                         ) : presetKeys.length > 0 ? (
                             <div className="space-y-3">
                                 {/* Preset Selector Dropdown */}
                                 <div className="space-y-1">
-                                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">qui Customization Preset:</span>
+                                    <span className="text-xs font-semibold text-fg-secondary">qui Customization Preset:</span>
                                     <CustomSelect
                                         value={selectedPreset}
                                         onChange={setSelectedPreset}
@@ -267,7 +267,7 @@ function LinkQuiContent({
                                 {/* Domain Checkboxes for Selected Preset */}
                                 {activePresetDomains.length > 0 ? (
                                     <div className="space-y-1.5 pt-1">
-                                        <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                                        <span className="text-[11px] font-medium text-fg-muted">
                                             Preset domains for {selectedPreset}:
                                         </span>
                                         <div className="grid grid-cols-1 gap-1.5">
@@ -278,8 +278,8 @@ function LinkQuiContent({
                                                         key={domain}
                                                         className={`flex items-center justify-between p-2.5 rounded-xl border cursor-pointer transition-all ${
                                                             isChecked
-                                                                ? "bg-blue-50/70 dark:bg-blue-950/40 border-blue-300 dark:border-blue-900/60 text-blue-900 dark:text-blue-300 shadow-2xs"
-                                                                : "bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/80"
+                                                                ? "bg-accent-soft/70 border-accent-line text-accent-strong shadow-2xs"
+                                                                : "bg-raised border-line-strong text-fg-secondary hover:bg-muted"
                                                         }`}
                                                     >
                                                         <div className="flex items-center gap-2.5 min-w-0">
@@ -287,7 +287,7 @@ function LinkQuiContent({
                                                                 type="checkbox"
                                                                 checked={isChecked}
                                                                 onChange={() => toggleUrl(domain)}
-                                                                className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 cursor-pointer"
+                                                                className="w-4 h-4 rounded text-accent-fg focus:ring-focus border-line-emphasis bg-raised cursor-pointer"
                                                             />
                                                             <span className="font-mono text-xs truncate">{domain}</span>
                                                         </div>
@@ -297,18 +297,18 @@ function LinkQuiContent({
                                         </div>
                                     </div>
                                 ) : (
-                                    <p className="text-xs text-slate-400 dark:text-slate-500">No announce domains configured for this preset.</p>
+                                    <p className="text-xs text-fg-subtle">No announce domains configured for this preset.</p>
                                 )}
                             </div>
                         ) : (
-                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                            <p className="text-xs text-fg-muted">
                                 No qui tracker customizations available. You can enter custom announce domain URLs below.
                             </p>
                         )}
 
                         {/* Custom URL Input & List */}
                         <div className="pt-2 space-y-2">
-                            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">
+                            <span className="text-[11px] font-medium text-fg-muted block">
                                 Or add a custom announce domain:
                             </span>
                             <form onSubmit={handleAddCustomUrl} className="flex items-center gap-2">
@@ -339,8 +339,8 @@ function LinkQuiContent({
                                                 key={cUrl}
                                                 className={`flex items-center justify-between p-2 rounded-xl border text-xs transition-all ${
                                                     isChecked
-                                                        ? "bg-blue-50/70 dark:bg-blue-950/40 border-blue-300 dark:border-blue-900/60 text-blue-900 dark:text-blue-300"
-                                                        : "bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                                                        ? "bg-accent-soft/70 border-accent-line text-accent-strong"
+                                                        : "bg-raised border-line-strong text-fg-secondary"
                                                 }`}
                                             >
                                                 <label className="flex items-center gap-2 cursor-pointer flex-1 min-w-0 font-mono">
@@ -348,7 +348,7 @@ function LinkQuiContent({
                                                         type="checkbox"
                                                         checked={isChecked}
                                                         onChange={() => toggleUrl(cUrl)}
-                                                        className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 cursor-pointer"
+                                                        className="w-4 h-4 rounded text-accent-fg focus:ring-focus border-line-emphasis bg-raised cursor-pointer"
                                                     />
                                                     <span className="truncate">{cUrl}</span>
                                                 </label>
@@ -376,11 +376,11 @@ function LinkQuiContent({
                     </div>
 
                     {/* Section 2: Metrics to Synchronize */}
-                    <div className="space-y-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
-                        <label className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider block">
+                    <div className="space-y-2.5 pt-3 border-t border-line-subtle">
+                        <label className="text-xs font-bold text-fg uppercase tracking-wider block">
                             2. Metrics to Synchronize from qui
                         </label>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                        <p className="text-xs text-fg-muted">
                             Choose which metrics to ingest into Tracker Squared stats from your qBittorrent client.
                         </p>
 
@@ -392,17 +392,17 @@ function LinkQuiContent({
                                         key={metric.key}
                                         className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
                                             isChecked
-                                                ? "bg-blue-50/40 dark:bg-blue-950/30 border-blue-300 dark:border-blue-900/60 text-slate-900 dark:text-slate-100 shadow-2xs font-semibold"
-                                                : "bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700/80"
+                                                ? "bg-accent-soft/40 border-accent-line text-fg shadow-2xs font-semibold"
+                                                : "bg-raised border-line-strong text-fg-muted hover:bg-muted"
                                         }`}
                                     >
                                         <input
                                             type="checkbox"
                                             checked={isChecked}
                                             onChange={() => toggleMetric(metric.key)}
-                                            className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 cursor-pointer"
+                                            className="w-4 h-4 rounded text-accent-fg focus:ring-focus border-line-emphasis bg-raised cursor-pointer"
                                         />
-                                        <span className="text-xs text-slate-900 dark:text-slate-100">{metric.label}</span>
+                                        <span className="text-xs text-fg">{metric.label}</span>
                                     </label>
                                 );
                             })}
@@ -411,7 +411,7 @@ function LinkQuiContent({
                 </div>
 
                 {/* Footer Action Bar */}
-                <div className="flex items-center justify-between px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/50 shrink-0">
+                <div className="flex items-center justify-between px-6 py-4 border-t border-line-subtle bg-well shrink-0">
                     <div>
                         {isAlreadyLinked && onUnlink && (
                             <Button

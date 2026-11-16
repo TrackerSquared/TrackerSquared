@@ -18,6 +18,7 @@ import { IntegrationLogo } from "../../components/ui/IntegrationLogo"
 import { Button } from "../../components/ui/Button";
 import { LinkIcon, SearchIcon, SpinnerIcon } from "../../components/ui/icons";
 import { Alert } from "../../components/ui/Alert";
+import { PROWLARR_COLOR, toneStyle } from "../../utils/theme";
 import { inputClass } from "../../components/ui/formStyles";
 
 function matchesTrackerUrl(indexer: ProwlarrIndexer, trackerUrl?: string): boolean {
@@ -190,7 +191,7 @@ function LinkIndexersContent({
         <>
 
                 {/* Search & Actions Toolbar */}
-                <div className="p-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-950/30 flex flex-col gap-2.5 shrink-0">
+                <div className="p-4 border-b border-line-subtle bg-well flex flex-col gap-2.5 shrink-0">
                     <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
                         {/* Search Input */}
                         <div className="relative flex-1">
@@ -201,7 +202,7 @@ function LinkIndexersContent({
                                 onChange={(e) => setSearchTerm(e.target.value)}
                                 className={`${inputClass("sm")} w-full pl-8`}
                             />
-                            <SearchIcon className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                            <SearchIcon className="w-3.5 h-3.5 text-fg-subtle absolute left-2.5 top-1/2 -translate-y-1/2" />
                         </div>
 
                         {/* Auto Link Button */}
@@ -211,14 +212,16 @@ function LinkIndexersContent({
                             disabled={isLoading || allIndexers.length === 0}
                             title={trackerUrl ? `Auto-match against ${trackerUrl}` : "Auto-match tracker URL"}
                         >
-                            <LinkIcon className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />
+                            <span className="flex text-tone-fg" style={toneStyle(PROWLARR_COLOR)}>
+                                <LinkIcon className="w-3.5 h-3.5" />
+                            </span>
                             <span>Auto Link</span>
                         </Button>
                     </div>
 
                     {/* Quick selection links */}
-                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/50 dark:border-slate-800 text-[11px]">
-                        <span className="text-slate-400 dark:text-slate-400">
+                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-line text-[11px]">
+                        <span className="text-fg-muted">
                             Showing {filteredIndexers.length} of {allIndexers.length} indexers
                         </span>
                         <div className="flex items-center gap-2">
@@ -226,16 +229,16 @@ function LinkIndexersContent({
                                 type="button"
                                 onClick={selectAllFiltered}
                                 disabled={filteredIndexers.length === 0}
-                                className="font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 disabled:text-slate-400 px-1.5 py-0.5 rounded hover:bg-blue-50 dark:hover:bg-blue-950/40 transition cursor-pointer"
+                                className="font-semibold text-accent-fg hover:text-accent-strong disabled:text-fg-subtle px-1.5 py-0.5 rounded hover:bg-accent-soft transition cursor-pointer"
                             >
                                 Select All
                             </button>
-                            <span className="text-slate-300 dark:text-slate-700">|</span>
+                            <span className="text-fg-faint">|</span>
                             <button
                                 type="button"
                                 onClick={deselectAllFiltered}
                                 disabled={filteredIndexers.length === 0}
-                                className="font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 disabled:text-slate-400 px-1.5 py-0.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                                className="font-semibold text-fg-muted hover:text-fg-secondary disabled:text-fg-subtle px-1.5 py-0.5 rounded hover:bg-muted transition cursor-pointer"
                             >
                                 Deselect All
                             </button>
@@ -245,7 +248,7 @@ function LinkIndexersContent({
 
                 {/* Auto Match Notification Banner */}
                 {autoMatchMessage && (
-                    <div className="px-4 py-2 bg-orange-50 dark:bg-orange-950/40 border-b border-orange-100 dark:border-orange-900/50 flex items-center justify-between text-xs text-orange-800 dark:text-orange-300 shrink-0">
+                    <div className="px-4 py-2 bg-tone-soft border-b border-tone-line flex items-center justify-between text-xs text-tone-fg shrink-0" style={toneStyle(PROWLARR_COLOR)}>
                         <div className="flex items-center gap-1.5 truncate">
                             <IntegrationLogo name="prowlarr" size="xs" />
                             <span className="truncate">{autoMatchMessage}</span>
@@ -253,7 +256,7 @@ function LinkIndexersContent({
                         <button
                             type="button"
                             onClick={() => setAutoMatchMessage(null)}
-                            className="text-orange-500 hover:text-orange-700 dark:text-orange-400 font-bold ml-2 cursor-pointer"
+                            className="text-tone-fg/70 hover:text-tone-fg font-bold ml-2 cursor-pointer"
                         >
                             ✕
                         </button>
@@ -270,12 +273,12 @@ function LinkIndexersContent({
                     )}
 
                     {isLoading ? (
-                        <div className="py-12 flex flex-col items-center justify-center gap-3 text-slate-400 dark:text-slate-400">
-                            <SpinnerIcon className="w-6 h-6 text-blue-600 dark:text-blue-400" />
+                        <div className="py-12 flex flex-col items-center justify-center gap-3 text-fg-muted">
+                            <SpinnerIcon className="w-6 h-6 text-accent-fg" />
                             <span className="text-xs font-medium">Fetching indexers from Prowlarr...</span>
                         </div>
                     ) : filteredIndexers.length === 0 ? (
-                        <div className="py-12 text-center text-slate-400 dark:text-slate-400 text-xs">
+                        <div className="py-12 text-center text-fg-muted text-xs">
                             {searchTerm ? "No indexers match your search filter." : "No indexers found in Prowlarr."}
                         </div>
                     ) : (
@@ -287,15 +290,15 @@ function LinkIndexersContent({
                                     key={idx.id}
                                     className={`flex items-start gap-3 p-3 rounded-xl border transition-all cursor-pointer select-none ${
                                         isSelected
-                                            ? "bg-blue-50/60 dark:bg-blue-950/30 border-blue-200 dark:border-blue-900/60 text-slate-900 dark:text-slate-100 shadow-2xs"
-                                            : "bg-white dark:bg-slate-800/80 border-slate-200/80 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300"
+                                            ? "bg-accent-soft/60 border-accent-line text-fg shadow-2xs"
+                                            : "bg-raised border-line-strong hover:bg-muted text-fg-secondary"
                                     }`}
                                 >
                                     <input
                                         type="checkbox"
                                         checked={isSelected}
                                         onChange={() => toggleSelect(idx.id)}
-                                        className="mt-0.5 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-blue-600 focus:ring-blue-500 h-4 w-4 cursor-pointer"
+                                        className="mt-0.5 rounded border-line-emphasis bg-raised text-accent-fg focus:ring-focus h-4 w-4 cursor-pointer"
                                     />
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-center justify-between gap-2">
@@ -304,7 +307,7 @@ function LinkIndexersContent({
                                                     {idx.name || `Indexer #${idx.id}`}
                                                 </span>
                                                 {isMatched && (
-                                                    <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-orange-700 dark:text-orange-300 bg-orange-50 dark:bg-orange-950/40 border border-orange-200/60 dark:border-orange-900/50 px-1.5 py-0.2 rounded-full shrink-0">
+                                                    <span style={toneStyle(PROWLARR_COLOR)} className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-tone-fg bg-tone-soft border border-tone-line px-1.5 py-0.2 rounded-full shrink-0">
                                                         URL Match
                                                     </span>
                                                 )}
@@ -312,8 +315,8 @@ function LinkIndexersContent({
                                             <span
                                                 className={`text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
                                                     idx.enable
-                                                        ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-600/20 dark:ring-emerald-500/30"
-                                                        : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                                                        ? "bg-success-soft text-success-strong ring-1 ring-success-line"
+                                                        : "bg-muted text-fg-muted"
                                                 }`}
                                             >
                                                 {idx.enable ? "Enabled" : "Disabled"}
@@ -321,7 +324,7 @@ function LinkIndexersContent({
                                         </div>
 
                                         {idx.indexerUrls && idx.indexerUrls.length > 0 && (
-                                            <p className="text-[11px] text-slate-400 dark:text-slate-400 truncate mt-0.5">
+                                            <p className="text-[11px] text-fg-muted truncate mt-0.5">
                                                 {idx.indexerUrls[0]}
                                             </p>
                                         )}
@@ -333,8 +336,8 @@ function LinkIndexersContent({
                 </div>
 
                 {/* Footer */}
-                <div className="flex items-center justify-between px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/50 shrink-0">
-                    <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <div className="flex items-center justify-between px-6 py-4 border-t border-line-subtle bg-well shrink-0">
+                    <div className="text-xs font-semibold text-fg-muted">
                         <span>{selectedIds.size}</span> {selectedIds.size === 1 ? "indexer" : "indexers"} selected
                     </div>
 

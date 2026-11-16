@@ -43,8 +43,8 @@ type Feedback = { kind: "success" | "error"; message: string };
 function ConfiguredBadge({ masked }: { masked?: string }) {
     if (!masked) return null;
     return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/60">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-success-soft text-success-strong border border-success-line">
+            <span className="w-1.5 h-1.5 rounded-full bg-success"></span>
             Saved ({masked})
         </span>
     );
@@ -138,10 +138,10 @@ export function CredentialsForm({ tracker, onSaved, onSavedSecretChange, hideAct
     if (isLoading) {
         return (
             <div className="space-y-4 animate-skeleton">
-                <div className="h-4 bg-slate-200 dark:bg-slate-800 rounded w-1/3"></div>
-                <div className="h-10 bg-slate-100 dark:bg-slate-800/60 rounded-lg"></div>
-                <div className="h-4 bg-slate-200 dark:bg-slate-800 rounded w-1/4"></div>
-                <div className="h-10 bg-slate-100 dark:bg-slate-800/60 rounded-lg"></div>
+                <div className="h-4 bg-track rounded w-1/3"></div>
+                <div className="h-10 bg-muted rounded-lg"></div>
+                <div className="h-4 bg-track rounded w-1/4"></div>
+                <div className="h-10 bg-muted rounded-lg"></div>
             </div>
         );
     }

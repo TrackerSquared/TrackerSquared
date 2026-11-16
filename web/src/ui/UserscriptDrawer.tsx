@@ -59,14 +59,14 @@ function UserscriptContent({ onClose, slug, params }: UserscriptDrawerProps) {
         <>
 
                 {/* Body */}
-                <div className={`${DRAWER_BODY_CLASS} space-y-4 text-xs text-slate-600 dark:text-slate-300`}>
+                <div className={`${DRAWER_BODY_CLASS} space-y-4 text-xs text-fg-secondary`}>
                     <Alert tone="warning" title="Prerequisite">
                         A userscript manager extension such as <a href="https://www.tampermonkey.net/" target="_blank" rel="noreferrer" className="underline font-medium">Tampermonkey</a> or <a href="https://violentmonkey.github.io/" target="_blank" rel="noreferrer" className="underline font-medium">Violentmonkey</a> must be installed in your browser.
                     </Alert>
 
                     <div className="space-y-2 leading-relaxed">
-                        <p className="font-semibold text-slate-800 dark:text-slate-200">Setup:</p>
-                        <ol className="list-decimal pl-4 space-y-1.5 text-slate-600 dark:text-slate-300">
+                        <p className="font-semibold text-fg">Setup:</p>
+                        <ol className="list-decimal pl-4 space-y-1.5 text-fg-secondary">
                             <li>Click <strong>Install</strong> below to prompt your extension.</li>
                             <li>Your userscript extension will recognize it and prompt you to install it.</li>
                             <li>Once installed, the script runs in the background when you browse the tracker site and automatically syncs your stats to Tracker Squared.</li>
@@ -74,12 +74,12 @@ function UserscriptContent({ onClose, slug, params }: UserscriptDrawerProps) {
                     </div>
 
                     <div className="pt-2">
-                        <label className="inline-flex items-center gap-2 cursor-pointer select-none text-xs text-slate-600 dark:text-slate-400">
+                        <label className="inline-flex items-center gap-2 cursor-pointer select-none text-xs text-fg-muted">
                             <input
                                 type="checkbox"
                                 checked={dontShowAgain}
                                 onChange={(e) => setDontShowAgain(e.target.checked)}
-                                className="rounded border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-blue-600 focus:ring-blue-500"
+                                className="rounded border-line-emphasis accent-accent focus:ring-focus"
                             />
                             <span>Don't show this again</span>
                         </label>

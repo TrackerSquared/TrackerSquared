@@ -461,7 +461,7 @@ export function AutomationEditor({
                 <div className="space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div className="sm:col-span-2 space-y-1">
-                            <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
+                            <label className="text-xs font-bold text-fg-secondary uppercase tracking-wider block">
                                 Automation Name *
                             </label>
                             <input
@@ -475,7 +475,7 @@ export function AutomationEditor({
                         </div>
 
                         <div className="space-y-1">
-                            <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
+                            <label className="text-xs font-bold text-fg-secondary uppercase tracking-wider block">
                                 Status
                             </label>
                             <button
@@ -483,11 +483,11 @@ export function AutomationEditor({
                                 onClick={() => setIsEnabled((prev) => !prev)}
                                 className={`w-full h-10 inline-flex items-center justify-center gap-2 px-3 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
                                     isEnabled
-                                        ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60 shadow-2xs"
-                                        : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700"
+                                        ? "bg-success-soft text-success-strong border-success-line shadow-2xs"
+                                        : "bg-muted text-fg-muted border-line-strong"
                                 }`}
                             >
-                                <span className={`w-2 h-2 rounded-full ${isEnabled ? "bg-emerald-500 animate-pulse" : "bg-slate-400"}`} />
+                                <span className={`w-2 h-2 rounded-full ${isEnabled ? "bg-success animate-pulse" : "bg-fg-subtle"}`} />
                                 {isEnabled ? "Active" : "Paused"}
                             </button>
                         </div>
@@ -495,7 +495,7 @@ export function AutomationEditor({
 
                     {/* Automation Type Switcher */}
                     <div className="space-y-1.5 pt-1">
-                        <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
+                        <label className="text-xs font-bold text-fg-secondary uppercase tracking-wider block">
                             Schedule Type
                         </label>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -504,12 +504,12 @@ export function AutomationEditor({
                                 onClick={handleSwitchToConditional}
                                 className={`flex items-start gap-3 p-3 rounded-xl border text-left transition-all cursor-pointer ${
                                     !isRepeating
-                                        ? "bg-blue-50/80 dark:bg-blue-950/30 border-blue-500 dark:border-blue-500 ring-2 ring-blue-500/20 shadow-2xs"
-                                        : "bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/80 text-slate-600 dark:text-slate-300"
+                                        ? "bg-accent-soft/80 border-accent ring-2 ring-focus/20 shadow-2xs"
+                                        : "bg-raised border-line-strong hover:bg-muted text-fg-secondary"
                                 }`}
                             >
                                 <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                                    !isRepeating ? "bg-blue-600 text-white shadow-xs" : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
+                                    !isRepeating ? "bg-accent text-on-solid shadow-xs" : "bg-muted text-fg-muted"
                                 }`}>
                                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
@@ -517,14 +517,14 @@ export function AutomationEditor({
                                 </div>
                                 <div>
                                     <div className="flex items-center gap-1.5">
-                                        <span className={`text-xs font-bold ${!isRepeating ? "text-blue-950 dark:text-blue-200" : "text-slate-800 dark:text-slate-200"}`}>
+                                        <span className={`text-xs font-bold ${!isRepeating ? "text-accent-strong" : "text-fg"}`}>
                                             Conditional Rule
                                         </span>
                                         {!isRepeating && (
-                                            <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
+                                            <span className="w-1.5 h-1.5 rounded-full bg-accent" />
                                         )}
                                     </div>
-                                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                                    <p className="text-[11px] text-fg-muted mt-0.5 leading-snug">
                                         Evaluates metric rules (ratio, buffer), delta changes, or target date/time timers.
                                     </p>
                                 </div>
@@ -535,25 +535,25 @@ export function AutomationEditor({
                                 onClick={() => setIsRepeating(true)}
                                 className={`flex items-start gap-3 p-3 rounded-xl border text-left transition-all cursor-pointer ${
                                     isRepeating
-                                        ? "bg-amber-50/80 dark:bg-amber-950/30 border-amber-500 dark:border-amber-500 ring-2 ring-amber-500/20 shadow-2xs"
-                                        : "bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/80 text-slate-600 dark:text-slate-300"
+                                        ? "bg-warning-soft/80 border-warning ring-2 ring-warning/20 shadow-2xs"
+                                        : "bg-raised border-line-strong hover:bg-muted text-fg-secondary"
                                 }`}
                             >
                                 <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                                    isRepeating ? "bg-amber-600 text-white shadow-xs" : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
+                                    isRepeating ? "bg-warning text-on-solid shadow-xs" : "bg-muted text-fg-muted"
                                 }`}>
                                     <RefreshIcon className="w-4 h-4" strokeWidth={2.2} />
                                 </div>
                                 <div>
                                     <div className="flex items-center gap-1.5">
-                                        <span className={`text-xs font-bold ${isRepeating ? "text-amber-950 dark:text-amber-200" : "text-slate-800 dark:text-slate-200"}`}>
+                                        <span className={`text-xs font-bold ${isRepeating ? "text-warning-strong" : "text-fg"}`}>
                                             Repeating Automation
                                         </span>
                                         {isRepeating && (
-                                            <span className="w-1.5 h-1.5 rounded-full bg-amber-600" />
+                                            <span className="w-1.5 h-1.5 rounded-full bg-warning" />
                                         )}
                                     </div>
-                                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                                    <p className="text-[11px] text-fg-muted mt-0.5 leading-snug">
                                         Runs automatically on a countdown timer without condition checks.
                                     </p>
                                 </div>
@@ -564,10 +564,10 @@ export function AutomationEditor({
                     {/* Conditional Mode: Cooldown Settings (Not applicable for Timer triggers) */}
                     {!isRepeating && !isTimer && (
                         <div className="space-y-1.5 pt-1">
-                            <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
+                            <label className="text-xs font-bold text-fg-secondary uppercase tracking-wider block">
                                 Cooldown Period
                             </label>
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                            <p className="text-[11px] text-fg-muted">
                                 Minimum duration required between triggers so this automation does not re-fire on every sync.
                             </p>
                             <div className="flex flex-wrap items-center gap-2">
@@ -580,8 +580,8 @@ export function AutomationEditor({
                                             onClick={() => handleCooldownPreset(p.seconds)}
                                             className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-all cursor-pointer ${
                                                 isSelected
-                                                    ? "bg-blue-600 dark:bg-blue-500 text-white border-blue-600 dark:border-blue-500 shadow-xs"
-                                                    : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700"
+                                                    ? "bg-accent text-on-solid border-accent shadow-xs"
+                                                    : "bg-raised text-fg-secondary border-line-strong hover:bg-muted"
                                             }`}
                                         >
                                             {p.label}
@@ -598,7 +598,7 @@ export function AutomationEditor({
                                         onChange={(e) => handleCustomCooldown(e.target.value)}
                                         className={`${inputClass("sm")} w-28`}
                                     />
-                                    <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">seconds</span>
+                                    <span className="text-[11px] text-fg-subtle font-medium">seconds</span>
                                 </div>
                             </div>
                         </div>
@@ -608,12 +608,12 @@ export function AutomationEditor({
                 {/* Section 2: Repeating Mode Frequency OR Conditional Mode Tree */}
                 {isRepeating ? (
                     /* Repeating Automation: Frequency Configuration (No Trigger Conditions) */
-                    <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <div className="space-y-3 pt-2 border-t border-line-subtle">
                         <div>
-                            <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+                            <h3 className="text-xs font-bold text-fg uppercase tracking-wider">
                                 Trigger Frequency
                             </h3>
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                            <p className="text-[11px] text-fg-muted mt-0.5">
                                 Set the repeating frequency for this countdown automation.
                             </p>
                         </div>
@@ -629,8 +629,8 @@ export function AutomationEditor({
                                         onClick={() => handleFrequencyPreset(p.seconds)}
                                         className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-all cursor-pointer ${
                                             isSelected
-                                                ? "bg-amber-600 dark:bg-amber-500 text-white border-amber-600 dark:border-amber-500 shadow-xs"
-                                                : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700"
+                                                ? "bg-warning text-on-solid border-warning shadow-xs"
+                                                : "bg-raised text-fg-secondary border-line-strong hover:bg-muted"
                                         }`}
                                     >
                                         {p.label}
@@ -640,8 +640,8 @@ export function AutomationEditor({
                         </div>
 
                         {/* Custom Interval Input with Unit Selector */}
-                        <div className="flex flex-wrap items-center gap-2.5 p-3 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60">
-                            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Custom frequency:</span>
+                        <div className="flex flex-wrap items-center gap-2.5 p-3 rounded-xl bg-well border border-line-strong">
+                            <span className="text-xs font-semibold text-fg-secondary">Custom frequency:</span>
                             <div className="flex items-center gap-1.5">
                                 <input
                                     type="number"
@@ -667,13 +667,13 @@ export function AutomationEditor({
                     </div>
                 ) : (
                     /* Conditional Mode: Full Trigger Tree */
-                    <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <div className="space-y-2 pt-2 border-t border-line-subtle">
                         <div className="flex items-center justify-between">
                             <div>
-                                <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+                                <h3 className="text-xs font-bold text-fg uppercase tracking-wider">
                                     Trigger Conditions
                                 </h3>
-                                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                <p className="text-[11px] text-fg-muted">
                                     Evaluate metrics (ratio, buffer, tokens) or specific date &amp; time triggers.
                                 </p>
                             </div>
@@ -684,12 +684,12 @@ export function AutomationEditor({
                 )}
 
                 {/* Section 3: Actions */}
-                <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div className="space-y-2 pt-2 border-t border-line-subtle">
                     <div>
-                        <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+                        <h3 className="text-xs font-bold text-fg uppercase tracking-wider">
                             Actions
                         </h3>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        <p className="text-[11px] text-fg-muted">
                             Actions executed when condition evaluates to true on any assigned tracker.
                         </p>
                     </div>
@@ -708,18 +708,18 @@ export function AutomationEditor({
                 </div>
 
                 {/* Section 4: Target Trackers */}
-                <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div className="space-y-2 pt-2 border-t border-line-subtle">
                     <div className="flex items-center justify-between">
                         <div>
                             <div className="flex items-center gap-2">
-                                <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+                                <h3 className="text-xs font-bold text-fg uppercase tracking-wider">
                                     Target Trackers
                                 </h3>
-                                <span className="text-[11px] font-bold text-rose-500 dark:text-rose-400">
+                                <span className="text-[11px] font-bold text-danger-fg">
                                     * Required
                                 </span>
                             </div>
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                            <p className="text-[11px] text-fg-muted">
                                 {lockTrackerSelection
                                     ? "This rule is configured for the current tracker."
                                     : "Select at least one tracker this automation monitors."}
@@ -731,15 +731,15 @@ export function AutomationEditor({
                                 <button
                                     type="button"
                                     onClick={selectAllTrackers}
-                                    className="font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer"
+                                    className="font-semibold text-accent-fg hover:text-accent-strong cursor-pointer"
                                 >
                                     Add all
                                 </button>
-                                <span className="text-slate-300 dark:text-slate-600">|</span>
+                                <span className="text-fg-faint">|</span>
                                 <button
                                     type="button"
                                     onClick={clearAllTrackers}
-                                    className="font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                                    className="font-semibold text-fg-muted hover:text-fg-secondary cursor-pointer"
                                 >
                                     Clear
                                 </button>
@@ -751,7 +751,7 @@ export function AutomationEditor({
                         <div className="space-y-1.5">
                             <FixedTrackerRow tracker={isTrackerActionActive ? trackerActionTracker : lockedTracker} fallbackId={isTrackerActionActive ? trackerActionTrackerId : defaultTrackerId} />
                             {isTrackerActionActive && (
-                                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                <p className="text-[11px] text-fg-muted">
                                     Set by the tracker action: it runs on the tracker it belongs to.
                                 </p>
                             )}
@@ -791,9 +791,9 @@ export function AutomationEditor({
 // row of the tracker picker.
 function FixedTrackerRow({ tracker, fallbackId }: { tracker?: Tracker; fallbackId?: number }) {
     return (
-        <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
+        <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-line bg-well">
             <TrackerAvatar slug={tracker?.slug} label={tracker?.definition?.abbr} name={tracker?.name} size="2xs" variant="blue" />
-            <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
+            <span className="text-xs font-semibold text-fg truncate">
                 {tracker?.name || `Tracker #${fallbackId}`}
             </span>
         </div>

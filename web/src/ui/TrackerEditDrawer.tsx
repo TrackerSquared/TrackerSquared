@@ -27,8 +27,8 @@ function DrawerSection({ id, title, description, children }: { id: string; title
     return (
         <section id={id} className="py-6 first:pt-0 last:pb-0 scroll-mt-4">
             <div className="mb-4">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">{title}</h3>
-                {description && <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{description}</p>}
+                <h3 className="text-sm font-bold text-fg">{title}</h3>
+                {description && <p className="text-xs text-fg-muted mt-0.5">{description}</p>}
             </div>
             {children}
         </section>
@@ -134,7 +134,7 @@ export function TrackerEditDrawer({ tracker, initialTab, onClose, onSaved, onDel
             {current && (
                 <>
                     {/* Body: sections remount per tracker so each form starts from saved values */}
-                    <div ref={bodyRef} className="flex-1 overflow-y-auto px-6 py-6 overscroll-contain divide-y divide-slate-200 dark:divide-slate-800">
+                    <div ref={bodyRef} className="flex-1 overflow-y-auto px-6 py-6 overscroll-contain divide-y divide-line">
                         <DrawerSection id="edit-details" title="Details">
                             {/* Not disabled while saving: the brief dimming read as a flash, and the
                                 footer's Save button already shows progress and blocks double saves. */}
@@ -155,7 +155,7 @@ export function TrackerEditDrawer({ tracker, initialTab, onClose, onSaved, onDel
                     </div>
 
                     {/* Footer: every action for the drawer */}
-                    <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 flex items-center justify-between gap-3 shrink-0">
+                    <div className="px-6 py-4 border-t border-line bg-well flex items-center justify-between gap-3 shrink-0">
                         <ConfirmIconButton
                             icon={TRASH_ICON}
                             label="Delete tracker"

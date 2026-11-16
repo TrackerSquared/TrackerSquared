@@ -29,8 +29,8 @@ function SourceIcon({ name, enabled }: { name: DataSource; enabled: boolean }) {
     // qui has its own logo; it's greyed out while the source is off.
     if (name === "qui") return <IntegrationLogo name="qui" size="tile" muted={!enabled} />;
     const tone = enabled
-        ? "bg-blue-600 text-white shadow-xs"
-        : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400";
+        ? "bg-accent text-on-solid shadow-xs"
+        : "bg-muted text-fg-muted";
     return (
         <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors ${tone}`}>
             {name === "api" && (
@@ -109,18 +109,18 @@ export function SourceToggle({
         <div
             className={`rounded-xl border transition-colors ${
                 enabled
-                    ? "border-blue-200 dark:border-blue-900/60 bg-blue-50/40 dark:bg-blue-950/20"
-                    : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
+                    ? "border-accent-line bg-accent-soft/40"
+                    : "border-line bg-surface"
             }`}
         >
             <div className="flex items-start gap-3 p-4">
                 <SourceIcon name={name} enabled={enabled} />
                 <div className="min-w-0 flex-1 space-y-0.5">
                     <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold text-slate-900 dark:text-slate-100">{SOURCE_LABELS[name]} sync</span>
+                        <span className="text-sm font-bold text-fg">{SOURCE_LABELS[name]} sync</span>
                         {source && canSyncNow && <SourceStatusBadge status={source.status} />}
                     </div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                    <p className="text-[11px] text-fg-muted leading-snug">
                         {description ?? SOURCE_DESCRIPTIONS[name]}
                     </p>
                 </div>
@@ -133,8 +133,8 @@ export function SourceToggle({
                         onChange={handleToggle}
                         aria-label={`${enabled ? "Disable" : "Enable"} ${SOURCE_LABELS[name]} sync`}
                     />
-                    <span className="w-10 h-6 bg-slate-200 dark:bg-slate-700 peer-checked:bg-blue-600 peer-disabled:opacity-50 rounded-full transition-colors duration-200" />
-                    <span className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full shadow-sm transition-transform duration-200 peer-checked:translate-x-4" />
+                    <span className="w-10 h-6 bg-track peer-checked:bg-accent peer-disabled:opacity-50 rounded-full transition-colors duration-200" />
+                    <span className="absolute left-1 top-1 w-4 h-4 bg-on-solid rounded-full shadow-sm transition-transform duration-200 peer-checked:translate-x-4" />
                 </label>
             </div>
 
@@ -142,7 +142,7 @@ export function SourceToggle({
                 <div className="px-4 pb-4 space-y-3">
                     <div className="flex flex-wrap items-end justify-between gap-3">
                         <div className="space-y-1">
-                            <label htmlFor={`freq-${name}`} className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                            <label htmlFor={`freq-${name}`} className="text-[10px] font-bold uppercase tracking-wider text-fg-muted block">
                                 {isPolled ? "Sync every" : "Cooldown between scrapes"}
                             </label>
                             <div className="flex items-center gap-2">
@@ -161,7 +161,7 @@ export function SourceToggle({
                                 )}
                             </div>
                             {name === "userscript" && (
-                                <p className="text-[10px] text-slate-400 dark:text-slate-500 max-w-xs">
+                                <p className="text-[10px] text-fg-subtle max-w-xs">
                                     The minimum time between data points. The userscript doesn't read this yet; it
                                     still follows its own cooldown setting.
                                 </p>

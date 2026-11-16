@@ -1,6 +1,7 @@
 import React, { type ReactNode } from "react"
 import type { ActionGroup } from "./automationSummary"
 import { IntegrationLogo } from "../../components/ui/IntegrationLogo"
+import { PROWLARR_COLOR, toneStyle } from "../../utils/theme"
 
 const BELL_ICON = (
     <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
@@ -17,11 +18,11 @@ const BOLT_ICON = (
 
 // One colour per kind of action.
 const TYPE_COLOR: Record<string, string> = {
-    notification: "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200/80 dark:border-blue-800/60",
-    prowlarr: "bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 border-orange-200/80 dark:border-orange-800/60",
-    tracker: "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/60",
+    notification: "bg-accent-soft text-accent-strong border-accent-line",
+    prowlarr: "bg-tone-soft text-tone-fg border-tone-line",
+    tracker: "bg-success-soft text-success-strong border-success-line",
 }
-const OTHER_COLOR = "bg-slate-50 dark:bg-slate-800/40 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+const OTHER_COLOR = "bg-well text-fg-secondary border-line-strong"
 
 const TYPE_LABEL: Record<string, { icon: ReactNode; label: string }> = {
     notification: { icon: BELL_ICON, label: "Notification" },
@@ -37,6 +38,7 @@ export function ActionCountChip({ group }: { group: ActionGroup }): React.ReactE
     return (
         <span
             className={`inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold px-2 py-0.5 rounded-md border ${TYPE_COLOR[group.type] ?? OTHER_COLOR}`}
+            style={group.type === "prowlarr" ? toneStyle(PROWLARR_COLOR) : undefined}
             title={text}
         >
             <span className="flex items-center">{icon}</span>

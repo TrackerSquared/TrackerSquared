@@ -18,7 +18,7 @@ const NO_INDEXERS: ProwlarrIndexer[] = []
 const NO_PROFILES: ProwlarrSyncProfile[] = []
 
 // The label above each field, the same for every kind of action.
-const FIELD_LABEL = "text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1"
+const FIELD_LABEL = "text-[11px] font-semibold text-fg-muted block mb-1"
 
 const ACTIVE_OPTIONS = [
     { value: "false", label: "Disabled" },
@@ -73,8 +73,8 @@ export function ActionPipelineBuilder({
     return (
         <div className="space-y-3">
             {actions.length === 0 ? (
-                <div className="p-4 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 border-dashed rounded-xl text-center">
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">No actions configured for this automation.</p>
+                <div className="p-4 bg-well border border-line border-dashed rounded-xl text-center">
+                    <p className="text-xs text-fg-muted mb-2">No actions configured for this automation.</p>
                     <Button
                         size="sm"
                         icon={<PlusIcon />}
@@ -173,14 +173,14 @@ function ActionRow({
     }
 
     return (
-        <div className="p-3.5 bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200/90 dark:border-slate-800/90 rounded-xl space-y-3">
+        <div className="p-3.5 bg-well border border-line rounded-xl space-y-3">
             {/* Header: Action Number, Type Dropdown, and Delete */}
             <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center text-[10px] font-bold">
+                    <span className="w-5 h-5 rounded-full bg-track text-fg-secondary flex items-center justify-center text-[10px] font-bold">
                         {index + 1}
                     </span>
-                    <span className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                    <span className="text-xs font-bold text-fg-secondary uppercase tracking-wider">
                         Action Type:
                     </span>
                     <CustomSelect<ActionType>
@@ -402,7 +402,7 @@ function ProwlarrActionConfig({
             </div>
 
             {currentScope === "triggering_tracker" && (
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="text-[11px] text-fg-muted">
                     Enables or disables every Prowlarr indexer for the tracker that met the conditions.
                 </p>
             )}
@@ -442,7 +442,7 @@ function ProwlarrActionConfig({
                     <div>
                         <label className={FIELD_LABEL}>Indexers</label>
                         {allIndexers.length === 0 ? (
-                            <p className="text-xs text-slate-500 dark:text-slate-400">No Prowlarr indexers found.</p>
+                            <p className="text-xs text-fg-muted">No Prowlarr indexers found.</p>
                         ) : (
                             <MultiSelectList
                                 value={selectedIndexers}
@@ -538,14 +538,14 @@ function NativeTrackerActionConfig({
             <div>
                 <label className={FIELD_LABEL}>Action</label>
                 {isLoadingActions ? (
-                    <div className="flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500 py-1.5">
-                        <SpinnerIcon className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                    <div className="flex items-center gap-2 text-xs text-fg-subtle py-1.5">
+                        <SpinnerIcon className="w-3.5 h-3.5 text-accent-fg" />
                         <span>Loading tracker actions...</span>
                     </div>
                 ) : trackerError ? (
-                    <p className="text-xs text-rose-600 dark:text-rose-400 py-1.5">{trackerError.message}</p>
+                    <p className="text-xs text-danger-fg py-1.5">{trackerError.message}</p>
                 ) : trackerActions.length === 0 ? (
-                    <p className="text-xs text-slate-500 dark:text-slate-400 py-1.5">This tracker has no tracker actions.</p>
+                    <p className="text-xs text-fg-muted py-1.5">This tracker has no tracker actions.</p>
                 ) : (
                     <CustomSelect
                         value={action.action_target}

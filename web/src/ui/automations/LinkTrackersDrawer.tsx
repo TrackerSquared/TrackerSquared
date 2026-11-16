@@ -146,7 +146,7 @@ function LinkTrackersContent({
         <>
 
                 {/* Filter */}
-                <div className="p-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-950/40">
+                <div className="p-3 border-b border-line-subtle bg-well">
                     <input
                         type="text"
                         placeholder="Filter..."
@@ -166,8 +166,8 @@ function LinkTrackersContent({
                     )}
 
                     {isLoading ? (
-                        <div className="py-12 flex flex-col items-center justify-center text-slate-400 dark:text-slate-500 gap-2">
-                            <SpinnerIcon className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                        <div className="py-12 flex flex-col items-center justify-center text-fg-subtle gap-2">
+                            <SpinnerIcon className="w-5 h-5 text-accent-fg" />
                             <span className="text-xs">Loading options...</span>
                         </div>
                     ) : isModeTrackers ? (
@@ -180,22 +180,22 @@ function LinkTrackersContent({
                                         key={tracker.id}
                                         className={`flex items-center gap-3 p-3 rounded-xl border transition-all cursor-pointer select-none ${
                                             isSelected
-                                                ? "bg-blue-50/70 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800 text-slate-900 dark:text-slate-100 shadow-2xs"
-                                                : "bg-white dark:bg-slate-800/50 border-slate-200/80 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
+                                                ? "bg-accent-soft/70 border-accent-line text-fg shadow-2xs"
+                                                : "bg-raised border-line-strong hover:bg-muted text-fg-secondary"
                                         }`}
                                     >
                                         <input
                                             type="checkbox"
                                             checked={isSelected}
                                             onChange={() => toggleId(tracker.id)}
-                                            className="rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                                            className="rounded border-line-emphasis text-accent-fg focus:ring-focus h-4 w-4"
                                         />
-                                        <span className="w-7 h-7 rounded-lg bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 flex items-center justify-center text-xs font-bold">
+                                        <span className="w-7 h-7 rounded-lg bg-accent-soft text-accent-strong flex items-center justify-center text-xs font-bold">
                                             {tracker.definition?.abbr || tracker.name.charAt(0)}
                                         </span>
                                         <div className="flex-1 min-w-0">
                                             <span className="font-bold text-xs block truncate">{tracker.name}</span>
-                                            <span className="text-[11px] text-slate-400 dark:text-slate-500 block truncate">{tracker.url}</span>
+                                            <span className="text-[11px] text-fg-subtle block truncate">{tracker.url}</span>
                                         </div>
                                     </label>
                                 )
@@ -210,15 +210,15 @@ function LinkTrackersContent({
                                         key={auto.id}
                                         className={`flex items-center gap-3 p-3 rounded-xl border transition-all cursor-pointer select-none ${
                                             isSelected
-                                                ? "bg-blue-50/70 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800 text-slate-900 dark:text-slate-100 shadow-2xs"
-                                                : "bg-white dark:bg-slate-800/50 border-slate-200/80 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
+                                                ? "bg-accent-soft/70 border-accent-line text-fg shadow-2xs"
+                                                : "bg-raised border-line-strong hover:bg-muted text-fg-secondary"
                                         }`}
                                     >
                                         <input
                                             type="checkbox"
                                             checked={isSelected}
                                             onChange={() => toggleId(auto.id)}
-                                            className="rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                                            className="rounded border-line-emphasis text-accent-fg focus:ring-focus h-4 w-4"
                                         />
                                         <div className="flex-1 min-w-0">
                                             <div className="flex items-center gap-2">
@@ -226,14 +226,14 @@ function LinkTrackersContent({
                                                 <span
                                                     className={`text-[10px] font-semibold px-2 py-0.2 rounded-full border ${
                                                         auto.is_enabled
-                                                            ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/60"
-                                                            : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700"
+                                                            ? "bg-success-soft text-success-strong border-success-line"
+                                                            : "bg-muted text-fg-muted border-line-strong"
                                                     }`}
                                                 >
                                                     {auto.is_enabled ? "Active" : "Paused"}
                                                 </span>
                                             </div>
-                                            <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate mt-0.5">
+                                            <p className="text-[11px] text-fg-subtle truncate mt-0.5">
                                                 {auto.actions.length} action{auto.actions.length === 1 ? "" : "s"}
                                             </p>
                                         </div>
@@ -244,8 +244,8 @@ function LinkTrackersContent({
                 </div>
 
                 {/* Footer */}
-                <div className="flex items-center justify-between px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900 shrink-0">
-                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <div className="flex items-center justify-between px-6 py-4 border-t border-line-subtle bg-well shrink-0">
+                    <span className="text-xs font-semibold text-fg-muted">
                         {selectedIds.size} selected
                     </span>
 

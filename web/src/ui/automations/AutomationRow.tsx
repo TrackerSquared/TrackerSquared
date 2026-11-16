@@ -62,7 +62,7 @@ export function AutomationRow({ automation, onOpen, trailing, trackersMap, track
                 }
             }}
             title={`Edit ${automation.name}`}
-            className="rounded-2xl border bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 shadow-2xs transition-colors cursor-pointer select-none px-4 py-3 sm:px-5 flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            className="rounded-2xl border bg-surface border-line hover:border-line-emphasis hover:bg-muted shadow-2xs transition-colors cursor-pointer select-none px-4 py-3 sm:px-5 flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
             {/* Name, with the type (shape) and state (colour) beside it */}
             <div className={`flex items-center gap-3 min-w-0 flex-1 sm:flex-none sm:w-72 lg:w-80 ${automation.is_enabled ? "" : "opacity-60"}`}>
@@ -71,15 +71,15 @@ export function AutomationRow({ automation, onOpen, trailing, trackersMap, track
                     aria-label={automation.is_enabled ? "Active" : "Paused"}
                     className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 border ${
                         automation.is_enabled
-                            ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border-emerald-200/60 dark:border-emerald-900/40"
-                            : "bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border-slate-200 dark:border-slate-700"
+                            ? "bg-success-soft text-success-fg border-success-line"
+                            : "bg-muted text-fg-subtle border-line-strong"
                     }`}
                 >
                     {isRepeating ? <RefreshIcon className="w-3.5 h-3.5" strokeWidth={2.2} /> : BOLT_ICON}
                 </span>
                 <div className="min-w-0">
-                    <h3 className="text-sm font-black text-slate-900 dark:text-slate-100 tracking-tight truncate">{automation.name}</h3>
-                    <p className="text-[11px] font-medium text-slate-400 dark:text-slate-500 truncate">
+                    <h3 className="text-sm font-black text-fg tracking-tight truncate">{automation.name}</h3>
+                    <p className="text-[11px] font-medium text-fg-subtle truncate">
                         {schedule}
                         {!automation.is_enabled && " · Paused"}
                     </p>
@@ -90,7 +90,7 @@ export function AutomationRow({ automation, onOpen, trailing, trackersMap, track
             {trackersMap && (
                 <div className="flex items-center gap-2 min-w-0 sm:w-44 shrink-0" title={names.join(", ") || undefined}>
                     {linked.length === 0 ? (
-                        <span className="text-xs text-slate-400 dark:text-slate-500 italic">No trackers</span>
+                        <span className="text-xs text-fg-subtle italic">No trackers</span>
                     ) : (
                         <>
                             <div className="flex items-center -space-x-1.5 shrink-0">
@@ -101,11 +101,11 @@ export function AutomationRow({ automation, onOpen, trailing, trackersMap, track
                                         name={tracker?.name}
                                         label={tracker?.definition?.abbr}
                                         size="xs"
-                                        className="ring-2 ring-white dark:ring-slate-900"
+                                        className="ring-2 ring-surface"
                                     />
                                 ))}
                             </div>
-                            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 truncate">
+                            <span className="text-xs font-semibold text-fg-secondary truncate">
                                 {linked.length === 1 ? names[0] : linked.length > MAX_AVATARS ? `+${linked.length - MAX_AVATARS} more` : `${linked.length} trackers`}
                             </span>
                         </>
@@ -116,7 +116,7 @@ export function AutomationRow({ automation, onOpen, trailing, trackersMap, track
             {/* What it does */}
             <div className="flex items-center gap-1.5 flex-wrap flex-1 min-w-0">
                 {groups.length === 0 ? (
-                    <span className="text-xs text-slate-400 dark:text-slate-500">No actions</span>
+                    <span className="text-xs text-fg-subtle">No actions</span>
                 ) : (
                     groups.map((g) => <ActionCountChip key={g.type} group={g} />)
                 )}
@@ -125,7 +125,7 @@ export function AutomationRow({ automation, onOpen, trailing, trackersMap, track
             {/* Last run, then delete */}
             <div className="flex items-center gap-3 shrink-0 ml-auto">
                 <span
-                    className="hidden sm:block w-20 text-right text-[11px] font-medium text-slate-400 dark:text-slate-500 tabular-nums truncate"
+                    className="hidden sm:block w-20 text-right text-[11px] font-medium text-fg-subtle tabular-nums truncate"
                     title={ranAt ? `Last ran ${getTimestampTooltip(ranAt, settings.timeFormat)}` : "Hasn't run yet"}
                 >
                     {ranAt ? formatTimestamp(ranAt, settings.timeFormat) : "Never run"}

@@ -36,7 +36,7 @@ export function SecretInput({ id, name, value, onChange, placeholder, mono = fal
                 onClick={() => setVisible((v) => !v)}
                 aria-label={visible ? "Hide" : "Show"}
                 title={visible ? "Hide" : "Show"}
-                className="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                className="absolute inset-y-0 right-0 px-3 flex items-center text-fg-subtle hover:text-fg-secondary cursor-pointer"
             >
                 {visible ? (
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>

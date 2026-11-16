@@ -32,7 +32,7 @@ export function TrackerSourcesSection({ tracker, onSaved }: TrackerSourcesSectio
         return (
             <div className="space-y-3 animate-skeleton">
                 {DATA_SOURCES.map((s) => (
-                    <div key={s} className="h-20 bg-slate-100 dark:bg-slate-800/60 rounded-xl" />
+                    <div key={s} className="h-20 bg-muted rounded-xl" />
                 ))}
             </div>
         );

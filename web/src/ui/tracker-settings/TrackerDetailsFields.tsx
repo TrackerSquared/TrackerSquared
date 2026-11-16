@@ -65,11 +65,11 @@ export function TrackerDetailsFields({
                             onClick={() => set({ isActive: !value.isActive })}
                             title={value.isActive ? "Enabled: sources sync on their schedule" : "Disabled: nothing syncs"}
                             className={`relative w-11 h-6 rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
-                                value.isActive ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-600"
+                                value.isActive ? "bg-success" : "bg-track"
                             }`}
                         >
                             <span
-                                className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                                className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-on-solid shadow-sm transition-transform duration-200 ${
                                     value.isActive ? "translate-x-5" : ""
                                 }`}
                             />
@@ -130,8 +130,8 @@ export function TrackerDetailsFields({
                                     onClick={() => set({ url: u })}
                                     className={`text-[11px] px-2 py-0.5 rounded-lg border transition-colors cursor-pointer ${
                                         value.url === u
-                                            ? "bg-blue-50 dark:bg-blue-950/50 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 font-semibold"
-                                            : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
+                                            ? "bg-accent-soft border-accent-line text-accent-strong font-semibold"
+                                            : "bg-well border-line-strong text-fg-secondary hover:bg-muted"
                                     }`}
                                 >
                                     {u}
@@ -153,7 +153,7 @@ export function TrackerDetailsFields({
                                     onChange={(e) =>
                                         set({ autoJoinDate: e.target.checked, joinDate: e.target.checked ? "" : value.joinDate })
                                     }
-                                    className="w-3.5 h-3.5 rounded text-blue-600 border-slate-300 dark:border-slate-600 focus:ring-blue-500 cursor-pointer"
+                                    className="w-3.5 h-3.5 rounded text-accent-fg border-line-emphasis focus:ring-focus cursor-pointer"
                                 />
                                 <span className={HELP_CLASS}>Fill in automatically</span>
                             </label>

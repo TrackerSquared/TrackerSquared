@@ -42,13 +42,13 @@ export function SummaryStep({ tracker, details, definition, sources, hasCredenti
     return (
         <div className="space-y-4">
             {/* Who it is */}
-            <div className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 dark:border-slate-800 p-4">
+            <div className="flex items-center justify-between gap-4 rounded-xl border border-line p-4">
                 <div className="flex items-center gap-3.5 min-w-0">
                     <TrackerAvatar slug={details.definitionSlug} label={definition?.abbr} name={details.name} size="md" variant="blue" />
                     <div className="min-w-0">
-                        <div className="text-base font-bold text-slate-900 dark:text-slate-100 truncate">{details.name}</div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400 font-mono truncate">{details.url}</div>
-                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                        <div className="text-base font-bold text-fg truncate">{details.name}</div>
+                        <div className="text-xs text-fg-muted font-mono truncate">{details.url}</div>
+                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-fg-muted">
                             <span>{definition?.name ?? details.definitionSlug}</span>
                             <span aria-hidden>·</span>
                             <span>
@@ -60,7 +60,7 @@ export function SummaryStep({ tracker, details, definition, sources, hasCredenti
                 <button
                     type="button"
                     onClick={() => onEdit("details")}
-                    className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer shrink-0"
+                    className="text-xs font-semibold text-accent-fg hover:underline cursor-pointer shrink-0"
                 >
                     Edit
                 </button>

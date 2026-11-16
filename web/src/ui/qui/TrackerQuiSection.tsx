@@ -126,12 +126,12 @@ export function TrackerQuiSection({ trackerId, trackerName, trackerUrl, onSource
                         {/* Body Grid: Tracked Domains and Active Metrics */}
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             {/* Tracked Announce Domains Card */}
-                            <div className="p-4 rounded-xl bg-slate-50/60 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-2">
+                            <div className="p-4 rounded-xl bg-well border border-line space-y-2">
                                 <div className="flex items-center justify-between">
-                                    <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                                    <span className="text-[11px] font-bold text-fg-muted uppercase tracking-wider">
                                         Tracked Announce Domains
                                     </span>
-                                    <span className="text-xs font-mono text-slate-400 dark:text-slate-500">
+                                    <span className="text-xs font-mono text-fg-subtle">
                                         {quiTracker!.tracker_urls.length} active
                                     </span>
                                 </div>
@@ -139,7 +139,7 @@ export function TrackerQuiSection({ trackerId, trackerName, trackerUrl, onSource
                                     {quiTracker!.tracker_urls.map((url) => (
                                         <span
                                             key={url}
-                                            className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-white dark:bg-slate-800 text-blue-800 dark:text-blue-300 border border-blue-200/80 dark:border-blue-900/60 shadow-2xs"
+                                            className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-raised text-accent-strong border border-accent-line shadow-2xs"
                                         >
                                             {url}
                                         </span>
@@ -148,12 +148,12 @@ export function TrackerQuiSection({ trackerId, trackerName, trackerUrl, onSource
                             </div>
 
                             {/* Ingested Metrics Card */}
-                            <div className="p-4 rounded-xl bg-slate-50/60 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-2">
+                            <div className="p-4 rounded-xl bg-well border border-line space-y-2">
                                 <div className="flex items-center justify-between">
-                                    <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                                    <span className="text-[11px] font-bold text-fg-muted uppercase tracking-wider">
                                         Synchronized Metrics
                                     </span>
-                                    <span className="text-xs font-mono text-slate-400 dark:text-slate-500">
+                                    <span className="text-xs font-mono text-fg-subtle">
                                         {quiTracker!.sync_metrics.length} selected
                                     </span>
                                 </div>
@@ -163,17 +163,17 @@ export function TrackerQuiSection({ trackerId, trackerName, trackerUrl, onSource
                                             key={metric}
                                             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border ${
                                                 metric === "seedsize"
-                                                    ? "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-900/60"
-                                                    : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 shadow-2xs"
+                                                    ? "bg-accent-soft text-accent-strong border-accent-line"
+                                                    : "bg-raised text-fg-secondary border-line-strong shadow-2xs"
                                             }`}
                                             title={METRIC_LABELS[metric]?.desc || metric}
                                         >
-                                            <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+                                            <span className="w-1.5 h-1.5 rounded-full bg-accent" />
                                             <span>{METRIC_LABELS[metric]?.label || metric}</span>
                                         </span>
                                     ))}
                                 </div>
-                                <p className="text-[11px] text-slate-500 dark:text-slate-400 pt-0.5">
+                                <p className="text-[11px] text-fg-muted pt-0.5">
                                     Ingests real-time client stats into tracker history during scheduled background syncs.
                                 </p>
                             </div>

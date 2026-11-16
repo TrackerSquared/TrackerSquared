@@ -17,10 +17,10 @@ export function NavButton({ to, children, icon, end }: NavButtonProps) {
       // A top-level page opened from the navbar has nothing to go back to.
       state={NAV_ROOT_STATE}
       className={({ isActive }) =>
-        `inline-flex items-center gap-2 px-3.5 py-1.5 text-sm font-medium rounded-lg transition-all duration-150 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+        `inline-flex items-center gap-2 px-3.5 py-1.5 text-sm font-medium rounded-lg transition-all duration-150 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
           isActive
-            ? "bg-blue-50 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300 shadow-xs font-semibold"
-            : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/80"
+            ? "bg-accent-soft text-accent-strong shadow-xs font-semibold"
+            : "text-fg-secondary hover:text-fg hover:bg-muted/80"
         }`
       }
     >

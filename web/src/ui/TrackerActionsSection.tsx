@@ -119,23 +119,23 @@ export function TrackerActionsSection({
                         return (
                             <div
                                 key={action.id}
-                                className="bg-slate-50/70 dark:bg-slate-900 hover:bg-white dark:hover:bg-slate-800/80 border border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-xl p-4.5 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between gap-4"
+                                className="bg-well hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-4.5 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between gap-4"
                             >
                                 {/* Action Info */}
                                 <div className="space-y-1.5">
-                                    <h3 className="font-bold text-slate-900 dark:text-slate-100 text-sm leading-snug">
+                                    <h3 className="font-bold text-fg text-sm leading-snug">
                                         {actionDisplayName}
                                     </h3>
 
                                     {action.description && (
-                                        <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                                        <p className="text-xs text-fg-muted leading-relaxed">
                                             {action.description}
                                         </p>
                                     )}
                                 </div>
 
                                 {/* Fluid Action Button */}
-                                <div className="pt-2 border-t border-slate-200/60 dark:border-slate-800 flex items-center justify-end">
+                                <div className="pt-2 border-t border-line flex items-center justify-end">
                                     <Button
                                         variant={isConfirming || status === "error" ? "danger" : status === "success" ? "success" : "primary"}
                                         onClick={() => (isConfirming ? handleConfirmRun(action.id, actionDisplayName) : handleInitialClick(action.id))}
