@@ -9,6 +9,7 @@
     "postbuild": "touch dist/.gitkeep",
     "lint": "eslint .",
     "test": "node --experimental-strip-types --test 'src/**/*.test.ts'",
+    "contrast": "node --experimental-strip-types scripts/contrast.ts",
     "preview": "vite preview"
   },
   "dependencies": {

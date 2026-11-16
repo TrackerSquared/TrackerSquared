@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useSettings } from "../../context/SettingsContext";
-import type { DashboardRangeOption, ThemeOption, TimeFormatOption, UnitSystemOption } from "../../types/settings";
+import type { DashboardRangeOption, ModeOption, TimeFormatOption, UnitSystemOption } from "../../types/settings";
+import { themeInfo } from "../../themes/themes";
 import { bytesToString, formatTimestamp } from "../../utils/format";
 import { RangePills, type RangePillOption } from "../common/RangePills";
 import { Switch } from "../common/Switch";
@@ -8,8 +9,9 @@ import { SectionCard } from "../ui/SectionCard";
 import { DataFreshnessSettings } from "./DataFreshnessSettings";
 import { SettingRow, SettingRows } from "./SettingRow";
 import { SettingsPanelHeader } from "./SettingsPanelHeader";
+import { ThemePicker } from "./ThemePicker";
 
-const THEMES: RangePillOption<ThemeOption>[] = [
+const MODES: RangePillOption<ModeOption>[] = [
     { value: "system", label: "System", title: "Follow your device's setting" },
     { value: "light", label: "Light", title: "Always light" },
     { value: "dark", label: "Dark", title: "Always dark" },
@@ -39,16 +41,34 @@ const SAMPLE_BYTES = 2.5 * 1024 ** 4;
 export function GeneralSettingsPanel() {
     const { settings, updateSetting } = useSettings();
     const [sampleTime] = useState(() => new Date(Date.now() - 15 * 60 * 1000));
+    const theme = themeInfo(settings.theme);
 
     return (
         <div className="space-y-6">
             <SettingsPanelHeader title="General" />
 
+            <SectionCard title="Appearance" subtitle="Saved in this browser">
+                <SettingRows>
+                    <SettingRow
+                        label="Mode"
+                        help={theme.darkOnly ? `${theme.label} only comes in dark, so this applies to the other themes.` : undefined}
+                    >
+                        <RangePills
+                            presets={MODES}
+                            value={settings.mode}
+                            onChange={(v) => updateSetting("mode", v)}
+                            disabled={theme.darkOnly}
+                        />
+                    </SettingRow>
+                    <div className="py-4 last:pb-0 space-y-3">
+                        <div className="text-sm font-semibold text-fg">Theme</div>
+                        <ThemePicker value={settings.theme} mode={settings.mode} onChange={(v) => updateSetting("theme", v)} />
+                    </div>
+                </SettingRows>
+            </SectionCard>
+
             <SectionCard title="Display" subtitle="Saved in this browser">
                 <SettingRows>
-                    <SettingRow label="Theme">
-                        <RangePills presets={THEMES} value={settings.theme} onChange={(v) => updateSetting("theme", v)} />
-                    </SettingRow>
                     <SettingRow label="Default dashboard range" help="The range the dashboard opens with.">
                         <RangePills
                             presets={RANGES}

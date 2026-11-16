@@ -2,9 +2,11 @@ import React, { useState, useEffect, useCallback } from "react";
 import {
     loadUserSettings,
     saveUserSettings,
+    settingsFromStored,
     type UserSettings,
     DEFAULT_USER_SETTINGS,
 } from "../types/settings";
+import { isDarkScheme, themeInfo } from "../themes/themes";
 import { SettingsContext } from "./SettingsContext";
 
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
@@ -23,42 +25,27 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
         saveUserSettings(DEFAULT_USER_SETTINGS);
     }, []);
 
-    // Theme management: synchronizes .dark class on <html> with user setting and system preference
+    // Puts the theme on <html> (data-theme) and draws it light or dark (the
+    // .dark class), following the device when the mode is "system". The
+    // pre-paint script in index.html does the same before the app loads.
     useEffect(() => {
         const root = document.documentElement;
-        const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-
-        const applyTheme = () => {
-            const theme = settings.theme || "system";
-            const isDark =
-                theme === "dark" ||
-                (theme === "system" && mediaQuery.matches);
-
-            if (isDark) {
-                root.classList.add("dark");
-            } else {
-                root.classList.remove("dark");
-            }
+        const media = window.matchMedia("(prefers-color-scheme: dark)");
+        const theme = themeInfo(settings.theme);
+        const apply = () => {
+            root.dataset.theme = theme.id;
+            root.classList.toggle("dark", isDarkScheme(settings.mode, theme, media.matches));
         };
-
-        applyTheme();
-
-        const listener = () => {
-            if (settings.theme === "system") {
-                applyTheme();
-            }
-        };
-
-        mediaQuery.addEventListener("change", listener);
-        return () => mediaQuery.removeEventListener("change", listener);
-    }, [settings.theme]);
+        apply();
+        media.addEventListener("change", apply);
+        return () => media.removeEventListener("change", apply);
+    }, [settings.mode, settings.theme]);
 
     useEffect(() => {
         const handleStorage = (e: StorageEvent) => {
             if (e.key === "tracker_squared_user_settings" && e.newValue) {
                 try {
-                    const parsed = JSON.parse(e.newValue);
-                    setSettings((prev) => ({ ...prev, ...parsed }));
+                    setSettings(settingsFromStored(JSON.parse(e.newValue)));
                 } catch {
                     // Ignore parse error
                 }

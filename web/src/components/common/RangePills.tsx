@@ -15,12 +15,14 @@ interface RangePillsProps<T extends string> {
   onChange: (range: T) => void;
   // Extra controls inside the same pill bar, styled with rangePillClass.
   trailing?: ReactNode;
+  // Greys the pills out and ignores clicks, e.g. while the choice doesn't apply.
+  disabled?: boolean;
 }
 
 // The segmented 24h / 7d / 30d picker shown in page headers. Pages can add
 // their own options, e.g. the Trackers page's "Current". Also used as the
 // main option switcher in a page section, e.g. Analytics' Portfolio metric.
-export function RangePills<T extends string>({ presets, value, onChange, trailing }: RangePillsProps<T>) {
+export function RangePills<T extends string>({ presets, value, onChange, trailing, disabled = false }: RangePillsProps<T>) {
   return (
     <div className="inline-flex flex-wrap items-center p-1 bg-muted/90 rounded-xl border border-line-strong shadow-2xs">
       {presets.map((opt) => {
@@ -34,7 +36,8 @@ export function RangePills<T extends string>({ presets, value, onChange, trailin
             }}
             title={opt.title}
             aria-pressed={isActive}
-            className={rangePillClass(isActive)}
+            disabled={disabled}
+            className={`${rangePillClass(isActive)} disabled:opacity-50 disabled:cursor-not-allowed`}
           >
             {opt.label}
           </button>

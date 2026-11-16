@@ -1,15 +1,20 @@
 import { DEFAULT_LAYOUT, reconcileLayout, type DashboardLayout } from "../components/dashboard/layout.ts";
+import { DEFAULT_THEME, isModeOption, isThemeId, type ModeOption, type ThemeId } from "../themes/themes.ts";
+
+export type { ModeOption, ThemeId };
 
 export type DashboardRangeOption = "1d" | "1w" | "1m";
 export type UnitSystemOption = "binary" | "decimal"; // binary = KiB/MiB/GiB, decimal = KB/MB/GB
 export type TimeFormatOption = "relative" | "absolute";
-export type ThemeOption = "system" | "light" | "dark";
 
 export interface UserSettings {
     defaultDashboardRange: DashboardRangeOption;
     unitSystem: UnitSystemOption;
     timeFormat: TimeFormatOption;
-    theme: ThemeOption;
+    // Light, dark or follow the device.
+    mode: ModeOption;
+    // The colour theme (see themes/themes.ts).
+    theme: ThemeId;
     dashboardLayout: DashboardLayout;
     combineBonusAndBuffer: boolean;
     defaultUserscriptCooldownMinutes: number;
@@ -22,7 +27,8 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
     defaultDashboardRange: "1w",
     unitSystem: "binary",
     timeFormat: "relative",
-    theme: "system",
+    mode: "system",
+    theme: DEFAULT_THEME,
     dashboardLayout: DEFAULT_LAYOUT,
     combineBonusAndBuffer: true,
     defaultUserscriptCooldownMinutes: 30,
@@ -35,6 +41,22 @@ const STORAGE_KEY = "tracker_squared_user_settings";
 
 let memorySettingsCache: UserSettings | null = null;
 
+// Settings as saved by this or an older version of the app, with anything
+// missing filled from the defaults. Before themes, "theme" held the mode
+// (light, dark or system), so a stored theme that's a mode moves there. A
+// theme that no longer exists falls back to the default.
+export function settingsFromStored(parsed: unknown): UserSettings {
+    const stored = (parsed && typeof parsed === "object" ? parsed : {}) as Record<string, unknown>;
+    const legacyMode = isModeOption(stored.theme) ? stored.theme : undefined;
+    return {
+        ...DEFAULT_USER_SETTINGS,
+        ...stored,
+        mode: isModeOption(stored.mode) ? stored.mode : (legacyMode ?? DEFAULT_USER_SETTINGS.mode),
+        theme: isThemeId(stored.theme) ? stored.theme : DEFAULT_USER_SETTINGS.theme,
+        dashboardLayout: reconcileLayout(stored.dashboardLayout),
+    };
+}
+
 export function loadUserSettings(): UserSettings {
     if (memorySettingsCache) return memorySettingsCache;
     try {
@@ -43,12 +65,7 @@ export function loadUserSettings(): UserSettings {
             memorySettingsCache = DEFAULT_USER_SETTINGS;
             return DEFAULT_USER_SETTINGS;
         }
-        const parsed = JSON.parse(item);
-        const loaded: UserSettings = {
-            ...DEFAULT_USER_SETTINGS,
-            ...parsed,
-            dashboardLayout: reconcileLayout(parsed?.dashboardLayout),
-        };
+        const loaded = settingsFromStored(JSON.parse(item));
         memorySettingsCache = loaded;
         return loaded;
     } catch {

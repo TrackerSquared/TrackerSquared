@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "./themes/tokens.css";
 @import "./themes/tracker2.css";
+@import "./themes/catppuccin.css";
 
 @theme {
   /* For loading placeholders (use instead of animate-pulse). The placeholder

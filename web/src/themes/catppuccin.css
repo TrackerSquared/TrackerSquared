@@ -1,0 +1,89 @@
+/* Catppuccin: Latte for light, Mocha for dark.
+
+   Palette from https://github.com/catppuccin/palette
+   Copyright (c) 2021 Catppuccin. MIT licence:
+
+   Permission is hereby granted, free of charge, to any person obtaining a copy
+   of this software and associated documentation files (the "Software"), to deal
+   in the Software without restriction, including without limitation the rights
+   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+   copies of the Software, and to permit persons to whom the Software is
+   furnished to do so, subject to the following conditions:
+
+   The above copyright notice and this permission notice shall be included in all
+   copies or substantial portions of the Software.
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+   SOFTWARE.
+
+   Warning takes peach and stale takes yellow, so the two stay apart.
+
+   The light values are under :not(.dark) so none of them leak into dark,
+   where anything left out is worked out again by tokens.css. */
+
+[data-theme="catppuccin"]:not(.dark) {
+  --canvas: #e6e9ef; /* mantle */
+  --surface: #eff1f5; /* base */
+  --raised: #eff1f5; /* base */
+
+  --fg: #4c4f69; /* text */
+  --fg-secondary: #5c5f77; /* subtext1 */
+  --fg-muted: #6c6f85; /* subtext0 */
+  --fg-subtle: #8c8fa1; /* overlay1 */
+
+  --line: #ccd0da; /* surface0 */
+
+  --accent: #1e66f5; /* blue */
+  --success: color-mix(in oklab, #40a02b 80%, black); /* green, darkened so text on it reads */
+  --warning: #fe640b; /* peach */
+  --danger: #d20f39; /* red */
+  --stale: #df8e1d; /* yellow */
+  --on-solid: #fff; /* white rather than base, so it reads on the blue */
+
+  --inverse: #4c4f69; /* text */
+  --on-inverse: #eff1f5; /* base */
+
+  /* Latte is soft on purpose, so text in a colour, and text on a tint, is
+     darkened to stay readable. */
+  --fg-secondary: #4c4f69; /* text */
+  --fg-muted: #5c5f77; /* subtext1 */
+  --accent-fg: color-mix(in oklab, #1e66f5 85%, black);
+  --success-fg: color-mix(in oklab, #40a02b 70%, black);
+  --warning-fg: color-mix(in oklab, #fe640b 65%, black);
+  --danger-fg: #d20f39;
+  --accent-strong: color-mix(in oklab, #1e66f5 70%, black);
+  --success-strong: color-mix(in oklab, #40a02b 60%, black);
+  --warning-strong: color-mix(in oklab, #fe640b 55%, black);
+  --danger-strong: color-mix(in oklab, #d20f39 80%, black);
+  --stale-strong: color-mix(in oklab, #df8e1d 55%, black);
+}
+
+[data-theme="catppuccin"].dark {
+  --canvas: #11111b; /* crust */
+  --surface: #1e1e2e; /* base */
+  --raised: #313244; /* surface0 */
+
+  --fg: #cdd6f4; /* text */
+  --fg-secondary: #bac2de; /* subtext1 */
+  --fg-muted: #a6adc8; /* subtext0 */
+  --fg-subtle: #7f849c; /* overlay1 */
+
+  --line: #313244; /* surface0 */
+  --line-strong: #45475a; /* surface1 */
+  --line-emphasis: #585b70; /* surface2 */
+
+  --accent: #89b4fa; /* blue */
+  --success: #a6e3a1; /* green */
+  --warning: #fab387; /* peach */
+  --danger: #f38ba8; /* red */
+  --stale: #f9e2af; /* yellow */
+  --on-solid: #11111b; /* crust: the accents are pastel, so text on them is dark */
+
+  --inverse: #313244; /* surface0 */
+  --on-inverse: #cdd6f4; /* text */
+}

@@ -2,10 +2,12 @@
    border-line…) and never a raw palette shade, so a theme only has to change
    the values behind them.
 
-   A theme file (see tracker2.css) sets the base values below for
-   [data-theme="<id>"], and again for [data-theme="<id>"].dark if it has a dark
-   variant. Everything under "Derived" is worked out from the base values; a
+   A theme file (see catppuccin.css) sets the base values below for
+   [data-theme="<id>"]:not(.dark), and again for [data-theme="<id>"].dark if
+   it has a dark variant (a dark-only theme uses one [data-theme="<id>"]
+   block). Everything under "Derived" is worked out from the base values; a
    theme may set any of those too when the derived colour isn't good enough.
+   Run `npm run contrast` after changing a theme.
 
    Base values every theme sets:
      --canvas         the page behind everything

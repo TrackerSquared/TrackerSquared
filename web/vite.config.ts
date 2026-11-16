@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { THEMES } from './src/themes/themes.ts'
 
 /**
  * Starts downloading the Dashboard's code from the HTML when the app opens on
@@ -60,9 +61,25 @@ function preloadLandingPage(): Plugin {
   }
 }
 
+/**
+ * Fills in the theme list the pre-paint script in index.html needs (each
+ * theme id and whether it's dark only), so it comes from src/themes/themes.ts
+ * rather than a second copy.
+ */
+function themeList(): Plugin {
+  return {
+    name: 'theme-list',
+    transformIndexHtml(html) {
+      const themes = Object.fromEntries(THEMES.map((t) => [t.id, Boolean(t.darkOnly)]))
+      if (html.split('__THEMES__').length !== 2) throw new Error('theme-list: index.html needs exactly one __THEMES__')
+      return html.replace('__THEMES__', JSON.stringify(themes))
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss(), preloadLandingPage()],
+  plugins: [react(), tailwindcss(), themeList(), preloadLandingPage()],
   define: {
     // Tells a saved query cache which build wrote it (see src/lib/persistence.ts).
     __BUILD_ID__: JSON.stringify(new Date().toISOString()),
