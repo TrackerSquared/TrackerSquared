@@ -1,0 +1,59 @@
+/* Tokyo Night: Tokyo Night Light for light, Tokyo Night (night) for dark.
+
+   Palette from https://github.com/enkia/tokyo-night-vscode-theme
+   Copyright (c) 2018-present Enkia. MIT licence, full text in LICENSES.md.
+
+   Only the main background, foreground, comment and accent colours are
+   taken from the palette; the page behind the cards and the mid greys are
+   mixed from them. Warning takes orange and stale a dimmed yellow, since the
+   palette's orange and yellow are close. */
+
+[data-theme="tokyo-night"]:not(.dark) {
+  --canvas: color-mix(in oklab, #e6e7ed 93%, #343b58);
+  --surface: #e6e7ed; /* background */
+  --raised: color-mix(in oklab, #e6e7ed 60%, white);
+
+  --fg: #343b58; /* foreground */
+  --fg-secondary: color-mix(in oklab, #343b58 85%, #6c6e75);
+  --fg-muted: color-mix(in oklab, #6c6e75 75%, #343b58); /* comment, darkened */
+  --fg-subtle: color-mix(in oklab, #6c6e75 80%, #e6e7ed);
+
+  --line: color-mix(in oklab, #e6e7ed 82%, #343b58);
+
+  --accent: #2959aa; /* blue */
+  --success: #385f0d; /* green */
+  --warning: color-mix(in oklab, #965027 80%, #ff9e64); /* orange, lifted towards the night orange */
+  --warning-strong: color-mix(in oklab, #965027 75%, #343b58);
+  --danger: #8c4351; /* red */
+  --stale: color-mix(in oklab, #8f5e15 60%, #e6e7ed); /* yellow, lightened */
+  --stale-strong: color-mix(in oklab, #8f5e15 80%, #343b58);
+  --on-solid: #e6e7ed; /* background */
+
+  --inverse: #343b58; /* foreground */
+  --on-inverse: #e6e7ed; /* background */
+}
+
+[data-theme="tokyo-night"].dark {
+  --canvas: color-mix(in oklab, #1a1b26 80%, black);
+  --surface: #1a1b26; /* background */
+  --raised: color-mix(in oklab, #1a1b26 88%, #a9b1d6);
+
+  --fg: #a9b1d6; /* foreground */
+  --fg-secondary: color-mix(in oklab, #a9b1d6 90%, #565f89);
+  --fg-muted: color-mix(in oklab, #a9b1d6 70%, #565f89);
+  --fg-subtle: color-mix(in oklab, #a9b1d6 35%, #565f89);
+
+  --line: color-mix(in oklab, #1a1b26 82%, #a9b1d6);
+  --line-strong: color-mix(in oklab, #1a1b26 72%, #a9b1d6);
+  --line-emphasis: #565f89; /* comment */
+
+  --accent: #7aa2f7; /* blue */
+  --success: #9ece6a; /* green */
+  --warning: #ff9e64; /* orange */
+  --danger: #f7768e; /* red */
+  --stale: color-mix(in oklab, #e0af68 75%, #565f89); /* yellow, dimmed */
+  --on-solid: #1a1b26; /* background */
+
+  --inverse: color-mix(in oklab, #1a1b26 75%, #a9b1d6);
+  --on-inverse: #a9b1d6; /* foreground */
+}

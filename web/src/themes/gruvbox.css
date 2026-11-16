@@ -1,0 +1,57 @@
+/* Gruvbox: the light palette with its "faded" colours, and the dark palette
+   with its "bright" ones, as Gruvbox itself pairs them.
+
+   Palette from https://github.com/morhetz/gruvbox by morhetz, MIT/X11 licence
+   as its README states; see LICENSES.md. */
+
+[data-theme="gruvbox"]:not(.dark) {
+  --canvas: #f2e5bc; /* light0_soft */
+  --surface: #fbf1c7; /* light0 */
+  --raised: #f9f5d7; /* light0_hard */
+
+  --fg: #3c3836; /* dark1 */
+  --fg-secondary: #504945; /* dark2 */
+  --fg-muted: #665c54; /* dark3 */
+  --fg-subtle: #928374; /* gray */
+
+  --line: #ebdbb2; /* light1 */
+  --line-strong: #d5c4a1; /* light2 */
+  --line-emphasis: #bdae93; /* light3 */
+
+  --accent: #076678; /* faded_blue */
+  --success: #79740e; /* faded_green */
+  --warning: #af3a03; /* faded_orange */
+  --danger: #9d0006; /* faded_red */
+  --stale: #b57614; /* faded_yellow */
+  --on-solid: #fbf1c7; /* light0 */
+  --stale-strong: color-mix(in oklab, #b57614 55%, #3c3836);
+
+  --inverse: #3c3836; /* dark1 */
+  --on-inverse: #fbf1c7; /* light0 */
+}
+
+[data-theme="gruvbox"].dark {
+  --canvas: #1d2021; /* dark0_hard */
+  --surface: #282828; /* dark0 */
+  --raised: #3c3836; /* dark1 */
+
+  --fg: #ebdbb2; /* light1 */
+  --fg-secondary: #d5c4a1; /* light2 */
+  --fg-muted: #bdae93; /* light3 */
+  --fg-subtle: #a89984; /* light4 */
+
+  --line: #3c3836; /* dark1 */
+  --line-strong: #504945; /* dark2 */
+  --line-emphasis: #665c54; /* dark3 */
+
+  --accent: #83a598; /* bright_blue */
+  --success: #b8bb26; /* bright_green */
+  --warning: #fe8019; /* bright_orange */
+  --danger: #fb4934; /* bright_red */
+  --stale: #fabd2f; /* bright_yellow */
+  --on-solid: #1d2021; /* dark0_hard */
+  --danger-fg: color-mix(in oklab, #fb4934 85%, #ebdbb2);
+
+  --inverse: #504945; /* dark2 */
+  --on-inverse: #ebdbb2; /* light1 */
+}

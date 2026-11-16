@@ -1,0 +1,71 @@
+/* Nord: Snow Storm for light, Polar Night for dark, Frost for the accent.
+
+   Palette from https://github.com/nordtheme/nord
+   Copyright (c) 2016-present Sven Greb. MIT licence, full text in LICENSES.md.
+
+   Nord is deliberately low in contrast, so its coloured text is darkened in
+   light, and mid greys are mixed from the palette where it has none. Its
+   orange and red are too close to tell apart as warning and danger, so
+   warning takes the yellow and stale a second yellow set apart from it by
+   lightness. */
+
+[data-theme="nord"]:not(.dark) {
+  --canvas: #e5e9f0; /* nord5 */
+  --surface: #eceff4; /* nord6 */
+  --raised: #eceff4; /* nord6 */
+
+  --fg: #2e3440; /* nord0 */
+  --fg-secondary: #3b4252; /* nord1 */
+  --fg-muted: #4c566a; /* nord3 */
+  --fg-subtle: color-mix(in oklab, #4c566a 75%, #eceff4);
+
+  --line: #d8dee9; /* nord4 */
+
+  /* Aurora and Frost darkened towards nord0, so text in them, and light text
+     on them, reads on Snow Storm. */
+  --accent: color-mix(in oklab, #5e81ac 72%, #2e3440); /* nord10 */
+  --success: color-mix(in oklab, #a3be8c 50%, #2e3440); /* nord14 */
+  --warning: color-mix(in oklab, #ebcb8b 65%, #2e3440); /* nord13 */
+  --warning-fg: color-mix(in oklab, #ebcb8b 45%, #2e3440);
+  --warning-strong: color-mix(in oklab, #ebcb8b 35%, #2e3440);
+  --danger: color-mix(in oklab, #bf616a 75%, #2e3440); /* nord11 */
+  --stale: #ebcb8b; /* nord13 */
+  --stale-fg: color-mix(in oklab, #ebcb8b 60%, #2e3440);
+  --stale-strong: color-mix(in oklab, #ebcb8b 32%, #2e3440);
+  --on-solid: #eceff4; /* nord6 */
+
+  --inverse: #3b4252; /* nord1 */
+  --on-inverse: #eceff4; /* nord6 */
+}
+
+[data-theme="nord"].dark {
+  --canvas: #2e3440; /* nord0 */
+  --surface: #3b4252; /* nord1 */
+  --raised: #434c5e; /* nord2 */
+
+  --fg: #eceff4; /* nord6 */
+  --fg-secondary: #e5e9f0; /* nord5 */
+  --fg-muted: #d8dee9; /* nord4 */
+  --fg-subtle: color-mix(in oklab, #d8dee9 60%, #4c566a);
+
+  --line: #434c5e; /* nord2 */
+  --line-strong: #4c566a; /* nord3 */
+  --line-emphasis: color-mix(in oklab, #4c566a 70%, #d8dee9);
+
+  --accent: #88c0d0; /* nord8 */
+  --success: #a3be8c; /* nord14 */
+  --warning: #ebcb8b; /* nord13 */
+  --stale: color-mix(in oklab, #ebcb8b 70%, #2e3440); /* nord13, dimmed */
+  --stale-fg: color-mix(in oklab, #ebcb8b 80%, #d8dee9);
+  --stale-strong: color-mix(in oklab, #ebcb8b 70%, #eceff4);
+  --on-solid: #2e3440; /* nord0 */
+
+  /* Polar Night's surfaces are fairly light, so red is lifted towards Snow
+     Storm for text. */
+  --danger: color-mix(in oklab, #bf616a 65%, #eceff4); /* nord11 */
+  --danger-fg: color-mix(in oklab, #bf616a 55%, #eceff4);
+  --danger-strong: color-mix(in oklab, #bf616a 35%, #eceff4);
+
+  --inverse: #4c566a; /* nord3 */
+  --on-inverse: #eceff4; /* nord6 */
+}

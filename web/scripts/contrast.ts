@@ -5,7 +5,9 @@
 //
 // A pair passes if it meets its WCAG ratio, or is at least as good as the
 // same pair in Tracker² (the default theme isn't perfect either, and a preset
-// only has to be no worse). Exits 1 if anything fails.
+// only has to be no worse). It also checks the status colours (accent,
+// success, warning, danger, stale) are far enough apart to tell from each
+// other. Exits 1 if anything fails.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -249,6 +251,23 @@ function measure(theme: string, dark: boolean): Map<string, number> {
     return new Map(PAIRS.map((p) => [p.label, ratio(flatten([color(p.fg), color("surface")]), flatten([...p.bg.map(color)]))]));
 }
 
+// The status colours have to stay tellable apart: warning from danger, stale
+// from warning and so on. Distance is in Oklab, where 0.1 is a clear step.
+const STATUS_ROLES = ["accent", "success", "warning", "danger", "stale"];
+const MIN_STATUS_DISTANCE = 0.08;
+
+function closestStatusPair(theme: string, dark: boolean): { pair: string; distance: number } {
+    const vars = variablesFor(rules, palette, theme, dark);
+    const lab = STATUS_ROLES.map((role) => srgbToLab(...flatten([parse(`var(--${role})`, vars)])));
+    let best = { pair: "", distance: Infinity };
+    for (let i = 0; i < lab.length; i++)
+        for (let j = i + 1; j < lab.length; j++) {
+            const d = Math.hypot(lab[i].L - lab[j].L, lab[i].a - lab[j].a, lab[i].b - lab[j].b);
+            if (d < best.distance) best = { pair: `${STATUS_ROLES[i]} / ${STATUS_ROLES[j]}`, distance: d };
+        }
+    return best;
+}
+
 let failures = 0;
 for (const scheme of ["light", "dark"] as const) {
     const baseline = measure(DEFAULT_THEME, scheme === "dark");
@@ -266,6 +285,10 @@ for (const scheme of ["light", "dark"] as const) {
             const note = meets ? "" : noWorse ? `  (below ${p.min}, Tracker² ${base.toFixed(2)})` : `  (needs ${p.min} or Tracker²'s ${base.toFixed(2)})`;
             console.log(`  ${mark}  ${p.label.padEnd(30)} ${r.toFixed(2).padStart(5)}${note}`);
         }
+        const closest = closestStatusPair(theme.id, scheme === "dark");
+        const apart = closest.distance >= MIN_STATUS_DISTANCE;
+        if (!apart) failures++;
+        console.log(`  ${apart ? "  ok" : "FAIL"}  ${"closest status colours".padEnd(30)} ${closest.distance.toFixed(2).padStart(5)}  (${closest.pair}${apart ? "" : `, needs ${MIN_STATUS_DISTANCE}`})`);
     }
 }
 

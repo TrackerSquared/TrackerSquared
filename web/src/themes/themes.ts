@@ -1,8 +1,9 @@
 // The colour themes a user can pick. Each has a CSS file in this folder,
-// imported from index.css, that sets the values in tokens.css for
-// [data-theme="<id>"] (and [data-theme="<id>"].dark for its dark variant).
+// imported from index.css, that sets the values in tokens.css for its light
+// and dark variants (see the top of tokens.css).
 //
-// Adding a theme: write its CSS file, import it in index.css, add it here.
+// Adding a theme: write its CSS file, import it in index.css, add it here,
+// credit its palette in LICENSES.md and run `npm run contrast`.
 // This file is also read by vite.config.ts (for the pre-paint script in
 // index.html) and scripts/contrast.ts, so it mustn't import anything.
 
@@ -19,6 +20,10 @@ export interface ThemeInfo {
 const THEME_LIST = [
     { id: "tracker2", label: "Tracker²" },
     { id: "catppuccin", label: "Catppuccin", credit: "Latte and Mocha palettes by Catppuccin, MIT licence" },
+    { id: "nord", label: "Nord", credit: "Nord palette by Sven Greb, MIT licence" },
+    { id: "gruvbox", label: "Gruvbox", credit: "Gruvbox palette by morhetz, MIT/X11 licence" },
+    { id: "dracula", label: "Dracula", credit: "Dracula and Alucard palettes by Dracula Theme, MIT licence" },
+    { id: "tokyo-night", label: "Tokyo Night", credit: "Tokyo Night palettes by Enkia, MIT licence" },
 ] as const satisfies readonly ThemeInfo[];
 
 export type ThemeId = (typeof THEME_LIST)[number]["id"];

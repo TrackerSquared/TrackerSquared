@@ -1,0 +1,55 @@
+/* Dracula, with Alucard (its official light variant) for light.
+
+   Palette from https://draculatheme.com/spec (https://github.com/dracula/dracula-theme)
+   Copyright (c) 2023 Dracula Theme. MIT licence, full text in LICENSES.md.
+
+   The spec gives one background each, so the page behind the cards is mixed
+   a little darker from it. Warning takes orange and stale takes yellow. */
+
+[data-theme="dracula"]:not(.dark) {
+  --canvas: color-mix(in oklab, #fffbeb 94%, #6c664b);
+  --surface: #fffbeb; /* background */
+  --raised: #fffbeb; /* background */
+
+  --fg: #1f1f1f; /* foreground */
+  --fg-secondary: color-mix(in oklab, #1f1f1f 70%, #6c664b);
+  --fg-muted: #6c664b; /* comment */
+  --fg-subtle: color-mix(in oklab, #6c664b 75%, #fffbeb);
+
+  --line: #cfcfde; /* selection */
+
+  --accent: #644ac9; /* purple */
+  --success: #14710a; /* green */
+  --warning: #a34d14; /* orange */
+  --danger: #cb3a2a; /* red */
+  --stale: #846e15; /* yellow */
+  --on-solid: #fffbeb; /* background */
+
+  --inverse: #1f1f1f; /* foreground */
+  --on-inverse: #fffbeb; /* background */
+}
+
+[data-theme="dracula"].dark {
+  --canvas: color-mix(in oklab, #282a36 80%, black);
+  --surface: #282a36; /* background */
+  --raised: #44475a; /* selection */
+
+  --fg: #f8f8f2; /* foreground */
+  --fg-secondary: color-mix(in oklab, #f8f8f2 85%, #6272a4);
+  --fg-muted: color-mix(in oklab, #f8f8f2 65%, #6272a4);
+  --fg-subtle: color-mix(in oklab, #f8f8f2 35%, #6272a4);
+
+  --line: #44475a; /* selection */
+  --line-strong: color-mix(in oklab, #44475a 70%, #6272a4);
+  --line-emphasis: #6272a4; /* comment */
+
+  --accent: #bd93f9; /* purple */
+  --success: #50fa7b; /* green */
+  --warning: #ffb86c; /* orange */
+  --danger: #ff5555; /* red */
+  --stale: #f1fa8c; /* yellow */
+  --on-solid: #282a36; /* background */
+
+  --inverse: #44475a; /* selection */
+  --on-inverse: #f8f8f2; /* foreground */
+}
