@@ -27,6 +27,24 @@ export function metricColorVar(key: MetricColorKey): string {
     return `--metric-${key.replace(/_/g, "-")}`;
 }
 
+// The colours the user has picked in place of the defaults, by metric. Hex
+// (#rrggbb), which is what a colour input gives and takes.
+export type MetricColorOverrides = Partial<Record<MetricColorKey, string>>;
+
+const HEX = /^#[0-9a-f]{6}$/i;
+
+export function isMetricColorKey(value: string): value is MetricColorKey {
+    return (METRIC_COLOR_KEYS as readonly string[]).includes(value);
+}
+
+// Overrides as stored, keeping only known metrics with a hex colour.
+export function metricColorsFromStored(stored: unknown): MetricColorOverrides {
+    if (!stored || typeof stored !== "object") return {};
+    return Object.fromEntries(
+        Object.entries(stored).filter(([key, value]) => isMetricColorKey(key) && typeof value === "string" && HEX.test(value))
+    );
+}
+
 // A colour usable anywhere CSS is: a style, or an SVG stroke or fill.
 export function metricColor(key: MetricColorKey): string {
     return `var(${metricColorVar(key)})`;

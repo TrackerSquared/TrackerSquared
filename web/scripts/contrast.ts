@@ -3,16 +3,15 @@
 // measures the pairs the app actually draws, such as body text on a card or
 // text on a solid button. Run with `npm run contrast`.
 //
-// A pair passes if it meets its WCAG ratio, or is at least as good as the
-// same pair in Tracker² (the default theme isn't perfect either, and a preset
-// only has to be no worse). It also checks the status colours (accent,
+// A pair passes if it meets its WCAG ratio, or a lower floor where the app's
+// original colours already went below it (see FLOORS). It also checks the status colours (accent,
 // success, warning, danger, stale) are far enough apart to tell from each
 // other. Exits 1 if anything fails.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DEFAULT_THEME, THEMES } from "../src/themes/themes.ts";
+import { THEMES } from "../src/themes/themes.ts";
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), "..", "src");
 
@@ -240,6 +239,25 @@ const PAIRS: Pair[] = [
     })),
 ];
 
+// Pairs the app's original look (slate and blue, before themes) shipped below
+// the WCAG ratio, and the ratio it had. A theme only has to match these, so
+// presets aren't held to a higher bar than the app has always had.
+const FLOORS: Record<"light" | "dark", Record<string, number>> = {
+    light: {
+        "fg-muted on muted": 4.35,
+        "fg-subtle on surface": 2.63,
+        "success-fg on surface": 3.67,
+        "warning-fg on surface": 3.19,
+        "stale-fg on surface": 1.91,
+        "on-solid on success": 3.67,
+        "on-solid on warning": 2.15,
+    },
+    dark: {
+        "on-solid on success": 3.67,
+        "on-solid on warning": 2.15,
+    },
+};
+
 // --- Running it ----------------------------------------------------------------
 
 const rules = themeRules();
@@ -270,19 +288,22 @@ function closestStatusPair(theme: string, dark: boolean): { pair: string; distan
 
 let failures = 0;
 for (const scheme of ["light", "dark"] as const) {
-    const baseline = measure(DEFAULT_THEME, scheme === "dark");
     for (const theme of THEMES) {
         if (theme.darkOnly && scheme === "light") continue;
         const results = measure(theme.id, scheme === "dark");
         console.log(`\n${theme.label} (${scheme})`);
         for (const p of PAIRS) {
             const r = results.get(p.label)!;
-            const base = baseline.get(p.label)!;
+            const floor = FLOORS[scheme][p.label];
             const meets = r >= p.min;
-            const noWorse = r >= base - 0.01;
-            const mark = meets ? "  ok" : noWorse ? "  ~ " : "FAIL";
-            if (!meets && !noWorse) failures++;
-            const note = meets ? "" : noWorse ? `  (below ${p.min}, Tracker² ${base.toFixed(2)})` : `  (needs ${p.min} or Tracker²'s ${base.toFixed(2)})`;
+            const aboveFloor = floor !== undefined && r >= floor - 0.01;
+            const mark = meets ? "  ok" : aboveFloor ? "  ~ " : "FAIL";
+            if (!meets && !aboveFloor) failures++;
+            const note = meets
+                ? ""
+                : aboveFloor
+                  ? `  (below ${p.min}, floor ${floor})`
+                  : `  (needs ${p.min}${floor !== undefined ? ` or the floor ${floor}` : ""})`;
             console.log(`  ${mark}  ${p.label.padEnd(30)} ${r.toFixed(2).padStart(5)}${note}`);
         }
         const closest = closestStatusPair(theme.id, scheme === "dark");

@@ -1,7 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./themes/tokens.css";
-@import "./themes/tracker2.css";
 @import "./themes/catppuccin.css";
 @import "./themes/nord.css";
 @import "./themes/gruvbox.css";

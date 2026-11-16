@@ -7,6 +7,7 @@ import {
     DEFAULT_USER_SETTINGS,
 } from "../types/settings";
 import { isDarkScheme, themeInfo } from "../themes/themes";
+import { METRIC_COLOR_KEYS, metricColorVar } from "../utils/metricColors";
 import { SettingsContext } from "./SettingsContext";
 
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
@@ -40,6 +41,17 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
         media.addEventListener("change", apply);
         return () => media.removeEventListener("change", apply);
     }, [settings.mode, settings.theme]);
+
+    // Puts the user's metric colours on <html>, where they win over the
+    // defaults in tokens.css. A metric without one goes back to its default.
+    useEffect(() => {
+        const style = document.documentElement.style;
+        for (const key of METRIC_COLOR_KEYS) {
+            const color = settings.metricColors[key];
+            if (color) style.setProperty(metricColorVar(key), color);
+            else style.removeProperty(metricColorVar(key));
+        }
+    }, [settings.metricColors]);
 
     useEffect(() => {
         const handleStorage = (e: StorageEvent) => {

@@ -1,25 +1,35 @@
 <!doctype html>
-<html lang="en" data-theme="tracker2">
+<html lang="en" data-theme="tokyo-night">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Tracker²</title>
     <script>
-      // Sets the theme and light/dark before the first paint, so the page
-      // doesn't flash in the wrong colours. SettingsProvider keeps it up to
-      // date after that. vite.config.ts fills in the theme list from
-      // src/themes/themes.ts: each theme id and whether it's dark only.
+      // Sets the theme, light/dark and metric colours before the first
+      // paint, so the page doesn't flash in the wrong colours.
+      // SettingsProvider keeps them up to date after that. vite.config.ts
+      // fills in the theme list from src/themes/themes.ts: each theme id and
+      // whether it's dark only.
       (function () {
         var themes = __THEMES__;
         var mode = "system";
-        var theme = "tracker2";
+        var theme = "tokyo-night";
         try {
           var stored = JSON.parse(localStorage.getItem("tracker_squared_user_settings") || "{}");
           // Before themes, "theme" held the mode.
           var storedMode = stored.mode || stored.theme;
           if (storedMode === "light" || storedMode === "dark" || storedMode === "system") mode = storedMode;
           if (Object.prototype.hasOwnProperty.call(themes, stored.theme)) theme = stored.theme;
+          // Metric colours picked in Settings, in place of the defaults.
+          var colors = stored.metricColors;
+          if (colors && typeof colors === "object") {
+            for (var key in colors) {
+              if (/^[a-z_]+$/.test(key) && /^#[0-9a-fA-F]{6}$/.test(colors[key])) {
+                document.documentElement.style.setProperty("--metric-" + key.replace(/_/g, "-"), colors[key]);
+              }
+            }
+          }
         } catch (_) {}
         var dark =
           themes[theme] ||

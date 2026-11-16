@@ -1,5 +1,6 @@
 import { DEFAULT_LAYOUT, reconcileLayout, type DashboardLayout } from "../components/dashboard/layout.ts";
 import { DEFAULT_THEME, isModeOption, isThemeId, type ModeOption, type ThemeId } from "../themes/themes.ts";
+import { metricColorsFromStored, type MetricColorOverrides } from "../utils/metricColors.ts";
 
 export type { ModeOption, ThemeId };
 
@@ -15,6 +16,8 @@ export interface UserSettings {
     mode: ModeOption;
     // The colour theme (see themes/themes.ts).
     theme: ThemeId;
+    // Metric colours picked in place of the defaults in themes/tokens.css.
+    metricColors: MetricColorOverrides;
     dashboardLayout: DashboardLayout;
     combineBonusAndBuffer: boolean;
     defaultUserscriptCooldownMinutes: number;
@@ -29,6 +32,7 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
     timeFormat: "relative",
     mode: "system",
     theme: DEFAULT_THEME,
+    metricColors: {},
     dashboardLayout: DEFAULT_LAYOUT,
     combineBonusAndBuffer: true,
     defaultUserscriptCooldownMinutes: 30,
@@ -53,6 +57,7 @@ export function settingsFromStored(parsed: unknown): UserSettings {
         ...stored,
         mode: isModeOption(stored.mode) ? stored.mode : (legacyMode ?? DEFAULT_USER_SETTINGS.mode),
         theme: isThemeId(stored.theme) ? stored.theme : DEFAULT_USER_SETTINGS.theme,
+        metricColors: metricColorsFromStored(stored.metricColors),
         dashboardLayout: reconcileLayout(stored.dashboardLayout),
     };
 }

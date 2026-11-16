@@ -10,6 +10,7 @@ import { DataFreshnessSettings } from "./DataFreshnessSettings";
 import { SettingRow, SettingRows } from "./SettingRow";
 import { SettingsPanelHeader } from "./SettingsPanelHeader";
 import { ThemePicker } from "./ThemePicker";
+import { MetricColorPicker } from "./MetricColorPicker";
 
 const MODES: RangePillOption<ModeOption>[] = [
     { value: "system", label: "System", title: "Follow your device's setting" },
@@ -63,6 +64,19 @@ export function GeneralSettingsPanel() {
                     <div className="py-4 last:pb-0 space-y-3">
                         <div className="text-sm font-semibold text-fg">Theme</div>
                         <ThemePicker value={settings.theme} mode={settings.mode} onChange={(v) => updateSetting("theme", v)} />
+                    </div>
+                    <div className="py-4 last:pb-0 space-y-3">
+                        <div>
+                            <div className="text-sm font-semibold text-fg">Metric colours</div>
+                            <p className="text-xs text-fg-muted mt-0.5">
+                                Each metric's chart line, cards and chips, in every theme.
+                            </p>
+                        </div>
+                        <MetricColorPicker
+                            value={settings.metricColors}
+                            theme={settings.theme}
+                            onChange={(v) => updateSetting("metricColors", v)}
+                        />
                     </div>
                 </SettingRows>
             </SectionCard>

@@ -18,19 +18,18 @@ export interface ThemeInfo {
 }
 
 const THEME_LIST = [
-    { id: "tracker2", label: "Tracker²" },
+    { id: "tokyo-night", label: "Tokyo Night", credit: "Tokyo Night palettes by Enkia, MIT licence" },
     { id: "catppuccin", label: "Catppuccin", credit: "Latte and Mocha palettes by Catppuccin, MIT licence" },
     { id: "nord", label: "Nord", credit: "Nord palette by Sven Greb, MIT licence" },
     { id: "gruvbox", label: "Gruvbox", credit: "Gruvbox palette by morhetz, MIT/X11 licence" },
     { id: "dracula", label: "Dracula", credit: "Dracula and Alucard palettes by Dracula Theme, MIT licence" },
-    { id: "tokyo-night", label: "Tokyo Night", credit: "Tokyo Night palettes by Enkia, MIT licence" },
 ] as const satisfies readonly ThemeInfo[];
 
 export type ThemeId = (typeof THEME_LIST)[number]["id"];
 
 export const THEMES: readonly (ThemeInfo & { id: ThemeId })[] = THEME_LIST;
 
-export const DEFAULT_THEME: ThemeId = "tracker2";
+export const DEFAULT_THEME: ThemeId = "tokyo-night";
 
 export type ModeOption = "system" | "light" | "dark";
 
