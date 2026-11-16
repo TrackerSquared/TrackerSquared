@@ -72,7 +72,7 @@ export function BonusTierDrawerCard({
           <div className="bg-surface/80 rounded-xl p-3.5 sm:p-4 border border-line shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
             {/* Column 1: Exchange Item & Cost */}
             <div className="min-w-[150px] space-y-0.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-fg-subtle">
+              <span className="text-2xs font-bold uppercase tracking-wider text-fg-subtle">
                 Exchange Item
               </span>
               <div className="text-base sm:text-lg font-black text-fg tracking-tight">
@@ -85,7 +85,7 @@ export function BonusTierDrawerCard({
 
             {/* Column 2: Effective Rate */}
             <div className="min-w-[140px] space-y-0.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-fg-subtle">
+              <span className="text-2xs font-bold uppercase tracking-wider text-fg-subtle">
                 Effective Rate
               </span>
               <div className="text-sm font-bold text-fg">
@@ -97,7 +97,7 @@ export function BonusTierDrawerCard({
 
             {/* Column 3: Purchasable Balance */}
             <div className="min-w-[140px] space-y-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-fg-subtle">
+              <span className="text-2xs font-bold uppercase tracking-wider text-fg-subtle">
                 Purchasable Balance
               </span>
               <div>
@@ -106,7 +106,7 @@ export function BonusTierDrawerCard({
                     <span className="inline-flex items-center gap-1 text-xs font-bold text-success-strong bg-success-soft px-2 py-0.5 rounded-md ring-1 ring-success/20">
                       <span>{singleTier.timesHit}x Affordable</span>
                     </span>
-                    <div className="text-[11px] text-fg-muted font-medium">
+                    <div className="text-2xs text-fg-muted font-medium">
                       Yields {singleTier.totalValuePurchasedStr}
                     </div>
                   </div>
@@ -146,7 +146,7 @@ export function BonusTierDrawerCard({
                 />
               </div>
 
-              <div className="flex items-center justify-between text-[11px] text-fg-muted">
+              <div className="flex items-center justify-between text-2xs text-fg-muted">
                 <span>
                   {singleTier.isUnlocked
                     ? `${singleTier.pointsToNextHit.toLocaleString()} BP to next`
@@ -254,11 +254,11 @@ export function BonusTierDrawerCard({
                       <span className="text-xs font-bold text-fg whitespace-nowrap">
                         {tier.rewardStr}
                       </span>
-                      <span className="text-[11px] font-medium text-fg-subtle whitespace-nowrap">
+                      <span className="text-2xs font-medium text-fg-subtle whitespace-nowrap">
                         {tier.points >= 1000 ? `${(tier.points / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 })}k` : tier.points} BP
                       </span>
                       {tier.isNextTarget && (
-                        <span className="text-[10px] font-bold text-tone-fg whitespace-nowrap mt-0.5">
+                        <span className="text-3xs font-bold text-tone-fg whitespace-nowrap mt-0.5">
                           {tier.neededPoints.toLocaleString()} needed
                         </span>
                       )}
@@ -318,11 +318,11 @@ export function BonusTierDrawerCard({
                       {/* Column 1: Tier Identity & Reward */}
                       <div className="min-w-[150px] space-y-0.5">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-fg-subtle">
+                          <span className="text-2xs font-bold uppercase tracking-wider text-fg-subtle">
                             Tier {tier.tierIndex}
                           </span>
                           {tier.isBestRate && (
-                            <span className="text-[10px] font-bold text-tone-fg bg-tone-soft px-1.5 py-0.2 rounded ring-1 ring-tone-line">
+                            <span className="text-3xs font-bold text-tone-fg bg-tone-soft px-1.5 py-0.2 rounded ring-1 ring-tone-line">
                               ★ Best Rate
                             </span>
                           )}
@@ -337,7 +337,7 @@ export function BonusTierDrawerCard({
 
                       {/* Column 2: Rate & Efficiency */}
                       <div className="min-w-[140px] space-y-0.5">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-fg-subtle">
+                        <span className="text-2xs font-bold uppercase tracking-wider text-fg-subtle">
                           Effective Rate
                         </span>
                         <div className="text-sm font-bold text-fg">
@@ -356,7 +356,7 @@ export function BonusTierDrawerCard({
 
                       {/* Column 3: Times Hit / Affordable */}
                       <div className="min-w-[140px] space-y-1">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-fg-subtle">
+                        <span className="text-2xs font-bold uppercase tracking-wider text-fg-subtle">
                           Purchasable Balance
                         </span>
                         <div>
@@ -365,7 +365,7 @@ export function BonusTierDrawerCard({
                               <span className="inline-flex items-center gap-1 text-xs font-bold text-success-strong bg-success-soft px-2 py-0.5 rounded-md ring-1 ring-success/20">
                                 <span>{tier.timesHit}x Affordable</span>
                               </span>
-                              <div className="text-[11px] text-fg-muted font-medium">
+                              <div className="text-2xs text-fg-muted font-medium">
                                 Yields {tier.totalValuePurchasedStr}
                               </div>
                             </div>
@@ -404,7 +404,7 @@ export function BonusTierDrawerCard({
                           />
                         </div>
 
-                        <div className="flex items-center justify-between text-[11px] text-fg-muted">
+                        <div className="flex items-center justify-between text-2xs text-fg-muted">
                           <span>
                             {tier.isUnlocked
                               ? `${tier.pointsToNextHit.toLocaleString()} BP to next`

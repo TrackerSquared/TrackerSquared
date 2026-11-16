@@ -31,7 +31,7 @@ export interface StatCardProps {
 export function StatCard({ label, icon, value, detail, tone = "default", title, onClick, isPressed, isLoading = false }: StatCardProps) {
   const body = (
     <>
-      <span className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-fg-subtle min-w-0">
+      <span className="flex items-center gap-1 text-3xs font-semibold uppercase tracking-wider text-fg-subtle min-w-0">
         {icon && <span className="shrink-0 flex [&>svg]:w-3.5 [&>svg]:h-3.5">{icon}</span>}
         <span className="truncate">{label}</span>
       </span>
@@ -43,7 +43,7 @@ export function StatCard({ label, icon, value, detail, tone = "default", title, 
           {value}
         </span>
       )}
-      {detail && !isLoading && <span className="block text-[11px] text-fg-muted truncate">{detail}</span>}
+      {detail && !isLoading && <span className="block text-2xs text-fg-muted truncate">{detail}</span>}
     </>
   );
   if (!onClick || isLoading) {

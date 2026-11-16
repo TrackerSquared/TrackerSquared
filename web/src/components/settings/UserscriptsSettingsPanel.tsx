@@ -311,7 +311,7 @@ export function UserscriptsSettingsPanel() {
                             ))}
                         </SettingRows>
                         <div className="flex items-center justify-between gap-3">
-                            <p className="text-[11px] text-fg-subtle">Used for new installs. Saved in this browser.</p>
+                            <p className="text-2xs text-fg-subtle">Used for new installs. Saved in this browser.</p>
                             <Button
                                 size="sm"
                                 variant="ghost"
@@ -383,7 +383,7 @@ export function UserscriptsSettingsPanel() {
                                                 ) : (
                                                     <span className="text-sm font-semibold text-fg truncate">{script.name}</span>
                                                 )}
-                                                <span className="text-[11px] text-fg-subtle shrink-0">v{script.version}</span>
+                                                <span className="text-2xs text-fg-subtle shrink-0">v{script.version}</span>
                                                 {effectiveParams.isCustom && (
                                                     <span className={`${CHIP_CLASS} ${NEUTRAL_CHIP_COLORS}`} title="This tracker uses its own settings">
                                                         Custom

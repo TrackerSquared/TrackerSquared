@@ -1,7 +1,7 @@
 // Shared shape for the small status tags (rank, Inactive, sources) so they line
 // up when shown together. Each tag adds its own colour classes.
 export const CHIP_CLASS =
-    "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold leading-4 ring-1 whitespace-nowrap shrink-0";
+    "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-3xs font-semibold leading-4 ring-1 whitespace-nowrap shrink-0";
 
 export const NEUTRAL_CHIP_COLORS =
     "bg-muted text-fg-secondary ring-line-strong";

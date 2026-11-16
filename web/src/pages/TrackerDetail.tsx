@@ -146,7 +146,7 @@ function HistoryHeading({ chartPrefs, setChartPrefs, canClear }: {
                         <button
                             type="button"
                             onClick={() => setChartPrefs((prev) => ({ ...prev, metrics: [] }))}
-                            className="text-[11px] font-semibold text-fg-subtle hover:text-fg-secondary cursor-pointer"
+                            className="text-2xs font-semibold text-fg-subtle hover:text-fg-secondary cursor-pointer"
                         >
                             Clear
                         </button>
@@ -724,7 +724,7 @@ function TrackerDetailView({ id, slug }: { id: number; slug: string }) {
                                 />
                                 {/* Failures show here once there's data; before that the banner below says it. */}
                                 {hasData && sourceSyncFeedback && sourceSyncFeedback !== "Synced" && (
-                                    <div className="absolute right-0 top-full mt-1.5 z-20 px-2.5 py-1 bg-raised text-danger-fg text-[11px] font-medium rounded-lg shadow-md border border-danger-line w-max max-w-xs">
+                                    <div className="absolute right-0 top-full mt-1.5 z-20 px-2.5 py-1 bg-raised text-danger-fg text-2xs font-medium rounded-lg shadow-md border border-danger-line w-max max-w-xs">
                                         {sourceSyncFeedback}
                                     </div>
                                 )}

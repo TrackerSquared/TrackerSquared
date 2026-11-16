@@ -28,7 +28,7 @@ export function SourceStatusBadge({ status }: { status: SourceStatus }) {
   const style = STATUS_STYLES[status];
   return (
     <span
-      className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ring-1 ${style.className}`}
+      className={`px-2 py-0.5 rounded-full text-3xs font-semibold ring-1 ${style.className}`}
       title={style.title}
     >
       {style.label}

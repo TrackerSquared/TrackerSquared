@@ -25,8 +25,9 @@
 */
 
 @theme {
-  /* Small print. No line-height of their own, like the text-[11px] and
-     text-[10px] they replace. */
+  /* Small print: text-2xs (11px) for captions and help text, text-3xs
+     (10px) for chips and tags. No line-height of their own, so set leading
+     where it matters. */
   --text-2xs: 0.6875rem;
   --text-3xs: 0.625rem;
 }

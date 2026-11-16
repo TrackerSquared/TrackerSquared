@@ -47,7 +47,7 @@ interface PathwayTrackerTableProps {
 const TYPE_CELL = "hidden sm:block w-36 shrink-0";
 const SINCE_CELL = "hidden sm:block w-14 shrink-0";
 const TRAILING_CELL = "w-5 shrink-0 flex justify-center";
-const HEADER_TEXT = "whitespace-nowrap text-[10px] font-semibold uppercase tracking-wider text-fg-subtle";
+const HEADER_TEXT = "whitespace-nowrap text-3xs font-semibold uppercase tracking-wider text-fg-subtle";
 
 function statCell(s: TrackerStatColumn): string {
     return `${s.width ?? "w-20"} shrink-0 ${s.align === "left" ? "text-left" : "text-right"} ${s.hideOnMobile ? "hidden sm:block" : ""}`;
@@ -110,12 +110,12 @@ export function PathwayTrackerTable({
                                     <span className="flex items-center gap-1.5 min-w-0">
                                         <span className="text-sm font-semibold text-fg truncate">{t.name}</span>
                                         {t.info.abbr && t.info.abbr !== t.name && (
-                                            <span className="text-[11px] font-medium text-fg-subtle shrink-0">{t.info.abbr}</span>
+                                            <span className="text-2xs font-medium text-fg-subtle shrink-0">{t.info.abbr}</span>
                                         )}
                                         {showMember && t.is_member && <MemberChip />}
                                         {showInviteForums && t.has_invite_forums && <InviteForumsChip />}
                                     </span>
-                                    {noteContent && <span className="block text-[11px] mt-0.5 truncate">{noteContent}</span>}
+                                    {noteContent && <span className="block text-2xs mt-0.5 truncate">{noteContent}</span>}
                                 </span>
                             </span>
                             {showDetails && (

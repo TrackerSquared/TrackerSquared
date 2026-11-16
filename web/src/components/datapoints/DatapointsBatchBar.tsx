@@ -116,13 +116,13 @@ export function DatapointsBatchBar({
                 className="w-full px-3 py-1.5 text-xs text-left flex items-center justify-between gap-3 hover:bg-muted cursor-pointer"
               >
                 <span
-                  className={`text-[10px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider border ${SOURCE_BADGE_CLASSES[source]}`}
+                  className={`text-3xs font-bold px-1.5 py-0.5 rounded uppercase tracking-wider border ${SOURCE_BADGE_CLASSES[source]}`}
                 >
                   {SOURCE_LABELS[source]}
                 </span>
                 {alreadyOn(source) > 0 && (
                   <span
-                    className="text-[10px] font-mono text-fg-subtle"
+                    className="text-3xs font-mono text-fg-subtle"
                     title="Selected datapoints already from this source"
                   >
                     {alreadyOn(source)}
@@ -156,7 +156,7 @@ export function DatapointsBatchBar({
                       />
                       {METRIC_REGISTRY[field].label}
                     </span>
-                    <span className="text-[10px] font-mono text-fg-subtle" title="Selected rows with a value">
+                    <span className="text-3xs font-mono text-fg-subtle" title="Selected rows with a value">
                       {withValue}
                     </span>
                   </label>

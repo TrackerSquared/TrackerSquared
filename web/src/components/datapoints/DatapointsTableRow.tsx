@@ -247,12 +247,12 @@ export const DatapointsTableRow = memo(function DatapointsTableRow({
             </div>
             <div className="flex items-center gap-1 mt-0.5 flex-wrap">
               {tracker?.definition?.abbr && (
-                <span className="px-1.5 py-0.2 bg-muted text-fg-secondary font-bold rounded text-[10px] shrink-0">
+                <span className="px-1.5 py-0.2 bg-muted text-fg-secondary font-bold rounded text-3xs shrink-0">
                   {tracker.definition.abbr}
                 </span>
               )}
               <span
-                className={`text-[9px] font-bold px-1.5 py-0.2 rounded uppercase tracking-wider border shrink-0 ${SOURCE_BADGE_CLASSES[datapoint.source]}`}
+                className={`text-3xs font-bold px-1.5 py-0.2 rounded uppercase tracking-wider border shrink-0 ${SOURCE_BADGE_CLASSES[datapoint.source]}`}
                 title={`Source: ${SOURCE_LABELS[datapoint.source]}`}
               >
                 {SOURCE_LABELS[datapoint.source]}
@@ -271,7 +271,7 @@ export const DatapointsTableRow = memo(function DatapointsTableRow({
           >
             {formatTimestamp(datapoint.timestamp, settings.timeFormat)}
           </span>
-          <span className="text-[10px] text-fg-subtle font-normal block mt-0.5">
+          <span className="text-3xs text-fg-subtle font-normal block mt-0.5">
             {new Date(datapoint.timestamp).toLocaleTimeString(undefined, {
               hour: "2-digit",
               minute: "2-digit",
@@ -284,7 +284,7 @@ export const DatapointsTableRow = memo(function DatapointsTableRow({
       {/* 4. Captured Metrics */}
       <td className="py-3.5 px-3 min-w-[280px]">
         {badges.length === 0 ? (
-          <span className="text-[11px] text-fg-subtle italic">
+          <span className="text-2xs text-fg-subtle italic">
             No metrics captured
           </span>
         ) : (
@@ -292,7 +292,7 @@ export const DatapointsTableRow = memo(function DatapointsTableRow({
             {badges.map((b) => (
               <span
                 key={b.id}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-muted text-fg-secondary border border-line-strong whitespace-nowrap shadow-2xs"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-2xs font-medium bg-muted text-fg-secondary border border-line-strong whitespace-nowrap shadow-2xs"
                 title={b.title}
               >
                 {b.prefix && (

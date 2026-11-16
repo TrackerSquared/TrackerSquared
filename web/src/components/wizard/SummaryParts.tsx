@@ -16,7 +16,7 @@ export function SummaryItem({ state, children }: { state: SummaryItemState; chil
     const style = STATE_STYLES[state];
     return (
         <li className="flex items-center gap-2.5 text-xs">
-            <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-black shrink-0 ${style.className}`}>
+            <span className={`w-5 h-5 rounded-full flex items-center justify-center text-2xs font-black shrink-0 ${style.className}`}>
                 {style.icon}
             </span>
             <span className={state === "off" ? "text-fg-muted" : "text-fg font-medium"}>

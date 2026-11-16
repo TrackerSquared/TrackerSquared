@@ -65,7 +65,7 @@ export function StepIndicator<Id extends string>({ steps, current, onSelect, loc
                                 }`}
                             >
                                 <span
-                                    className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] shrink-0 transition-colors ${
+                                    className={`w-6 h-6 rounded-full flex items-center justify-center text-2xs shrink-0 transition-colors ${
                                         isCurrent
                                             ? "bg-accent text-on-solid shadow-xs"
                                             : isDone

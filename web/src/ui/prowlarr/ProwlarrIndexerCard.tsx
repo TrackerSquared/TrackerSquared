@@ -82,11 +82,11 @@ export function ProwlarrIndexerCard({
                             className="inline-flex items-center gap-1 text-xs text-fg-muted hover:text-accent-fg transition-colors truncate max-w-full"
                         >
                             <span className="truncate">{primaryUrl}</span>
-                            <span className="text-[10px]">↗</span>
+                            <span className="text-3xs">↗</span>
                         </a>
                     )}
                     <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-3xs font-semibold shrink-0 ${
                             indexer.enable
                                 ? "bg-success-soft text-success-strong ring-1 ring-success-line"
                                 : "bg-muted text-fg-muted ring-1 ring-line-strong"
@@ -105,7 +105,7 @@ export function ProwlarrIndexerCard({
                 <div className="w-full flex-1 grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-0 items-center">
                     {/* 2. Sync Profile */}
                     <div className="flex flex-col items-center justify-center text-center space-y-1.5 lg:px-3 lg:border-l lg:border-line">
-                        <span className="text-[10px] font-bold text-fg-subtle uppercase tracking-wider block">
+                        <span className="text-3xs font-bold text-fg-subtle uppercase tracking-wider block">
                             Sync Profile
                         </span>
                         <div className="relative inline-flex items-center">
@@ -123,14 +123,14 @@ export function ProwlarrIndexerCard({
                                 </div>
                             )}
                         </div>
-                        <span className="text-[11px] text-fg-muted font-medium block">
+                        <span className="text-2xs text-fg-muted font-medium block">
                             {syncProfile?.minimumSeeders ?? 0} min seeders
                         </span>
                     </div>
 
                     {/* 3. RSS Feed */}
                     <div className="flex flex-col items-center justify-center text-center space-y-1.5 sm:border-l sm:border-line px-3">
-                        <span className="text-[10px] font-bold text-fg-subtle uppercase tracking-wider block">
+                        <span className="text-3xs font-bold text-fg-subtle uppercase tracking-wider block">
                             RSS Feed
                         </span>
                         <div>
@@ -148,12 +148,12 @@ export function ProwlarrIndexerCard({
 
                     {/* 4. Search Modes */}
                     <div className="flex flex-col items-center justify-center text-center space-y-1.5 sm:border-l sm:border-line px-3">
-                        <span className="text-[10px] font-bold text-fg-subtle uppercase tracking-wider block">
+                        <span className="text-3xs font-bold text-fg-subtle uppercase tracking-wider block">
                             Search Modes
                         </span>
                         <div className="flex flex-col items-center gap-1">
                             <span
-                                className={`w-22 text-center justify-center inline-flex items-center text-[11px] font-semibold py-0.5 rounded-lg border ${
+                                className={`w-22 text-center justify-center inline-flex items-center text-2xs font-semibold py-0.5 rounded-lg border ${
                                     syncProfile?.enableAutomaticSearch
                                         ? "bg-success-soft text-success-strong border-success-line shadow-2xs"
                                         : "bg-muted text-fg-subtle border-line-strong"
@@ -162,7 +162,7 @@ export function ProwlarrIndexerCard({
                                 {syncProfile?.enableAutomaticSearch ? "✓ Auto" : "✕ Auto"}
                             </span>
                             <span
-                                className={`w-22 text-center justify-center inline-flex items-center text-[11px] font-semibold py-0.5 rounded-lg border ${
+                                className={`w-22 text-center justify-center inline-flex items-center text-2xs font-semibold py-0.5 rounded-lg border ${
                                     syncProfile?.enableInteractiveSearch
                                         ? "bg-success-soft text-success-strong border-success-line shadow-2xs"
                                         : "bg-muted text-fg-subtle border-line-strong"
@@ -177,7 +177,7 @@ export function ProwlarrIndexerCard({
                 {/* 5. Actions (All the way to the right) */}
                 <div className="flex flex-col items-center sm:items-end w-full lg:w-32 xl:w-36 shrink-0 lg:border-l lg:border-line lg:pl-4">
                     <div className="flex flex-col items-center space-y-1.5">
-                        <span className="text-[10px] font-bold text-fg-subtle uppercase tracking-wider block">
+                        <span className="text-3xs font-bold text-fg-subtle uppercase tracking-wider block">
                             Actions
                         </span>
                         <div className="flex flex-col items-center gap-1.5 w-full">

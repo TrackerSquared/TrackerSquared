@@ -267,7 +267,7 @@ function LinkQuiContent({
                                 {/* Domain Checkboxes for Selected Preset */}
                                 {activePresetDomains.length > 0 ? (
                                     <div className="space-y-1.5 pt-1">
-                                        <span className="text-[11px] font-medium text-fg-muted">
+                                        <span className="text-2xs font-medium text-fg-muted">
                                             Preset domains for {selectedPreset}:
                                         </span>
                                         <div className="grid grid-cols-1 gap-1.5">
@@ -308,7 +308,7 @@ function LinkQuiContent({
 
                         {/* Custom URL Input & List */}
                         <div className="pt-2 space-y-2">
-                            <span className="text-[11px] font-medium text-fg-muted block">
+                            <span className="text-2xs font-medium text-fg-muted block">
                                 Or add a custom announce domain:
                             </span>
                             <form onSubmit={handleAddCustomUrl} className="flex items-center gap-2">

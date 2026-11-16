@@ -43,7 +43,7 @@ type Feedback = { kind: "success" | "error"; message: string };
 function ConfiguredBadge({ masked }: { masked?: string }) {
     if (!masked) return null;
     return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-success-soft text-success-strong border border-success-line">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-semibold bg-success-soft text-success-strong border border-success-line">
             <span className="w-1.5 h-1.5 rounded-full bg-success"></span>
             Saved ({masked})
         </span>

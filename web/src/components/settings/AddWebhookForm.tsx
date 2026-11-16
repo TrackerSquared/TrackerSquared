@@ -110,7 +110,7 @@ export function AddWebhookForm({ onSaved, onCancel }: AddWebhookFormProps) {
                                         className="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg bg-surface border border-line-strong hover:border-line-emphasis text-left cursor-pointer transition-colors"
                                     >
                                         <span className="text-xs font-semibold text-fg-secondary">{f.service}</span>
-                                        <code className="text-[11px] text-fg-muted truncate">{f.example}</code>
+                                        <code className="text-2xs text-fg-muted truncate">{f.example}</code>
                                     </button>
                                 </li>
                             ))}

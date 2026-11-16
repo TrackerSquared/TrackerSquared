@@ -662,7 +662,7 @@ export function DefinitionsSettingsPanel() {
                 </svg>
             ),
             badge: (
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-muted text-fg-secondary border border-line-strong">
+                <span className="text-3xs font-semibold px-2 py-0.5 rounded-full bg-muted text-fg-secondary border border-line-strong">
                     {formMetrics.length}
                 </span>
             ),
@@ -677,7 +677,7 @@ export function DefinitionsSettingsPanel() {
             ),
             badge: (
                 <span
-                    className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
+                    className={`text-3xs font-semibold px-2 py-0.5 rounded-full border ${
                         steps.length === 0
                             ? "bg-muted text-fg-muted border-line-strong"
                             : "bg-accent-soft text-accent-strong border-accent-line"
@@ -697,7 +697,7 @@ export function DefinitionsSettingsPanel() {
             ),
             badge: (
                 <span
-                    className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
+                    className={`text-3xs font-semibold px-2 py-0.5 rounded-full border ${
                         userGroups.length > 0
                             ? "bg-accent-soft text-accent-strong border-accent-line"
                             : "bg-muted text-fg-muted border-line-strong"
@@ -717,7 +717,7 @@ export function DefinitionsSettingsPanel() {
             ),
             badge: (
                 <span
-                    className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
+                    className={`text-3xs font-semibold px-2 py-0.5 rounded-full border ${
                         milestones.length > 0
                             ? "bg-accent-soft text-accent-strong border-accent-line"
                             : "bg-muted text-fg-muted border-line-strong"
@@ -737,7 +737,7 @@ export function DefinitionsSettingsPanel() {
             ),
             badge: (
                 <span
-                    className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
+                    className={`text-3xs font-semibold px-2 py-0.5 rounded-full border ${
                         (bonusConversion.upload.tiers.length + bonusConversion.tokens.tiers.length) > 0
                             ? "bg-accent-soft text-accent-strong border-accent-line"
                             : "bg-muted text-fg-muted border-line-strong"
@@ -795,7 +795,7 @@ export function DefinitionsSettingsPanel() {
                                         className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold text-success-strong bg-success-soft border border-success-line hover:bg-success-line transition-colors cursor-pointer shadow-2xs"
                                     >
                                         <span>Userscript Available</span>
-                                        <span className="text-[11px]">↗</span>
+                                        <span className="text-2xs">↗</span>
                                     </button>
                                 )}
                             </div>
@@ -849,11 +849,11 @@ export function DefinitionsSettingsPanel() {
                                     <span className="text-fg-subtle">•</span>
                                     <span>
                                         Supports Go templates (e.g.{" "}
-                                        <code className="bg-raised border border-line-strong px-1 py-0.5 rounded font-mono text-[11px] text-accent-strong">
+                                        <code className="bg-raised border border-line-strong px-1 py-0.5 rounded font-mono text-2xs text-accent-strong">
                                             &#123;&#123; .APIKey &#125;&#125;
                                         </code>
                                         ,{" "}
-                                        <code className="bg-raised border border-line-strong px-1 py-0.5 rounded font-mono text-[11px] text-accent-strong">
+                                        <code className="bg-raised border border-line-strong px-1 py-0.5 rounded font-mono text-2xs text-accent-strong">
                                             &#123;&#123; .Vars.variable &#125;&#125;
                                         </code>
                                         )

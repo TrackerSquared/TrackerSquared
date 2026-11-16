@@ -81,7 +81,7 @@ export function TargetRowDrawer({
 
       {/* Detailed Criteria Breakdown Grid */}
       <div className="space-y-2">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-fg-subtle block">
+        <span className="text-3xs font-bold uppercase tracking-wider text-fg-subtle block">
           Required Qualifications ({criteriaItems.length})
         </span>
 
@@ -111,7 +111,7 @@ export function TargetRowDrawer({
                     <div className="text-xs font-bold text-fg truncate">
                       {item.label}
                     </div>
-                    <div className="text-[11px] text-fg-subtle truncate" title={item.detailedRequiredText}>
+                    <div className="text-2xs text-fg-subtle truncate" title={item.detailedRequiredText}>
                       Target: <strong className="text-fg-secondary font-semibold">{item.detailedRequiredText || item.requiredText}</strong>
                     </div>
                   </div>
@@ -122,7 +122,7 @@ export function TargetRowDrawer({
                   <div className="text-xs font-bold text-fg-secondary">
                     {item.detailedCurrentText || item.currentText}
                     {item.diffText && !item.isMet && (
-                      <span className="text-[10px] text-warning-fg font-semibold ml-1.5">
+                      <span className="text-3xs text-warning-fg font-semibold ml-1.5">
                         ({item.diffText})
                       </span>
                     )}
@@ -145,7 +145,7 @@ export function TargetRowDrawer({
       {/* Unlocked Perks & Privileges Section */}
       {unlocks.length > 0 && (
         <div className="space-y-2 pt-1">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-fg-subtle block">
+          <span className="text-3xs font-bold uppercase tracking-wider text-fg-subtle block">
             Perks & Privileges Unlocked
           </span>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
@@ -164,7 +164,7 @@ export function TargetRowDrawer({
                       {info.title}
                     </div>
                     {info.description && (
-                      <div className="text-[11px] text-fg-subtle line-clamp-2 mt-0.5 leading-tight">
+                      <div className="text-2xs text-fg-subtle line-clamp-2 mt-0.5 leading-tight">
                         {info.description}
                       </div>
                     )}
@@ -188,7 +188,7 @@ export function TargetRowDrawer({
                 <div className="text-xs font-bold text-accent-strong">
                   Waiting on Account Age: ~{etaText} remaining
                 </div>
-                <div className="text-[11px] text-accent-strong/80">
+                <div className="text-2xs text-accent-strong/80">
                   {targetUnlockDate
                     ? `All other criteria satisfied. Will reach required account age on ${targetUnlockDate.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}.`
                     : "All other criteria satisfied. Waiting for account registration age requirement."}
@@ -209,7 +209,7 @@ export function TargetRowDrawer({
                 <div className="text-xs font-bold text-warning-strong">
                   Estimated Velocity Forecast: ~{etaText} remaining
                 </div>
-                <div className="text-[11px] text-warning-strong/80">
+                <div className="text-2xs text-warning-strong/80">
                   {dailyVelocityText
                     ? `Based on recent upload rate of ${dailyVelocityText} (calculated over ${sampleDays ? Math.round(sampleDays) : 30} days of tracker data).`
                     : "Based on recent rate of progression."}

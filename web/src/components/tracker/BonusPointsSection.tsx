@@ -185,7 +185,7 @@ export function BonusPointsSection({
                   </span>
                 </div>
                 <span
-                  className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-semibold shrink-0 ${
+                  className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-2xs font-semibold shrink-0 ${
                     bonusDelta.isPositive
                       ? TONE_CHIP
                       : bonusDelta.isNegative
@@ -205,13 +205,13 @@ export function BonusPointsSection({
                     {currentBonus != null ? currentBonus.toLocaleString() : "—"}
                   </span>
                   {prevBonus != null && (
-                    <span className="text-[11px] text-fg-subtle font-medium whitespace-nowrap">
+                    <span className="text-2xs text-fg-subtle font-medium whitespace-nowrap">
                       Prev: {prevBonus.toLocaleString()}
                     </span>
                   )}
                 </div>
                 {uploadConversion.note && (
-                  <p className="text-[11px] text-fg-muted mt-1.5 pl-0.5 leading-normal flex items-start gap-1">
+                  <p className="text-2xs text-fg-muted mt-1.5 pl-0.5 leading-normal flex items-start gap-1">
                     <span className="text-fg-subtle shrink-0 mt-0.5">ℹ</span>
                     <span className="break-words">{uploadConversion.note}</span>
                   </p>
@@ -236,7 +236,7 @@ export function BonusPointsSection({
                   </span>
                 </div>
                 <span
-                  className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-semibold shrink-0 ${
+                  className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-2xs font-semibold shrink-0 ${
                     uploadData.limitsCheck.isBlocked
                       ? "bg-danger-soft text-danger-strong ring-1 ring-danger/20"
                       : "bg-success-soft text-success-strong ring-1 ring-success/20"
@@ -269,7 +269,7 @@ export function BonusPointsSection({
                     Potential Upload
                   </span>
                 </div>
-                <span className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-semibold shrink-0 ${TONE_CHIP}`} style={toneStyle(metricColor("buffer"))}>
+                <span className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-2xs font-semibold shrink-0 ${TONE_CHIP}`} style={toneStyle(metricColor("buffer"))}>
                   Best Tier
                 </span>
               </div>
@@ -278,7 +278,7 @@ export function BonusPointsSection({
                 <span className="text-base sm:text-lg font-black text-fg tracking-tight leading-none">
                   {bytesToString(uploadData.reserveBuffer, settings.unitSystem)}
                 </span>
-                <span className="text-[11px] text-fg-subtle font-medium truncate max-w-[150px]">
+                <span className="text-2xs text-fg-subtle font-medium truncate max-w-[150px]">
                   {dailyEarning && bestUploadTier ? (
                     <span title={`~+${bytesToString(Math.round(dailyEarning.dailyBonus * (bestUploadTier.value / bestUploadTier.points)), settings.unitSystem)}/day (+${Math.round(dailyEarning.dailyBonus).toLocaleString()} BP)`}>
                       ~+{bytesToString(Math.round(dailyEarning.dailyBonus * (bestUploadTier.value / bestUploadTier.points)), settings.unitSystem)}/day
@@ -313,7 +313,7 @@ export function BonusPointsSection({
                       </span>
                     </div>
                     <span
-                      className={`font-semibold px-2 py-0.5 rounded-md text-[11px] ${
+                      className={`font-semibold px-2 py-0.5 rounded-md text-2xs ${
                         uploadData.limitsCheck.isBufferCapped
                           ? "bg-danger-soft text-danger-strong"
                           : "bg-accent-soft text-accent-strong"
@@ -342,7 +342,7 @@ export function BonusPointsSection({
                       }}
                     />
                   </div>
-                  <p className="text-[11px] text-fg-muted leading-tight">
+                  <p className="text-2xs text-fg-muted leading-tight">
                     {uploadConversion.note
                       ? uploadConversion.note
                       : uploadData.limitsCheck.isBufferCapped
@@ -363,7 +363,7 @@ export function BonusPointsSection({
                       Bonus Exchange Eligibility Gate
                     </span>
                     <span
-                      className={`font-semibold px-2 py-0.5 rounded-md text-[11px] ${
+                      className={`font-semibold px-2 py-0.5 rounded-md text-2xs ${
                         uploadData.limitsCheck.isRatioBlocked
                           ? "bg-danger-soft text-danger-strong"
                           : "bg-success-soft text-success-strong"
@@ -386,7 +386,7 @@ export function BonusPointsSection({
                       </span>
                     </div>
                   </div>
-                  <p className="text-[11px] text-fg-muted leading-tight">
+                  <p className="text-2xs text-fg-muted leading-tight">
                     {uploadConversion.note
                       ? uploadConversion.note
                       : uploadData.limitsCheck.isRatioBlocked
@@ -427,7 +427,7 @@ export function BonusPointsSection({
                   </span>
                 </div>
                 <span
-                  className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-semibold shrink-0 ${
+                  className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-2xs font-semibold shrink-0 ${
                     bonusDelta.isPositive
                       ? TONE_CHIP
                       : bonusDelta.isNegative
@@ -447,13 +447,13 @@ export function BonusPointsSection({
                     {currentBonus != null ? currentBonus.toLocaleString() : "—"}
                   </span>
                   {prevBonus != null && (
-                    <span className="text-[11px] text-fg-subtle font-medium whitespace-nowrap">
+                    <span className="text-2xs text-fg-subtle font-medium whitespace-nowrap">
                       Prev: {prevBonus.toLocaleString()}
                     </span>
                   )}
                 </div>
                 {tokensConversion.note && (
-                  <p className="text-[11px] text-fg-muted mt-1.5 pl-0.5 leading-normal flex items-start gap-1">
+                  <p className="text-2xs text-fg-muted mt-1.5 pl-0.5 leading-normal flex items-start gap-1">
                     <span className="text-fg-subtle shrink-0 mt-0.5">ℹ</span>
                     <span className="break-words">{tokensConversion.note}</span>
                   </p>
@@ -474,7 +474,7 @@ export function BonusPointsSection({
                     Redeemable Now
                   </span>
                 </div>
-                <span className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-semibold shrink-0 ${TONE_CHIP}`}>
+                <span className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-2xs font-semibold shrink-0 ${TONE_CHIP}`}>
                   Liquid
                 </span>
               </div>
@@ -499,7 +499,7 @@ export function BonusPointsSection({
                     Potential Tokens
                   </span>
                 </div>
-                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-semibold shrink-0 bg-muted text-fg-muted">
+                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-2xs font-semibold shrink-0 bg-muted text-fg-muted">
                   Best Tier
                 </span>
               </div>
@@ -508,7 +508,7 @@ export function BonusPointsSection({
                 <span className="text-base sm:text-lg font-black text-fg tracking-tight leading-none">
                   {tokensData.tokenCalc.totalTokens.toLocaleString()} tokens
                 </span>
-                <span className="text-[11px] text-fg-subtle font-medium truncate max-w-[150px]">
+                <span className="text-2xs text-fg-subtle font-medium truncate max-w-[150px]">
                   {dailyEarning && bestTokenTier ? (
                     <span title={`~+${(dailyEarning.dailyBonus * (bestTokenTier.value / bestTokenTier.points)).toFixed(1)} tokens/day (+${Math.round(dailyEarning.dailyBonus).toLocaleString()} BP)`}>
                       ~+{(dailyEarning.dailyBonus * (bestTokenTier.value / bestTokenTier.points)).toFixed(1)} tokens/day

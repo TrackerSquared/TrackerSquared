@@ -17,8 +17,8 @@ export interface TrackerAvatarProps {
 const SIZE_STYLES = {
   // Inline with a line of text, e.g. dropdown options.
   "2xs": "w-5 h-5 text-[7px] rounded-md",
-  xs: "w-7 h-7 text-[10px] rounded-lg",
-  sm: "w-8 h-8 text-[11px] rounded-lg",
+  xs: "w-7 h-7 text-3xs rounded-lg",
+  sm: "w-8 h-8 text-2xs rounded-lg",
   md: "w-11 h-11 text-base rounded-xl",
   lg: "w-13 h-13 text-xl rounded-2xl",
   xl: "w-16 h-16 text-2xl rounded-2xl",

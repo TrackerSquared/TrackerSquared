@@ -79,7 +79,7 @@ export function AutomationRow({ automation, onOpen, trailing, trackersMap, track
                 </span>
                 <div className="min-w-0">
                     <h3 className="text-sm font-black text-fg tracking-tight truncate">{automation.name}</h3>
-                    <p className="text-[11px] font-medium text-fg-subtle truncate">
+                    <p className="text-2xs font-medium text-fg-subtle truncate">
                         {schedule}
                         {!automation.is_enabled && " · Paused"}
                     </p>
@@ -125,7 +125,7 @@ export function AutomationRow({ automation, onOpen, trailing, trackersMap, track
             {/* Last run, then delete */}
             <div className="flex items-center gap-3 shrink-0 ml-auto">
                 <span
-                    className="hidden sm:block w-20 text-right text-[11px] font-medium text-fg-subtle tabular-nums truncate"
+                    className="hidden sm:block w-20 text-right text-2xs font-medium text-fg-subtle tabular-nums truncate"
                     title={ranAt ? `Last ran ${getTimestampTooltip(ranAt, settings.timeFormat)}` : "Hasn't run yet"}
                 >
                     {ranAt ? formatTimestamp(ranAt, settings.timeFormat) : "Never run"}

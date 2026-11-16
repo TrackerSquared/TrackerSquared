@@ -138,7 +138,7 @@ function Cell({ main, mainClass = PLAIN, sub, subClass = "text-fg-subtle" }: {
     return (
         <td className="py-3.5 px-3 text-right tabular-nums">
             <div className={`font-bold ${mainClass}`}>{main}</div>
-            {sub != null && <div className={`text-[10px] font-medium truncate ${subClass}`}>{sub}</div>}
+            {sub != null && <div className={`text-3xs font-medium truncate ${subClass}`}>{sub}</div>}
         </td>
     );
 }
@@ -313,7 +313,7 @@ export function ComparativeLeaderboardTab({ trackersWithStats, range = "1w" }: C
                 views: ["overview", "bandwidth", "storage"],
                 sortValue: (r) => r.lastSync,
                 render: (r) => (
-                    <td className="py-3.5 px-4 text-right text-[11px] text-fg-subtle whitespace-nowrap">
+                    <td className="py-3.5 px-4 text-right text-2xs text-fg-subtle whitespace-nowrap">
                         {formatRelativeTime(r.tws.tracker.last_sync)}
                     </td>
                 ),
@@ -404,7 +404,7 @@ export function ComparativeLeaderboardTab({ trackersWithStats, range = "1w" }: C
                 <div className="-mx-6 sm:-mx-7 -mb-6 sm:-mb-7 overflow-x-auto">
                     <table className="w-full text-left text-xs border-collapse">
                         <thead>
-                            <tr className="border-b border-line-subtle text-[10px] font-semibold text-fg-subtle uppercase tracking-wider select-none">
+                            <tr className="border-b border-line-subtle text-3xs font-semibold text-fg-subtle uppercase tracking-wider select-none">
                                 <SortableHeader
                                     field="name"
                                     label="Tracker"
@@ -454,7 +454,7 @@ export function ComparativeLeaderboardTab({ trackersWithStats, range = "1w" }: C
                                                             {tracker.name}
                                                         </div>
                                                         {label !== tracker.name && (
-                                                            <div className="text-[10px] text-fg-subtle font-medium">{label}</div>
+                                                            <div className="text-3xs text-fg-subtle font-medium">{label}</div>
                                                         )}
                                                     </div>
                                                 </Link>
@@ -529,7 +529,7 @@ export function ComparativeLeaderboardTab({ trackersWithStats, range = "1w" }: C
                                                 {m.textA}
                                             </span>
                                         </div>
-                                        <div className="col-span-4 text-center font-bold text-fg-muted uppercase tracking-wider text-[10px]">
+                                        <div className="col-span-4 text-center font-bold text-fg-muted uppercase tracking-wider text-3xs">
                                             {m.label}
                                         </div>
                                         <div className="col-span-4 flex items-center justify-end gap-2 text-right min-w-0">
@@ -551,7 +551,7 @@ export function ComparativeLeaderboardTab({ trackersWithStats, range = "1w" }: C
 
 function WinChip() {
     return (
-        <span className="text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-success-soft text-success-strong border border-success-line shrink-0">
+        <span className="text-3xs font-black uppercase px-1.5 py-0.5 rounded bg-success-soft text-success-strong border border-success-line shrink-0">
             Higher
         </span>
     );

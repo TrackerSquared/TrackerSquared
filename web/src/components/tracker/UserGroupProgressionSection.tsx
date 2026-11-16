@@ -272,7 +272,7 @@ export function UserGroupProgressionSection({
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="space-y-0.5 min-w-0">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-fg-subtle">
+                  <span className="text-2xs font-bold uppercase tracking-wider text-fg-subtle">
                     Current Rank
                   </span>
                   <div className="flex items-center gap-2 flex-wrap">
@@ -280,18 +280,18 @@ export function UserGroupProgressionSection({
                       {currentGroupName || "Unknown Rank"}
                     </h3>
                     {currentGroup && (
-                      <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-accent-soft text-accent-strong ring-1 ring-focus/20">
+                      <span className="text-3xs font-bold px-1.5 py-0.2 rounded-md bg-accent-soft text-accent-strong ring-1 ring-focus/20">
                         Tier {currentGroup.tier}
                       </span>
                     )}
                     {currentGroup?.track && (
-                      <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded-md bg-muted text-fg-muted">
+                      <span className="text-3xs font-semibold px-1.5 py-0.2 rounded-md bg-muted text-fg-muted">
                         {currentGroup.track}
                       </span>
                     )}
                   </div>
                   {tenureText && (
-                    <p className="text-[11px] text-fg-subtle font-medium">
+                    <p className="text-2xs text-fg-subtle font-medium">
                       {tenureText}
                     </p>
                   )}
@@ -312,7 +312,7 @@ export function UserGroupProgressionSection({
 
               {/* Satisfied Qualifications */}
               <div className="pt-2 border-t border-line-subtle space-y-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-fg-subtle block">
+                <span className="text-3xs font-bold uppercase tracking-wider text-fg-subtle block">
                   Satisfied Qualifications
                 </span>
                 {currentGroupReqs.length > 0 ? (
@@ -321,7 +321,7 @@ export function UserGroupProgressionSection({
                       <span
                         key={r.key}
                         title={`${r.label}: ${r.detailedRequiredText || r.requiredText} (Current: ${r.detailedCurrentText || r.currentText})`}
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium border bg-success-soft text-success-strong border-success-line"
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-3xs font-medium border bg-success-soft text-success-strong border-success-line"
                       >
                         <MetricIcon metricKey={r.key} className="w-3 h-3 shrink-0 opacity-75" />
                         <span>{r.valueText || r.requiredText.replace(/^(Ratio\s*)/i, "")}</span>
@@ -347,7 +347,7 @@ export function UserGroupProgressionSection({
             {/* Current Active Perks */}
             {currentGroup?.unlocks && currentGroup.unlocks.length > 0 && (
               <div className="pt-2 border-t border-line-subtle space-y-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-fg-subtle block">
+                <span className="text-3xs font-bold uppercase tracking-wider text-fg-subtle block">
                   Active Perks & Privileges
                 </span>
                 <div className="flex items-center gap-1.5 flex-wrap">
@@ -377,7 +377,7 @@ export function UserGroupProgressionSection({
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="space-y-0.5 min-w-0">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-fg-subtle">
+                  <span className="text-2xs font-bold uppercase tracking-wider text-fg-subtle">
                     {pinnedGroup ? "Target Rank" : "Next Target Rank"}
                   </span>
                   {activeTargetGroup ? (
@@ -385,11 +385,11 @@ export function UserGroupProgressionSection({
                       <h3 className="text-base sm:text-lg font-black text-fg tracking-tight truncate">
                         {activeTargetGroup.name}
                       </h3>
-                      <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-warning-soft text-warning-strong ring-1 ring-warning/20">
+                      <span className="text-3xs font-bold px-1.5 py-0.2 rounded-md bg-warning-soft text-warning-strong ring-1 ring-warning/20">
                         Tier {activeTargetGroup.tier}
                       </span>
                       {activeTargetGroup.track && (
-                        <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded-md bg-muted text-fg-muted">
+                        <span className="text-3xs font-semibold px-1.5 py-0.2 rounded-md bg-muted text-fg-muted">
                           {activeTargetGroup.track}
                         </span>
                       )}
@@ -425,7 +425,7 @@ export function UserGroupProgressionSection({
                             e.stopPropagation();
                             setSelectedNextIdx(idx);
                           }}
-                          className={`px-2 py-0.5 text-[10px] font-bold rounded-md transition-all cursor-pointer ${
+                          className={`px-2 py-0.5 text-3xs font-bold rounded-md transition-all cursor-pointer ${
                             selectedNextIdx === idx
                               ? "bg-raised text-accent-fg shadow-2xs"
                               : "text-fg-muted"
@@ -467,7 +467,7 @@ export function UserGroupProgressionSection({
                     />
                   </div>
 
-                  <div className="flex items-center justify-between text-[11px] text-fg-subtle">
+                  <div className="flex items-center justify-between text-2xs text-fg-subtle">
                     <span>
                       {activeTargetTypeInfo && activeTargetReqs.length === 0
                         ? activeTargetTypeInfo.note || "Available for purchase"
@@ -485,7 +485,7 @@ export function UserGroupProgressionSection({
               {/* Criteria Breakdown / Requirements */}
               {activeTargetTypeInfo && (
                 <div className="pt-2 border-t border-line-subtle space-y-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-fg-subtle block">
+                  <span className="text-3xs font-bold uppercase tracking-wider text-fg-subtle block">
                     Requirements
                   </span>
                   <p className="text-xs text-fg-muted">
@@ -496,7 +496,7 @@ export function UserGroupProgressionSection({
 
               {activeTargetReqs.length > 0 && (
                 <div className={`${activeTargetTypeInfo ? "pt-1" : "pt-2 border-t border-line-subtle"} space-y-1.5`}>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-fg-subtle block">
+                  <span className="text-3xs font-bold uppercase tracking-wider text-fg-subtle block">
                     Criteria Breakdown
                   </span>
                   <div className="flex items-center gap-1.5 flex-wrap">
@@ -504,7 +504,7 @@ export function UserGroupProgressionSection({
                       <span
                         key={r.key}
                         title={`${r.label}: ${r.detailedRequiredText || r.requiredText} (Current: ${r.detailedCurrentText || r.currentText})${!r.isMet && (r.detailedDiffText || r.diffText) ? ` • Need: ${r.detailedDiffText || r.diffText}` : ""}`}
-                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium border ${
+                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-3xs font-medium border ${
                           r.isMet
                             ? "bg-success-soft text-success-strong border-success-line"
                             : "bg-muted text-fg-muted border border-line-strong"
@@ -525,7 +525,7 @@ export function UserGroupProgressionSection({
               {activeTargetGroup?.requirements?.any_of &&
                 activeTargetGroup.requirements.any_of.length > 0 && (
                   <div className="pt-2 border-t border-dashed border-line text-xs text-fg-muted space-y-1">
-                    <span className="text-[10px] font-bold uppercase text-fg-subtle block">
+                    <span className="text-3xs font-bold uppercase text-fg-subtle block">
                       Alternative Criteria (Any Of):
                     </span>
                     <div className="flex items-center gap-1.5 flex-wrap">
@@ -539,13 +539,13 @@ export function UserGroupProgressionSection({
                         return (
                           <div key={idx} className="flex items-center gap-1.5 flex-wrap">
                             {idx > 0 && (
-                              <span className="font-bold text-warning text-[10px]">OR</span>
+                              <span className="font-bold text-warning text-3xs">OR</span>
                             )}
                             {anyItems.map((ai) => (
                               <span
                                 key={ai.key}
                                 title={`${ai.label}: ${ai.detailedRequiredText || ai.requiredText} (Current: ${ai.detailedCurrentText || ai.currentText})`}
-                                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium border ${
+                                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-3xs font-medium border ${
                                   ai.isMet
                                     ? "bg-success-soft text-success-strong border-success-line"
                                     : "bg-muted text-fg-muted border border-line-strong"

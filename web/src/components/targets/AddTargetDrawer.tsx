@@ -164,7 +164,7 @@ function AddTargetForm({
 
         {/* Step 1: Select Tracker */}
         <div className="space-y-1.5">
-          <label className="text-[11px] font-bold text-fg-subtle uppercase tracking-wider block">
+          <label className="text-2xs font-bold text-fg-subtle uppercase tracking-wider block">
             1. Select Tracker
           </label>
           <TrackerSelect
@@ -179,7 +179,7 @@ function AddTargetForm({
 
         {/* Step 2: Target Type Tabs */}
         <div className="space-y-1.5">
-          <label className="text-[11px] font-bold text-fg-subtle uppercase tracking-wider block">
+          <label className="text-2xs font-bold text-fg-subtle uppercase tracking-wider block">
             2. Goal Type
           </label>
           <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-muted border border-line-strong">
@@ -224,7 +224,7 @@ function AddTargetForm({
 
         {/* Step 3: Select Item (Stable fixed height container to prevent resize jump) */}
         <div className="space-y-1.5">
-          <label className="text-[11px] font-bold text-fg-subtle uppercase tracking-wider block">
+          <label className="text-2xs font-bold text-fg-subtle uppercase tracking-wider block">
             3. Choose Target
           </label>
 
@@ -243,7 +243,7 @@ function AddTargetForm({
                 <p className="text-xs font-bold text-fg-muted">
                   No {targetType.replace("_", " ")} definitions found
                 </p>
-                <p className="text-[11px] text-fg-subtle">
+                <p className="text-2xs text-fg-subtle">
                   This tracker does not have any {targetType.replace("_", " ")} items configured.
                 </p>
               </div>
@@ -272,12 +272,12 @@ function AddTargetForm({
                     )}
                     <div className="min-w-0">
                       <div className="text-xs font-bold truncate">{item.name}</div>
-                      <div className="text-[10px] text-fg-subtle truncate">{item.subtitle}</div>
+                      <div className="text-3xs text-fg-subtle truncate">{item.subtitle}</div>
                     </div>
                   </div>
 
                   {item.isPinned ? (
-                    <span className="text-[10px] font-bold text-fg-subtle px-1.5 py-0.5 rounded bg-track">
+                    <span className="text-3xs font-bold text-fg-subtle px-1.5 py-0.5 rounded bg-track">
                       Already Pinned
                     </span>
                   ) : (

@@ -57,13 +57,13 @@ function TargetLine({ row: { target, tws, progress }, rowPx, wide }: { row: Row;
             {title}
             {wide && <span className="ml-1.5 font-normal text-fg-subtle">{trackerName}</span>}
           </span>
-          <span className="shrink-0 text-[11px] font-bold tabular-nums text-fg-secondary">{progress.progressPct}%</span>
+          <span className="shrink-0 text-2xs font-bold tabular-nums text-fg-secondary">{progress.progressPct}%</span>
         </div>
         <div className="mt-1 h-1.5 rounded-full bg-muted overflow-hidden">
           <div className="h-full rounded-full bg-accent" style={{ width: `${progress.progressPct}%` }} />
         </div>
         {showMeta && !wide && (
-          <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-fg-subtle">
+          <div className="mt-1 flex items-center justify-between gap-2 text-2xs text-fg-subtle">
             <span className="truncate">
               {trackerName} · {progress.metCount}/{progress.totalCount} met
             </span>
@@ -75,7 +75,7 @@ function TargetLine({ row: { target, tws, progress }, rowPx, wide }: { row: Row;
         <>
           {/* One line of requirement chips; whatever doesn't fit is cut off. */}
           <CriteriaChips items={progress.criteriaItems} className="w-2/5 shrink-0 overflow-hidden flex-nowrap" />
-          <span className="w-20 shrink-0 text-right text-[11px] text-fg-subtle">{eta}</span>
+          <span className="w-20 shrink-0 text-right text-2xs text-fg-subtle">{eta}</span>
         </>
       )}
     </>
@@ -139,7 +139,7 @@ export function TargetsWidget({ size }: WidgetProps) {
     <DashboardTile
       title="Targets"
       icon={TARGET_ICON}
-      badge={rows.length > 0 && <span className="text-[11px] font-semibold text-fg-subtle">{rows.length} active</span>}
+      badge={rows.length > 0 && <span className="text-2xs font-semibold text-fg-subtle">{rows.length} active</span>}
       link={{ to: "/targets", label: "All" }}
       flush
     >

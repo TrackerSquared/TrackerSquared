@@ -37,7 +37,7 @@ export function WelcomeTrackers() {
                             <div className="flex-1 min-w-0">
                                 <div className="text-sm font-semibold text-fg truncate">{d.name}</div>
                                 {d.default_urls?.[0] && (
-                                    <div className="text-[11px] font-mono text-fg-subtle truncate">{d.default_urls[0]}</div>
+                                    <div className="text-2xs font-mono text-fg-subtle truncate">{d.default_urls[0]}</div>
                                 )}
                             </div>
                             {added.has(d.slug) ? (

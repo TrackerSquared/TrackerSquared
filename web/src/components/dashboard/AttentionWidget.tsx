@@ -77,7 +77,7 @@ function SyncRowLine({ row, maxAgeMs }: { row: SyncRow; maxAgeMs: number }) {
       <TrackerAvatar slug={tracker.slug} name={tracker.name} label={tracker.definition?.abbr} size="2xs" />
       <span className="w-11 shrink-0 font-semibold text-fg-secondary truncate group-hover:underline">{trackerLabel(tracker)}</span>
       <SourceBars sources={sources} maxAgeMs={maxAgeMs} />
-      <span className={`w-24 shrink-0 text-right text-[11px] truncate ${status ? statusClass : "text-fg-muted"}`}>
+      <span className={`w-24 shrink-0 text-right text-2xs truncate ${status ? statusClass : "text-fg-muted"}`}>
         {status ?? (oldestAgeMs != null && `${compactAge(oldestAgeMs)} ago`)}
       </span>
     </Link>
@@ -87,7 +87,7 @@ function SyncRowLine({ row, maxAgeMs }: { row: SyncRow; maxAgeMs: number }) {
 // API, qui, Userscript in their colours, for the header when there's room.
 function SourceLegend() {
   return (
-    <span className="hidden @lg:inline-flex items-center gap-2 text-[11px] text-fg-muted">
+    <span className="hidden @lg:inline-flex items-center gap-2 text-2xs text-fg-muted">
       {DATA_SOURCES.map((s) => (
         <span key={s} className="inline-flex items-center gap-1">
           <span className={`w-2 h-2 rounded-full ${SOURCE_FILL_CLASSES[s]}`} aria-hidden />
@@ -161,7 +161,7 @@ export function AttentionWidget({ trackersWithStats, loading, size }: WidgetProp
         worst &&
         !short && (
           <span
-            className={`min-w-5 h-5 px-1.5 inline-flex items-center justify-center rounded-full text-[11px] font-bold text-canvas ${PROBLEM_ACCENT[worst].fill}`}
+            className={`min-w-5 h-5 px-1.5 inline-flex items-center justify-center rounded-full text-2xs font-bold text-canvas ${PROBLEM_ACCENT[worst].fill}`}
           >
             {stats.outOfDate}
           </span>

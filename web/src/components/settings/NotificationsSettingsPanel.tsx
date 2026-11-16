@@ -138,7 +138,7 @@ export function NotificationsSettingsPanel({ embedded = false }: { embedded?: bo
                                                 <span className="text-sm font-semibold text-fg truncate">{w.name}</span>
                                                 <span className={`${CHIP_CLASS} ${NEUTRAL_CHIP_COLORS}`}>{SERVICE_LABELS[detectWebhookService(w.url)]}</span>
                                             </div>
-                                            <div className="flex items-center gap-2 mt-0.5 text-[11px]">
+                                            <div className="flex items-center gap-2 mt-0.5 text-2xs">
                                                 <span className="font-mono text-fg-subtle truncate">{maskUrl(w.url)}</span>
                                                 <button
                                                     type="button"

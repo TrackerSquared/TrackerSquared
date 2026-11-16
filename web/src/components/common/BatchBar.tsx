@@ -50,7 +50,7 @@ export function BatchBar({ count, onClear, note, children }: BatchBarProps) {
                         className="pointer-events-auto flex flex-wrap items-center gap-2 sm:gap-3 bg-inverse/95 text-on-inverse backdrop-blur-md px-4 py-2.5 rounded-2xl shadow-2xl border border-on-inverse/15 text-xs"
                     >
                         <div className="flex items-center gap-2 pr-2 border-r border-on-inverse/20">
-                            <span className="min-w-5 h-5 px-1.5 rounded-full bg-accent text-on-solid font-bold flex items-center justify-center text-[11px] tabular-nums">
+                            <span className="min-w-5 h-5 px-1.5 rounded-full bg-accent text-on-solid font-bold flex items-center justify-center text-2xs tabular-nums">
                                 {shownCount.toLocaleString()}
                             </span>
                             <span className="font-semibold text-on-inverse/85 hidden sm:inline">selected</span>
@@ -156,7 +156,7 @@ export function BatchBarMenu({ width, heading, children, ...button }: BatchBarMe
                             transition={{ duration: 0.12 }}
                             className="rounded-xl bg-surface border border-line shadow-xl py-1 text-fg-secondary"
                         >
-                            <div className="px-3 pt-1 pb-1.5 text-[10px] font-bold text-fg-subtle uppercase tracking-wider">
+                            <div className="px-3 pt-1 pb-1.5 text-3xs font-bold text-fg-subtle uppercase tracking-wider">
                                 {heading}
                             </div>
                             {children(close)}

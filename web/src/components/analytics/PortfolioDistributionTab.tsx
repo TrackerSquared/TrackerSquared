@@ -34,7 +34,7 @@ function TrackerName({ name, abbr }: { name: string; abbr: string }) {
         <>
             <span className="font-bold text-fg truncate">{name}</span>
             {abbr !== name && (
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-raised text-fg-secondary border border-line-strong shrink-0">
+                <span className="text-3xs font-bold px-1.5 py-0.5 rounded bg-raised text-fg-secondary border border-line-strong shrink-0">
                     {abbr}
                 </span>
             )}
@@ -158,7 +158,7 @@ export function PortfolioDistributionTab({ trackersWithStats, range }: Portfolio
                     </div>
 
                     {(topThreeShare != null || shrunkCount > 0) && (
-                        <div className="text-center text-[11px] text-fg-muted space-y-0.5">
+                        <div className="text-center text-2xs text-fg-muted space-y-0.5">
                             {topThreeShare != null && (
                                 <p>
                                     Top 3 trackers hold{" "}
@@ -182,7 +182,7 @@ export function PortfolioDistributionTab({ trackersWithStats, range }: Portfolio
                     className="lg:col-span-7"
                     title="By tracker"
                     badge={
-                        <span className="text-[11px] font-semibold text-fg-muted bg-muted px-2 py-0.5 rounded-full">
+                        <span className="text-2xs font-semibold text-fg-muted bg-muted px-2 py-0.5 rounded-full">
                             {shareData.reportingCount} of {shareData.totalTrackersCount} reporting
                         </span>
                     }
@@ -201,7 +201,7 @@ export function PortfolioDistributionTab({ trackersWithStats, range }: Portfolio
                                     </div>
                                     <div className="flex items-center gap-3 shrink-0">
                                         <span className="font-black text-fg tabular-nums">{item.formattedValue}</span>
-                                        <span className="font-bold text-fg-muted text-[11px] w-12 text-right tabular-nums">
+                                        <span className="font-bold text-fg-muted text-2xs w-12 text-right tabular-nums">
                                             {item.percentage.toFixed(1)}%
                                         </span>
                                     </div>
@@ -227,7 +227,7 @@ export function PortfolioDistributionTab({ trackersWithStats, range }: Portfolio
                                         <span className="w-3 h-3 rounded-full shrink-0 bg-track" />
                                         <TrackerName name={t.name} abbr={t.abbr} />
                                     </div>
-                                    <span className="text-[11px] font-semibold text-fg-subtle shrink-0">Not reported</span>
+                                    <span className="text-2xs font-semibold text-fg-subtle shrink-0">Not reported</span>
                                 </div>
                                 <div className="w-full h-1.5 bg-muted rounded-full" />
                             </Link>

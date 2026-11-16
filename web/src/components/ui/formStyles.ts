@@ -25,4 +25,4 @@ export const INPUT_CLASS = `w-full ${inputClass("md")}`;
 
 export const LABEL_CLASS = "text-xs font-bold text-fg-secondary uppercase tracking-wider block";
 
-export const HELP_CLASS = "text-[11px] text-fg-muted leading-snug";
+export const HELP_CLASS = "text-2xs text-fg-muted leading-snug";

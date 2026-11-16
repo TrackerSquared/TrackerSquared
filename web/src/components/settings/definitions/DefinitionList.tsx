@@ -110,17 +110,17 @@ export function DefinitionList({
                                         <span className="flex items-center gap-2 min-w-0">
                                             <span className="text-sm font-semibold text-fg truncate">{def.name || def.slug}</span>
                                             {urls.length > 0 && (
-                                                <span className="hidden sm:inline text-[11px] text-fg-subtle truncate" title={urls.join(", ")}>
+                                                <span className="hidden sm:inline text-2xs text-fg-subtle truncate" title={urls.join(", ")}>
                                                     {urls.join(" · ")}
                                                 </span>
                                             )}
                                         </span>
-                                        <span className="block text-[11px] text-fg-muted mt-0.5">
+                                        <span className="block text-2xs text-fg-muted mt-0.5">
                                             {dataSources(def, hasUserscript(def.slug))}
                                         </span>
                                     </span>
                                     {inUse.has(def.slug) && (
-                                        <span className="text-[11px] font-medium text-fg-muted shrink-0">In use</span>
+                                        <span className="text-2xs font-medium text-fg-muted shrink-0">In use</span>
                                     )}
                                     <ChevronRightIcon className="w-4 h-4 text-fg-faint shrink-0" strokeWidth={2} />
                                 </button>

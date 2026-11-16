@@ -74,7 +74,7 @@ export function RouteHop({ hop, index, cost, isLast }: RouteHopProps) {
                     <RouteRequirements route={hop} />
                     <div className="pt-3 border-t border-line-strong space-y-1.5">
                         {hop.invite.text && <p className="text-xs text-fg-secondary whitespace-pre-line">{hop.invite.text}</p>}
-                        <div className="text-[11px]">
+                        <div className="text-2xs">
                             <UpdatedLabel updated={hop.invite.updated} />
                         </div>
                     </div>

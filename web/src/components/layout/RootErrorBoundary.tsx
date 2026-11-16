@@ -76,12 +76,12 @@ export class RootErrorBoundary extends Component<Props, State> {
             </div>
 
             {this.state.error && (
-              <div className="text-left bg-well rounded-xl p-3.5 text-fg-secondary font-mono text-[11px] overflow-x-auto max-h-40 border border-line">
+              <div className="text-left bg-well rounded-xl p-3.5 text-fg-secondary font-mono text-2xs overflow-x-auto max-h-40 border border-line">
                 <span className="text-danger-fg font-bold block mb-1">
                   {this.state.error.name}: {this.state.error.message}
                 </span>
                 {this.state.error.stack && (
-                  <span className="text-fg-muted whitespace-pre-wrap text-[10px]">
+                  <span className="text-fg-muted whitespace-pre-wrap text-3xs">
                     {this.state.error.stack.split("\n").slice(1, 4).join("\n")}
                   </span>
                 )}

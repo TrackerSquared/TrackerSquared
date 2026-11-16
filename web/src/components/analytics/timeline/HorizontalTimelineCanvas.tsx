@@ -305,9 +305,9 @@ export const HorizontalTimelineCanvas: FC<HorizontalTimelineCanvasProps> = ({
                 }}
               >
                 {/* Top Month & Year Label */}
-                <div className="flex flex-col items-center text-[10px] font-semibold text-fg-subtle">
+                <div className="flex flex-col items-center text-3xs font-semibold text-fg-subtle">
                   {tick.year && (
-                    <span className="text-[10px] font-bold text-fg-secondary">
+                    <span className="text-3xs font-bold text-fg-secondary">
                       {tick.year}
                     </span>
                   )}
@@ -318,7 +318,7 @@ export const HorizontalTimelineCanvas: FC<HorizontalTimelineCanvasProps> = ({
                 <div className="w-px h-full bg-track my-3" />
 
                 {/* Bottom Month Label */}
-                <div className="text-[10px] font-semibold text-fg-subtle">
+                <div className="text-3xs font-semibold text-fg-subtle">
                   {tick.label}
                 </div>
               </motion.div>
@@ -335,7 +335,7 @@ export const HorizontalTimelineCanvas: FC<HorizontalTimelineCanvasProps> = ({
               }}
             >
               {/* Top Beacon Badge */}
-              <div className="absolute top-2 -translate-x-1/2 left-1/2 flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-accent text-on-solid text-[10px] font-bold shadow-md shadow-accent/30">
+              <div className="absolute top-2 -translate-x-1/2 left-1/2 flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-accent text-on-solid text-3xs font-bold shadow-md shadow-accent/30">
                 <span className="w-1.5 h-1.5 rounded-full bg-on-solid animate-pulse" />
                 <span>Today</span>
               </div>

@@ -143,7 +143,7 @@ export function ProwlarrConfigDrawer({
                 <div className="p-4 rounded-xl bg-well border border-line space-y-3">
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-fg-secondary">Configured Sync Profiles</span>
-                        <span className="text-[11px] text-fg-muted font-medium">
+                        <span className="text-2xs text-fg-muted font-medium">
                             {indexerCount} indexer{indexerCount === 1 ? "" : "s"} found
                         </span>
                     </div>

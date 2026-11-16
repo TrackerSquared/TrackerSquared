@@ -121,7 +121,7 @@ export function GeneralInfoSection({
                         aria-describedby="definition-slug-help"
                         className={`${inputClass("md")} w-full font-mono`}
                     />
-                    <p id="definition-slug-help" className="mt-1 text-[10px] text-fg-subtle">
+                    <p id="definition-slug-help" className="mt-1 text-3xs text-fg-subtle">
                         {isCreatingNew
                             ? "Lowercase letters, numbers, - and _. Used in URLs; can't be changed later."
                             : "Used in URLs; can't be changed."}
@@ -152,7 +152,7 @@ export function GeneralInfoSection({
                         placeholder="e.g. HDT"
                         className={`${inputClass("md")} w-full font-mono`}
                     />
-                    <p className="mt-1 text-[10px] text-fg-subtle">Short label shown on badges. Doesn't need to be unique.</p>
+                    <p className="mt-1 text-3xs text-fg-subtle">Short label shown on badges. Doesn't need to be unique.</p>
                 </div>
             </div>
 
@@ -213,13 +213,13 @@ export function GeneralInfoSection({
                 </div>
 
                 {iconError && (
-                    <div className="text-[11px] text-danger-fg flex items-center gap-1.5 mt-1 font-medium">
+                    <div className="text-2xs text-danger-fg flex items-center gap-1.5 mt-1 font-medium">
                         <span>⚠</span>
                         <span>{iconError}</span>
                     </div>
                 )}
                 {iconSuccess && (
-                    <div className="text-[11px] text-success-fg flex items-center gap-1.5 mt-1 font-medium">
+                    <div className="text-2xs text-success-fg flex items-center gap-1.5 mt-1 font-medium">
                         <span>✓</span>
                         <span>{iconSuccess}</span>
                     </div>
@@ -283,7 +283,7 @@ export function GeneralInfoSection({
                         <h4 className="text-xs font-semibold text-fg uppercase tracking-wider">
                             Supported Metrics
                         </h4>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-accent-soft text-accent-strong border border-accent-line">
+                        <span className="px-2 py-0.5 rounded-full text-3xs font-bold bg-accent-soft text-accent-strong border border-accent-line">
                             {formMetrics.length} of {AVAILABLE_METRICS.length} Enabled
                         </span>
                     </div>
@@ -358,11 +358,11 @@ export function GeneralInfoSection({
                                         {config?.label || metricKey}
                                     </span>
                                     {isRequired ? (
-                                        <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-accent-soft text-accent-strong shrink-0">
+                                        <span className="px-1.5 py-0.2 rounded text-3xs font-bold bg-accent-soft text-accent-strong shrink-0">
                                             Required
                                         </span>
                                     ) : (
-                                        <span className="text-[10px] font-mono text-fg-subtle shrink-0">
+                                        <span className="text-3xs font-mono text-fg-subtle shrink-0">
                                             {metricKey}
                                         </span>
                                     )}

@@ -52,7 +52,7 @@ function HistoryTooltip({ active, payload, label, metrics, combineBonus }: Toolt
                             </div>
                             {/* Combined buffer: say how much of it is bonus points. */}
                             {m.key === "buffer" && combineBonus && point.bonusBuffer != null && point.bonusBuffer > 0 && (
-                                <div className="flex items-center justify-between gap-4 text-[11px] pl-3.5">
+                                <div className="flex items-center justify-between gap-4 text-2xs pl-3.5">
                                     <span className="text-on-inverse/50">of which bonus</span>
                                     <span className="font-semibold text-warning">+{bytesToString(point.bonusBuffer, settings.unitSystem)}</span>
                                 </div>
@@ -60,7 +60,7 @@ function HistoryTooltip({ active, payload, label, metrics, combineBonus }: Toolt
                         </div>
                     )
                 })}
-                <div className="pt-2 border-t border-on-inverse/10 text-[10px] text-on-inverse/60 font-medium flex items-center justify-between">
+                <div className="pt-2 border-t border-on-inverse/10 text-3xs text-on-inverse/60 font-medium flex items-center justify-between">
                     <span>Click point to view/edit</span>
                     <span>↗</span>
                 </div>

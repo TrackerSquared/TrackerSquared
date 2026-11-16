@@ -60,7 +60,7 @@ export function SectionSkeleton() {
 // A small neutral count pill for the badge slot.
 export function CountBadge({ count, noun }: { count: number; noun: string }) {
     return (
-        <span className="text-[11px] font-semibold text-fg-muted bg-muted px-2 py-0.5 rounded-full">
+        <span className="text-2xs font-semibold text-fg-muted bg-muted px-2 py-0.5 rounded-full">
             {count} {count === 1 ? noun : `${noun}s`}
         </span>
     )

@@ -149,7 +149,7 @@ export function TrackersToolbar({
             title="Clear search"
             className="absolute inset-y-0 right-0 pr-3 flex items-center text-fg-subtle hover:text-fg-secondary transition-colors cursor-pointer"
           >
-            <span className="w-4 h-4 rounded-full bg-track hover:bg-line-emphasis text-fg-secondary flex items-center justify-center text-[10px] font-bold">
+            <span className="w-4 h-4 rounded-full bg-track hover:bg-line-emphasis text-fg-secondary flex items-center justify-center text-3xs font-bold">
               <XIcon className="w-2.5 h-2.5" strokeWidth={3} />
             </span>
           </button>
@@ -186,7 +186,7 @@ export function TrackersToolbar({
             </svg>
             <span>Filters</span>
             {activeFilterCount > 0 && (
-              <span className="w-4 h-4 rounded-full bg-accent text-on-solid text-[10px] font-bold flex items-center justify-center">
+              <span className="w-4 h-4 rounded-full bg-accent text-on-solid text-3xs font-bold flex items-center justify-center">
                 {activeFilterCount}
               </span>
             )}
@@ -196,7 +196,7 @@ export function TrackersToolbar({
           {isFilterOpen && (
             <div className="absolute right-0 top-full mt-1.5 w-56 bg-surface rounded-xl border border-line shadow-xl py-2 z-40 text-xs animate-in fade-in zoom-in-95 duration-100">
               <div className="px-3 pb-2 mb-1.5 border-b border-line-subtle flex items-center justify-between">
-                <span className="font-bold text-fg text-[11px] uppercase tracking-wider">
+                <span className="font-bold text-fg text-2xs uppercase tracking-wider">
                   Filter Trackers
                 </span>
                 {activeFilterCount > 0 && (
@@ -207,7 +207,7 @@ export function TrackersToolbar({
                       onSourceFilterChange("all");
                       onHealthFilterChange("all");
                     }}
-                    className="text-[10px] text-accent-fg hover:underline cursor-pointer font-medium"
+                    className="text-3xs text-accent-fg hover:underline cursor-pointer font-medium"
                   >
                     Reset
                   </button>
@@ -216,7 +216,7 @@ export function TrackersToolbar({
 
               {/* Status Section */}
               <div className="px-2 pb-2">
-                <span className="text-[10px] font-bold text-fg-subtle uppercase tracking-wider block px-1 mb-1">
+                <span className="text-3xs font-bold text-fg-subtle uppercase tracking-wider block px-1 mb-1">
                   Tracker Status
                 </span>
                 <div className="space-y-0.5">
@@ -271,7 +271,7 @@ export function TrackersToolbar({
 
               {/* Source Health Section: active trackers only */}
               <div className="px-2 py-1">
-                <span className="text-[10px] font-bold text-fg-subtle uppercase tracking-wider block px-1 mb-1">
+                <span className="text-3xs font-bold text-fg-subtle uppercase tracking-wider block px-1 mb-1">
                   Source Health
                 </span>
                 <div className="space-y-0.5">
@@ -300,7 +300,7 @@ export function TrackersToolbar({
 
               {/* Data Source Section */}
               <div className="px-2 py-1">
-                <span className="text-[10px] font-bold text-fg-subtle uppercase tracking-wider block px-1 mb-1">
+                <span className="text-3xs font-bold text-fg-subtle uppercase tracking-wider block px-1 mb-1">
                   Data Source
                 </span>
                 <div className="space-y-0.5">
@@ -426,13 +426,13 @@ export function TrackersToolbar({
           {isColumnsOpen && (
             <div className="absolute right-0 top-full mt-1.5 w-52 bg-surface rounded-xl border border-line shadow-xl py-2 z-40 text-xs animate-in fade-in zoom-in-95 duration-100">
               <div className="px-3 pb-2 mb-1 border-b border-line-subtle flex items-center justify-between">
-                <span className="font-bold text-fg text-[11px] uppercase tracking-wider">
+                <span className="font-bold text-fg text-2xs uppercase tracking-wider">
                   Toggle Fields
                 </span>
                 <button
                   type="button"
                   onClick={onResetColumns}
-                  className="text-[10px] text-accent-fg hover:underline cursor-pointer font-medium"
+                  className="text-3xs text-accent-fg hover:underline cursor-pointer font-medium"
                 >
                   Reset
                 </button>

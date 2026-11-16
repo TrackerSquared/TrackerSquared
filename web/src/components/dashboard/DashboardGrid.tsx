@@ -165,7 +165,7 @@ export function DashboardGrid({ layout, editing, stacked, onLayoutChange, maxRow
                 >
                   <div className="min-w-0">
                     <div className="text-xs font-semibold text-fg">{WIDGETS[p.id].title}</div>
-                    <div className="text-[11px] text-fg-muted truncate">{WIDGETS[p.id].description}</div>
+                    <div className="text-2xs text-fg-muted truncate">{WIDGETS[p.id].description}</div>
                   </div>
                   <Button onClick={() => onLayoutChange(showWidget(layout, p.id))}>
                     <PlusIcon />
@@ -210,7 +210,7 @@ function GridTile({ placement, size, editing, onHide, onCustomise, children }: G
       {editing && (
         <div className="absolute top-2 right-2 z-10 inline-flex items-center gap-0.5 px-1 py-0.5 rounded-lg bg-inverse/90 text-on-inverse shadow-md">
           {size.w > 1 && (
-            <span className="text-[11px] font-semibold tabular-nums pr-0.5">
+            <span className="text-2xs font-semibold tabular-nums pr-0.5">
               {size.w}×{size.h}
             </span>
           )}

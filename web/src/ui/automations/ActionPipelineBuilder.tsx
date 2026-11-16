@@ -18,7 +18,7 @@ const NO_INDEXERS: ProwlarrIndexer[] = []
 const NO_PROFILES: ProwlarrSyncProfile[] = []
 
 // The label above each field, the same for every kind of action.
-const FIELD_LABEL = "text-[11px] font-semibold text-fg-muted block mb-1"
+const FIELD_LABEL = "text-2xs font-semibold text-fg-muted block mb-1"
 
 const ACTIVE_OPTIONS = [
     { value: "false", label: "Disabled" },
@@ -177,7 +177,7 @@ function ActionRow({
             {/* Header: Action Number, Type Dropdown, and Delete */}
             <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-track text-fg-secondary flex items-center justify-center text-[10px] font-bold">
+                    <span className="w-5 h-5 rounded-full bg-track text-fg-secondary flex items-center justify-center text-3xs font-bold">
                         {index + 1}
                     </span>
                     <span className="text-xs font-bold text-fg-secondary uppercase tracking-wider">
@@ -402,7 +402,7 @@ function ProwlarrActionConfig({
             </div>
 
             {currentScope === "triggering_tracker" && (
-                <p className="text-[11px] text-fg-muted">
+                <p className="text-2xs text-fg-muted">
                     Enables or disables every Prowlarr indexer for the tracker that met the conditions.
                 </p>
             )}

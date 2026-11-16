@@ -130,7 +130,7 @@ export const GroupEventEditForm: FC<GroupEventEditFormProps> = ({
           <PencilIcon className="w-3.5 h-3.5 text-accent-fg" />
           Edit Group Event
         </span>
-        <span className="text-[10px] text-fg-subtle font-mono">
+        <span className="text-3xs text-fg-subtle font-mono">
           ID: {event.id}
         </span>
       </div>
@@ -138,7 +138,7 @@ export const GroupEventEditForm: FC<GroupEventEditFormProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
         {/* Timestamp */}
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-fg-secondary">
+          <label className="block text-2xs font-semibold text-fg-secondary">
             Date & Time
           </label>
           <input
@@ -152,7 +152,7 @@ export const GroupEventEditForm: FC<GroupEventEditFormProps> = ({
 
         {/* Event Type */}
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-fg-secondary">
+          <label className="block text-2xs font-semibold text-fg-secondary">
             Event Type
           </label>
           <CustomSelect<GroupEventType>
@@ -170,7 +170,7 @@ export const GroupEventEditForm: FC<GroupEventEditFormProps> = ({
         {/* From Group */}
         <div className="space-y-1">
           <div className="flex items-center justify-between">
-            <label className="text-[11px] font-semibold text-fg-secondary">
+            <label className="text-2xs font-semibold text-fg-secondary">
               From Rank
             </label>
             <button
@@ -179,7 +179,7 @@ export const GroupEventEditForm: FC<GroupEventEditFormProps> = ({
                 setIsCustomFrom(!isCustomFrom);
                 if (isCustomFrom) setFromGroup("");
               }}
-              className="text-[10px] text-accent-fg hover:text-accent-strong font-medium"
+              className="text-3xs text-accent-fg hover:text-accent-strong font-medium"
             >
               {isCustomFrom ? "Use rank list" : "Custom text"}
             </button>
@@ -209,13 +209,13 @@ export const GroupEventEditForm: FC<GroupEventEditFormProps> = ({
         {/* To Group */}
         <div className="space-y-1">
           <div className="flex items-center justify-between">
-            <label className="text-[11px] font-semibold text-fg-secondary">
+            <label className="text-2xs font-semibold text-fg-secondary">
               To Rank
             </label>
             <button
               type="button"
               onClick={() => setIsCustomTo(!isCustomTo)}
-              className="text-[10px] text-accent-fg hover:text-accent-strong font-medium"
+              className="text-3xs text-accent-fg hover:text-accent-strong font-medium"
             >
               {isCustomTo ? "Use rank list" : "Custom text"}
             </button>

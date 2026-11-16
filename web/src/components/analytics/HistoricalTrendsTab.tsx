@@ -283,12 +283,12 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                         {!isChange && row.fleetChange != null && <ChartTooltipRow label={`Change this ${bucketName}`} value={fmt(row.fleetChange, true)} />}
                         {showPrev && <ChartTooltipRow label="Same point, period before" color={CHART_AXIS_COLOR} value={fmt(row.prev)} />}
                         {isChange && bucket && bucket.estimated.length > 0 && (
-                            <p className="text-[10px] text-on-inverse/60 pt-1 max-w-56">
+                            <p className="text-3xs text-on-inverse/60 pt-1 max-w-56">
                                 Includes an estimated share for {bucket.estimated.map(nameOf).join(", ")}, spread from their next reading
                             </p>
                         )}
                         {!isChange && bucket && bucket.carried.length > 0 && (
-                            <p className="text-[10px] text-on-inverse/60 pt-1 max-w-56">
+                            <p className="text-3xs text-on-inverse/60 pt-1 max-w-56">
                                 Last known value used for {bucket.carried.map(nameOf).join(", ")}
                             </p>
                         )}
@@ -323,7 +323,7 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                             ))}
                         </div>
                         {entries.some((e) => e.estimated) && (
-                            <p className="text-[10px] text-on-inverse/60 pt-1 max-w-56">Estimated shares are spread evenly from the tracker's next reading</p>
+                            <p className="text-3xs text-on-inverse/60 pt-1 max-w-56">Estimated shares are spread evenly from the tracker's next reading</p>
                         )}
                     </ChartTooltip>
                 );
@@ -545,7 +545,7 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                             <button
                                 type="button"
                                 onClick={() => setHiddenIds(NO_IDS)}
-                                className="text-[11px] font-semibold text-accent-fg hover:underline cursor-pointer ml-1"
+                                className="text-2xs font-semibold text-accent-fg hover:underline cursor-pointer ml-1"
                             >
                                 Show all
                             </button>
@@ -568,7 +568,7 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                 )}
 
                 {hasData && (view === "compare" || notReporting.length > 0) && (
-                    <div className="text-[11px] text-fg-muted space-y-0.5">
+                    <div className="text-2xs text-fg-muted space-y-0.5">
                         {view === "compare" &&
                             (isChange && stackable ? (
                                 <p>Lighter chunks are estimates: a change seen after a gap is spread evenly over the {bucketName}s since the previous reading.</p>
@@ -599,7 +599,7 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                                     <span className="text-xs font-bold text-fg truncate">{tracker.name}</span>
                                     {isSparse(tracker.id) && (
                                         <span
-                                            className="ml-auto text-[10px] text-fg-subtle shrink-0"
+                                            className="ml-auto text-3xs text-fg-subtle shrink-0"
                                             title={`Reported in ${series.coverage.get(tracker.id) ?? 0} of ${bucketCount} intervals`}
                                         >
                                             sparse
@@ -609,7 +609,7 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                                 <div className="flex items-baseline justify-between gap-2">
                                     <span className="text-sm font-black text-fg tabular-nums truncate">{fmt(latest, false)}</span>
                                     <span
-                                        className={`text-[11px] font-semibold tabular-nums shrink-0 ${
+                                        className={`text-2xs font-semibold tabular-nums shrink-0 ${
                                             change > 0 ? "text-success-fg" : change < 0 ? "text-danger-fg" : "text-fg-subtle"
                                         }`}
                                     >

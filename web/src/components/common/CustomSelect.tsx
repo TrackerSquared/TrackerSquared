@@ -355,7 +355,7 @@ export function CustomSelect<T extends string = string>({
                             className={`z-[60] ${size === "md" ? "" : "w-max max-w-xs"} rounded-xl bg-surface border border-line shadow-xl py-1 overflow-y-auto overscroll-contain ${dropdownClassName}`}
                         >
                             {heading && (
-                                <div className="px-3 pt-1 pb-1.5 text-[10px] font-bold text-fg-subtle uppercase tracking-wider">
+                                <div className="px-3 pt-1 pb-1.5 text-3xs font-bold text-fg-subtle uppercase tracking-wider">
                                     {heading}
                                 </div>
                             )}
@@ -393,14 +393,14 @@ export function CustomSelect<T extends string = string>({
                                                 <span className="min-w-0">
                                                     <span className="block truncate">{opt.label}</span>
                                                     {opt.description && (
-                                                        <span className="block text-[10px] text-fg-subtle truncate font-normal">
+                                                        <span className="block text-3xs text-fg-subtle truncate font-normal">
                                                             {opt.description}
                                                         </span>
                                                     )}
                                                 </span>
                                             </span>
                                             {opt.meta !== undefined && (
-                                                <span className="shrink-0 text-[10px] font-mono font-semibold text-fg-subtle">{opt.meta}</span>
+                                                <span className="shrink-0 text-3xs font-mono font-semibold text-fg-subtle">{opt.meta}</span>
                                             )}
                                         </div>
                                     );

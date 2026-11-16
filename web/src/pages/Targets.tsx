@@ -298,46 +298,46 @@ export function Targets() {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
         {/* Card 1: Active Targets */}
         <Card className="p-4 space-y-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-fg-subtle">
+          <span className="text-2xs font-bold uppercase tracking-wider text-fg-subtle">
             Active Targets
           </span>
           <div className="text-2xl font-black text-fg">
             {activeTargets.length}
           </div>
-          <p className="text-[11px] text-fg-subtle truncate">
+          <p className="text-2xs text-fg-subtle truncate">
             {activeTargets.length === 1 ? "1 in progress" : `${activeTargets.length} in progress`}
           </p>
         </Card>
 
         {/* Card 2: Completed Targets */}
         <Card className="p-4 space-y-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-fg-subtle">
+          <span className="text-2xs font-bold uppercase tracking-wider text-fg-subtle">
             Completed
           </span>
           <div className="text-2xl font-black text-success-fg">
             {completedTargets.length}
           </div>
-          <p className="text-[11px] text-fg-subtle truncate">
+          <p className="text-2xs text-fg-subtle truncate">
             Goals achieved
           </p>
         </Card>
 
         {/* Card 3: Average Progress */}
         <Card className="p-4 space-y-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-fg-subtle">
+          <span className="text-2xs font-bold uppercase tracking-wider text-fg-subtle">
             Average Progress
           </span>
           <div className="text-2xl font-black text-fg">
             {averageActiveProgress}%
           </div>
-          <p className="text-[11px] text-fg-subtle truncate">
+          <p className="text-2xs text-fg-subtle truncate">
             across {activeTargets.length} active goals
           </p>
         </Card>
 
         {/* Card 4: Closest Target */}
         <Card className="p-4 space-y-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-fg-subtle">
+          <span className="text-2xs font-bold uppercase tracking-wider text-fg-subtle">
             Next Up
           </span>
           <div className="text-base font-black text-fg truncate mt-1">
@@ -345,7 +345,7 @@ export function Targets() {
               ? formatTargetTitle(closestGoal, trackersMap.get(closestGoal.tracker_id)?.tracker)
               : "—"}
           </div>
-          <p className="text-[11px] text-fg-subtle truncate">
+          <p className="text-2xs text-fg-subtle truncate">
             {closestGoal ? (
               <>
                 <span>{trackersMap.get(closestGoal.tracker_id)?.tracker.name || "Tracker"}</span>
@@ -386,7 +386,7 @@ export function Targets() {
               }`}
             >
               <span>Active Goals</span>
-              <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+              <span className={`text-3xs px-1.5 py-0.2 rounded-full ${
                 statusTab === "active" ? "bg-accent-soft text-accent-strong" : "bg-track"
               }`}>
                 {activeTargets.length}
@@ -403,7 +403,7 @@ export function Targets() {
               }`}
             >
               <span>Completed</span>
-              <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+              <span className={`text-3xs px-1.5 py-0.2 rounded-full ${
                 statusTab === "completed" ? "bg-success-soft text-success-strong" : "bg-track"
               }`}>
                 {completedTargets.length}

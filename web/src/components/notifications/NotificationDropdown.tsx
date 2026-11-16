@@ -251,7 +251,7 @@ function NotificationRow({
           {notification.message}
         </p>
 
-        <div className="mt-1.5 flex items-center gap-1.5 min-w-0 text-[11px] text-fg-subtle">
+        <div className="mt-1.5 flex items-center gap-1.5 min-w-0 text-2xs text-fg-subtle">
           {tracker && (
             <>
               <Link

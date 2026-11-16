@@ -15,6 +15,10 @@ const RAW_COLOUR =
 const RAW_COLOUR_MESSAGE =
   'Use a colour role from src/themes/tokens.css (bg-surface, text-fg, border-line, bg-accent…) instead of a raw palette class, dark: variant or hex colour.'
 
+// The small sizes have names (src/themes/tokens.css).
+const RAW_SIZE = '(^|[\\s:])text-\\[(9|10|11)px\\]'
+const RAW_SIZE_MESSAGE = 'Use text-2xs (11px) or text-3xs (10px) instead of an arbitrary small font size.'
+
 export default defineConfig([
   globalIgnores(['dist']),
   {
@@ -36,6 +40,8 @@ export default defineConfig([
         'error',
         { selector: `Literal[value=/${RAW_COLOUR}/]`, message: RAW_COLOUR_MESSAGE },
         { selector: `TemplateElement[value.raw=/${RAW_COLOUR}/]`, message: RAW_COLOUR_MESSAGE },
+        { selector: `Literal[value=/${RAW_SIZE}/]`, message: RAW_SIZE_MESSAGE },
+        { selector: `TemplateElement[value.raw=/${RAW_SIZE}/]`, message: RAW_SIZE_MESSAGE },
       ],
     },
   },

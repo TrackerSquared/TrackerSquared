@@ -54,26 +54,26 @@ function InviteBlock({ route, links, abbr }: { route: Route; links: PathwayLinks
                         From your <span className="font-semibold text-fg">{route.from}</span> account
                     </span>
                     {held && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-success-strong">
+                        <span className="inline-flex items-center gap-1 text-2xs font-medium text-success-strong">
                             <UserGroupBadgeIcon className="w-3 h-3" />
                             {held.name}
                         </span>
                     )}
-                    <span className="text-[11px]">
+                    <span className="text-2xs">
                         <ThreadNote active={route.invite.active} />
                     </span>
                 </div>
-                {route.invite.text && <p className="text-[11px] text-fg-muted whitespace-pre-line">{route.invite.text}</p>}
+                {route.invite.text && <p className="text-2xs text-fg-muted whitespace-pre-line">{route.invite.text}</p>}
                 {checks.length > 0 && (
                     <ul className="space-y-0.5">
                         {checks.map((label) => (
-                            <li key={label} className="text-[11px] text-accent-strong">
+                            <li key={label} className="text-2xs text-accent-strong">
                                 Check yourself: <span className="font-semibold">{label}</span>
                             </li>
                         ))}
                     </ul>
                 )}
-                <div className="text-[11px]">
+                <div className="text-2xs">
                     <UpdatedLabel updated={route.invite.updated} />
                 </div>
             </div>
@@ -236,7 +236,7 @@ export function JoinableList() {
                                 ))}
                             </ul>
                             <div className="px-3 py-2 border-t border-line-subtle text-right">
-                                <Link to={pathwayTrackerPath(t.name)} className="text-[11px] font-semibold text-accent-fg hover:underline">
+                                <Link to={pathwayTrackerPath(t.name)} className="text-2xs font-semibold text-accent-fg hover:underline">
                                     Open {t.name} in Pathways →
                                 </Link>
                             </div>

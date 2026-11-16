@@ -177,7 +177,7 @@ function FreshnessRow({ label, help, state, isDefault, defaultLabel, onReset, ch
             help={help}
             error={state?.kind === "error" ? state.message : undefined}
             status={
-                <span className="flex items-center gap-3 text-[11px] font-semibold">
+                <span className="flex items-center gap-3 text-2xs font-semibold">
                     {state?.kind === "saving" && <span className="text-fg-subtle">Saving...</span>}
                     {state?.kind === "saved" && <span className="text-success-fg">{state.message ?? "Saved"}</span>}
                     {!state && isDefault && <span className="text-fg-subtle font-medium">Default</span>}

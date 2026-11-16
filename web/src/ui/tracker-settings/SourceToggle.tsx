@@ -120,7 +120,7 @@ export function SourceToggle({
                         <span className="text-sm font-bold text-fg">{SOURCE_LABELS[name]} sync</span>
                         {source && canSyncNow && <SourceStatusBadge status={source.status} />}
                     </div>
-                    <p className="text-[11px] text-fg-muted leading-snug">
+                    <p className="text-2xs text-fg-muted leading-snug">
                         {description ?? SOURCE_DESCRIPTIONS[name]}
                     </p>
                 </div>
@@ -142,7 +142,7 @@ export function SourceToggle({
                 <div className="px-4 pb-4 space-y-3">
                     <div className="flex flex-wrap items-end justify-between gap-3">
                         <div className="space-y-1">
-                            <label htmlFor={`freq-${name}`} className="text-[10px] font-bold uppercase tracking-wider text-fg-muted block">
+                            <label htmlFor={`freq-${name}`} className="text-3xs font-bold uppercase tracking-wider text-fg-muted block">
                                 {isPolled ? "Sync every" : "Cooldown between scrapes"}
                             </label>
                             <div className="flex items-center gap-2">
@@ -161,7 +161,7 @@ export function SourceToggle({
                                 )}
                             </div>
                             {name === "userscript" && (
-                                <p className="text-[10px] text-fg-subtle max-w-xs">
+                                <p className="text-3xs text-fg-subtle max-w-xs">
                                     The minimum time between data points. The userscript doesn't read this yet; it
                                     still follows its own cooldown setting.
                                 </p>

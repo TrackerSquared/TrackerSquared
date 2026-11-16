@@ -31,7 +31,7 @@ export function SettingRow({ label, help, preview, status, error, children }: Se
                     {status}
                 </div>
             </div>
-            {error && <p className="text-[11px] font-semibold text-danger-fg sm:text-right">{error}</p>}
+            {error && <p className="text-2xs font-semibold text-danger-fg sm:text-right">{error}</p>}
         </div>
     );
 }

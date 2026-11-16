@@ -155,7 +155,7 @@ export function DatapointRowDrawer({
             {formatDate(datapoint.timestamp, true)}
           </span>
           <span
-            className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider border shrink-0 ${SOURCE_BADGE_CLASSES[datapoint.source]}`}
+            className={`text-3xs font-bold px-2 py-0.5 rounded uppercase tracking-wider border shrink-0 ${SOURCE_BADGE_CLASSES[datapoint.source]}`}
           >
             {SOURCE_LABELS[datapoint.source]}
           </span>
@@ -201,14 +201,14 @@ export function DatapointRowDrawer({
                 </label>
                 <div className="flex items-center gap-2">
                   {upload != null && (
-                    <span className="text-[11px] text-fg-subtle font-normal">
+                    <span className="text-2xs text-fg-subtle font-normal">
                       ≈ {bytesToString(upload, settings.unitSystem)}
                     </span>
                   )}
                   <button
                     type="button"
                     onClick={() => setUpload(upload === null ? 0 : null)}
-                    className="text-[10px] text-accent-fg hover:underline cursor-pointer"
+                    className="text-3xs text-accent-fg hover:underline cursor-pointer"
                   >
                     {upload === null ? "+ Enable" : "Clear"}
                   </button>
@@ -236,14 +236,14 @@ export function DatapointRowDrawer({
                 </label>
                 <div className="flex items-center gap-2">
                   {download != null && (
-                    <span className="text-[11px] text-fg-subtle font-normal">
+                    <span className="text-2xs text-fg-subtle font-normal">
                       ≈ {bytesToString(download, settings.unitSystem)}
                     </span>
                   )}
                   <button
                     type="button"
                     onClick={() => setDownload(download === null ? 0 : null)}
-                    className="text-[10px] text-accent-fg hover:underline cursor-pointer"
+                    className="text-3xs text-accent-fg hover:underline cursor-pointer"
                   >
                     {download === null ? "+ Enable" : "Clear"}
                   </button>
@@ -284,7 +284,7 @@ export function DatapointRowDrawer({
                 <button
                   type="button"
                   onClick={() => setSeeding(seeding === null ? 0 : null)}
-                  className="text-[10px] text-accent-fg hover:underline cursor-pointer"
+                  className="text-3xs text-accent-fg hover:underline cursor-pointer"
                 >
                   {seeding === null ? "+ Enable" : "Clear"}
                 </button>
@@ -311,7 +311,7 @@ export function DatapointRowDrawer({
                 <button
                   type="button"
                   onClick={() => setSeedsize(seedsize === null ? 0 : null)}
-                  className="text-[10px] text-accent-fg hover:underline cursor-pointer"
+                  className="text-3xs text-accent-fg hover:underline cursor-pointer"
                 >
                   {seedsize === null ? "+ Enable" : "Clear"}
                 </button>
@@ -328,7 +328,7 @@ export function DatapointRowDrawer({
                 className={`${inputClass("md")} w-full font-mono`}
               />
               {seedsize !== null && (
-                <span className="text-[10px] text-fg-subtle block truncate">
+                <span className="text-3xs text-fg-subtle block truncate">
                   ≈ {bytesToString(seedsize, settings.unitSystem)}
                 </span>
               )}
@@ -343,7 +343,7 @@ export function DatapointRowDrawer({
                 <button
                   type="button"
                   onClick={() => setUploads(uploads === null ? 0 : null)}
-                  className="text-[10px] text-accent-fg hover:underline cursor-pointer"
+                  className="text-3xs text-accent-fg hover:underline cursor-pointer"
                 >
                   {uploads === null ? "+ Enable" : "Clear"}
                 </button>
@@ -370,7 +370,7 @@ export function DatapointRowDrawer({
                 <button
                   type="button"
                   onClick={() => setSnatched(snatched === null ? 0 : null)}
-                  className="text-[10px] text-accent-fg hover:underline cursor-pointer"
+                  className="text-3xs text-accent-fg hover:underline cursor-pointer"
                 >
                   {snatched === null ? "+ Enable" : "Clear"}
                 </button>
@@ -397,7 +397,7 @@ export function DatapointRowDrawer({
                 <button
                   type="button"
                   onClick={() => setAvgSeedtime(avgSeedtime === null ? 0 : null)}
-                  className="text-[10px] text-accent-fg hover:underline cursor-pointer"
+                  className="text-3xs text-accent-fg hover:underline cursor-pointer"
                 >
                   {avgSeedtime === null ? "+ Enable" : "Clear"}
                 </button>
@@ -414,7 +414,7 @@ export function DatapointRowDrawer({
                 className={`${inputClass("md")} w-full font-mono`}
               />
               {avgSeedtime !== null && (
-                <span className="text-[10px] text-fg-subtle block truncate">
+                <span className="text-3xs text-fg-subtle block truncate">
                   ≈ {formatDuration(avgSeedtime)}
                 </span>
               )}
@@ -440,7 +440,7 @@ export function DatapointRowDrawer({
                 <button
                   type="button"
                   onClick={() => setBonusPoints(bonusPoints === null ? 0 : null)}
-                  className="text-[10px] text-accent-fg hover:underline cursor-pointer"
+                  className="text-3xs text-accent-fg hover:underline cursor-pointer"
                 >
                   {bonusPoints === null ? "+ Enable" : "Clear"}
                 </button>
@@ -467,7 +467,7 @@ export function DatapointRowDrawer({
                 <button
                   type="button"
                   onClick={() => setTokens(tokens === null ? 0 : null)}
-                  className="text-[10px] text-accent-fg hover:underline cursor-pointer"
+                  className="text-3xs text-accent-fg hover:underline cursor-pointer"
                 >
                   {tokens === null ? "+ Enable" : "Clear"}
                 </button>
@@ -494,7 +494,7 @@ export function DatapointRowDrawer({
                 <button
                   type="button"
                   onClick={() => setRequiredRatio(requiredRatio === null ? 0 : null)}
-                  className="text-[10px] text-accent-fg hover:underline cursor-pointer"
+                  className="text-3xs text-accent-fg hover:underline cursor-pointer"
                 >
                   {requiredRatio === null ? "+ Enable" : "Clear"}
                 </button>

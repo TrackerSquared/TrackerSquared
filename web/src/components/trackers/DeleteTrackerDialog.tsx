@@ -50,7 +50,7 @@ export function DeleteTrackerDialog({
 
           <div className="mt-3 p-3 bg-danger-soft/70 border border-danger-line rounded-xl text-xs text-danger-strong space-y-1">
             <p className="font-semibold">You will permanently remove:</p>
-            <ul className="list-disc list-inside space-y-0.5 text-[11px] text-danger-strong">
+            <ul className="list-disc list-inside space-y-0.5 text-2xs text-danger-strong">
               <li>Stored credentials and API tokens</li>
               <li>Historical ratio, buffer, and traffic stats</li>
               <li>Prowlarr indexer link bindings</li>

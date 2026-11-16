@@ -67,7 +67,7 @@ export function InviteList({ routes, show, emptyText, limit }: InviteListProps) 
                             <PathwayAvatar name={name} abbr={other?.info.abbr} links={links} size="xs" />
                             <span className="min-w-0 flex-1">
                                 <span className="block text-sm font-semibold text-fg truncate">{name}</span>
-                                <span className="flex items-center gap-1.5 text-[11px] text-fg-muted min-w-0">
+                                <span className="flex items-center gap-1.5 text-2xs text-fg-muted min-w-0">
                                     <ThreadNote active={route.invite.active} />
                                     <span className="truncate" title={route.invite.text}>
                                         {route.invite.text || "No details given"}
@@ -93,7 +93,7 @@ export function InviteList({ routes, show, emptyText, limit }: InviteListProps) 
                                         {route.invite.text && (
                                             <p className="text-xs text-fg-secondary whitespace-pre-line">{route.invite.text}</p>
                                         )}
-                                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
+                                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs">
                                             <UpdatedLabel updated={route.invite.updated} />
                                             <Link
                                                 to={pathwayTrackerPath(name)}

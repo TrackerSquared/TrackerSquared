@@ -68,7 +68,7 @@ export const UserGroupBadge = memo(function UserGroupBadge({
 
       {/* Optional Track Pill */}
       {showTrack && track && (
-        <span className="text-[10px] font-normal opacity-75 border-l border-current/25 pl-1 truncate">
+        <span className="text-3xs font-normal opacity-75 border-l border-current/25 pl-1 truncate">
           {track}
         </span>
       )}

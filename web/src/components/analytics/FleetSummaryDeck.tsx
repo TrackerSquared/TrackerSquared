@@ -435,7 +435,7 @@ export function FleetSummaryDeck({
                                 ? `Not reported by: ${summary.seedsizeMissing.join(", ")}`
                                 : "Reported by all active trackers"
                         }
-                        className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border cursor-help ${
+                        className={`text-2xs font-semibold px-2 py-0.5 rounded-full border cursor-help ${
                             summary.seedsizeReportingCount === summary.totalActive
                                 ? "bg-success-soft text-success-strong border-success-line"
                                 : "bg-warning-soft text-warning-strong border-warning-line"
@@ -474,7 +474,7 @@ export function FleetSummaryDeck({
                                 ? `Not reported by: ${summary.seedingMissing.join(", ")}`
                                 : "Reported by all active trackers"
                         }
-                        className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border cursor-help ${
+                        className={`text-2xs font-semibold px-2 py-0.5 rounded-full border cursor-help ${
                             summary.seedingReportingCount === summary.totalActive
                                 ? "bg-success-soft text-success-strong border-success-line"
                                 : "bg-warning-soft text-warning-strong border-warning-line"
@@ -513,7 +513,7 @@ export function FleetSummaryDeck({
                                 ? `No BP system on: ${summary.bpMissing.join(", ")}`
                                 : "Reported by all active trackers"
                         }
-                        className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-warning-soft text-warning-strong border border-warning-line cursor-help"
+                        className="text-2xs font-semibold px-2 py-0.5 rounded-full bg-warning-soft text-warning-strong border border-warning-line cursor-help"
                     >
                         {summary.bpReportingCount}/{summary.totalActive} trackers
                     </span>
@@ -589,7 +589,7 @@ export function FleetSummaryDeck({
                                 />
                             ))}
                         </div>
-                        <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-fg-muted">
+                        <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-2xs text-fg-muted">
                             {sourceBreakdown.sources.map(({ source, count, percentage }) => (
                                 <span
                                     key={source}

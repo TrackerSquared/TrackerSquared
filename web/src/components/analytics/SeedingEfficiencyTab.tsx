@@ -259,7 +259,7 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                     </>
                 }
             >
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-fg-muted">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-2xs text-fg-muted">
                     {(Object.keys(rankingNames) as (keyof typeof rankingNames)[])
                         .filter((kind) => hasBonus || kind !== "top_bonus")
                         .map((kind) => (
@@ -274,7 +274,7 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                         {badgePlacesNote}
                     </span>
                 </div>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-fg-muted">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-2xs text-fg-muted">
                     <span>
                         Median: <span className="font-semibold text-fg-secondary">{rate(median)}</span>
                     </span>
@@ -286,7 +286,7 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                 <div className="-mx-6 sm:-mx-7 -mb-6 sm:-mb-7 overflow-x-auto">
                     <table className="w-full text-left text-xs border-collapse">
                         <thead>
-                            <tr className="border-b border-line-subtle text-[10px] font-semibold text-fg-subtle uppercase tracking-wider select-none">
+                            <tr className="border-b border-line-subtle text-3xs font-semibold text-fg-subtle uppercase tracking-wider select-none">
                                 <SortableHeader
                                     field="rank"
                                     label="#"
@@ -324,7 +324,7 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                             <tr>
                                                 <td
                                                     colSpan={columnCount}
-                                                    className="pt-4 pb-1.5 px-6 sm:px-7 text-[10px] font-semibold uppercase tracking-wider text-fg-subtle"
+                                                    className="pt-4 pb-1.5 px-6 sm:px-7 text-3xs font-semibold uppercase tracking-wider text-fg-subtle"
                                                 >
                                                     Other trackers
                                                 </td>
@@ -379,7 +379,7 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
 
                                             <td className="py-3.5 px-3 text-right whitespace-nowrap">
                                                 <div className="font-bold text-fg">{bytesToString(m.seedsize, units)}</div>
-                                                <div className="text-[11px] text-fg-subtle">
+                                                <div className="text-2xs text-fg-subtle">
                                                     {m.seedingCount != null ? `${m.seedingCount.toLocaleString()} torrents` : "—"}
                                                 </div>
                                             </td>
@@ -389,7 +389,7 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                                     {m.uploadDelta != null && m.uploadDelta > 0 ? `+${bytesToString(m.uploadDelta, units)}` : "0 B"}
                                                 </div>
                                                 <div
-                                                    className={`text-[11px] ${
+                                                    className={`text-2xs ${
                                                         !combined && high
                                                             ? "text-success-fg font-semibold"
                                                             : !combined && low
@@ -410,7 +410,7 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                                             ? `+${Math.round(m.bpDelta).toLocaleString()} BP`
                                                             : "—"}
                                                     </div>
-                                                    <div className="text-[11px] text-fg-subtle">
+                                                    <div className="text-2xs text-fg-subtle">
                                                         {m.bonusBuffer != null ? rate(m.bonusRate) : "No conversion rate"}
                                                     </div>
                                                 </td>
@@ -432,7 +432,7 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                                 </div>
                                                 {combined && (
                                                     <div
-                                                        className={`text-[11px] ${
+                                                        className={`text-2xs ${
                                                             high
                                                                 ? "text-success-fg font-semibold"
                                                                 : low
@@ -453,7 +453,7 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                                             {m.grade}
                                                         </span>
                                                         {m.relative != null && (
-                                                            <div className="text-[10px] text-fg-subtle mt-0.5 tabular-nums">
+                                                            <div className="text-3xs text-fg-subtle mt-0.5 tabular-nums">
                                                                 {formatMultiple(m.relative)} median
                                                             </div>
                                                         )}
@@ -477,7 +477,7 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                     </table>
 
                     {untracked.length > 0 && (
-                        <p className="px-6 sm:px-7 py-4 border-t border-line-subtle text-[11px] text-fg-muted">
+                        <p className="px-6 sm:px-7 py-4 border-t border-line-subtle text-2xs text-fg-muted">
                             <span className="font-semibold text-fg-secondary">Not included:</span>{" "}
                             {untracked.map((t) => t.name).join(", ")} {untracked.length === 1 ? "doesn't" : "don't"} report a seed size.
                         </p>

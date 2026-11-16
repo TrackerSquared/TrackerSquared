@@ -50,7 +50,7 @@ function Leaf({ item }: { item: RequirementLeaf }) {
                 <span className="text-fg-secondary">
                     {item.label}
                     {item.state === "manual" && (
-                        <span className="ml-1.5 text-[10px] font-semibold text-accent-fg whitespace-nowrap">Check yourself</span>
+                        <span className="ml-1.5 text-3xs font-semibold text-accent-fg whitespace-nowrap">Check yourself</span>
                     )}
                 </span>
             </li>
@@ -68,10 +68,10 @@ function Leaf({ item }: { item: RequirementLeaf }) {
                 </span>
                 <span className="font-semibold">{item.requiredText}</span>
                 {item.state === "unmet" && item.remainingText && (
-                    <span className="text-[11px] font-semibold text-accent-fg">{item.remainingText}</span>
+                    <span className="text-2xs font-semibold text-accent-fg">{item.remainingText}</span>
                 )}
                 {item.state === "unknown" && (
-                    <span className="text-[11px] font-semibold text-warning-fg">Can't check</span>
+                    <span className="text-2xs font-semibold text-warning-fg">Can't check</span>
                 )}
             </span>
         </li>
@@ -93,7 +93,7 @@ function Items({ items }: { items: RequirementItem[] }) {
                                 {item.options.map((option, i) => (
                                     <Fragment key={i}>
                                         {i > 0 && (
-                                            <div className="text-[10px] font-bold uppercase tracking-wider text-fg-subtle">or</div>
+                                            <div className="text-3xs font-bold uppercase tracking-wider text-fg-subtle">or</div>
                                         )}
                                         {option.length > 0 ? (
                                             <Items items={option} />

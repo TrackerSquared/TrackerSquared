@@ -234,7 +234,7 @@ export const GroupEventHistoryDrawer: FC<GroupEventHistoryDrawerProps> = ({
                       {trackerName} ({trackerAbbr})
                     </span>
                     <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${badge.bgClass}`}
+                      className={`px-2 py-0.5 rounded text-3xs font-semibold border ${badge.bgClass}`}
                     >
                       {badge.label}
                     </span>
@@ -282,7 +282,7 @@ export const GroupEventHistoryDrawer: FC<GroupEventHistoryDrawerProps> = ({
                       </span>
                     )}
                   </div>
-                  <span className="text-[11px] text-fg-subtle font-medium">
+                  <span className="text-2xs text-fg-subtle font-medium">
                     {eventDate.toLocaleString(undefined, {
                       month: "short",
                       day: "numeric",

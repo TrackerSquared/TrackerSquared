@@ -38,7 +38,7 @@ interface MetricCardProps {
 export function MetricChip({ tone, color, children }: { tone?: StatusTone; color?: string; children: ReactNode }) {
   return (
     <span
-      className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-semibold shrink-0 ${tone ? STATUS_CHIP[tone] : TONE_CHIP}`}
+      className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-2xs font-semibold shrink-0 ${tone ? STATUS_CHIP[tone] : TONE_CHIP}`}
       style={color ? toneStyle(color) : undefined}
     >
       {children}
@@ -78,7 +78,7 @@ export function MetricCard({ label, labelTitle, icon, color, value, valueTitle, 
           {value}
         </span>
         {prev !== undefined && (
-          <span className="text-[11px] text-fg-subtle font-medium whitespace-nowrap" title={prevTitle}>
+          <span className="text-2xs text-fg-subtle font-medium whitespace-nowrap" title={prevTitle}>
             Prev: {prev}
           </span>
         )}

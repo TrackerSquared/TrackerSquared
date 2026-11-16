@@ -220,7 +220,7 @@ function LinkIndexersContent({
                     </div>
 
                     {/* Quick selection links */}
-                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-line text-[11px]">
+                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-line text-2xs">
                         <span className="text-fg-muted">
                             Showing {filteredIndexers.length} of {allIndexers.length} indexers
                         </span>
@@ -307,13 +307,13 @@ function LinkIndexersContent({
                                                     {idx.name || `Indexer #${idx.id}`}
                                                 </span>
                                                 {isMatched && (
-                                                    <span style={toneStyle(PROWLARR_COLOR)} className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-tone-fg bg-tone-soft border border-tone-line px-1.5 py-0.2 rounded-full shrink-0">
+                                                    <span style={toneStyle(PROWLARR_COLOR)} className="inline-flex items-center gap-0.5 text-3xs font-semibold text-tone-fg bg-tone-soft border border-tone-line px-1.5 py-0.2 rounded-full shrink-0">
                                                         URL Match
                                                     </span>
                                                 )}
                                             </div>
                                             <span
-                                                className={`text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
+                                                className={`text-3xs font-semibold px-2 py-0.5 rounded-full shrink-0 ${
                                                     idx.enable
                                                         ? "bg-success-soft text-success-strong ring-1 ring-success-line"
                                                         : "bg-muted text-fg-muted"
@@ -324,7 +324,7 @@ function LinkIndexersContent({
                                         </div>
 
                                         {idx.indexerUrls && idx.indexerUrls.length > 0 && (
-                                            <p className="text-[11px] text-fg-muted truncate mt-0.5">
+                                            <p className="text-2xs text-fg-muted truncate mt-0.5">
                                                 {idx.indexerUrls[0]}
                                             </p>
                                         )}

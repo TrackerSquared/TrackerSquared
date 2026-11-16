@@ -62,7 +62,7 @@ export function FilterPopover({ summary, prefix, active, heading, onReset, child
                         style={{ position: "fixed", top: position.top, left: position.left, width }}
                         className="z-[60] rounded-xl bg-surface border border-line shadow-xl py-1"
                     >
-                        <div className="px-3 pt-1 pb-1.5 text-[10px] font-bold text-fg-subtle uppercase tracking-wider">
+                        <div className="px-3 pt-1 pb-1.5 text-3xs font-bold text-fg-subtle uppercase tracking-wider">
                             {heading}
                         </div>
                         {children}

@@ -65,7 +65,7 @@ export function RouteCard({ route, isBest, defaultOpen, highlighted = false, lin
                 <div className="min-w-0 flex-1 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
                         {isBest && (
-                            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-accent text-on-solid">Best</span>
+                            <span className="text-3xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-accent text-on-solid">Best</span>
                         )}
                         <span className="text-xs font-medium text-fg-muted">
                             From your <span className="font-semibold text-fg-secondary">{origin}</span> account
@@ -107,7 +107,7 @@ export function RouteCard({ route, isBest, defaultOpen, highlighted = false, lin
                     {status !== "in_progress" && <RouteStatusIcon status={status} />}
                     <div className="text-left sm:text-right">
                         <div className="text-lg font-black text-fg leading-tight">{formatCostShort(route.total_cost)}</div>
-                        <div className="text-[11px] text-fg-subtle">
+                        <div className="text-2xs text-fg-subtle">
                             account age · {hops} {hops === 1 ? "hop" : "hops"}
                         </div>
                     </div>

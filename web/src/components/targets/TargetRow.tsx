@@ -137,29 +137,29 @@ export function TargetRow({
                 <Link
                   to={trackerPath(tracker)}
                   onClick={(e) => e.stopPropagation()}
-                  className="text-[11px] font-semibold text-fg-muted hover:text-accent-fg transition-colors truncate"
+                  className="text-2xs font-semibold text-fg-muted hover:text-accent-fg transition-colors truncate"
                 >
                   {trackerName}
                 </Link>
               ) : (
-                <span className="text-[11px] font-semibold text-fg-muted truncate">{trackerName}</span>
+                <span className="text-2xs font-semibold text-fg-muted truncate">{trackerName}</span>
               )}
 
               {/* Badges: User Group Tier or Milestone (No Perk Unlock bubble) */}
               {target.target_type === "user_group" && (
-                <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-md bg-accent-soft text-accent-strong ring-1 ring-focus/20">
+                <span className="text-3xs font-bold px-1.5 py-0.2 rounded-md bg-accent-soft text-accent-strong ring-1 ring-focus/20">
                   {groupProg?.tier != null ? `Tier ${groupProg.tier}` : "User Group"}
                 </span>
               )}
 
               {target.target_type === "milestone" && (
-                <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-md tone-milestone bg-tone-soft text-tone-fg ring-1 ring-tone-line">
+                <span className="text-3xs font-bold px-1.5 py-0.2 rounded-md tone-milestone bg-tone-soft text-tone-fg ring-1 ring-tone-line">
                   Milestone
                 </span>
               )}
 
               {groupProg?.track && (
-                <span className="text-[9px] font-semibold px-1.5 py-0.2 rounded-md bg-muted text-fg-muted">
+                <span className="text-3xs font-semibold px-1.5 py-0.2 rounded-md bg-muted text-fg-muted">
                   {groupProg.track}
                 </span>
               )}
@@ -188,7 +188,7 @@ export function TargetRow({
           {etaText && !target.is_completed && (
             forecastType === "waiting" ? (
               <span
-                className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-accent-soft text-accent-strong ring-1 ring-focus/20"
+                className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs font-bold bg-accent-soft text-accent-strong ring-1 ring-focus/20"
                 title={`Waiting on account age: ${etaText}`}
               >
                 <svg className="w-3 h-3 opacity-80" viewBox="0 0 20 20" fill="currentColor">
@@ -198,7 +198,7 @@ export function TargetRow({
               </span>
             ) : (
               <span
-                className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-warning-soft text-warning-strong ring-1 ring-warning/20"
+                className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs font-bold bg-warning-soft text-warning-strong ring-1 ring-warning/20"
                 title={`Estimated time remaining based on recent upload velocity: ${etaText}`}
               >
                 <svg className="w-3 h-3 opacity-80" viewBox="0 0 20 20" fill="currentColor">
@@ -211,7 +211,7 @@ export function TargetRow({
 
           {/* Progress Bar & Percentage */}
           {target.is_completed ? (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-success-soft text-success-strong ring-1 ring-success/20">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-bold bg-success-soft text-success-strong ring-1 ring-success/20">
               <svg className="w-3 h-3 text-success-fg" viewBox="0 0 20 20" fill="currentColor">
                 <path fillRule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clipRule="evenodd" />
               </svg>
@@ -224,7 +224,7 @@ export function TargetRow({
             >
               <div className="flex items-center gap-1.5 text-xs font-bold text-fg-secondary">
                 <span>{overallProgressPct}%</span>
-                <span className="text-[10px] text-fg-subtle font-normal">
+                <span className="text-3xs text-fg-subtle font-normal">
                   ({metCount}/{criteriaItems.length})
                 </span>
               </div>

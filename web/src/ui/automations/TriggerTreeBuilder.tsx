@@ -444,7 +444,7 @@ function ChangeNode({
             {/* Change Header */}
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-success-line">
                 <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-bold bg-success-soft text-success-strong border border-success-line shadow-2xs">
+                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-2xs font-bold bg-success-soft text-success-strong border border-success-line shadow-2xs">
                         <span className="font-mono font-black text-success-strong">Δ</span>
                         <span>DELTA</span>
                     </span>
@@ -756,7 +756,7 @@ function LeafNode({ leaf, onChange, onDelete, isChangeContext = false }: LeafNod
                             <button
                                 type="button"
                                 onClick={() => addQuickTime(3600 * 1000)}
-                                className="px-2 py-0.5 text-[10px] font-bold text-tone-fg bg-tone-soft hover:bg-tone-line rounded-md border border-tone-line transition cursor-pointer shadow-2xs"
+                                className="px-2 py-0.5 text-3xs font-bold text-tone-fg bg-tone-soft hover:bg-tone-line rounded-md border border-tone-line transition cursor-pointer shadow-2xs"
                                 title="Add 1 hour"
                             >
                                 +1h
@@ -764,7 +764,7 @@ function LeafNode({ leaf, onChange, onDelete, isChangeContext = false }: LeafNod
                             <button
                                 type="button"
                                 onClick={() => addQuickTime(6 * 3600 * 1000)}
-                                className="px-2 py-0.5 text-[10px] font-bold text-tone-fg bg-tone-soft hover:bg-tone-line rounded-md border border-tone-line transition cursor-pointer shadow-2xs"
+                                className="px-2 py-0.5 text-3xs font-bold text-tone-fg bg-tone-soft hover:bg-tone-line rounded-md border border-tone-line transition cursor-pointer shadow-2xs"
                                 title="Add 6 hours"
                             >
                                 +6h
@@ -772,7 +772,7 @@ function LeafNode({ leaf, onChange, onDelete, isChangeContext = false }: LeafNod
                             <button
                                 type="button"
                                 onClick={() => addQuickTime(24 * 3600 * 1000)}
-                                className="px-2 py-0.5 text-[10px] font-bold text-tone-fg bg-tone-soft hover:bg-tone-line rounded-md border border-tone-line transition cursor-pointer shadow-2xs"
+                                className="px-2 py-0.5 text-3xs font-bold text-tone-fg bg-tone-soft hover:bg-tone-line rounded-md border border-tone-line transition cursor-pointer shadow-2xs"
                                 title="Add 1 day"
                             >
                                 +1d
@@ -780,7 +780,7 @@ function LeafNode({ leaf, onChange, onDelete, isChangeContext = false }: LeafNod
                             <button
                                 type="button"
                                 onClick={() => addQuickTime(7 * 24 * 3600 * 1000)}
-                                className="px-2 py-0.5 text-[10px] font-bold text-tone-fg bg-tone-soft hover:bg-tone-line rounded-md border border-tone-line transition cursor-pointer shadow-2xs"
+                                className="px-2 py-0.5 text-3xs font-bold text-tone-fg bg-tone-soft hover:bg-tone-line rounded-md border border-tone-line transition cursor-pointer shadow-2xs"
                                 title="Add 1 week"
                             >
                                 +1w

@@ -104,7 +104,7 @@ export function IntegrationCredentialsForm({
                         <label className="text-xs font-semibold text-fg-secondary flex items-center justify-between">
                             <span>API Key</span>
                             {hasExistingCredentials && (
-                                <span className="text-success-strong text-[10px] font-semibold bg-success-soft px-1.5 py-0.5 rounded border border-success-line">
+                                <span className="text-success-strong text-3xs font-semibold bg-success-soft px-1.5 py-0.5 rounded border border-success-line">
                                     Configured
                                 </span>
                             )}
@@ -124,7 +124,7 @@ export function IntegrationCredentialsForm({
                             <button
                                 type="button"
                                 onClick={() => setShowApiKey(!showApiKey)}
-                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-fg-muted hover:text-fg-secondary cursor-pointer px-1"
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-2xs font-semibold text-fg-muted hover:text-fg-secondary cursor-pointer px-1"
                             >
                                 {showApiKey ? "Hide" : "Show"}
                             </button>

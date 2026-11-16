@@ -178,7 +178,7 @@ export const TrackersTableRow = memo(function TrackersTableRow({
               {tracker.name}
             </Link>
             {tracker.definition?.abbr && tracker.definition.abbr !== tracker.name && (
-              <span className="text-[11px] font-medium text-fg-subtle shrink-0">
+              <span className="text-2xs font-medium text-fg-subtle shrink-0">
                 {tracker.definition.abbr}
               </span>
             )}

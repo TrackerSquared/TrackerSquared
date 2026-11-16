@@ -78,13 +78,13 @@ function MoverLine({ mover, metric, biggest, detailed }: { mover: Mover; metric:
         <div className="flex items-baseline justify-between gap-2 text-xs">
           <span className="font-semibold text-fg-secondary truncate group-hover:underline">{trackerLabel(tracker)}</span>
           {detailed && current != null && (
-            <span className="ml-auto truncate text-[11px] text-fg-subtle" title="Now">
+            <span className="ml-auto truncate text-2xs text-fg-subtle" title="Now">
               {formatValue(metric, current, settings.unitSystem)}
             </span>
           )}
           <span className={`shrink-0 font-bold tabular-nums ${changeClass(rising)}`}>{formatChange(metric, change, settings.unitSystem)}</span>
           {detailed && (
-            <span className={`w-12 shrink-0 text-right text-[11px] tabular-nums ${changeClass(rising)}`}>{pct != null && formatPct(pct)}</span>
+            <span className={`w-12 shrink-0 text-right text-2xs tabular-nums ${changeClass(rising)}`}>{pct != null && formatPct(pct)}</span>
           )}
         </div>
         <div className="mt-1 h-1.5 rounded-full bg-muted overflow-hidden">
@@ -141,7 +141,7 @@ export function MoversWidget({ trackersWithStats, loading, range, size, options,
       title="Biggest movers"
       icon={CHART_ICON}
       iconClassName="text-success-fg"
-      badge={<span className="text-[11px] font-semibold text-fg-subtle">{rangeLabel(range)}</span>}
+      badge={<span className="text-2xs font-semibold text-fg-subtle">{rangeLabel(range)}</span>}
       actions={<MetricToggle options={choices(settings.combineBonusAndBuffer)} value={choice} onChange={setChoice} />}
       flush
     >

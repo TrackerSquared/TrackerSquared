@@ -31,7 +31,7 @@ const BOLT_ICON = (
 // Whether the automation can fire again on this tracker: off, cooling down
 // (and for how long), or ready. Nothing when it has no cooldown.
 function CooldownChip({ firing, now }: { firing: Firing; now: number }) {
-  const base = "shrink-0 whitespace-nowrap text-[10px] font-semibold px-1.5 py-0.5 rounded";
+  const base = "shrink-0 whitespace-nowrap text-3xs font-semibold px-1.5 py-0.5 rounded";
   if (!firing.automation.is_enabled) return <span className={`${base} bg-muted text-fg-muted`}>Off</span>;
   const left = cooldownLeft(firing, now);
   if (left == null) return null;
@@ -59,7 +59,7 @@ function FiringLine({ firing, tracker, now }: { firing: Firing; tracker?: Tracke
         <div className="text-xs font-semibold text-fg truncate" title={automation.name}>
           {automation.name}
         </div>
-        <div className="mt-0.5 text-[11px] text-fg-subtle truncate">
+        <div className="mt-0.5 text-2xs text-fg-subtle truncate">
           {name} · <span title={getTimestampTooltip(at, settings.timeFormat)}>{formatTimestamp(at, settings.timeFormat)}</span>
         </div>
       </div>

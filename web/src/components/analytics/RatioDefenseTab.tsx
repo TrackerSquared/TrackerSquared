@@ -120,7 +120,7 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
             <SectionCard
                 title="Ratio"
                 badge={
-                    <span className="text-[11px] font-semibold text-fg-muted bg-muted px-2 py-0.5 rounded-full">
+                    <span className="text-2xs font-semibold text-fg-muted bg-muted px-2 py-0.5 rounded-full">
                         {highlighted.length === counts.all ? counts.all : `${highlighted.length} of ${counts.all}`}
                     </span>
                 }
@@ -190,7 +190,7 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
                         return (
                             <Fragment key={s.tracker.id}>
                             {index === highlighted.length && (
-                                <div className="md:col-span-2 flex items-center gap-3 pt-2 text-[10px] font-semibold uppercase tracking-wider text-fg-subtle">
+                                <div className="md:col-span-2 flex items-center gap-3 pt-2 text-3xs font-semibold uppercase tracking-wider text-fg-subtle">
                                     <span>Other trackers</span>
                                     <span className="flex-1 border-t border-line-subtle" />
                                 </div>
@@ -223,7 +223,7 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
                                                 <span>{s.tracker.name}</span>
                                                 <ChevronRightIcon className="w-3.5 h-3.5 text-fg-subtle group-hover:text-accent-fg group-hover:translate-x-0.5 transition-all" strokeWidth={2.5} />
                                             </Link>
-                                            <div className="text-[11px] text-fg-subtle font-medium">
+                                            <div className="text-2xs text-fg-subtle font-medium">
                                                 {trackerLabel(s.tracker)} • {s.sources.length
                                                     ? s.sources.map((src) => SOURCE_LABELS[src.source]).join(", ")
                                                     : "No sources"}
@@ -264,7 +264,7 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
                                                     }}
                                                 />
                                             </div>
-                                            <div className="flex items-center justify-between text-[11px]">
+                                            <div className="flex items-center justify-between text-2xs">
                                                 <span>
                                                     {s.riskTier === "critical" ? (
                                                         <span className="text-danger-fg font-semibold">
@@ -301,7 +301,7 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
                                                     style={{ width: "100%" }}
                                                 />
                                             </div>
-                                            <div className="flex items-center justify-between text-[11px]">
+                                            <div className="flex items-center justify-between text-2xs">
                                                 <span className={s.riskTier === "watch" ? "text-warning-fg font-semibold" : "text-success-fg font-semibold"}>
                                                     {s.riskTier === "watch"
                                                         ? `Ratio below 1.10 (Req: 0.00)`
@@ -313,7 +313,7 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
                                             </div>
                                         </div>
                                     ) : (
-                                        <div className="text-[11px] text-fg-subtle italic">
+                                        <div className="text-2xs text-fg-subtle italic">
                                             No mandatory ratio enforced.
                                         </div>
                                     )}
@@ -322,7 +322,7 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
                                 {/* Key Stats: Buffer to Danger, Ratio Safety Margin & Emergency BP Reserve */}
                                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1 text-xs">
                                     <div>
-                                        <span className="text-fg-subtle block text-[10px] font-semibold uppercase">
+                                        <span className="text-fg-subtle block text-3xs font-semibold uppercase">
                                             {req != null && req > 0 ? "Buffer to Danger" : "Download Headroom"}
                                         </span>
                                         <span
@@ -341,7 +341,7 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
                                     </div>
 
                                     <div>
-                                        <span className="text-fg-subtle block text-[10px] font-semibold uppercase">
+                                        <span className="text-fg-subtle block text-3xs font-semibold uppercase">
                                             Ratio Safety Margin
                                         </span>
                                         <span
@@ -361,7 +361,7 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
 
                                     <div>
                                         <span
-                                            className="text-fg-subtle flex items-center gap-1 text-[10px] font-semibold uppercase"
+                                            className="text-fg-subtle flex items-center gap-1 text-3xs font-semibold uppercase"
                                             title="Buffer you could get by spending your bonus points"
                                         >
                                             <CoinIcon className="w-3 h-3 text-warning" />
@@ -399,7 +399,7 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
                                     </div>
 
                                     {s.daysSinceLastSync >= 30 && (
-                                        <span className="flex items-center gap-1 text-danger-fg font-bold text-[10px] uppercase tracking-wider">
+                                        <span className="flex items-center gap-1 text-danger-fg font-bold text-3xs uppercase tracking-wider">
                                             <WarningIcon className="w-3.5 h-3.5" />
                                             30+ days without a sync
                                         </span>

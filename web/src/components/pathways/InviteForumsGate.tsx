@@ -47,7 +47,7 @@ function OptionCard({ option }: { option: UnlockOption }) {
             <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-fg">
                 <Icon className="w-4 h-4 text-fg-subtle" />
                 {option.name}
-                <span className="text-[11px] font-medium text-fg-subtle">
+                <span className="text-2xs font-medium text-fg-subtle">
                     {option.kind === "milestone" ? "Milestone" : option.track ? `${option.track} track` : "Class"}
                 </span>
             </div>

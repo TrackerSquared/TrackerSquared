@@ -121,7 +121,7 @@ export function MilestonesSection({ milestones, setMilestones }: MilestonesSecti
                 <div className="overflow-x-auto rounded-xl border border-line shadow-2xs">
                     <table className="w-full text-left border-collapse text-xs">
                         <thead>
-                            <tr className="bg-well border-b border-line-strong text-fg-secondary font-semibold text-[11px]">
+                            <tr className="bg-well border-b border-line-strong text-fg-secondary font-semibold text-2xs">
                                 <th className="py-2.5 px-3 min-w-[180px]">Milestone Name</th>
                                 <th className="py-2.5 px-2 w-28">Upload Req</th>
                                 <th className="py-2.5 px-2 w-24">Ratio Req</th>
@@ -203,7 +203,7 @@ export function MilestonesSection({ milestones, setMilestones }: MilestonesSecti
                                                 <button
                                                     type="button"
                                                     onClick={() => setEditingUnlocksIdx(idx)}
-                                                    className="px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer border bg-accent-soft text-accent-strong border-accent-line hover:bg-accent-line"
+                                                    className="px-2.5 py-1 rounded-md text-2xs font-semibold transition-colors cursor-pointer border bg-accent-soft text-accent-strong border-accent-line hover:bg-accent-line"
                                                     title={`${unlockCount} Unlocks`}
                                                 >
                                                     {unlockCount} Unlocks
@@ -315,7 +315,7 @@ export function MilestonesSection({ milestones, setMilestones }: MilestonesSecti
 
                                         <div className="flex items-center justify-between gap-4 pt-1">
                                             <div className="flex items-center gap-2">
-                                                <label className="text-[11px] text-fg-secondary font-medium">
+                                                <label className="text-2xs text-fg-secondary font-medium">
                                                     Count / Quantity:
                                                 </label>
                                                 <input
@@ -332,7 +332,7 @@ export function MilestonesSection({ milestones, setMilestones }: MilestonesSecti
                                                 />
                                             </div>
 
-                                            <label className="flex items-center gap-1.5 text-[11px] text-fg-secondary cursor-pointer select-none">
+                                            <label className="flex items-center gap-1.5 text-2xs text-fg-secondary cursor-pointer select-none">
                                                 <input
                                                     type="checkbox"
                                                     checked={Boolean(unlock.one_time)}

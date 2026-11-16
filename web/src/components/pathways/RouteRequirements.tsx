@@ -9,7 +9,7 @@ import { RequirementChecklist } from "./RequirementChecklist";
 import { UserGroupBadgeIcon } from "../tracker/ProgressionIcons";
 
 function Heading({ children }: { children: React.ReactNode }) {
-    return <h4 className="text-[10px] font-bold uppercase tracking-wider text-fg-subtle">{children}</h4>;
+    return <h4 className="text-3xs font-bold uppercase tracking-wider text-fg-subtle">{children}</h4>;
 }
 
 // The class a route needs. With progress, it says whether you hold one and,
@@ -74,7 +74,7 @@ function ClassRequirement({ route }: { route: Route }) {
                                 <UserGroupBadgeIcon className="w-3.5 h-3.5 text-fg-subtle" />
                                 {group.name}
                                 {group.track && (
-                                    <span className="text-[10px] font-medium text-fg-subtle">{group.track} track</span>
+                                    <span className="text-3xs font-medium text-fg-subtle">{group.track} track</span>
                                 )}
                             </div>
                             <div className="pl-5">

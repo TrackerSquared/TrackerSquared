@@ -195,7 +195,7 @@ function LinkTrackersContent({
                                         </span>
                                         <div className="flex-1 min-w-0">
                                             <span className="font-bold text-xs block truncate">{tracker.name}</span>
-                                            <span className="text-[11px] text-fg-subtle block truncate">{tracker.url}</span>
+                                            <span className="text-2xs text-fg-subtle block truncate">{tracker.url}</span>
                                         </div>
                                     </label>
                                 )
@@ -224,7 +224,7 @@ function LinkTrackersContent({
                                             <div className="flex items-center gap-2">
                                                 <span className="font-bold text-xs truncate">{auto.name}</span>
                                                 <span
-                                                    className={`text-[10px] font-semibold px-2 py-0.2 rounded-full border ${
+                                                    className={`text-3xs font-semibold px-2 py-0.2 rounded-full border ${
                                                         auto.is_enabled
                                                             ? "bg-success-soft text-success-strong border-success-line"
                                                             : "bg-muted text-fg-muted border-line-strong"
@@ -233,7 +233,7 @@ function LinkTrackersContent({
                                                     {auto.is_enabled ? "Active" : "Paused"}
                                                 </span>
                                             </div>
-                                            <p className="text-[11px] text-fg-subtle truncate mt-0.5">
+                                            <p className="text-2xs text-fg-subtle truncate mt-0.5">
                                                 {auto.actions.length} action{auto.actions.length === 1 ? "" : "s"}
                                             </p>
                                         </div>

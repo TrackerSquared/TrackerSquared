@@ -161,7 +161,7 @@ export function ScrapingPipelineSection({
                                     }`}
                                 >
                                     <span
-                                        className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold ${
+                                        className={`w-4 h-4 rounded-full flex items-center justify-center text-3xs font-bold ${
                                             isActive ? "bg-on-solid/20 text-on-solid" : "bg-track text-fg-secondary"
                                         }`}
                                     >
@@ -449,7 +449,7 @@ export function ScrapingPipelineSection({
                                                 <div className="flex items-center justify-between">
                                                     <span className="text-xs font-semibold text-fg">{field.label}</span>
                                                     {isConfigured && (
-                                                        <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-accent-soft text-accent-strong">
+                                                        <span className="px-1.5 py-0.2 rounded text-3xs font-bold bg-accent-soft text-accent-strong">
                                                             Mapped
                                                         </span>
                                                     )}
@@ -502,7 +502,7 @@ export function ScrapingPipelineSection({
                                     </div>
                                 ) : (
                                     <div className="space-y-2">
-                                        <div className="hidden sm:grid sm:grid-cols-12 gap-2 text-[11px] font-semibold text-fg-muted px-3 py-1">
+                                        <div className="hidden sm:grid sm:grid-cols-12 gap-2 text-2xs font-semibold text-fg-muted px-3 py-1">
                                             <div className="sm:col-span-4">Metric Key (Identifier)</div>
                                             <div className="sm:col-span-3">Data Type</div>
                                             <div className="sm:col-span-4">JSON Path</div>

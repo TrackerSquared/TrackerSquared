@@ -146,7 +146,7 @@ export function TrackersTable({
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-line-subtle text-[10px] font-semibold text-fg-subtle uppercase tracking-wider select-none">
+            <tr className="border-b border-line-subtle text-3xs font-semibold text-fg-subtle uppercase tracking-wider select-none">
               {/* Checkbox */}
               <th scope="col" className="py-3 pl-4 pr-2 w-10 min-w-[40px] whitespace-nowrap">
                 <input

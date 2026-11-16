@@ -90,7 +90,7 @@ export function FieldPresenceFilter({ id, contains, missing, onChange }: FieldPr
                     role="radio"
                     aria-checked={isActive}
                     onClick={() => setPresence(field, opt.value)}
-                    className={`px-2 py-0.5 text-[10px] font-semibold rounded-md transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+                    className={`px-2 py-0.5 text-3xs font-semibold rounded-md transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                       isActive
                         ? opt.activeClass
                         : "text-fg-muted hover:text-fg"

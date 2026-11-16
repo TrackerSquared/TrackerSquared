@@ -37,7 +37,7 @@ export function ActionCountChip({ group }: { group: ActionGroup }): React.ReactE
     const text = group.count > 1 ? `${group.count}× ${label}` : label
     return (
         <span
-            className={`inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold px-2 py-0.5 rounded-md border ${TYPE_COLOR[group.type] ?? OTHER_COLOR}`}
+            className={`inline-flex items-center gap-1 whitespace-nowrap text-2xs font-semibold px-2 py-0.5 rounded-md border ${TYPE_COLOR[group.type] ?? OTHER_COLOR}`}
             style={group.type === "prowlarr" ? toneStyle(PROWLARR_COLOR) : undefined}
             title={text}
         >

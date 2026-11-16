@@ -212,21 +212,21 @@ export const TimelineEventCard: FC<TimelineEventCardProps> = ({
                     style={{ backgroundColor: event.color }}
                   />
                 )}
-                <span className="text-[10px] font-bold text-fg-secondary truncate">
+                <span className="text-3xs font-bold text-fg-secondary truncate">
                   {event.trackerAbbr || event.trackerName}
                 </span>
               </div>
-              <span className="text-[9px] text-fg-subtle font-medium shrink-0">
+              <span className="text-3xs text-fg-subtle font-medium shrink-0">
                 {formattedDate}
               </span>
             </div>
 
             {/* Row 2: Micro Icon & Title */}
             <div className="flex items-center gap-1 min-w-0 whitespace-nowrap">
-              <span className={`p-0.5 rounded text-[9px] shrink-0 ${badgeInfo.bgClass}`}>
+              <span className={`p-0.5 rounded text-3xs shrink-0 ${badgeInfo.bgClass}`}>
                 {getEventIcon()}
               </span>
-              <span className="text-[11px] font-semibold text-fg truncate leading-tight">
+              <span className="text-2xs font-semibold text-fg truncate leading-tight">
                 {event.title}
               </span>
             </div>
@@ -265,11 +265,11 @@ export const TimelineEventCard: FC<TimelineEventCardProps> = ({
                       style={{ backgroundColor: event.color }}
                     />
                   )}
-                  <span className="text-[11px] font-bold text-fg-secondary truncate">
+                  <span className="text-2xs font-bold text-fg-secondary truncate">
                     {event.trackerName}
                   </span>
                   <span
-                    className={`inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[9px] font-semibold border ${badgeInfo.bgClass}`}
+                    className={`inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-3xs font-semibold border ${badgeInfo.bgClass}`}
                   >
                     {getEventIcon()}
                     <span>{badgeInfo.label}</span>
@@ -294,7 +294,7 @@ export const TimelineEventCard: FC<TimelineEventCardProps> = ({
             </div>
 
             {/* Details Body */}
-            <div className="py-2.5 space-y-2 text-[11px]">
+            <div className="py-2.5 space-y-2 text-2xs">
               <div className="flex items-center justify-between text-fg-secondary">
                 <span className="text-fg-subtle font-medium">Timestamp:</span>
                 <span className="font-semibold text-fg">
@@ -314,7 +314,7 @@ export const TimelineEventCard: FC<TimelineEventCardProps> = ({
               {event.tier !== undefined && (
                 <div className="flex items-center justify-between text-fg-secondary">
                   <span className="text-fg-subtle font-medium">Tier:</span>
-                  <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-muted text-fg-secondary">
+                  <span className="px-1.5 py-0.2 rounded text-3xs font-bold bg-muted text-fg-secondary">
                     Tier {event.tier}
                   </span>
                 </div>
@@ -330,7 +330,7 @@ export const TimelineEventCard: FC<TimelineEventCardProps> = ({
               )}
 
               {event.description && (
-                <p className="text-[10px] text-fg-muted bg-well rounded-lg p-2 leading-relaxed">
+                <p className="text-3xs text-fg-muted bg-well rounded-lg p-2 leading-relaxed">
                   {event.description}
                 </p>
               )}
@@ -338,7 +338,7 @@ export const TimelineEventCard: FC<TimelineEventCardProps> = ({
               {/* Unlocks / Perks */}
               {event.perks && event.perks.length > 0 && (
                 <div className="space-y-1 pt-0.5">
-                  <div className="flex items-center gap-1 text-[10px] font-semibold text-fg-muted">
+                  <div className="flex items-center gap-1 text-3xs font-semibold text-fg-muted">
                     <PerkUnlockIcon className="w-3 h-3 text-warning" />
                     <span>Perks unlocked</span>
                   </div>
@@ -357,7 +357,7 @@ export const TimelineEventCard: FC<TimelineEventCardProps> = ({
               {event.trackerSlug ? (
                 <Link
                   to={`${trackerPath({ slug: event.trackerSlug })}?tab=progression`}
-                  className="text-[10px] font-semibold text-accent-fg hover:text-accent-strong inline-flex items-center gap-1 hover:underline"
+                  className="text-3xs font-semibold text-accent-fg hover:text-accent-strong inline-flex items-center gap-1 hover:underline"
                 >
                   <span>Career Details</span>
                   <span>→</span>

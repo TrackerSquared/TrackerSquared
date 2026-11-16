@@ -10,7 +10,7 @@ export function CriteriaChips({ items, className = "flex-wrap" }: { items: Forma
         <span
           key={r.key}
           title={`${r.label}: ${r.detailedRequiredText || r.requiredText} (Current: ${r.detailedCurrentText || r.currentText})${r.diffText && !r.isMet ? ` · ${r.diffText}` : ""}`}
-          className={`shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium border ${
+          className={`shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-3xs font-medium border ${
             r.isMet
               ? "bg-success-soft text-success-strong border-success-line"
               : "bg-muted text-fg-muted border border-line-strong"

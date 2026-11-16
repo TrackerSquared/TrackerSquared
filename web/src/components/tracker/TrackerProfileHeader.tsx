@@ -152,7 +152,7 @@ function SourcesLine({ sources, onOpenUserscript }: { sources: Source[]; onOpenU
 
   return (
     <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 pt-2.5 border-t border-line-subtle">
-      <span className="text-[11px] font-bold text-fg-subtle uppercase tracking-wider mr-1">Sources</span>
+      <span className="text-2xs font-bold text-fg-subtle uppercase tracking-wider mr-1">Sources</span>
 
       {ordered.length === 0 && <span className="text-xs text-fg-muted px-2">None enabled, so nothing is being collected</span>}
 

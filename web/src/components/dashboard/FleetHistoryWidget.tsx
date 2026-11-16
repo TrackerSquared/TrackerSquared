@@ -92,7 +92,7 @@ function extremes(series: { timestamp: number; value: number }[]): Extremes | nu
 }
 
 function Tip({ children }: { children: ReactNode }) {
-  return <div className="px-2.5 py-1.5 rounded-lg bg-inverse text-on-inverse text-[11px] shadow-md space-y-0.5">{children}</div>;
+  return <div className="px-2.5 py-1.5 rounded-lg bg-inverse text-on-inverse text-2xs shadow-md space-y-0.5">{children}</div>;
 }
 
 // The fleet's total buffer, upload or bonus over the range: the latest figure,
@@ -175,7 +175,7 @@ export function FleetHistoryWidget({ trackersWithStats, loading, range, size, op
     <DashboardTile
       title="Fleet history"
       icon={<PulseIcon color={color} />}
-      badge={<span className="text-[11px] font-semibold text-fg-subtle">{rangeLabel(range)}</span>}
+      badge={<span className="text-2xs font-semibold text-fg-subtle">{rangeLabel(range)}</span>}
       actions={<MetricToggle options={choices(settings.combineBonusAndBuffer)} value={choice} onChange={setChoice} />}
       flush={short}
     >
@@ -208,7 +208,7 @@ export function FleetHistoryWidget({ trackersWithStats, loading, range, size, op
               </span>
             )}
             {wide && range_ && (
-              <span className="ml-auto text-[11px] text-fg-muted tabular-nums">
+              <span className="ml-auto text-2xs text-fg-muted tabular-nums">
                 High <span className="font-semibold text-fg-secondary">{fmt(range_.high.value)}</span>
                 {" · "}Low <span className="font-semibold text-fg-secondary">{fmt(range_.low.value)}</span>
               </span>
@@ -243,7 +243,7 @@ export function FleetHistoryWidget({ trackersWithStats, loading, range, size, op
             </ResponsiveContainer>
           </div>
           {wide && (
-            <div className="flex items-center justify-between gap-3 text-[11px] text-fg-subtle">
+            <div className="flex items-center justify-between gap-3 text-2xs text-fg-subtle">
               <span className="shrink-0">{formatDate(new Date(series[0].timestamp))}</span>
               <span className="shrink-0">{formatDate(new Date(series.at(-1)!.timestamp))}</span>
             </div>

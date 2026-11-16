@@ -109,7 +109,7 @@ export function BonusConversionSection({
                         {bonusConversion.upload.enabled && (
                             <span className="w-1.5 h-1.5 rounded-full bg-success" />
                         )}
-                        <span className="px-1.5 py-0.2 rounded text-[10px] bg-track text-fg-secondary">
+                        <span className="px-1.5 py-0.2 rounded text-3xs bg-track text-fg-secondary">
                             {uploadCount}
                         </span>
                     </button>
@@ -126,7 +126,7 @@ export function BonusConversionSection({
                         {bonusConversion.tokens.enabled && (
                             <span className="w-1.5 h-1.5 rounded-full bg-success" />
                         )}
-                        <span className="px-1.5 py-0.2 rounded text-[10px] bg-track text-fg-secondary">
+                        <span className="px-1.5 py-0.2 rounded text-3xs bg-track text-fg-secondary">
                             {tokensCount}
                         </span>
                     </button>
@@ -181,7 +181,7 @@ export function BonusConversionSection({
                                 Exchange Tiers
                             </h5>
                             <div className="flex items-center gap-1.5 flex-wrap self-start sm:self-auto">
-                                <span className="text-[11px] text-fg-subtle mr-1">Presets:</span>
+                                <span className="text-2xs text-fg-subtle mr-1">Presets:</span>
                                 {activeTab === "upload" ? (
                                     <>
                                         {["1GiB", "10GiB", "25GiB", "50GiB", "100GiB", "1TiB"].map((p) => (
@@ -189,7 +189,7 @@ export function BonusConversionSection({
                                                 key={p}
                                                 type="button"
                                                 onClick={() => handleAddTier(p)}
-                                                className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-muted text-fg-secondary border border-line-strong hover:bg-accent-soft hover:text-accent-fg hover:border-accent-line transition-colors cursor-pointer"
+                                                className="px-2 py-0.5 rounded text-3xs font-mono font-semibold bg-muted text-fg-secondary border border-line-strong hover:bg-accent-soft hover:text-accent-fg hover:border-accent-line transition-colors cursor-pointer"
                                             >
                                                 +{p}
                                             </button>
@@ -202,7 +202,7 @@ export function BonusConversionSection({
                                                 key={p}
                                                 type="button"
                                                 onClick={() => handleAddTier(p)}
-                                                className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-muted text-fg-secondary border border-line-strong hover:bg-accent-soft hover:text-accent-fg hover:border-accent-line transition-colors cursor-pointer"
+                                                className="px-2 py-0.5 rounded text-3xs font-mono font-semibold bg-muted text-fg-secondary border border-line-strong hover:bg-accent-soft hover:text-accent-fg hover:border-accent-line transition-colors cursor-pointer"
                                             >
                                                 +{p} tokens
                                             </button>
@@ -228,7 +228,7 @@ export function BonusConversionSection({
                             <div className="overflow-x-auto rounded-xl border border-line shadow-2xs">
                                 <table className="w-full text-left border-collapse text-xs">
                                     <thead>
-                                        <tr className="bg-well border-b border-line-strong text-fg-secondary font-semibold text-[11px]">
+                                        <tr className="bg-well border-b border-line-strong text-fg-secondary font-semibold text-2xs">
                                             <th className="py-2.5 px-3 w-16 text-center">#</th>
                                             <th className="py-2.5 px-3 min-w-[150px]">Points Cost</th>
                                             <th className="py-2.5 px-3 min-w-[150px]">

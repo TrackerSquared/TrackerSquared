@@ -384,7 +384,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
             )}
             <Button size="sm" icon={<ClockIcon className="w-4 h-4" />} onClick={() => setIsHistoryDrawerOpen(true)}>
               Event history
-              <span className="text-[10px] font-bold text-fg-subtle">{groupEvents.length}</span>
+              <span className="text-3xs font-bold text-fg-subtle">{groupEvents.length}</span>
             </Button>
           </>
         }

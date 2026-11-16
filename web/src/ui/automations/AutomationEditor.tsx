@@ -524,7 +524,7 @@ export function AutomationEditor({
                                             <span className="w-1.5 h-1.5 rounded-full bg-accent" />
                                         )}
                                     </div>
-                                    <p className="text-[11px] text-fg-muted mt-0.5 leading-snug">
+                                    <p className="text-2xs text-fg-muted mt-0.5 leading-snug">
                                         Evaluates metric rules (ratio, buffer), delta changes, or target date/time timers.
                                     </p>
                                 </div>
@@ -553,7 +553,7 @@ export function AutomationEditor({
                                             <span className="w-1.5 h-1.5 rounded-full bg-warning" />
                                         )}
                                     </div>
-                                    <p className="text-[11px] text-fg-muted mt-0.5 leading-snug">
+                                    <p className="text-2xs text-fg-muted mt-0.5 leading-snug">
                                         Runs automatically on a countdown timer without condition checks.
                                     </p>
                                 </div>
@@ -567,7 +567,7 @@ export function AutomationEditor({
                             <label className="text-xs font-bold text-fg-secondary uppercase tracking-wider block">
                                 Cooldown Period
                             </label>
-                            <p className="text-[11px] text-fg-muted">
+                            <p className="text-2xs text-fg-muted">
                                 Minimum duration required between triggers so this automation does not re-fire on every sync.
                             </p>
                             <div className="flex flex-wrap items-center gap-2">
@@ -598,7 +598,7 @@ export function AutomationEditor({
                                         onChange={(e) => handleCustomCooldown(e.target.value)}
                                         className={`${inputClass("sm")} w-28`}
                                     />
-                                    <span className="text-[11px] text-fg-subtle font-medium">seconds</span>
+                                    <span className="text-2xs text-fg-subtle font-medium">seconds</span>
                                 </div>
                             </div>
                         </div>
@@ -613,7 +613,7 @@ export function AutomationEditor({
                             <h3 className="text-xs font-bold text-fg uppercase tracking-wider">
                                 Trigger Frequency
                             </h3>
-                            <p className="text-[11px] text-fg-muted mt-0.5">
+                            <p className="text-2xs text-fg-muted mt-0.5">
                                 Set the repeating frequency for this countdown automation.
                             </p>
                         </div>
@@ -673,7 +673,7 @@ export function AutomationEditor({
                                 <h3 className="text-xs font-bold text-fg uppercase tracking-wider">
                                     Trigger Conditions
                                 </h3>
-                                <p className="text-[11px] text-fg-muted">
+                                <p className="text-2xs text-fg-muted">
                                     Evaluate metrics (ratio, buffer, tokens) or specific date &amp; time triggers.
                                 </p>
                             </div>
@@ -689,7 +689,7 @@ export function AutomationEditor({
                         <h3 className="text-xs font-bold text-fg uppercase tracking-wider">
                             Actions
                         </h3>
-                        <p className="text-[11px] text-fg-muted">
+                        <p className="text-2xs text-fg-muted">
                             Actions executed when condition evaluates to true on any assigned tracker.
                         </p>
                     </div>
@@ -715,11 +715,11 @@ export function AutomationEditor({
                                 <h3 className="text-xs font-bold text-fg uppercase tracking-wider">
                                     Target Trackers
                                 </h3>
-                                <span className="text-[11px] font-bold text-danger-fg">
+                                <span className="text-2xs font-bold text-danger-fg">
                                     * Required
                                 </span>
                             </div>
-                            <p className="text-[11px] text-fg-muted">
+                            <p className="text-2xs text-fg-muted">
                                 {lockTrackerSelection
                                     ? "This rule is configured for the current tracker."
                                     : "Select at least one tracker this automation monitors."}
@@ -751,7 +751,7 @@ export function AutomationEditor({
                         <div className="space-y-1.5">
                             <FixedTrackerRow tracker={isTrackerActionActive ? trackerActionTracker : lockedTracker} fallbackId={isTrackerActionActive ? trackerActionTrackerId : defaultTrackerId} />
                             {isTrackerActionActive && (
-                                <p className="text-[11px] text-fg-muted">
+                                <p className="text-2xs text-fg-muted">
                                     Set by the tracker action: it runs on the tracker it belongs to.
                                 </p>
                             )}

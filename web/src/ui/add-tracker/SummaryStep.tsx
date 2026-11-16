@@ -48,7 +48,7 @@ export function SummaryStep({ tracker, details, definition, sources, hasCredenti
                     <div className="min-w-0">
                         <div className="text-base font-bold text-fg truncate">{details.name}</div>
                         <div className="text-xs text-fg-muted font-mono truncate">{details.url}</div>
-                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-fg-muted">
+                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-2xs text-fg-muted">
                             <span>{definition?.name ?? details.definitionSlug}</span>
                             <span aria-hidden>·</span>
                             <span>

@@ -128,7 +128,7 @@ export function TrackerDetailsFields({
                                     type="button"
                                     disabled={disabled}
                                     onClick={() => set({ url: u })}
-                                    className={`text-[11px] px-2 py-0.5 rounded-lg border transition-colors cursor-pointer ${
+                                    className={`text-2xs px-2 py-0.5 rounded-lg border transition-colors cursor-pointer ${
                                         value.url === u
                                             ? "bg-accent-soft border-accent-line text-accent-strong font-semibold"
                                             : "bg-well border-line-strong text-fg-secondary hover:bg-muted"

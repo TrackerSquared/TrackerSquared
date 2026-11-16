@@ -121,7 +121,7 @@ export function MilestoneRibbon({
                   <h5 className="text-xs sm:text-sm font-bold text-fg tracking-tight truncate">
                     {milestone.name}
                   </h5>
-                  <span className="text-[10px] text-fg-subtle font-medium block truncate">
+                  <span className="text-3xs text-fg-subtle font-medium block truncate">
                     {isCompleted
                       ? "Milestone completed"
                       : `${requirements.filter((r) => r.isMet).length} of ${requirements.length} met (${avgProgress}%)`}
@@ -135,7 +135,7 @@ export function MilestoneRibbon({
                   <span
                     key={r.key}
                     title={`${r.label}: ${r.detailedRequiredText || r.requiredText} (Current: ${r.detailedCurrentText || r.currentText})`}
-                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium border ${
+                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-3xs font-medium border ${
                       r.isMet
                         ? "bg-success-soft text-success-strong border-success-line"
                         : "bg-muted text-fg-muted border border-line-strong"
@@ -171,7 +171,7 @@ export function MilestoneRibbon({
                         style={{ width: `${avgProgress}%` }}
                       />
                     </div>
-                    <span className="text-[10px] text-fg-subtle font-medium">
+                    <span className="text-3xs text-fg-subtle font-medium">
                       {avgProgress}%
                     </span>
                   </div>

@@ -196,7 +196,7 @@ function SummaryCard({ card, label, loading = false }: { card: CardSpec; label: 
                 </span>
                 <span className="text-fg-subtle">({label})</span>
               </div>
-              {card.aside && <span className="hidden @[14rem]:inline text-[11px] text-fg-subtle truncate">{card.aside}</span>}
+              {card.aside && <span className="hidden @[14rem]:inline text-2xs text-fg-subtle truncate">{card.aside}</span>}
             </div>
           </>
         )}

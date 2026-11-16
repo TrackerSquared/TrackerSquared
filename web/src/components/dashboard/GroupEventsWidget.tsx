@@ -26,7 +26,7 @@ function DirectionMark({ event }: { event: GroupEvent }) {
   const promoted = event.event_type === "promotion";
   return (
     <span
-      className={`shrink-0 w-4 h-4 rounded-full inline-flex items-center justify-center text-[10px] font-black ${
+      className={`shrink-0 w-4 h-4 rounded-full inline-flex items-center justify-center text-3xs font-black ${
         promoted
           ? "bg-success-soft text-success-fg"
           : "bg-danger-soft text-danger-fg"
@@ -67,7 +67,7 @@ function ChangeLine({
           {event.from_group && <span className="text-fg-subtle truncate">from {event.from_group}</span>}
         </div>
         {!wide && (
-          <div className="mt-0.5 text-[11px] text-fg-subtle truncate">
+          <div className="mt-0.5 text-2xs text-fg-subtle truncate">
             {name} · {when}
           </div>
         )}
@@ -75,12 +75,12 @@ function ChangeLine({
       {wide && (
         <>
           <span
-            className="w-24 shrink-0 text-[11px] text-fg-muted truncate"
+            className="w-24 shrink-0 text-2xs text-fg-muted truncate"
             title={event.from_group ? `Time spent in ${event.from_group}` : "Time in the previous group"}
           >
             {heldMs != null && `after ${compactAge(heldMs)}`}
           </span>
-          <span className="w-28 shrink-0 text-right text-[11px] text-fg-subtle truncate">{when}</span>
+          <span className="w-28 shrink-0 text-right text-2xs text-fg-subtle truncate">{when}</span>
         </>
       )}
     </>

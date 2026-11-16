@@ -44,7 +44,7 @@ export function AboutSettingsPanel() {
                                     </span>
                                     {version && <UpdateStatus version={version} />}
                                 </div>
-                                <p className="text-[11px] text-fg-muted">{formatCommit(version?.commit)}</p>
+                                <p className="text-2xs text-fg-muted">{formatCommit(version?.commit)}</p>
                             </>
                         )}
                     </div>
@@ -101,11 +101,11 @@ function WhatsNew({ entries }: { entries?: ChangelogEntry[] }) {
                     <div key={entry.version} className="py-4 first:pt-0 last:pb-0 space-y-2">
                         <div className="flex items-baseline gap-2">
                             <span className="text-sm font-bold text-fg">{formatVersion(entry.version)}</span>
-                            <span className="text-[11px] text-fg-subtle">{entry.date}</span>
+                            <span className="text-2xs text-fg-subtle">{entry.date}</span>
                         </div>
                         {Object.entries(entry.sections).map(([heading, items]) => (
                             <div key={heading}>
-                                <p className="text-[10px] font-semibold uppercase tracking-wider text-fg-subtle">{heading}</p>
+                                <p className="text-3xs font-semibold uppercase tracking-wider text-fg-subtle">{heading}</p>
                                 <ul className="mt-1 list-disc pl-4 space-y-0.5 text-xs text-fg-secondary">
                                     {items.map((item, i) => (
                                         <li key={i}>{item}</li>

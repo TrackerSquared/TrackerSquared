@@ -15,7 +15,7 @@ export function MetricToggle<T extends string>({ options, value, onChange }: Met
           title={m.title}
           aria-pressed={value === m.value}
           onClick={() => onChange(m.value)}
-          className={`px-1.5 py-0.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+          className={`px-1.5 py-0.5 rounded-md text-2xs font-semibold transition-colors cursor-pointer ${
             value === m.value
               ? "bg-raised text-accent-fg shadow-2xs"
               : "text-fg-muted hover:text-fg"

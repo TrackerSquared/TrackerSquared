@@ -26,7 +26,7 @@ const CATEGORIES: Record<string, { label: string; icon?: ReactNode }> = {
 const EVERY_CELL = "w-16 shrink-0 text-right";
 const LAST_CELL = "hidden md:block w-24 shrink-0 text-right";
 const NEXT_CELL = "w-24 shrink-0 text-right";
-const HEADER_TEXT = "whitespace-nowrap text-[10px] font-semibold uppercase tracking-wider text-fg-subtle";
+const HEADER_TEXT = "whitespace-nowrap text-3xs font-semibold uppercase tracking-wider text-fg-subtle";
 
 // Go's zero time, sent for a job that has never run.
 function isUnset(date: string): boolean {
@@ -146,7 +146,7 @@ export function JobsSettingsPanel() {
                                             <span className="block text-sm font-semibold text-fg">
                                                 {CATEGORIES[job.category]?.label ?? job.category}
                                             </span>
-                                            <span className="block text-[11px] text-fg-muted truncate">{subject(job)}</span>
+                                            <span className="block text-2xs text-fg-muted truncate">{subject(job)}</span>
                                         </span>
                                     </span>
                                     <span className={`${EVERY_CELL} tabular-nums`}>

@@ -7,7 +7,7 @@ import { UnlockIcon } from "./ProgressionIcons";
 
 const SIZES = {
     xs: {
-        pill: "gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium border-line-strong",
+        pill: "gap-1 px-1.5 py-0.5 rounded text-3xs font-medium border-line-strong",
         icon: "w-3 h-3",
     },
     sm: {

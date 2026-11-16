@@ -167,7 +167,7 @@ export function Settings() {
                                 </span>
                                 <div className="flex-1 min-w-0">
                                     <div className="text-xs font-bold leading-tight">{tab.label}</div>
-                                    <div className="text-[11px] text-fg-subtle leading-tight mt-0.5">{tab.description}</div>
+                                    <div className="text-2xs text-fg-subtle leading-tight mt-0.5">{tab.description}</div>
                                 </div>
                             </button>
                         );

@@ -161,7 +161,7 @@ export function TrackerRail({ trackersWithStats, loading, range, size, options }
   return (
     <DashboardTile
       title="Trackers"
-      badge={<span className="text-[11px] font-semibold text-fg-subtle">{entries.length}</span>}
+      badge={<span className="text-2xs font-semibold text-fg-subtle">{entries.length}</span>}
       link={{ to: "/trackers", label: "Manage" }}
       flush
     >
@@ -285,7 +285,7 @@ function TrackerCard({
       className={`flex items-center gap-2.5 h-full overflow-hidden ${detail === "compact" ? "px-2 py-1" : "p-2.5"} ${CHIP_CLASS} ${dimIfPaused(health)}`}
     >
       <AvatarWithDot tracker={tracker} health={health} />
-      <div className="min-w-0 flex-1 text-[11px] leading-4">
+      <div className="min-w-0 flex-1 text-2xs leading-4">
         <div className="text-xs font-semibold text-fg truncate">{label}</div>
         {detail === "status" && (
           <div className="truncate">

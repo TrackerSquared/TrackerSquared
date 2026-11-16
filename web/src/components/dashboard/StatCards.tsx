@@ -32,9 +32,9 @@ export function StatCards({ stats, w }: { stats: Stat[]; w: number }) {
       {shown.map((stat) => {
         const body = (
           <>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-fg-subtle truncate">{stat.label}</span>
+            <span className="text-3xs font-semibold uppercase tracking-wider text-fg-subtle truncate">{stat.label}</span>
             <span className={`text-xl font-black tracking-tight tabular-nums truncate ${TONE_VALUE[stat.tone ?? "default"]}`}>{stat.value}</span>
-            {stat.detail && <span className="text-[11px] text-fg-muted truncate">{stat.detail}</span>}
+            {stat.detail && <span className="text-2xs text-fg-muted truncate">{stat.detail}</span>}
           </>
         );
         const className =

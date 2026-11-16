@@ -128,7 +128,7 @@ export function TrackerQuiSection({ trackerId, trackerName, trackerUrl, onSource
                             {/* Tracked Announce Domains Card */}
                             <div className="p-4 rounded-xl bg-well border border-line space-y-2">
                                 <div className="flex items-center justify-between">
-                                    <span className="text-[11px] font-bold text-fg-muted uppercase tracking-wider">
+                                    <span className="text-2xs font-bold text-fg-muted uppercase tracking-wider">
                                         Tracked Announce Domains
                                     </span>
                                     <span className="text-xs font-mono text-fg-subtle">
@@ -150,7 +150,7 @@ export function TrackerQuiSection({ trackerId, trackerName, trackerUrl, onSource
                             {/* Ingested Metrics Card */}
                             <div className="p-4 rounded-xl bg-well border border-line space-y-2">
                                 <div className="flex items-center justify-between">
-                                    <span className="text-[11px] font-bold text-fg-muted uppercase tracking-wider">
+                                    <span className="text-2xs font-bold text-fg-muted uppercase tracking-wider">
                                         Synchronized Metrics
                                     </span>
                                     <span className="text-xs font-mono text-fg-subtle">
@@ -173,7 +173,7 @@ export function TrackerQuiSection({ trackerId, trackerName, trackerUrl, onSource
                                         </span>
                                     ))}
                                 </div>
-                                <p className="text-[11px] text-fg-muted pt-0.5">
+                                <p className="text-2xs text-fg-muted pt-0.5">
                                     Ingests real-time client stats into tracker history during scheduled background syncs.
                                 </p>
                             </div>

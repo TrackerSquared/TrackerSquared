@@ -65,7 +65,7 @@ export function RouteFiltersBar({ filters, onChange, onClear, trackers, links }:
                     <div key={key} className="px-3 py-1.5 flex items-center justify-between gap-3">
                         <div className="min-w-0">
                             <div className="text-xs font-semibold text-fg">{EXCLUDE_LABELS[key]}</div>
-                            <div className="text-[10px] text-fg-subtle">{description}</div>
+                            <div className="text-3xs text-fg-subtle">{description}</div>
                         </div>
                         <Switch
                             checked={filters.exclude.includes(key)}
