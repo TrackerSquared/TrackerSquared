@@ -152,10 +152,11 @@ export function BonusPointsSection({
   }
 
   return (
-    <section className="space-y-3 pt-2">
+    // Everything here is in the bonus points colour unless it says otherwise.
+    <section className="space-y-3 pt-2 tone-bonus-points">
       <StatSectionHeading
         title="Bonus Point Economics"
-        tone="warning"
+        tone="tinted"
         icon={
           <svg fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden>
             <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
@@ -170,7 +171,6 @@ export function BonusPointsSection({
             {/* 1. Current Bonus Points, which also toggles its line on the history chart */}
             <div
               {...selectableProps(bonusChart, "Bonus Points")}
-              style={toneStyle(metricColor("bonus_points"))}
               className={`flex-1 min-w-[200px] bg-well hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-3 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between gap-1.5 ${selectableClass(bonusChart)}`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -187,7 +187,7 @@ export function BonusPointsSection({
                 <span
                   className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-semibold shrink-0 ${
                     bonusDelta.isPositive
-                      ? "bg-warning-soft text-warning-strong ring-1 ring-warning-line"
+                      ? TONE_CHIP
                       : bonusDelta.isNegative
                       ? "bg-danger-soft text-danger-strong ring-1 ring-danger-line"
                       : "bg-muted text-fg-muted"
@@ -212,7 +212,7 @@ export function BonusPointsSection({
                 </div>
                 {uploadConversion.note && (
                   <p className="text-[11px] text-fg-muted mt-1.5 pl-0.5 leading-normal flex items-start gap-1">
-                    <span className="text-warning shrink-0 mt-0.5">ℹ</span>
+                    <span className="text-fg-subtle shrink-0 mt-0.5">ℹ</span>
                     <span className="break-words">{uploadConversion.note}</span>
                   </p>
                 )}
@@ -413,7 +413,6 @@ export function BonusPointsSection({
             {/* 1. Current Bonus Points, which also toggles its line on the history chart */}
             <div
               {...selectableProps(bonusChart, "Bonus Points")}
-              style={toneStyle(metricColor("bonus_points"))}
               className={`flex-1 min-w-[200px] bg-well hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-3 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between gap-1.5 ${selectableClass(bonusChart)}`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -430,7 +429,7 @@ export function BonusPointsSection({
                 <span
                   className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-semibold shrink-0 ${
                     bonusDelta.isPositive
-                      ? "bg-warning-soft text-warning-strong ring-1 ring-warning-line"
+                      ? TONE_CHIP
                       : bonusDelta.isNegative
                       ? "bg-danger-soft text-danger-strong ring-1 ring-danger-line"
                       : "bg-muted text-fg-muted"
@@ -455,7 +454,7 @@ export function BonusPointsSection({
                 </div>
                 {tokensConversion.note && (
                   <p className="text-[11px] text-fg-muted mt-1.5 pl-0.5 leading-normal flex items-start gap-1">
-                    <span className="text-warning shrink-0 mt-0.5">ℹ</span>
+                    <span className="text-fg-subtle shrink-0 mt-0.5">ℹ</span>
                     <span className="break-words">{tokensConversion.note}</span>
                   </p>
                 )}
@@ -463,10 +462,10 @@ export function BonusPointsSection({
             </div>
 
             {/* 2. Current Redeemable Tokens */}
-            <div className="flex-1 min-w-[200px] bg-well hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-3 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between gap-1.5">
+            <div className="flex-1 min-w-[200px] tone-tokens bg-well hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-3 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between gap-1.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <div className="w-6 h-6 rounded-lg bg-warning-soft text-warning-fg border border-warning-line flex items-center justify-center shrink-0 shadow-2xs">
+                  <div className={`w-6 h-6 rounded-lg border ${TONE_ICON} flex items-center justify-center shrink-0 shadow-2xs`}>
                     <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 0 1 0 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 0 1 0-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375Z" />
                     </svg>
@@ -475,13 +474,13 @@ export function BonusPointsSection({
                     Redeemable Now
                   </span>
                 </div>
-                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-semibold shrink-0 bg-warning-soft text-warning-fg ring-1 ring-warning/20">
+                <span className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-semibold shrink-0 ${TONE_CHIP}`}>
                   Liquid
                 </span>
               </div>
 
               <div className="flex items-baseline justify-between gap-2 pl-0.5">
-                <span className="text-base sm:text-lg font-black text-warning-fg tracking-tight leading-none">
+                <span className="text-base sm:text-lg font-black text-tone-fg tracking-tight leading-none">
                   {tokensData.tokenCalc.currentTokens.toLocaleString()} tokens
                 </span>
               </div>

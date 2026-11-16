@@ -133,8 +133,8 @@ export function Settings() {
                                 onClick={() => setTab(tab.id)}
                                 className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
                                     isActive
-                                        ? "bg-blue-600 text-white shadow-xs"
-                                        : "bg-white dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700"
+                                        ? "bg-accent text-on-solid shadow-xs"
+                                        : "bg-raised text-fg-muted hover:bg-muted border border-line-strong"
                                 }`}
                             >
                                 {tab.icon(isActive)}
@@ -158,16 +158,16 @@ export function Settings() {
                                 onClick={() => setTab(tab.id)}
                                 className={`w-full flex items-start gap-3 p-3 rounded-xl text-left transition-all cursor-pointer ${
                                     isActive
-                                        ? "bg-blue-50/80 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 font-semibold border-l-4 border-blue-600"
-                                        : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-200 border-l-4 border-transparent"
+                                        ? "bg-accent-soft/80 text-accent-strong font-semibold border-l-4 border-accent"
+                                        : "text-fg-muted hover:bg-muted hover:text-fg border-l-4 border-transparent"
                                 }`}
                             >
-                                <span className={`mt-0.5 ${isActive ? "text-blue-600 dark:text-blue-400" : "text-slate-400 dark:text-slate-500"}`}>
+                                <span className={`mt-0.5 ${isActive ? "text-accent-fg" : "text-fg-subtle"}`}>
                                     {tab.icon(isActive)}
                                 </span>
                                 <div className="flex-1 min-w-0">
                                     <div className="text-xs font-bold leading-tight">{tab.label}</div>
-                                    <div className="text-[11px] text-slate-400 dark:text-slate-500 leading-tight mt-0.5">{tab.description}</div>
+                                    <div className="text-[11px] text-fg-subtle leading-tight mt-0.5">{tab.description}</div>
                                 </div>
                             </button>
                         );

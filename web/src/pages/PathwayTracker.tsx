@@ -37,21 +37,21 @@ function Header({ detail, links }: { detail: PathwayTrackerDetail; links: Pathwa
             <div className="flex items-start gap-4 min-w-0">
                 <PathwayAvatar name={detail.name} abbr={info.abbr} links={links} size="lg" />
                 <div className="min-w-0 space-y-1">
-                    <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+                    <h1 className="text-2xl font-bold text-fg tracking-tight">
                         {detail.name}
                         {info.abbr && info.abbr !== detail.name && (
-                            <span className="ml-2 text-base font-semibold text-slate-400 dark:text-slate-500">{info.abbr}</span>
+                            <span className="ml-2 text-base font-semibold text-fg-subtle">{info.abbr}</span>
                         )}
                     </h1>
-                    {meta.length > 0 && <p className="text-xs text-slate-500 dark:text-slate-400">{meta.join(" · ")}</p>}
+                    {meta.length > 0 && <p className="text-xs text-fg-muted">{meta.join(" · ")}</p>}
                     {info.description && (
-                        <p className="text-sm text-slate-600 dark:text-slate-300 max-w-3xl">
+                        <p className="text-sm text-fg-secondary max-w-3xl">
                             <span className={isLong && !showAll ? "line-clamp-2" : ""}>{info.description}</span>
                             {isLong && (
                                 <button
                                     type="button"
                                     onClick={() => setShowAll((v) => !v)}
-                                    className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                                    className="text-xs font-semibold text-accent-fg hover:underline cursor-pointer"
                                 >
                                     {showAll ? "Show less" : "Show more"}
                                 </button>
@@ -91,12 +91,12 @@ function RecruitsTo({ detail, links }: { detail: PathwayTrackerDetail; links: Pa
         },
         unlocked: {
             icon: <InviteForumsIcon />,
-            iconClassName: "text-emerald-600 dark:text-emerald-400",
+            iconClassName: "text-success-fg",
             subtitle: `You can see the invite forums${ready > 0 ? ` · ${ready} ready to apply for` : ""}`,
         },
         locked: {
             icon: <LockIcon />,
-            iconClassName: "text-amber-500 dark:text-amber-400",
+            iconClassName: "text-warning-fg",
             subtitle: "Most of these need invite forum access first",
         },
     }[state];
@@ -138,14 +138,14 @@ function PathwayTrackerSkeleton({ name, links }: { name: string; links: PathwayL
             <div className="flex items-start gap-4 min-w-0">
                 <PathwayAvatar name={name} links={links} size="lg" />
                 <div className="min-w-0 flex-1 space-y-1">
-                    <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">{name}</h1>
+                    <h1 className="text-2xl font-bold text-fg tracking-tight">{name}</h1>
                     <Skeleton className="h-3 w-40 my-0.5" />
                     <Skeleton className="h-4 w-full max-w-xl" />
                 </div>
             </div>
             {[0, 1].map((i) => (
                 <Card key={i} as="section" aria-hidden className="p-6 sm:p-7 space-y-4">
-                    <div className="pb-3 border-b border-slate-100 dark:border-slate-800 space-y-1.5">
+                    <div className="pb-3 border-b border-line-subtle space-y-1.5">
                         <Skeleton className="h-5 w-36" />
                         <Skeleton className="h-3 w-64" />
                     </div>
@@ -170,7 +170,7 @@ export function PathwayTracker() {
             <PageShell>
                 <BackLink />
                 <NoticeCard as="h1" title={`${name} isn't in the pathways data`}>
-                    <p className="text-sm text-slate-500 dark:text-slate-400">Tracker names must match the dataset exactly.</p>
+                    <p className="text-sm text-fg-muted">Tracker names must match the dataset exactly.</p>
                     <Link to="/pathways/browse" className={buttonClass("secondary")}>
                         Browse trackers
                     </Link>

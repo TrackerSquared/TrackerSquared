@@ -298,65 +298,65 @@ export function Targets() {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
         {/* Card 1: Active Targets */}
         <Card className="p-4 space-y-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-fg-subtle">
             Active Targets
           </span>
-          <div className="text-2xl font-black text-slate-900 dark:text-slate-100">
+          <div className="text-2xl font-black text-fg">
             {activeTargets.length}
           </div>
-          <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate">
+          <p className="text-[11px] text-fg-subtle truncate">
             {activeTargets.length === 1 ? "1 in progress" : `${activeTargets.length} in progress`}
           </p>
         </Card>
 
         {/* Card 2: Completed Targets */}
         <Card className="p-4 space-y-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-fg-subtle">
             Completed
           </span>
-          <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
+          <div className="text-2xl font-black text-success-fg">
             {completedTargets.length}
           </div>
-          <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate">
+          <p className="text-[11px] text-fg-subtle truncate">
             Goals achieved
           </p>
         </Card>
 
         {/* Card 3: Average Progress */}
         <Card className="p-4 space-y-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-fg-subtle">
             Average Progress
           </span>
-          <div className="text-2xl font-black text-slate-900 dark:text-slate-100">
+          <div className="text-2xl font-black text-fg">
             {averageActiveProgress}%
           </div>
-          <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate">
+          <p className="text-[11px] text-fg-subtle truncate">
             across {activeTargets.length} active goals
           </p>
         </Card>
 
         {/* Card 4: Closest Target */}
         <Card className="p-4 space-y-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-fg-subtle">
             Next Up
           </span>
-          <div className="text-base font-black text-slate-900 dark:text-slate-100 truncate mt-1">
+          <div className="text-base font-black text-fg truncate mt-1">
             {closestGoal
               ? formatTargetTitle(closestGoal, trackersMap.get(closestGoal.tracker_id)?.tracker)
               : "—"}
           </div>
-          <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate">
+          <p className="text-[11px] text-fg-subtle truncate">
             {closestGoal ? (
               <>
                 <span>{trackersMap.get(closestGoal.tracker_id)?.tracker.name || "Tracker"}</span>
                 <span className="mx-1">·</span>
                 {targetProgressMap.get(closestGoal.id)?.etaText ? (
                   targetProgressMap.get(closestGoal.id)?.forecastType === "waiting" ? (
-                    <span className="text-blue-600 dark:text-blue-400 font-bold">
+                    <span className="text-accent-fg font-bold">
                       Waiting: {targetProgressMap.get(closestGoal.id)?.etaText}
                     </span>
                   ) : (
-                    <span className="text-amber-600 dark:text-amber-400 font-bold">
+                    <span className="text-warning-fg font-bold">
                       Est: {targetProgressMap.get(closestGoal.id)?.etaText}
                     </span>
                   )
@@ -373,21 +373,21 @@ export function Targets() {
 
       {/* Main Section Controls: Status Tabs & Filter Toolbar */}
       <div className="space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-line">
           {/* Status Tab Toggle: Active vs Completed */}
-          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 w-fit">
+          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-muted border border-line-strong w-fit">
             <button
               type="button"
               onClick={() => handleStatusTabChange("active")}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                 statusTab === "active"
-                  ? "bg-white dark:bg-slate-700 text-blue-700 dark:text-blue-300 shadow-xs"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                  ? "bg-raised text-accent-strong shadow-xs"
+                  : "text-fg-muted hover:text-fg"
               }`}
             >
               <span>Active Goals</span>
               <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
-                statusTab === "active" ? "bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300" : "bg-slate-200 dark:bg-slate-700"
+                statusTab === "active" ? "bg-accent-soft text-accent-strong" : "bg-track"
               }`}>
                 {activeTargets.length}
               </span>
@@ -398,13 +398,13 @@ export function Targets() {
               onClick={() => handleStatusTabChange("completed")}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                 statusTab === "completed"
-                  ? "bg-white dark:bg-slate-700 text-emerald-700 dark:text-emerald-300 shadow-xs"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                  ? "bg-raised text-success-strong shadow-xs"
+                  : "text-fg-muted hover:text-fg"
               }`}
             >
               <span>Completed</span>
               <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
-                statusTab === "completed" ? "bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300" : "bg-slate-200 dark:bg-slate-700"
+                statusTab === "completed" ? "bg-success-soft text-success-strong" : "bg-track"
               }`}>
                 {completedTargets.length}
               </span>
@@ -416,7 +416,7 @@ export function Targets() {
             <div>
               {showClearConfirm ? (
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-rose-600 dark:text-rose-400 font-bold">
+                  <span className="text-xs text-danger-fg font-bold">
                     Clear all {completedTargets.length} completed targets?
                   </span>
                   <Button
@@ -460,7 +460,7 @@ export function Targets() {
               placeholder="Search targets or trackers..."
               className={`${inputClass("md")} w-full pl-9 font-semibold`}
             />
-            <SearchIcon className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+            <SearchIcon className="w-4 h-4 text-fg-subtle absolute left-3 top-2.5" />
           </div>
 
           {/* Tracker Filter */}
@@ -521,17 +521,17 @@ export function Targets() {
               className="h-16 px-5 flex items-center justify-between gap-4 animate-skeleton"
             >
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-slate-200 dark:bg-slate-800" />
+                <div className="w-8 h-8 rounded-lg bg-track" />
                 <div className="space-y-1.5">
-                  <div className="h-3 w-28 bg-slate-200 dark:bg-slate-800 rounded" />
-                  <div className="h-2.5 w-16 bg-slate-200 dark:bg-slate-800 rounded" />
+                  <div className="h-3 w-28 bg-track rounded" />
+                  <div className="h-2.5 w-16 bg-track rounded" />
                 </div>
               </div>
               <div className="hidden sm:flex gap-1.5">
-                <div className="h-5 w-16 bg-slate-200 dark:bg-slate-800 rounded" />
-                <div className="h-5 w-16 bg-slate-200 dark:bg-slate-800 rounded" />
+                <div className="h-5 w-16 bg-track rounded" />
+                <div className="h-5 w-16 bg-track rounded" />
               </div>
-              <div className="h-3 w-24 bg-slate-200 dark:bg-slate-800 rounded" />
+              <div className="h-3 w-24 bg-track rounded" />
             </Card>
           ))}
         </div>
@@ -540,16 +540,16 @@ export function Targets() {
       ) : displayedTargets.length === 0 ? (
         /* Empty State */
         <Card className="p-12 text-center space-y-4">
-          <div className="w-14 h-14 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/50 flex items-center justify-center mx-auto text-blue-600 dark:text-blue-400">
+          <div className="w-14 h-14 rounded-2xl bg-accent-soft border border-accent-line flex items-center justify-center mx-auto text-accent-fg">
             <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" strokeWidth="1.8" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
             </svg>
           </div>
           <div className="max-w-sm mx-auto space-y-1">
-            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+            <h3 className="text-base font-bold text-fg">
               {statusTab === "active" ? "No Active Targets Found" : "No Completed Targets Yet"}
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-fg-muted">
               {statusTab === "active"
                 ? "Set a target rank promotion, milestone, or unlock perk from any tracker to follow your progress."
                 : "When you satisfy the qualifications for an active target, it will appear here."}

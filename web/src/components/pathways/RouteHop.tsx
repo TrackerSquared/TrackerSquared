@@ -15,9 +15,9 @@ interface RouteHopProps {
 }
 
 const DOT_COLORS = {
-    ready: "bg-emerald-500 text-white ring-emerald-100 dark:ring-emerald-950",
-    current: "bg-blue-600 text-white ring-blue-100 dark:ring-blue-950",
-    later: "bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 ring-slate-200 dark:ring-slate-700",
+    ready: "bg-success text-on-solid ring-success-soft",
+    current: "bg-accent text-on-solid ring-accent-soft",
+    later: "bg-surface text-fg-muted ring-line-strong",
 };
 
 /**
@@ -43,18 +43,18 @@ export function RouteHop({ hop, index, cost, isLast }: RouteHopProps) {
                         index + 1
                     )}
                 </span>
-                {!isLast && <span className="w-0.5 flex-1 min-h-[16px] mt-1 bg-slate-200 dark:bg-slate-700" />}
+                {!isLast && <span className="w-0.5 flex-1 min-h-[16px] mt-1 bg-track" />}
             </div>
 
             <div className={`min-w-0 flex-1 space-y-3 ${isLast ? "" : "pb-6"}`}>
                 <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                            <Link to={pathwayTrackerPath(hop.from)} className="hover:text-blue-600 dark:hover:text-blue-400">
+                        <h3 className="text-sm font-bold text-fg">
+                            <Link to={pathwayTrackerPath(hop.from)} className="hover:text-accent-fg">
                                 {hop.from}
                             </Link>
-                            <span className="mx-1.5 text-slate-400">→</span>
-                            <Link to={pathwayTrackerPath(hop.to)} className="hover:text-blue-600 dark:hover:text-blue-400">
+                            <span className="mx-1.5 text-fg-subtle">→</span>
+                            <Link to={pathwayTrackerPath(hop.to)} className="hover:text-accent-fg">
                                 {hop.to}
                             </Link>
                         </h3>
@@ -63,17 +63,17 @@ export function RouteHop({ hop, index, cost, isLast }: RouteHopProps) {
                             <ThreadNote active={hop.invite.active} />
                         </span>
                     </div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <p className="text-xs text-fg-muted">
                         <span className="font-medium">{personal ? `From your ${hop.from} account` : `As a new ${hop.from} account`}</span>
                         <span className="mx-1.5">·</span>
-                        <span className="font-semibold text-slate-700 dark:text-slate-300">{costText}</span>
+                        <span className="font-semibold text-fg-secondary">{costText}</span>
                     </p>
                 </div>
 
-                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 space-y-4">
+                <div className="p-4 rounded-xl bg-well border border-line-subtle space-y-4">
                     <RouteRequirements route={hop} />
-                    <div className="pt-3 border-t border-slate-200/70 dark:border-slate-700/60 space-y-1.5">
-                        {hop.invite.text && <p className="text-xs text-slate-600 dark:text-slate-300 whitespace-pre-line">{hop.invite.text}</p>}
+                    <div className="pt-3 border-t border-line-strong space-y-1.5">
+                        {hop.invite.text && <p className="text-xs text-fg-secondary whitespace-pre-line">{hop.invite.text}</p>}
                         <div className="text-[11px]">
                             <UpdatedLabel updated={hop.invite.updated} />
                         </div>

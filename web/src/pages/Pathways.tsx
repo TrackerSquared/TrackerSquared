@@ -22,7 +22,7 @@ const TOP = 3;
 
 function SeeAll({ to, children }: { to: string; children: ReactNode }) {
     return (
-        <Link to={to} className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+        <Link to={to} className="text-xs font-semibold text-accent-fg hover:underline">
             {children} →
         </Link>
     );
@@ -93,7 +93,7 @@ function PathwaysDashboard() {
             />
 
             <Card className="p-4 sm:p-5 space-y-2">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">Where do you want to go?</label>
+                <label className="block text-xs font-bold text-fg-secondary">Where do you want to go?</label>
                 <DestinationPicker
                     value=""
                     onChange={(name) => name && navigate(findRoutePath(name))}

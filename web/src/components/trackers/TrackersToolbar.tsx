@@ -130,7 +130,7 @@ export function TrackersToolbar({
     <Card className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 p-3">
       {/* Search Input Box */}
       <div className="relative flex-1 min-w-[220px]">
-        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-fg-subtle">
           <SearchIcon className="w-4 h-4" />
         </div>
 
@@ -147,9 +147,9 @@ export function TrackersToolbar({
             type="button"
             onClick={() => onSearchChange("")}
             title="Clear search"
-            className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors cursor-pointer"
+            className="absolute inset-y-0 right-0 pr-3 flex items-center text-fg-subtle hover:text-fg-secondary transition-colors cursor-pointer"
           >
-            <span className="w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 flex items-center justify-center text-[10px] font-bold">
+            <span className="w-4 h-4 rounded-full bg-track hover:bg-line-emphasis text-fg-secondary flex items-center justify-center text-[10px] font-bold">
               <XIcon className="w-2.5 h-2.5" strokeWidth={3} />
             </span>
           </button>
@@ -165,10 +165,10 @@ export function TrackersToolbar({
             onClick={() => setIsFilterOpen(!isFilterOpen)}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border transition-all cursor-pointer shadow-2xs ${
               activeFilterCount > 0
-                ? "bg-blue-50 dark:bg-blue-950/60 border-blue-300 dark:border-blue-800 text-blue-700 dark:text-blue-300 font-bold"
+                ? "bg-accent-soft border-accent-line text-accent-strong font-bold"
                 : isFilterOpen
-                ? "bg-slate-900 dark:bg-slate-800 text-white border-slate-900 dark:border-slate-700"
-                : "bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+                ? "bg-inverse text-on-inverse border-inverse"
+                : "bg-well hover:bg-muted border-line-strong text-fg-secondary"
             }`}
           >
             <svg
@@ -186,7 +186,7 @@ export function TrackersToolbar({
             </svg>
             <span>Filters</span>
             {activeFilterCount > 0 && (
-              <span className="w-4 h-4 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center">
+              <span className="w-4 h-4 rounded-full bg-accent text-on-solid text-[10px] font-bold flex items-center justify-center">
                 {activeFilterCount}
               </span>
             )}
@@ -194,9 +194,9 @@ export function TrackersToolbar({
           </button>
 
           {isFilterOpen && (
-            <div className="absolute right-0 top-full mt-1.5 w-56 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xl py-2 z-40 text-xs animate-in fade-in zoom-in-95 duration-100">
-              <div className="px-3 pb-2 mb-1.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                <span className="font-bold text-slate-800 dark:text-slate-200 text-[11px] uppercase tracking-wider">
+            <div className="absolute right-0 top-full mt-1.5 w-56 bg-surface rounded-xl border border-line shadow-xl py-2 z-40 text-xs animate-in fade-in zoom-in-95 duration-100">
+              <div className="px-3 pb-2 mb-1.5 border-b border-line-subtle flex items-center justify-between">
+                <span className="font-bold text-fg text-[11px] uppercase tracking-wider">
                   Filter Trackers
                 </span>
                 {activeFilterCount > 0 && (
@@ -207,7 +207,7 @@ export function TrackersToolbar({
                       onSourceFilterChange("all");
                       onHealthFilterChange("all");
                     }}
-                    className="text-[10px] text-blue-600 dark:text-blue-400 hover:underline cursor-pointer font-medium"
+                    className="text-[10px] text-accent-fg hover:underline cursor-pointer font-medium"
                   >
                     Reset
                   </button>
@@ -216,7 +216,7 @@ export function TrackersToolbar({
 
               {/* Status Section */}
               <div className="px-2 pb-2">
-                <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block px-1 mb-1">
+                <span className="text-[10px] font-bold text-fg-subtle uppercase tracking-wider block px-1 mb-1">
                   Tracker Status
                 </span>
                 <div className="space-y-0.5">
@@ -225,12 +225,12 @@ export function TrackersToolbar({
                     onClick={() => onStatusFilterChange("all")}
                     className={`w-full text-left px-2 py-1.5 rounded-lg flex items-center justify-between transition-colors cursor-pointer ${
                       statusFilter === "all"
-                        ? "bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-bold"
-                        : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                        ? "bg-accent-soft text-accent-strong font-bold"
+                        : "text-fg-secondary hover:bg-muted"
                     }`}
                   >
                     <span>All Statuses</span>
-                    {statusFilter === "all" && <CheckIcon className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" strokeWidth={2.5} />}
+                    {statusFilter === "all" && <CheckIcon className="w-3.5 h-3.5 text-accent-fg" strokeWidth={2.5} />}
                   </button>
 
                   <button
@@ -238,15 +238,15 @@ export function TrackersToolbar({
                     onClick={() => onStatusFilterChange("active")}
                     className={`w-full text-left px-2 py-1.5 rounded-lg flex items-center justify-between transition-colors cursor-pointer ${
                       statusFilter === "active"
-                        ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold"
-                        : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                        ? "bg-success-soft text-success-strong font-bold"
+                        : "text-fg-secondary hover:bg-muted"
                     }`}
                   >
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-success" />
                       <span>Active Only</span>
                     </span>
-                    {statusFilter === "active" && <CheckIcon className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" strokeWidth={2.5} />}
+                    {statusFilter === "active" && <CheckIcon className="w-3.5 h-3.5 text-accent-fg" strokeWidth={2.5} />}
                   </button>
 
                   <button
@@ -254,24 +254,24 @@ export function TrackersToolbar({
                     onClick={() => onStatusFilterChange("paused")}
                     className={`w-full text-left px-2 py-1.5 rounded-lg flex items-center justify-between transition-colors cursor-pointer ${
                       statusFilter === "paused"
-                        ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-bold"
-                        : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                        ? "bg-muted text-fg font-bold"
+                        : "text-fg-secondary hover:bg-muted"
                     }`}
                   >
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-fg-subtle" />
                       <span>Paused Only</span>
                     </span>
-                    {statusFilter === "paused" && <CheckIcon className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" strokeWidth={2.5} />}
+                    {statusFilter === "paused" && <CheckIcon className="w-3.5 h-3.5 text-accent-fg" strokeWidth={2.5} />}
                   </button>
                 </div>
               </div>
 
-              <div className="border-t border-slate-100 dark:border-slate-800 my-1" />
+              <div className="border-t border-line-subtle my-1" />
 
               {/* Source Health Section: active trackers only */}
               <div className="px-2 py-1">
-                <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block px-1 mb-1">
+                <span className="text-[10px] font-bold text-fg-subtle uppercase tracking-wider block px-1 mb-1">
                   Source Health
                 </span>
                 <div className="space-y-0.5">
@@ -284,23 +284,23 @@ export function TrackersToolbar({
                         onClick={() => onHealthFilterChange(option)}
                         className={`w-full text-left px-2 py-1.5 rounded-lg flex items-center justify-between transition-colors cursor-pointer ${
                           isSelected
-                            ? "bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-bold"
-                            : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                            ? "bg-accent-soft text-accent-strong font-bold"
+                            : "text-fg-secondary hover:bg-muted"
                         }`}
                       >
                         <span>{option === "all" ? "Any Health" : HEALTH_LABELS[option]}</span>
-                        {isSelected && <CheckIcon className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" strokeWidth={2.5} />}
+                        {isSelected && <CheckIcon className="w-3.5 h-3.5 text-accent-fg" strokeWidth={2.5} />}
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              <div className="border-t border-slate-100 dark:border-slate-800 my-1" />
+              <div className="border-t border-line-subtle my-1" />
 
               {/* Data Source Section */}
               <div className="px-2 py-1">
-                <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block px-1 mb-1">
+                <span className="text-[10px] font-bold text-fg-subtle uppercase tracking-wider block px-1 mb-1">
                   Data Source
                 </span>
                 <div className="space-y-0.5">
@@ -315,16 +315,16 @@ export function TrackersToolbar({
                         className={`w-full text-left px-2 py-1.5 rounded-lg flex items-center justify-between transition-colors cursor-pointer ${
                           isSelected
                             ? isNone
-                              ? "bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-bold"
-                              : "bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-bold"
-                            : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                              ? "bg-warning-soft text-warning-strong font-bold"
+                              : "bg-accent-soft text-accent-strong font-bold"
+                            : "text-fg-secondary hover:bg-muted"
                         }`}
                       >
                         <span>
                           {option === "all" ? "Any Source" : isNone ? "No Sources" : SOURCE_LABELS[option]}
                         </span>
                         {isSelected && (
-                          <CheckIcon className={`w-3.5 h-3.5 ${isNone ? "text-amber-600 dark:text-amber-400" : "text-blue-600 dark:text-blue-400"}`} strokeWidth={2.5} />
+                          <CheckIcon className={`w-3.5 h-3.5 ${isNone ? "text-warning-fg" : "text-accent-fg"}`} strokeWidth={2.5} />
                         )}
                       </button>
                     );
@@ -338,7 +338,7 @@ export function TrackersToolbar({
 
         {/* Sort Controls: Custom Dropdown Menu + Direction Toggle Button */}
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 shrink-0 hidden md:inline">
+          <span className="text-xs font-semibold text-fg-muted shrink-0 hidden md:inline">
             Sort by:
           </span>
 
@@ -363,7 +363,7 @@ export function TrackersToolbar({
               <>
                 {direction === "asc" ? (
                   <svg
-                    className="w-4 h-4 text-blue-600 dark:text-blue-400"
+                    className="w-4 h-4 text-accent-fg"
                     fill="none"
                     viewBox="0 0 24 24"
                     strokeWidth="2"
@@ -377,7 +377,7 @@ export function TrackersToolbar({
                   </svg>
                 ) : (
                   <svg
-                    className="w-4 h-4 text-blue-600 dark:text-blue-400"
+                    className="w-4 h-4 text-accent-fg"
                     fill="none"
                     viewBox="0 0 24 24"
                     strokeWidth="2"
@@ -402,8 +402,8 @@ export function TrackersToolbar({
             onClick={() => setIsColumnsOpen(!isColumnsOpen)}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border transition-all cursor-pointer shadow-2xs ${
               isColumnsOpen
-                ? "bg-slate-900 dark:bg-slate-800 text-white border-slate-900 dark:border-slate-700"
-                : "bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+                ? "bg-inverse text-on-inverse border-inverse"
+                : "bg-well hover:bg-muted border-line-strong text-fg-secondary"
             }`}
           >
             <svg
@@ -424,15 +424,15 @@ export function TrackersToolbar({
           </button>
 
           {isColumnsOpen && (
-            <div className="absolute right-0 top-full mt-1.5 w-52 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xl py-2 z-40 text-xs animate-in fade-in zoom-in-95 duration-100">
-              <div className="px-3 pb-2 mb-1 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                <span className="font-bold text-slate-800 dark:text-slate-200 text-[11px] uppercase tracking-wider">
+            <div className="absolute right-0 top-full mt-1.5 w-52 bg-surface rounded-xl border border-line shadow-xl py-2 z-40 text-xs animate-in fade-in zoom-in-95 duration-100">
+              <div className="px-3 pb-2 mb-1 border-b border-line-subtle flex items-center justify-between">
+                <span className="font-bold text-fg text-[11px] uppercase tracking-wider">
                   Toggle Fields
                 </span>
                 <button
                   type="button"
                   onClick={onResetColumns}
-                  className="text-[10px] text-blue-600 dark:text-blue-400 hover:underline cursor-pointer font-medium"
+                  className="text-[10px] text-accent-fg hover:underline cursor-pointer font-medium"
                 >
                   Reset
                 </button>
@@ -445,13 +445,13 @@ export function TrackersToolbar({
                   return (
                     <label
                       key={col.key}
-                      className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer text-slate-700 dark:text-slate-200"
+                      className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-muted cursor-pointer text-fg-secondary"
                     >
                       <input
                         type="checkbox"
                         checked={isChecked}
                         onChange={() => onToggleColumn(col.key)}
-                        className="w-3.5 h-3.5 rounded text-blue-600 focus:ring-blue-500 border-slate-300 dark:border-slate-600 dark:bg-slate-800 cursor-pointer"
+                        className="w-3.5 h-3.5 rounded accent-accent focus:ring-focus border-line-emphasis cursor-pointer"
                       />
                       <span className="font-medium">{label}</span>
                     </label>
@@ -464,8 +464,8 @@ export function TrackersToolbar({
 
         {/* Counter */}
         {isFiltering && (
-          <span className="text-xs text-slate-500 dark:text-slate-400 font-medium pl-1">
-            <strong className="text-slate-800 dark:text-slate-200">{totalFiltered}</strong> of {totalCount}
+          <span className="text-xs text-fg-muted font-medium pl-1">
+            <strong className="text-fg">{totalFiltered}</strong> of {totalCount}
           </span>
         )}
       </div>

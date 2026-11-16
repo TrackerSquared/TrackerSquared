@@ -128,7 +128,7 @@ export function Analytics() {
                 </div>
             ) : !data ? null /* Failed load: the error banner above says why. */ : trackersWithStats.length === 0 ? (
                 <NoticeCard title="No trackers yet">
-                    <p className="text-sm text-slate-500 dark:text-slate-400">Add a tracker and its analytics will show up here.</p>
+                    <p className="text-sm text-fg-muted">Add a tracker and its analytics will show up here.</p>
                     <Link to="/trackers/new" className={buttonClass("primary")}>
                         <PlusIcon />
                         Add Tracker
@@ -136,7 +136,7 @@ export function Analytics() {
                 </NoticeCard>
             ) : !trackersWithStats.some((t) => t.tracker.is_active) ? (
                 <NoticeCard title="No active trackers">
-                    <p className="text-sm text-slate-500 dark:text-slate-400">
+                    <p className="text-sm text-fg-muted">
                         Analytics covers active trackers only. Turn one back on to see it here.
                     </p>
                     <Link to="/trackers" className={buttonClass("secondary")}>

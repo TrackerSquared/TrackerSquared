@@ -20,7 +20,7 @@ export function AuthField({ id, label, value, onChange, autoComplete, autoFocus,
     const handleChange = (e: ChangeEvent<HTMLInputElement>) => onChange(e.target.value);
     return (
         <div className="space-y-1">
-            <label htmlFor={id} className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label htmlFor={id} className="block text-xs font-semibold text-fg-secondary">
                 {label}
             </label>
             {autoComplete === "username" ? (
@@ -35,7 +35,7 @@ export function AuthField({ id, label, value, onChange, autoComplete, autoFocus,
                     spellCheck={false}
                     autoFocus={autoFocus}
                     readOnly={readOnly}
-                    className={`${INPUT_CLASS} read-only:bg-slate-50 dark:read-only:bg-slate-800/50 read-only:text-slate-500 dark:read-only:text-slate-400 read-only:cursor-default`}
+                    className={`${INPUT_CLASS} read-only:bg-well read-only:text-fg-muted read-only:cursor-default`}
                 />
             ) : (
                 <SecretInput id={id} name={id} value={value} onChange={handleChange} autoComplete={autoComplete} autoFocus={autoFocus} />

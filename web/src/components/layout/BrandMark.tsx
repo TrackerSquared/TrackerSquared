@@ -8,7 +8,7 @@ const SIZES = {
 
 export function BrandMark({ size = "md" }: { size?: keyof typeof SIZES }) {
     return (
-        <span className={`${SIZES[size]} bg-blue-600 text-white flex items-center justify-center font-black shadow-xs`} aria-hidden>
+        <span className={`${SIZES[size]} bg-accent text-on-solid flex items-center justify-center font-black shadow-xs`} aria-hidden>
             T²
         </span>
     );

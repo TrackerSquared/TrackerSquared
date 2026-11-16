@@ -9,7 +9,7 @@ import { RequirementChecklist } from "./RequirementChecklist";
 import { UserGroupBadgeIcon } from "../tracker/ProgressionIcons";
 
 function Heading({ children }: { children: React.ReactNode }) {
-    return <h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">{children}</h4>;
+    return <h4 className="text-[10px] font-bold uppercase tracking-wider text-fg-subtle">{children}</h4>;
 }
 
 // The class a route needs. With progress, it says whether you hold one and,
@@ -27,10 +27,10 @@ function ClassRequirement({ route }: { route: Route }) {
             <div className="space-y-1.5">
                 <Heading>Class</Heading>
                 <div className="flex items-center gap-2 text-xs">
-                    <svg className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" strokeWidth="3" stroke="currentColor" aria-label="Met">
+                    <svg className="w-3.5 h-3.5 text-success-fg" fill="none" viewBox="0 0 24 24" strokeWidth="3" stroke="currentColor" aria-label="Met">
                         <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
                     </svg>
-                    <span className="text-slate-700 dark:text-slate-300">
+                    <span className="text-fg-secondary">
                         <span className="font-semibold">{held.name}</span> or better held
                     </span>
                 </div>
@@ -46,10 +46,10 @@ function ClassRequirement({ route }: { route: Route }) {
             <div className="space-y-1.5">
                 <Heading>Class</Heading>
                 <div className="flex items-center gap-2 text-xs">
-                    <svg className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" fill="none" viewBox="0 0 24 24" strokeWidth="3" stroke="currentColor" aria-label="Eligible">
+                    <svg className="w-3.5 h-3.5 text-accent-fg" fill="none" viewBox="0 0 24 24" strokeWidth="3" stroke="currentColor" aria-label="Eligible">
                         <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
                     </svg>
-                    <span className="text-slate-700 dark:text-slate-300">
+                    <span className="text-fg-secondary">
                         <span className="font-semibold">{eligible.name}</span> requirements met · waiting for promotion
                     </span>
                 </div>
@@ -70,11 +70,11 @@ function ClassRequirement({ route }: { route: Route }) {
                     );
                     return (
                         <div key={group.name} className="space-y-1.5">
-                            <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
-                                <UserGroupBadgeIcon className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
+                            <div className="flex items-center gap-1.5 text-xs font-semibold text-fg-secondary">
+                                <UserGroupBadgeIcon className="w-3.5 h-3.5 text-fg-subtle" />
                                 {group.name}
                                 {group.track && (
-                                    <span className="text-[10px] font-medium text-slate-400 dark:text-slate-500">{group.track} track</span>
+                                    <span className="text-[10px] font-medium text-fg-subtle">{group.track} track</span>
                                 )}
                             </div>
                             <div className="pl-5">

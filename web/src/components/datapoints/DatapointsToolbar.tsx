@@ -51,7 +51,7 @@ export function DatapointsToolbar({
         <div className="flex items-center gap-2">
           <label
             htmlFor="tracker-filter"
-            className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider shrink-0"
+            className="text-xs font-bold text-fg-muted uppercase tracking-wider shrink-0"
           >
             Tracker:
           </label>
@@ -71,7 +71,7 @@ export function DatapointsToolbar({
           <div className="flex items-center gap-2">
             <label
               htmlFor="source-filter"
-              className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider shrink-0"
+              className="text-xs font-bold text-fg-muted uppercase tracking-wider shrink-0"
             >
               Source:
             </label>
@@ -92,7 +92,7 @@ export function DatapointsToolbar({
         <div className="flex items-center gap-2">
           <label
             htmlFor="field-filter"
-            className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider shrink-0"
+            className="text-xs font-bold text-fg-muted uppercase tracking-wider shrink-0"
           >
             Fields:
           </label>
@@ -108,7 +108,7 @@ export function DatapointsToolbar({
           <button
             type="button"
             onClick={onClearFilters}
-            className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer"
+            className="text-xs font-semibold text-accent-fg hover:text-accent-strong cursor-pointer"
           >
             Clear Filters
           </button>
@@ -118,7 +118,7 @@ export function DatapointsToolbar({
       {/* Right: Page Size & Refresh Button */}
       <div className="flex items-center gap-3 self-end sm:self-auto">
         <div className="flex items-center gap-2">
-          <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Show:</span>
+          <span className="text-xs text-fg-muted font-medium">Show:</span>
           <CustomSelect
             value={String(pageSize)}
             onChange={(v) => onPageSizeChange(parseInt(v, 10) || 25)}

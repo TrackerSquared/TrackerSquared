@@ -57,7 +57,7 @@ export function SectionSkeleton() {
     return <div className="h-16 rounded-xl bg-well border border-line-subtle animate-skeleton" />
 }
 
-// A small grey count pill for the badge slot.
+// A small neutral count pill for the badge slot.
 export function CountBadge({ count, noun }: { count: number; noun: string }) {
     return (
         <span className="text-[11px] font-semibold text-fg-muted bg-muted px-2 py-0.5 rounded-full">

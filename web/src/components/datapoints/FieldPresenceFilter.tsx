@@ -9,17 +9,17 @@ const PRESENCE_OPTIONS: { value: Presence; label: string; activeClass: string }[
   {
     value: "any",
     label: "Any",
-    activeClass: "bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 shadow-2xs",
+    activeClass: "bg-raised text-fg shadow-2xs",
   },
   {
     value: "has",
     label: "Has",
-    activeClass: "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 shadow-2xs",
+    activeClass: "bg-success-soft text-success-strong shadow-2xs",
   },
   {
     value: "missing",
     label: "Missing",
-    activeClass: "bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 shadow-2xs",
+    activeClass: "bg-danger-soft text-danger-strong shadow-2xs",
   },
 ];
 
@@ -71,7 +71,7 @@ export function FieldPresenceFilter({ id, contains, missing, onChange }: FieldPr
           <div key={field} className="px-3 py-1 flex items-center justify-between gap-3">
             <span
               className={`text-xs truncate ${
-                current === "any" ? "text-slate-700 dark:text-slate-300" : "font-semibold text-slate-900 dark:text-slate-100"
+                current === "any" ? "text-fg-secondary" : "font-semibold text-fg"
               }`}
             >
               {label}
@@ -79,7 +79,7 @@ export function FieldPresenceFilter({ id, contains, missing, onChange }: FieldPr
             <div
               role="radiogroup"
               aria-label={label}
-              className="flex shrink-0 p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800"
+              className="flex shrink-0 p-0.5 rounded-lg bg-muted"
             >
               {PRESENCE_OPTIONS.map((opt) => {
                 const isActive = current === opt.value;
@@ -90,10 +90,10 @@ export function FieldPresenceFilter({ id, contains, missing, onChange }: FieldPr
                     role="radio"
                     aria-checked={isActive}
                     onClick={() => setPresence(field, opt.value)}
-                    className={`px-2 py-0.5 text-[10px] font-semibold rounded-md transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                    className={`px-2 py-0.5 text-[10px] font-semibold rounded-md transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                       isActive
                         ? opt.activeClass
-                        : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                        : "text-fg-muted hover:text-fg"
                     }`}
                   >
                     {opt.label}

@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 
 const TONES = {
   accent: "bg-accent-soft text-accent-fg border-accent-line",
-  warning: "bg-warning-soft text-warning-fg border-warning-line",
+  // In the --tone around the heading, e.g. a metric's colour.
+  tinted: "bg-tone-soft text-tone-fg border-tone-line",
   neutral: "bg-well text-fg-muted border-line-strong",
 } as const;
 

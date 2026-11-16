@@ -53,7 +53,7 @@ function PopupCard({
   return (
     <div
       role="alert"
-      className="pointer-events-auto relative overflow-hidden flex items-start gap-3 pl-5 pr-3 py-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl animate-in fade-in slide-in-from-bottom-3 duration-200"
+      className="pointer-events-auto relative overflow-hidden flex items-start gap-3 pl-5 pr-3 py-3 bg-surface rounded-2xl border border-line shadow-xl animate-in fade-in slide-in-from-bottom-3 duration-200"
     >
       <span className={`absolute inset-y-0 left-0 w-1 ${tone.accent}`} aria-hidden />
 
@@ -63,9 +63,9 @@ function PopupCard({
 
       <div className="flex-1 min-w-0 pt-0.5">
         {popup.title && (
-          <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 leading-snug break-words">{popup.title}</h3>
+          <h3 className="text-xs font-bold text-fg leading-snug break-words">{popup.title}</h3>
         )}
-        <p className={`text-xs text-slate-600 dark:text-slate-300 leading-snug break-words ${popup.title ? "mt-0.5" : ""}`}>
+        <p className={`text-xs text-fg-secondary leading-snug break-words ${popup.title ? "mt-0.5" : ""}`}>
           {popup.message}
         </p>
         {popup.actions && popup.actions.length > 0 && (

@@ -21,36 +21,36 @@ export function DeleteTrackerDialog({
   const isMultiple = trackerNames.length > 1;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay backdrop-blur-xs">
       <div
-        className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+        className="w-full max-w-md bg-surface rounded-2xl border border-line shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
         role="dialog"
         aria-modal="true"
         aria-labelledby="delete-tracker-title"
       >
         <div className="p-6">
-          <div className="flex items-center gap-3 text-red-600 dark:text-red-400 mb-3">
-            <div className="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-950/50 flex items-center justify-center shrink-0 border border-red-100 dark:border-red-900/50">
-              <WarningIcon className="w-5 h-5 text-red-600 dark:text-red-400" />
+          <div className="flex items-center gap-3 text-danger-fg mb-3">
+            <div className="w-10 h-10 rounded-xl bg-danger-soft flex items-center justify-center shrink-0 border border-danger-line">
+              <WarningIcon className="w-5 h-5 text-danger-fg" />
             </div>
             <div>
               <h3
                 id="delete-tracker-title"
-                className="text-base font-bold text-slate-900 dark:text-slate-100 tracking-tight"
+                className="text-base font-bold text-fg tracking-tight"
               >
                 {isMultiple
                   ? `Delete ${trackerNames.length} Trackers?`
                   : `Delete ${trackerNames[0]}?`}
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-fg-muted mt-0.5">
                 This action cannot be undone.
               </p>
             </div>
           </div>
 
-          <div className="mt-3 p-3 bg-red-50/70 dark:bg-red-950/30 border border-red-100 dark:border-red-900/40 rounded-xl text-xs text-red-800 dark:text-red-300 space-y-1">
+          <div className="mt-3 p-3 bg-danger-soft/70 border border-danger-line rounded-xl text-xs text-danger-strong space-y-1">
             <p className="font-semibold">You will permanently remove:</p>
-            <ul className="list-disc list-inside space-y-0.5 text-[11px] text-red-700 dark:text-red-400">
+            <ul className="list-disc list-inside space-y-0.5 text-[11px] text-danger-strong">
               <li>Stored credentials and API tokens</li>
               <li>Historical ratio, buffer, and traffic stats</li>
               <li>Prowlarr indexer link bindings</li>
@@ -58,9 +58,9 @@ export function DeleteTrackerDialog({
           </div>
 
           {isMultiple && (
-            <div className="mt-3 max-h-28 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 p-2 space-y-1">
+            <div className="mt-3 max-h-28 overflow-y-auto rounded-lg border border-line bg-well p-2 space-y-1">
               {trackerNames.map((name, i) => (
-                <div key={i} className="text-xs text-slate-700 dark:text-slate-300 font-medium truncate">
+                <div key={i} className="text-xs text-fg-secondary font-medium truncate">
                   • {name}
                 </div>
               ))}

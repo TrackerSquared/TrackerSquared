@@ -34,7 +34,7 @@ export function BestRoutesIn({ name }: { name: string }) {
             }
             actions={
                 routes.length > SHOWN && (
-                    <Link to={findRoutePath(name)} className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+                    <Link to={findRoutePath(name)} className="text-xs font-semibold text-accent-fg hover:underline">
                         See all {routes.length} routes →
                     </Link>
                 )
@@ -53,7 +53,7 @@ export function BestRoutesIn({ name }: { name: string }) {
                     }
                     action={
                         notes.length > 0 && (
-                            <Link to={findRoutePath(name)} className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+                            <Link to={findRoutePath(name)} className="text-xs font-semibold text-accent-fg hover:underline">
                                 Change filters →
                             </Link>
                         )

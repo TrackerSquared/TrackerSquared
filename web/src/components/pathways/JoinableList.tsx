@@ -50,11 +50,11 @@ function InviteBlock({ route, links, abbr }: { route: Route; links: PathwayLinks
             <PathwayAvatar name={route.from} abbr={abbr} links={links} size="2xs" />
             <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                    <span className="text-slate-500 dark:text-slate-400">
-                        From your <span className="font-semibold text-slate-800 dark:text-slate-200">{route.from}</span> account
+                    <span className="text-fg-muted">
+                        From your <span className="font-semibold text-fg">{route.from}</span> account
                     </span>
                     {held && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-success-strong">
                             <UserGroupBadgeIcon className="w-3 h-3" />
                             {held.name}
                         </span>
@@ -63,11 +63,11 @@ function InviteBlock({ route, links, abbr }: { route: Route; links: PathwayLinks
                         <ThreadNote active={route.invite.active} />
                     </span>
                 </div>
-                {route.invite.text && <p className="text-[11px] text-slate-500 dark:text-slate-400 whitespace-pre-line">{route.invite.text}</p>}
+                {route.invite.text && <p className="text-[11px] text-fg-muted whitespace-pre-line">{route.invite.text}</p>}
                 {checks.length > 0 && (
                     <ul className="space-y-0.5">
                         {checks.map((label) => (
-                            <li key={label} className="text-[11px] text-sky-700 dark:text-sky-300">
+                            <li key={label} className="text-[11px] text-accent-strong">
                                 Check yourself: <span className="font-semibold">{label}</span>
                             </li>
                         ))}
@@ -79,7 +79,7 @@ function InviteBlock({ route, links, abbr }: { route: Route; links: PathwayLinks
             </div>
             <div className="shrink-0 flex flex-col items-end justify-between gap-2">
                 <RouteStatusIcon status={routeStatus(route)} size="sm" />
-                <Link to={findRoutePath(route.to, route.from)} className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline whitespace-nowrap">
+                <Link to={findRoutePath(route.to, route.from)} className="text-xs font-semibold text-accent-fg hover:underline whitespace-nowrap">
                     See route →
                 </Link>
             </div>
@@ -132,7 +132,7 @@ export function JoinableList() {
         if (row.closed) return <ThreadNote active="closed" />;
         if (row.status === "manual") {
             const checks = [...new Set(row.routes.flatMap((r) => checksFor(r, settings.unitSystem)))];
-            return <span className="text-sky-700 dark:text-sky-300">Check yourself: {checks.join(", ") || "see the invite"}</span>;
+            return <span className="text-accent-strong">Check yourself: {checks.join(", ") || "see the invite"}</span>;
         }
         return null;
     };
@@ -229,14 +229,14 @@ export function JoinableList() {
                     trailing={(t) => (rowFor(t).closed ? null : <RouteStatusIcon status={rowFor(t).status} size="sm" />)}
                     dimmed={(t) => rowFor(t).closed}
                     expand={(t) => (
-                        <div className="ml-8 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
-                            <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                        <div className="ml-8 rounded-xl bg-well border border-line-subtle">
+                            <ul className="divide-y divide-line-subtle">
                                 {rowFor(t).routes.map((route) => (
                                     <InviteBlock key={`${route.from}→${route.to}`} route={route} links={links} abbr={byName.get(route.from)?.info.abbr} />
                                 ))}
                             </ul>
-                            <div className="px-3 py-2 border-t border-slate-100 dark:border-slate-800 text-right">
-                                <Link to={pathwayTrackerPath(t.name)} className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+                            <div className="px-3 py-2 border-t border-line-subtle text-right">
+                                <Link to={pathwayTrackerPath(t.name)} className="text-[11px] font-semibold text-accent-fg hover:underline">
                                     Open {t.name} in Pathways →
                                 </Link>
                             </div>

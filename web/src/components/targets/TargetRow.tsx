@@ -75,16 +75,16 @@ export function TargetRow({
       ref={rowRef}
       className={`rounded-2xl border transition-all duration-200 overflow-hidden shadow-2xs ${
         target.is_completed
-          ? "bg-white dark:bg-slate-900 border-emerald-200/80 dark:border-emerald-800/60 ring-1 ring-emerald-500/10"
+          ? "bg-surface border-success-line ring-1 ring-success/10"
           : isDrawerOpen
-          ? "bg-white dark:bg-slate-900 border-blue-500/40 dark:border-blue-500/40 ring-1 ring-blue-500/20"
-          : "bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
+          ? "bg-surface border-focus/40 ring-1 ring-focus/20"
+          : "bg-surface border-line hover:border-line-emphasis"
       }`}
     >
       {/* Primary Horizontal Row */}
       <div
         onClick={() => setIsDrawerOpen((prev) => !prev)}
-        className="px-4 py-3.5 sm:px-5 sm:py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4 transition-colors cursor-pointer select-none hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+        className="px-4 py-3.5 sm:px-5 sm:py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4 transition-colors cursor-pointer select-none hover:bg-muted"
         role="button"
         tabIndex={0}
         onKeyDown={(e) => {
@@ -102,19 +102,19 @@ export function TargetRow({
             slug={tracker?.slug} label={tracker?.definition?.abbr}
             name={tracker?.name}
             size="sm"
-            className="shrink-0 ring-1 ring-slate-200/80 dark:ring-slate-700/60"
+            className="shrink-0 ring-1 ring-line-strong"
           />
 
           {/* Goal Type Icon Indicator */}
           <span
             className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${
               target.is_completed
-                ? "bg-emerald-500 text-white shadow-2xs"
+                ? "bg-success text-on-solid shadow-2xs"
                 : target.target_type === "unlock"
-                ? "bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200/60 dark:border-amber-900/40"
+                ? "bg-warning-soft text-warning-fg border border-warning-line"
                 : target.target_type === "milestone"
-                ? "bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 border border-purple-200/60 dark:border-purple-900/40"
-                : "bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200/60 dark:border-blue-900/40"
+                ? "tone-milestone bg-tone-soft text-tone-fg border border-tone-line"
+                : "bg-accent-soft text-accent-fg border border-accent-line"
             }`}
           >
             {target.is_completed ? (
@@ -129,7 +129,7 @@ export function TargetRow({
           </span>
 
           <div className="min-w-0">
-            <h4 className="text-sm font-black text-slate-900 dark:text-slate-100 tracking-tight truncate">
+            <h4 className="text-sm font-black text-fg tracking-tight truncate">
               {targetTitle}
             </h4>
             <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
@@ -137,29 +137,29 @@ export function TargetRow({
                 <Link
                   to={trackerPath(tracker)}
                   onClick={(e) => e.stopPropagation()}
-                  className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors truncate"
+                  className="text-[11px] font-semibold text-fg-muted hover:text-accent-fg transition-colors truncate"
                 >
                   {trackerName}
                 </Link>
               ) : (
-                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate">{trackerName}</span>
+                <span className="text-[11px] font-semibold text-fg-muted truncate">{trackerName}</span>
               )}
 
               {/* Badges: User Group Tier or Milestone (No Perk Unlock bubble) */}
               {target.target_type === "user_group" && (
-                <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-md bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 ring-1 ring-blue-500/20">
+                <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-md bg-accent-soft text-accent-strong ring-1 ring-focus/20">
                   {groupProg?.tier != null ? `Tier ${groupProg.tier}` : "User Group"}
                 </span>
               )}
 
               {target.target_type === "milestone" && (
-                <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-md bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 ring-1 ring-purple-500/20">
+                <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-md tone-milestone bg-tone-soft text-tone-fg ring-1 ring-tone-line">
                   Milestone
                 </span>
               )}
 
               {groupProg?.track && (
-                <span className="text-[9px] font-semibold px-1.5 py-0.2 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                <span className="text-[9px] font-semibold px-1.5 py-0.2 rounded-md bg-muted text-fg-muted">
                   {groupProg.track}
                 </span>
               )}
@@ -174,7 +174,7 @@ export function TargetRow({
           {/* Unlock Perks Pills */}
           {unlocks.length > 0 && (
             <div className="hidden sm:flex items-center gap-1.5 flex-wrap">
-              <div className="h-3 w-px bg-slate-200 dark:bg-slate-700 mx-0.5" />
+              <div className="h-3 w-px bg-track mx-0.5" />
               {unlocks.map((u, i) => (
                 <UnlockPill key={i} unlock={u} definitionName={tracker?.definition?.name} />
               ))}
@@ -188,7 +188,7 @@ export function TargetRow({
           {etaText && !target.is_completed && (
             forecastType === "waiting" ? (
               <span
-                className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 ring-1 ring-blue-500/20"
+                className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-accent-soft text-accent-strong ring-1 ring-focus/20"
                 title={`Waiting on account age: ${etaText}`}
               >
                 <svg className="w-3 h-3 opacity-80" viewBox="0 0 20 20" fill="currentColor">
@@ -198,7 +198,7 @@ export function TargetRow({
               </span>
             ) : (
               <span
-                className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 ring-1 ring-amber-500/20"
+                className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-warning-soft text-warning-strong ring-1 ring-warning/20"
                 title={`Estimated time remaining based on recent upload velocity: ${etaText}`}
               >
                 <svg className="w-3 h-3 opacity-80" viewBox="0 0 20 20" fill="currentColor">
@@ -211,8 +211,8 @@ export function TargetRow({
 
           {/* Progress Bar & Percentage */}
           {target.is_completed ? (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-500/20">
-              <svg className="w-3 h-3 text-emerald-600 dark:text-emerald-400" viewBox="0 0 20 20" fill="currentColor">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-success-soft text-success-strong ring-1 ring-success/20">
+              <svg className="w-3 h-3 text-success-fg" viewBox="0 0 20 20" fill="currentColor">
                 <path fillRule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clipRule="evenodd" />
               </svg>
               Achieved
@@ -222,16 +222,16 @@ export function TargetRow({
               className="flex flex-col items-end gap-1 shrink-0"
               title={`${overallProgressPct}% complete (${metCount} of ${criteriaItems.length} criteria satisfied)`}
             >
-              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-fg-secondary">
                 <span>{overallProgressPct}%</span>
-                <span className="text-[10px] text-slate-400 font-normal">
+                <span className="text-[10px] text-fg-subtle font-normal">
                   ({metCount}/{criteriaItems.length})
                 </span>
               </div>
-              <div className="w-24 sm:w-32 bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+              <div className="w-24 sm:w-32 bg-muted h-2 rounded-full overflow-hidden">
                 <div
                   className={`h-full rounded-full transition-all duration-300 ${
-                    isAllMet ? "bg-emerald-500" : "bg-blue-600 dark:bg-blue-500"
+                    isAllMet ? "bg-success" : "bg-accent"
                   }`}
                   style={{ width: `${overallProgressPct}%` }}
                 />
@@ -256,8 +256,8 @@ export function TargetRow({
 
           {/* Drawer Toggle Chevron */}
           <div
-            className={`p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-transform duration-200 ${
-              isDrawerOpen ? "rotate-180 text-blue-600 dark:text-blue-400" : ""
+            className={`p-1 rounded-lg text-fg-subtle hover:text-fg-secondary transition-transform duration-200 ${
+              isDrawerOpen ? "rotate-180 text-accent-fg" : ""
             }`}
             aria-hidden="true"
           >

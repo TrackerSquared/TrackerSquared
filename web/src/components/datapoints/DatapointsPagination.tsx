@@ -35,26 +35,26 @@ export function DatapointsPagination({
   return (
     <Card className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       {/* Bottom Left: Page X of Y & Records info */}
-      <div className="text-xs text-slate-600 dark:text-slate-400 font-medium">
+      <div className="text-xs text-fg-muted font-medium">
         <span>
-          Page <strong className="text-slate-900 dark:text-slate-100 font-bold">{page}</strong>
+          Page <strong className="text-fg font-bold">{page}</strong>
           {totalPages !== null ? (
-            <> of <strong className="text-slate-900 dark:text-slate-100 font-bold">{totalPages}</strong></>
+            <> of <strong className="text-fg font-bold">{totalPages}</strong></>
           ) : null}
         </span>
         {totalCount !== null && totalCount > 0 ? (
-          <span className="text-slate-400 dark:text-slate-500 ml-2">
+          <span className="text-fg-subtle ml-2">
             ({startRecord}–{endRecord} of {totalCount.toLocaleString()} datapoints)
           </span>
         ) : currentCount > 0 ? (
-          <span className="text-slate-400 dark:text-slate-500 ml-2">
+          <span className="text-fg-subtle ml-2">
             ({startRecord}–{endRecord} datapoints)
           </span>
         ) : null}
       </div>
 
       {/* Navigation Controls: Segmented button group with dividers */}
-      <div className="inline-flex items-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs overflow-hidden divide-x divide-slate-200 dark:divide-slate-800 self-center sm:self-auto">
+      <div className="inline-flex items-center rounded-xl border border-line bg-surface shadow-2xs overflow-hidden divide-x divide-line self-center sm:self-auto">
         {/* Double Arrow Left: First / Front Page */}
         <button
           type="button"
@@ -62,7 +62,7 @@ export function DatapointsPagination({
           disabled={!hasPrevious || isLoading}
           title="First page"
           aria-label="First page"
-          className="h-8 w-8 flex items-center justify-center text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+          className="h-8 w-8 flex items-center justify-center text-fg-secondary hover:bg-muted disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
         >
           <svg
             className="w-3.5 h-3.5"
@@ -86,7 +86,7 @@ export function DatapointsPagination({
           disabled={!hasPrevious || isLoading}
           title="Previous page"
           aria-label="Previous page"
-          className="h-8 px-3 flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+          className="h-8 px-3 flex items-center gap-1.5 text-xs font-semibold text-fg-secondary hover:bg-muted disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
         >
           <svg
             className="w-3.5 h-3.5"
@@ -111,7 +111,7 @@ export function DatapointsPagination({
           disabled={!hasNext || isLoading}
           title="Next page"
           aria-label="Next page"
-          className="h-8 px-3 flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+          className="h-8 px-3 flex items-center gap-1.5 text-xs font-semibold text-fg-secondary hover:bg-muted disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
         >
           <span>Next</span>
           <ChevronRightIcon className="w-3.5 h-3.5" strokeWidth={2.5} />
@@ -124,7 +124,7 @@ export function DatapointsPagination({
           disabled={!hasNext || totalPages === null || page >= totalPages || isLoading}
           title="Last page"
           aria-label="Last page"
-          className="h-8 w-8 flex items-center justify-center text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+          className="h-8 w-8 flex items-center justify-center text-fg-secondary hover:bg-muted disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
         >
           <svg
             className="w-3.5 h-3.5"

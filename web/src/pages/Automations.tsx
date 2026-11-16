@@ -185,12 +185,12 @@ export function Automations() {
                         onChange={(e) => setSearchQuery(e.target.value)}
                         className={`${inputClass("md")} w-full pl-9 pr-8 font-semibold transition-colors`}
                     />
-                    <SearchIcon className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                    <SearchIcon className="w-4 h-4 text-fg-subtle absolute left-3 top-2.5" />
                     {searchQuery && (
                         <button
                             type="button"
                             onClick={() => setSearchQuery("")}
-                            className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                            className="absolute right-2.5 top-2 text-fg-subtle hover:text-fg-secondary cursor-pointer"
                         >
                             ✕
                         </button>
@@ -261,35 +261,35 @@ export function Automations() {
                     {[1, 2, 3, 4].map((i) => (
                         <Card key={i} className="h-16 px-5 flex items-center justify-between gap-4 animate-skeleton">
                             <div className="flex items-center gap-3">
-                                <div className="w-6 h-6 rounded-lg bg-slate-200 dark:bg-slate-800" />
+                                <div className="w-6 h-6 rounded-lg bg-track" />
                                 <div className="space-y-1.5">
-                                    <div className="h-3 w-40 bg-slate-200 dark:bg-slate-800 rounded" />
-                                    <div className="h-2.5 w-20 bg-slate-200 dark:bg-slate-800 rounded" />
+                                    <div className="h-3 w-40 bg-track rounded" />
+                                    <div className="h-2.5 w-20 bg-track rounded" />
                                 </div>
                             </div>
                             <div className="hidden sm:flex gap-1.5">
-                                <div className="h-5 w-24 bg-slate-200 dark:bg-slate-800 rounded" />
-                                <div className="h-5 w-16 bg-slate-200 dark:bg-slate-800 rounded" />
+                                <div className="h-5 w-24 bg-track rounded" />
+                                <div className="h-5 w-16 bg-track rounded" />
                             </div>
-                            <div className="h-3 w-16 bg-slate-200 dark:bg-slate-800 rounded" />
+                            <div className="h-3 w-16 bg-track rounded" />
                         </Card>
                     ))}
                 </div>
             ) : filteredAutomations.length === 0 ? (
                 /* Empty state */
                 <Card className="p-12 text-center space-y-4">
-                    <div className="w-14 h-14 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/50 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto">
+                    <div className="w-14 h-14 rounded-2xl bg-accent-soft border border-accent-line text-accent-fg flex items-center justify-center mx-auto">
                         <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" strokeWidth="1.8" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z" />
                         </svg>
                     </div>
                     <div className="max-w-sm mx-auto space-y-1">
-                        <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                        <h2 className="text-base font-bold text-fg">
                             {isFiltered
                                 ? "No matching automations found"
                                 : "No automations yet"}
                         </h2>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                        <p className="text-xs text-fg-muted">
                             {isFiltered
                                 ? "Try adjusting your search terms or filters."
                                 : "Create your first automation rule to monitor your tracker stats and automate actions."}

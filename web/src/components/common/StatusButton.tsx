@@ -6,7 +6,7 @@ interface StatusButtonProps {
     label: ReactNode;
     onClick: () => void;
     busy: boolean;
-    // The last outcome, shown as a green tick or red cross until cleared.
+    // The last outcome, shown as a success tick or danger cross until cleared.
     result: { ok: boolean; message?: string } | null;
     variant?: "primary" | "secondary";
     title?: string;

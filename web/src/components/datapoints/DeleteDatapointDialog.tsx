@@ -28,57 +28,57 @@ export function DeleteDatapointDialog({
   const trackerName = tracker?.name || `Tracker #${datapoint.tracker_id}`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay backdrop-blur-xs">
       <div
-        className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+        className="w-full max-w-md bg-surface rounded-2xl border border-line shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
         role="dialog"
         aria-modal="true"
         aria-labelledby="delete-datapoint-title"
       >
         <div className="p-6 space-y-4">
-          <div className="flex items-center gap-3 text-red-600 dark:text-red-400">
-            <div className="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-950/50 flex items-center justify-center shrink-0 border border-red-100 dark:border-red-900/50">
-              <WarningIcon className="w-5 h-5 text-red-600 dark:text-red-400" />
+          <div className="flex items-center gap-3 text-danger-fg">
+            <div className="w-10 h-10 rounded-xl bg-danger-soft flex items-center justify-center shrink-0 border border-danger-line">
+              <WarningIcon className="w-5 h-5 text-danger-fg" />
             </div>
             <div>
               <h3
                 id="delete-datapoint-title"
-                className="text-base font-bold text-slate-900 dark:text-slate-100 tracking-tight"
+                className="text-base font-bold text-fg tracking-tight"
               >
                 Delete Datapoint?
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-fg-muted mt-0.5">
                 This record will be permanently deleted.
               </p>
             </div>
           </div>
 
-          <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 rounded-xl text-xs space-y-1.5">
+          <div className="p-3 bg-well border border-line-strong rounded-xl text-xs space-y-1.5">
             <div className="flex justify-between">
-              <span className="text-slate-500 dark:text-slate-400 font-medium">Tracker:</span>
-              <span className="text-slate-900 dark:text-slate-100 font-bold">{trackerName}</span>
+              <span className="text-fg-muted font-medium">Tracker:</span>
+              <span className="text-fg font-bold">{trackerName}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500 dark:text-slate-400 font-medium">Timestamp:</span>
-              <span className="text-slate-900 dark:text-slate-100 font-medium">
+              <span className="text-fg-muted font-medium">Timestamp:</span>
+              <span className="text-fg font-medium">
                 {formatDate(datapoint.timestamp, true)}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500 dark:text-slate-400 font-medium">Upload:</span>
-              <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
+              <span className="text-fg-muted font-medium">Upload:</span>
+              <span className="text-success-strong font-semibold">
                 {datapoint.upload != null ? bytesToString(datapoint.upload, settings.unitSystem) : "—"}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500 dark:text-slate-400 font-medium">Download:</span>
-              <span className="text-indigo-700 dark:text-indigo-400 font-semibold">
+              <span className="text-fg-muted font-medium">Download:</span>
+              <span className="tone-download text-tone-fg font-semibold">
                 {datapoint.download != null ? bytesToString(datapoint.download, settings.unitSystem) : "—"}
               </span>
             </div>
           </div>
 
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-fg-muted">
             Deleting this snapshot may affect time-range delta calculations and graph curves for this tracker.
           </p>
 

@@ -11,6 +11,7 @@ interface BonusTierDrawerCardProps {
   dailyBonus?: number | null;
 }
 
+// Drawn in the --tone around it: the bonus points colour in BonusPointsSection.
 export function BonusTierDrawerCard({
   currentBonus,
   target,
@@ -49,7 +50,7 @@ export function BonusTierDrawerCard({
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-lg bg-warning-soft text-warning-fg border border-warning-line flex items-center justify-center shrink-0 shadow-2xs">
+            <div className="w-6 h-6 rounded-lg bg-tone-soft text-tone-fg border border-tone-line flex items-center justify-center shrink-0 shadow-2xs">
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
               </svg>
@@ -133,7 +134,7 @@ export function BonusTierDrawerCard({
               <div className="w-full bg-muted h-2 rounded-full overflow-hidden">
                 <div
                   className={`h-full rounded-full transition-all duration-300 ${
-                    singleTier.isUnlocked ? "bg-success" : "bg-warning"
+                    singleTier.isUnlocked ? "bg-success" : "bg-tone"
                   }`}
                   style={{
                     width: `${
@@ -152,7 +153,7 @@ export function BonusTierDrawerCard({
                     : `${singleTier.neededPoints.toLocaleString()} BP needed`}
                 </span>
                 {singleTier.etaStr && (
-                  <span className="font-semibold text-warning-fg">
+                  <span className="font-semibold text-tone-fg">
                     {singleTier.etaStr}
                   </span>
                 )}
@@ -184,7 +185,7 @@ export function BonusTierDrawerCard({
       <div className="flex items-center justify-between">
         {/* Left: Star Badge & Title */}
         <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-lg bg-warning-soft text-warning-fg border border-warning-line flex items-center justify-center shrink-0 shadow-2xs">
+          <div className="w-6 h-6 rounded-lg bg-tone-soft text-tone-fg border border-tone-line flex items-center justify-center shrink-0 shadow-2xs">
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
             </svg>
@@ -237,7 +238,7 @@ export function BonusTierDrawerCard({
                         tier.isUnlocked
                           ? "bg-success text-on-solid shadow-xs"
                           : tier.isNextTarget
-                          ? "bg-warning text-on-solid ring-2 ring-warning/30 shadow-2xs"
+                          ? "bg-tone text-on-solid ring-2 ring-tone/30 shadow-2xs"
                           : "bg-raised text-fg-subtle border-2 border-line-emphasis"
                       }`}
                     >
@@ -257,7 +258,7 @@ export function BonusTierDrawerCard({
                         {tier.points >= 1000 ? `${(tier.points / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 })}k` : tier.points} BP
                       </span>
                       {tier.isNextTarget && (
-                        <span className="text-[10px] font-bold text-warning-fg whitespace-nowrap mt-0.5">
+                        <span className="text-[10px] font-bold text-tone-fg whitespace-nowrap mt-0.5">
                           {tier.neededPoints.toLocaleString()} needed
                         </span>
                       )}
@@ -301,7 +302,7 @@ export function BonusTierDrawerCard({
                         tier.isUnlocked
                           ? "bg-success text-on-solid shadow-xs"
                           : tier.isNextTarget
-                          ? "bg-warning text-on-solid ring-2 ring-warning/30 shadow-2xs"
+                          ? "bg-tone text-on-solid ring-2 ring-tone/30 shadow-2xs"
                           : "bg-raised text-fg-subtle border-2 border-line-emphasis"
                       }`}
                     >
@@ -321,7 +322,7 @@ export function BonusTierDrawerCard({
                             Tier {tier.tierIndex}
                           </span>
                           {tier.isBestRate && (
-                            <span className="text-[10px] font-bold text-warning-strong bg-warning-soft px-1.5 py-0.2 rounded ring-1 ring-warning/20">
+                            <span className="text-[10px] font-bold text-tone-fg bg-tone-soft px-1.5 py-0.2 rounded ring-1 ring-tone-line">
                               ★ Best Rate
                             </span>
                           )}
@@ -394,7 +395,7 @@ export function BonusTierDrawerCard({
                               tier.isUnlocked
                                 ? "bg-success"
                                 : tier.isNextTarget
-                                ? "bg-warning"
+                                ? "bg-tone"
                                 : "bg-fg-subtle"
                             }`}
                             style={{
@@ -410,7 +411,7 @@ export function BonusTierDrawerCard({
                               : `${tier.neededPoints.toLocaleString()} BP needed`}
                           </span>
                           {tier.etaStr && (
-                            <span className="font-semibold text-warning-fg">
+                            <span className="font-semibold text-tone-fg">
                               {tier.etaStr}
                             </span>
                           )}

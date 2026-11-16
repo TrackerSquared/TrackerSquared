@@ -48,33 +48,33 @@ export function RouteCard({ route, isBest, defaultOpen, highlighted = false, lin
     return (
         <section
             ref={ref}
-            className={`bg-white dark:bg-slate-900 rounded-2xl border shadow-xs scroll-mt-24 ${hasClosed ? "opacity-70" : ""} ${
+            className={`bg-surface rounded-2xl border shadow-xs scroll-mt-24 ${hasClosed ? "opacity-70" : ""} ${
                 highlighted
-                    ? "border-blue-400 dark:border-blue-600 ring-2 ring-blue-500/20"
+                    ? "border-accent ring-2 ring-focus/20"
                     : isBest
-                      ? "border-blue-200 dark:border-blue-900/70"
-                      : "border-slate-200 dark:border-slate-800"
+                      ? "border-accent-line"
+                      : "border-line"
             }`}
         >
             {/* The whole header toggles on click; the chevron button is the
                 keyboard and screen reader control. */}
             <div
                 onClick={() => setOpen((v) => !v)}
-                className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3 cursor-pointer rounded-2xl hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors"
+                className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3 cursor-pointer rounded-2xl hover:bg-muted transition-colors"
             >
                 <div className="min-w-0 flex-1 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
                         {isBest && (
-                            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-600 text-white">Best</span>
+                            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-accent text-on-solid">Best</span>
                         )}
-                        <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                            From your <span className="font-semibold text-slate-700 dark:text-slate-200">{origin}</span> account
+                        <span className="text-xs font-medium text-fg-muted">
+                            From your <span className="font-semibold text-fg-secondary">{origin}</span> account
                         </span>
                         {unsureHop && (
                             <span className="text-xs">
                                 <ThreadNote active={unsureHop.invite.active} />
                                 {route.routes.length > 1 && (
-                                    <span className="text-slate-400 dark:text-slate-500"> on {unsureHop.from} → {unsureHop.to}</span>
+                                    <span className="text-fg-subtle"> on {unsureHop.from} → {unsureHop.to}</span>
                                 )}
                             </span>
                         )}
@@ -83,17 +83,17 @@ export function RouteCard({ route, isBest, defaultOpen, highlighted = false, lin
                         {nodes.map((name, i) => (
                             <Fragment key={`${name}-${i}`}>
                                 {i > 0 && (
-                                    <li aria-hidden="true" className="text-slate-300 dark:text-slate-600">
+                                    <li aria-hidden="true" className="text-fg-faint">
                                         <ChevronRightIcon className="w-3.5 h-3.5" strokeWidth={2.5} />
                                     </li>
                                 )}
                                 <li
                                     className={`inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-lg text-xs font-semibold ${
                                         i === 0
-                                            ? "bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300"
+                                            ? "bg-accent-soft text-accent-strong"
                                             : i === nodes.length - 1
-                                              ? "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900"
-                                              : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                                              ? "bg-fg text-surface"
+                                              : "bg-muted text-fg-secondary"
                                     }`}
                                 >
                                     <PathwayAvatar name={name} abbr={byName.get(name)?.info.abbr} links={links} size="2xs" />
@@ -106,8 +106,8 @@ export function RouteCard({ route, isBest, defaultOpen, highlighted = false, lin
                 <div className="flex items-center gap-4 shrink-0">
                     {status !== "in_progress" && <RouteStatusIcon status={status} />}
                     <div className="text-left sm:text-right">
-                        <div className="text-lg font-black text-slate-900 dark:text-slate-100 leading-tight">{formatCostShort(route.total_cost)}</div>
-                        <div className="text-[11px] text-slate-400 dark:text-slate-500">
+                        <div className="text-lg font-black text-fg leading-tight">{formatCostShort(route.total_cost)}</div>
+                        <div className="text-[11px] text-fg-subtle">
                             account age · {hops} {hops === 1 ? "hop" : "hops"}
                         </div>
                     </div>
@@ -119,7 +119,7 @@ export function RouteCard({ route, isBest, defaultOpen, highlighted = false, lin
                         }}
                         aria-expanded={open}
                         aria-label={`${open ? "Hide" : "Show"} the steps from ${origin}`}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer ml-auto sm:ml-0"
+                        className="p-1.5 rounded-lg text-fg-subtle hover:text-fg-secondary hover:bg-muted transition-colors cursor-pointer ml-auto sm:ml-0"
                     >
                         <ChevronDownIcon className={`w-4 h-4 transition-transform ${open ? "rotate-180" : ""}`} />
                     </button>

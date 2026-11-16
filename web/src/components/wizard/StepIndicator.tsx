@@ -45,7 +45,7 @@ export function StepIndicator<Id extends string>({ steps, current, onSelect, loc
                                 <span
                                     aria-hidden
                                     className={`w-8 h-px mx-2 transition-colors ${
-                                        isDone || isCurrent ? "bg-blue-400 dark:bg-blue-600" : "bg-slate-200 dark:bg-slate-700"
+                                        isDone || isCurrent ? "bg-accent" : "bg-track"
                                     }`}
                                 />
                             )}
@@ -55,22 +55,22 @@ export function StepIndicator<Id extends string>({ steps, current, onSelect, loc
                                 disabled={!canSelect}
                                 aria-current={isCurrent ? "step" : undefined}
                                 className={`flex items-center gap-2 px-1.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-colors ${
-                                    canSelect ? "cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800" : "cursor-default"
+                                    canSelect ? "cursor-pointer hover:bg-muted" : "cursor-default"
                                 } ${
                                     isCurrent
-                                        ? "text-blue-600 dark:text-blue-400"
+                                        ? "text-accent-fg"
                                         : isDone
-                                        ? "text-slate-700 dark:text-slate-300"
-                                        : "text-slate-400 dark:text-slate-500"
+                                        ? "text-fg-secondary"
+                                        : "text-fg-subtle"
                                 }`}
                             >
                                 <span
                                     className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] shrink-0 transition-colors ${
                                         isCurrent
-                                            ? "bg-blue-600 text-white shadow-xs"
+                                            ? "bg-accent text-on-solid shadow-xs"
                                             : isDone
-                                            ? "bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300"
-                                            : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
+                                            ? "bg-accent-soft text-accent-strong"
+                                            : "bg-muted text-fg-muted"
                                     }`}
                                 >
                                     {isDone ? "✓" : i + 1}

@@ -25,13 +25,13 @@ interface DatapointsBatchBarProps {
 }
 
 const SOURCE_ICON = (
-  <svg className="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
+  <svg className="w-3.5 h-3.5 text-fg-subtle" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
     <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
   </svg>
 );
 
 const ERASER_ICON = (
-  <svg className="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
+  <svg className="w-3.5 h-3.5 text-fg-subtle" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
     <path strokeLinecap="round" strokeLinejoin="round" d="M12 9.75 14.25 12m0 0 2.25 2.25M14.25 12l2.25-2.25M14.25 12 12 14.25m-2.58 4.92-6.374-6.375a1.125 1.125 0 0 1 0-1.59L9.42 4.83c.21-.211.497-.33.795-.33H19.5a2.25 2.25 0 0 1 2.25 2.25v10.5a2.25 2.25 0 0 1-2.25 2.25h-9.284c-.298 0-.585-.119-.795-.33Z" />
   </svg>
 );
@@ -81,7 +81,7 @@ export function DatapointsBatchBar({
           type="button"
           onClick={onSelectAllMatching}
           disabled={isSelectingAll}
-          className="ml-2 font-semibold text-blue-300 hover:text-blue-200 underline-offset-2 hover:underline cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+          className="ml-2 font-semibold text-on-inverse/85 hover:text-on-inverse underline underline-offset-2 cursor-pointer disabled:opacity-60 disabled:cursor-wait"
         >
           {isSelectingAll ? "Selecting..." : `Select all ${matchingCount.toLocaleString()} matching`}
         </button>
@@ -113,7 +113,7 @@ export function DatapointsBatchBar({
                   close();
                   openConfirm({ action: "change_source", source });
                 }}
-                className="w-full px-3 py-1.5 text-xs text-left flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                className="w-full px-3 py-1.5 text-xs text-left flex items-center justify-between gap-3 hover:bg-muted cursor-pointer"
               >
                 <span
                   className={`text-[10px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider border ${SOURCE_BADGE_CLASSES[source]}`}
@@ -122,7 +122,7 @@ export function DatapointsBatchBar({
                 </span>
                 {alreadyOn(source) > 0 && (
                   <span
-                    className="text-[10px] font-mono text-slate-400 dark:text-slate-500"
+                    className="text-[10px] font-mono text-fg-subtle"
                     title="Selected datapoints already from this source"
                   >
                     {alreadyOn(source)}
@@ -141,7 +141,7 @@ export function DatapointsBatchBar({
                 return (
                   <label
                     key={field}
-                    className="px-3 py-1 flex items-center justify-between gap-3 text-xs hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                    className="px-3 py-1 flex items-center justify-between gap-3 text-xs hover:bg-muted cursor-pointer"
                   >
                     <span className="flex items-center gap-2">
                       <input
@@ -152,17 +152,17 @@ export function DatapointsBatchBar({
                             STANDARD_METRIC_KEYS.filter((f) => (f === field ? e.target.checked : prev.includes(f)))
                           )
                         }
-                        className="w-3.5 h-3.5 rounded text-blue-600 focus:ring-blue-500 border-slate-300 dark:border-slate-600 dark:bg-slate-800 cursor-pointer"
+                        className="w-3.5 h-3.5 rounded accent-accent focus:ring-focus border-line-emphasis cursor-pointer"
                       />
                       {METRIC_REGISTRY[field].label}
                     </span>
-                    <span className="text-[10px] font-mono text-slate-400 dark:text-slate-500" title="Selected rows with a value">
+                    <span className="text-[10px] font-mono text-fg-subtle" title="Selected rows with a value">
                       {withValue}
                     </span>
                   </label>
                 );
               })}
-              <div className="mt-1 px-3 pt-1.5 pb-1 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+              <div className="mt-1 px-3 pt-1.5 pb-1 border-t border-line-subtle flex justify-end">
                 <Button
                   variant="primary"
                   size="sm"
@@ -217,23 +217,23 @@ function BulkConfirmDialog({ isOpen, action, rows, trackerMap, busy, onConfirm, 
   const shownTrackers = byTracker.slice(0, 4);
 
   const breakdown = (
-    <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 rounded-xl text-xs space-y-1.5">
+    <div className="p-3 bg-well border border-line-strong rounded-xl text-xs space-y-1.5">
       {shownTrackers.map(([trackerId, n]) => (
         <div key={trackerId} className="flex justify-between">
-          <span className="text-slate-500 dark:text-slate-400 font-medium">
+          <span className="text-fg-muted font-medium">
             {trackerMap.get(trackerId)?.name ?? `Tracker #${trackerId}`}
           </span>
-          <span className="text-slate-900 dark:text-slate-100 font-semibold tabular-nums">{n.toLocaleString()}</span>
+          <span className="text-fg font-semibold tabular-nums">{n.toLocaleString()}</span>
         </div>
       ))}
       {byTracker.length > shownTrackers.length && (
-        <div className="text-slate-400 dark:text-slate-500">and {plural(byTracker.length - shownTrackers.length, "more tracker")}</div>
+        <div className="text-fg-subtle">and {plural(byTracker.length - shownTrackers.length, "more tracker")}</div>
       )}
     </div>
   );
 
   const note = (text: string, tone: "muted" | "warn" = "muted") => (
-    <p className={`text-xs ${tone === "warn" ? "text-amber-700 dark:text-amber-400 font-medium" : "text-slate-500 dark:text-slate-400"}`}>
+    <p className={`text-xs ${tone === "warn" ? "text-warning-strong font-medium" : "text-fg-muted"}`}>
       {text}
     </p>
   );

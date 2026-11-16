@@ -23,7 +23,7 @@ export function DestinationPicker({ value, onChange, trackers, links, disabled }
                 label: t.name,
                 description: [t.info.abbr !== t.name ? t.info.abbr : null, parseTypes(t.info.type).join(", ")].filter(Boolean).join(" · "),
                 icon: <PathwayAvatar name={t.name} abbr={t.info.abbr} links={links} size="2xs" />,
-                meta: t.is_member ? <span className="text-[10px] font-semibold text-blue-600 dark:text-blue-400">Member</span> : undefined,
+                meta: t.is_member ? <span className="text-[10px] font-semibold text-accent-fg">Member</span> : undefined,
             })),
         [trackers, links]
     );

@@ -50,7 +50,7 @@ export function RouteSearch() {
     return (
         <div className="space-y-4">
             <Card className="p-4 sm:p-5 space-y-2">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">Where do you want to go?</label>
+                <label className="block text-xs font-bold text-fg-secondary">Where do you want to go?</label>
                 <DestinationPicker
                     value={to ?? ""}
                     onChange={setDestination}
@@ -64,7 +64,7 @@ export function RouteSearch() {
 
             {!to ? (
                 <NoticeCard title="Pick a tracker to see how to get there">
-                    <p className="text-sm text-slate-500 dark:text-slate-400 max-w-lg mx-auto">
+                    <p className="text-sm text-fg-muted max-w-lg mx-auto">
                         Routes use your real progress on every tracker you're in, so a tracker you're further along on can beat one with an easier
                         invite thread.
                     </p>
@@ -76,7 +76,7 @@ export function RouteSearch() {
                 </NoticeCard>
             ) : errorStatus === 404 ? (
                 <NoticeCard title={`${to} isn't in the pathways data`}>
-                    <p className="text-sm text-slate-500 dark:text-slate-400">Pick a tracker from the list instead.</p>
+                    <p className="text-sm text-fg-muted">Pick a tracker from the list instead.</p>
                 </NoticeCard>
             ) : errorStatus === 409 ? (
                 <NoticeCard title={`You're already in ${to}`}>
@@ -104,7 +104,7 @@ export function RouteSearch() {
                 <NoticeCard title={`No route to ${to}`}>
                     {activeFilters.length > 0 ? (
                         <>
-                            <p className="text-sm text-slate-500 dark:text-slate-400">
+                            <p className="text-sm text-fg-muted">
                                 Nothing gets there with your filters: {activeFilters.join(" · ")}.
                             </p>
                             <Button onClick={clearFilters}>
@@ -112,28 +112,28 @@ export function RouteSearch() {
                             </Button>
                         </>
                     ) : (
-                        <p className="text-sm text-slate-500 dark:text-slate-400 max-w-lg mx-auto">
+                        <p className="text-sm text-fg-muted max-w-lg mx-auto">
                             None of your trackers has an official invite route to {to}, even through other trackers.
                             {destination?.num_routes_in === 0 && ` No tracker in the dataset recruits to ${to}.`}
                         </p>
                     )}
                     <div>
-                        <Link to={pathwayTrackerPath(to)} className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+                        <Link to={pathwayTrackerPath(to)} className="text-xs font-semibold text-accent-fg hover:underline">
                             See who recruits to {to}
                         </Link>
                     </div>
                 </NoticeCard>
             ) : (
                 <div className={`space-y-3 ${previousDataDim}`}>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <p className="text-xs text-fg-muted">
                         {routes.length === 1 ? "1 route" : `${routes.length} routes`} to{" "}
-                        <Link to={pathwayTrackerPath(to)} className="font-semibold text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400">
+                        <Link to={pathwayTrackerPath(to)} className="font-semibold text-fg-secondary hover:text-accent-fg">
                             {to}
                         </Link>
                         , the best from each tracker you're in. Days count account age only; other requirements are listed in each step.
                     </p>
                     {from && !routes.some((r) => r.routes[0]?.from === from) && (
-                        <p className="text-xs font-semibold text-amber-700 dark:text-amber-400">
+                        <p className="text-xs font-semibold text-warning-strong">
                             No route from {from} to {to}
                             {activeFilters.length > 0 ? " with these filters" : ""}. These are the routes from your other trackers.
                         </p>

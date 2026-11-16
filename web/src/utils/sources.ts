@@ -10,19 +10,19 @@ export const SOURCE_LABELS: Record<DataPointSource, string> = {
     aggregated: "Aggregated",
 };
 
-// Tailwind classes per source. Kept as full literal strings so Tailwind's
-// scanner can find them.
+// Classes per source, in the source's own colour (--source-* in
+// themes/tokens.css). Full literal strings so Tailwind can find them.
 export const SOURCE_BADGE_CLASSES: Record<DataPointSource, string> = {
-    api: "bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border-sky-200/80 dark:border-sky-800/60",
-    qui: "bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border-teal-200/80 dark:border-teal-800/60",
-    userscript: "bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 border-purple-200/80 dark:border-purple-800/60",
-    aggregated: "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200/80 dark:border-slate-700/80",
+    api: "tone-source-api bg-tone-soft text-tone-fg border-tone-line",
+    qui: "tone-source-qui bg-tone-soft text-tone-fg border-tone-line",
+    userscript: "tone-source-userscript bg-tone-soft text-tone-fg border-tone-line",
+    aggregated: "bg-muted text-fg-muted border-line-strong",
 };
 
 export const SOURCE_FILL_CLASSES: Record<DataSource, string> = {
-    api: "bg-sky-500",
-    qui: "bg-teal-500",
-    userscript: "bg-purple-500",
+    api: "tone-source-api bg-tone",
+    qui: "tone-source-qui bg-tone",
+    userscript: "tone-source-userscript bg-tone",
 };
 
 export function isDataSource(value: string | null | undefined): value is DataSource {

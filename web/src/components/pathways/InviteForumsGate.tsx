@@ -21,16 +21,16 @@ const INVITE_FORUMS = "inviteForums";
 
 const LOOKS: Record<GateState, { panel: string; icon: string }> = {
     locked: {
-        panel: "border-amber-200 dark:border-amber-900/60 bg-amber-50/60 dark:bg-amber-950/20",
-        icon: "text-amber-500 dark:text-amber-400",
+        panel: "border-warning-line bg-warning-soft/60",
+        icon: "text-warning-fg",
     },
     unlocked: {
-        panel: "border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/60 dark:bg-emerald-950/20",
-        icon: "text-emerald-600 dark:text-emerald-400",
+        panel: "border-success-line bg-success-soft/60",
+        icon: "text-success-fg",
     },
     preview: {
-        panel: "border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/30",
-        icon: "text-slate-400 dark:text-slate-500",
+        panel: "border-line bg-well",
+        icon: "text-fg-subtle",
     },
 };
 
@@ -43,16 +43,16 @@ function OptionCard({ option }: { option: UnlockOption }) {
     const { settings } = useSettings();
     const Icon = option.kind === "class" ? UserGroupBadgeIcon : MilestoneSignpostIcon;
     return (
-        <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 space-y-2.5">
-            <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-slate-800 dark:text-slate-200">
-                <Icon className="w-4 h-4 text-slate-400 dark:text-slate-500" />
+        <div className="p-3.5 rounded-xl bg-surface border border-line space-y-2.5">
+            <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-fg">
+                <Icon className="w-4 h-4 text-fg-subtle" />
                 {option.name}
-                <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                <span className="text-[11px] font-medium text-fg-subtle">
                     {option.kind === "milestone" ? "Milestone" : option.track ? `${option.track} track` : "Class"}
                 </span>
             </div>
             {option.isEligible && (
-                <p className="text-xs font-semibold text-sky-700 dark:text-sky-300">Requirements met · waiting for promotion</p>
+                <p className="text-xs font-semibold text-accent-strong">Requirements met · waiting for promotion</p>
             )}
             <RequirementChecklist
                 items={flattenRequirements(option.requirements, option.progress, settings.unitSystem)}
@@ -91,7 +91,7 @@ function UnlockActions({ detail, links, hasOptions }: { detail: PathwayTrackerDe
                     trackerId != null &&
                     (isTargeted ? (
                         <Link to="/targets" className={buttonClass("secondary")}>
-                            <CheckIcon className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" strokeWidth={3} />
+                            <CheckIcon className="w-3.5 h-3.5 text-success-fg" strokeWidth={3} />
                             Targeted
                         </Link>
                     ) : (
@@ -100,7 +100,7 @@ function UnlockActions({ detail, links, hasOptions }: { detail: PathwayTrackerDe
                         </Button>
                     ))}
                 {slug && (
-                    <Link to={`${trackerPath({ slug })}?tab=progression`} className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+                    <Link to={`${trackerPath({ slug })}?tab=progression`} className="text-xs font-semibold text-accent-fg hover:underline">
                         View progression →
                     </Link>
                 )}
@@ -164,13 +164,13 @@ export function InviteForumsGate({ detail, links }: { detail: PathwayTrackerDeta
             >
                 <span className={`shrink-0 ${look.icon}`}>{icon}</span>
                 <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-bold text-slate-900 dark:text-slate-100">{title}</span>
-                    {subtitle && <span className="block text-xs text-slate-500 dark:text-slate-400">{subtitle}</span>}
+                    <span className="block text-sm font-bold text-fg">{title}</span>
+                    {subtitle && <span className="block text-xs text-fg-muted">{subtitle}</span>}
                 </span>
-                <span className="shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <span className="shrink-0 text-xs font-semibold text-fg-muted">
                     {open ? "Hide requirements" : "Show requirements"}
                 </span>
-                <ChevronDownIcon className={`w-4 h-4 shrink-0 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`} />
+                <ChevronDownIcon className={`w-4 h-4 shrink-0 text-fg-subtle transition-transform ${open ? "rotate-180" : ""}`} />
             </button>
             <AnimatedHeight>
                 {open && (

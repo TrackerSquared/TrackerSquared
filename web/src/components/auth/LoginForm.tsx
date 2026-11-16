@@ -40,7 +40,7 @@ export function LoginForm({ initialUsername = "", notice }: LoginFormProps) {
     return (
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             <div>
-                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Sign in</h2>
+                <h2 className="text-base font-bold text-fg">Sign in</h2>
             </div>
             {notice}
             {error && <Alert tone="error">{error}</Alert>}

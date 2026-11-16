@@ -95,7 +95,7 @@ export function Dashboard() {
                     disabled={isEmpty || failed}
                     title="Choose which widgets show, where, and how big"
                   >
-                    <span className="text-slate-500 dark:text-slate-400"><PencilIcon /></span>
+                    <span className="text-fg-muted"><PencilIcon /></span>
                     Customise
                   </Button>
                 )}
@@ -128,8 +128,8 @@ export function Dashboard() {
 
       {failed ? null : isEmpty ? (
         <Card className="p-12 text-center">
-          <h3 className="text-base font-semibold text-slate-800 dark:text-slate-100">No trackers yet</h3>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Connect your first tracker to fill the dashboard.</p>
+          <h3 className="text-base font-semibold text-fg">No trackers yet</h3>
+          <p className="text-sm text-fg-muted mt-1">Connect your first tracker to fill the dashboard.</p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
             <Link to="/trackers/new" className={buttonClass("primary")}>
               <PlusIcon />

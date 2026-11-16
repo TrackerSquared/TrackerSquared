@@ -2,7 +2,7 @@ import { BatchBar, BatchBarButton } from "../common/BatchBar";
 import { SyncIcon, TrashIcon } from "../ui/icons";
 
 const POWER_ICON = (
-  <svg className="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
+  <svg className="w-3.5 h-3.5 text-fg-subtle" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
     <path strokeLinecap="round" strokeLinejoin="round" d="M5.636 5.636a9 9 0 1 0 12.728 0M12 3v9" />
   </svg>
 );
@@ -37,7 +37,7 @@ export function TrackersBatchBar({
     <BatchBar count={selectedCount} onClear={onClearSelection}>
       <BatchBarButton
         label="Sync"
-        icon={<SyncIcon className="w-3.5 h-3.5 text-slate-400" />}
+        icon={<SyncIcon className="w-3.5 h-3.5 text-fg-subtle" />}
         busy={isSyncing}
         disabled={isUpdating}
         title="Sync selected trackers"

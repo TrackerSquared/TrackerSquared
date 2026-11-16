@@ -139,19 +139,19 @@ export function DatapointRowDrawer({
   };
 
   return (
-    <div className="w-full max-w-full min-w-0 p-4 sm:p-6 bg-gradient-to-b from-slate-50 to-slate-100/70 dark:from-slate-900 dark:to-slate-950/70 border-t border-b border-slate-200/90 dark:border-slate-800 space-y-5">
+    <div className="w-full max-w-full min-w-0 p-4 sm:p-6 bg-gradient-to-b from-well to-muted/70 border-t border-b border-line space-y-5">
       {/* Header bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3 min-w-0">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line pb-3 min-w-0">
         <div className="flex items-center gap-2 flex-wrap min-w-0">
-          <span className="w-2.5 h-2.5 rounded-full bg-blue-600 shadow-xs shrink-0" />
-          <h3 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 tracking-tight truncate">
+          <span className="w-2.5 h-2.5 rounded-full bg-accent shadow-xs shrink-0" />
+          <h3 className="text-xs sm:text-sm font-bold text-fg tracking-tight truncate">
             Datapoint Details:{" "}
-            <span className="text-blue-600 dark:text-blue-400">
+            <span className="text-accent-fg">
               {tracker?.name || `Tracker #${datapoint.tracker_id}`}
             </span>
           </h3>
-          <span className="text-slate-400 dark:text-slate-500 text-xs shrink-0">•</span>
-          <span className="text-xs text-slate-500 dark:text-slate-400 font-medium whitespace-nowrap shrink-0">
+          <span className="text-fg-subtle text-xs shrink-0">•</span>
+          <span className="text-xs text-fg-muted font-medium whitespace-nowrap shrink-0">
             {formatDate(datapoint.timestamp, true)}
           </span>
           <span
@@ -165,7 +165,7 @@ export function DatapointRowDrawer({
           {tracker && (
             <Link
               to={trackerPath(tracker)}
-              className="text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 px-2.5 py-1 rounded-lg hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors inline-flex items-center gap-1"
+              className="text-xs font-semibold text-fg-muted hover:text-accent-fg px-2.5 py-1 rounded-lg hover:bg-track transition-colors inline-flex items-center gap-1"
             >
               <span>View Tracker</span>
               <span>↗</span>
@@ -188,27 +188,27 @@ export function DatapointRowDrawer({
         {/* Section 1: Data Transfer */}
         <div className="space-y-3">
           <div className="flex items-center gap-2">
-            <h4 className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
+            <h4 className="text-xs font-bold text-fg-muted uppercase tracking-wider">
               Data Transfer
             </h4>
-            <div className="h-px bg-slate-200 dark:border-slate-800 flex-1" />
+            <div className="h-px bg-line flex-1" />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="text-xs font-semibold text-fg-secondary">
                   Upload (bytes)
                 </label>
                 <div className="flex items-center gap-2">
                   {upload != null && (
-                    <span className="text-[11px] text-slate-400 dark:text-slate-500 font-normal">
+                    <span className="text-[11px] text-fg-subtle font-normal">
                       ≈ {bytesToString(upload, settings.unitSystem)}
                     </span>
                   )}
                   <button
                     type="button"
                     onClick={() => setUpload(upload === null ? 0 : null)}
-                    className="text-[10px] text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                    className="text-[10px] text-accent-fg hover:underline cursor-pointer"
                   >
                     {upload === null ? "+ Enable" : "Clear"}
                   </button>
@@ -231,19 +231,19 @@ export function DatapointRowDrawer({
 
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="text-xs font-semibold text-fg-secondary">
                   Download (bytes)
                 </label>
                 <div className="flex items-center gap-2">
                   {download != null && (
-                    <span className="text-[11px] text-slate-400 dark:text-slate-500 font-normal">
+                    <span className="text-[11px] text-fg-subtle font-normal">
                       ≈ {bytesToString(download, settings.unitSystem)}
                     </span>
                   )}
                   <button
                     type="button"
                     onClick={() => setDownload(download === null ? 0 : null)}
-                    className="text-[10px] text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                    className="text-[10px] text-accent-fg hover:underline cursor-pointer"
                   >
                     {download === null ? "+ Enable" : "Clear"}
                   </button>
@@ -269,22 +269,22 @@ export function DatapointRowDrawer({
         {/* Section 2: Torrents & Activity */}
         <div className="space-y-3">
           <div className="flex items-center gap-2">
-            <h4 className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
+            <h4 className="text-xs font-bold text-fg-muted uppercase tracking-wider">
               Torrents & Seeding Activity
             </h4>
-            <div className="h-px bg-slate-200 dark:border-slate-800 flex-1" />
+            <div className="h-px bg-line flex-1" />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
             {/* Seeding */}
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="text-xs font-semibold text-fg-secondary">
                   Seeding Count
                 </label>
                 <button
                   type="button"
                   onClick={() => setSeeding(seeding === null ? 0 : null)}
-                  className="text-[10px] text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                  className="text-[10px] text-accent-fg hover:underline cursor-pointer"
                 >
                   {seeding === null ? "+ Enable" : "Clear"}
                 </button>
@@ -305,13 +305,13 @@ export function DatapointRowDrawer({
             {/* Seed Size */}
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="text-xs font-semibold text-fg-secondary">
                   Seed Size
                 </label>
                 <button
                   type="button"
                   onClick={() => setSeedsize(seedsize === null ? 0 : null)}
-                  className="text-[10px] text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                  className="text-[10px] text-accent-fg hover:underline cursor-pointer"
                 >
                   {seedsize === null ? "+ Enable" : "Clear"}
                 </button>
@@ -328,7 +328,7 @@ export function DatapointRowDrawer({
                 className={`${inputClass("md")} w-full font-mono`}
               />
               {seedsize !== null && (
-                <span className="text-[10px] text-slate-400 dark:text-slate-500 block truncate">
+                <span className="text-[10px] text-fg-subtle block truncate">
                   ≈ {bytesToString(seedsize, settings.unitSystem)}
                 </span>
               )}
@@ -337,13 +337,13 @@ export function DatapointRowDrawer({
             {/* Uploads */}
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="text-xs font-semibold text-fg-secondary">
                   Uploads
                 </label>
                 <button
                   type="button"
                   onClick={() => setUploads(uploads === null ? 0 : null)}
-                  className="text-[10px] text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                  className="text-[10px] text-accent-fg hover:underline cursor-pointer"
                 >
                   {uploads === null ? "+ Enable" : "Clear"}
                 </button>
@@ -364,13 +364,13 @@ export function DatapointRowDrawer({
             {/* Snatched */}
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="text-xs font-semibold text-fg-secondary">
                   Snatched
                 </label>
                 <button
                   type="button"
                   onClick={() => setSnatched(snatched === null ? 0 : null)}
-                  className="text-[10px] text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                  className="text-[10px] text-accent-fg hover:underline cursor-pointer"
                 >
                   {snatched === null ? "+ Enable" : "Clear"}
                 </button>
@@ -391,13 +391,13 @@ export function DatapointRowDrawer({
             {/* Average Seedtime */}
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="text-xs font-semibold text-fg-secondary">
                   Avg Seedtime (sec)
                 </label>
                 <button
                   type="button"
                   onClick={() => setAvgSeedtime(avgSeedtime === null ? 0 : null)}
-                  className="text-[10px] text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                  className="text-[10px] text-accent-fg hover:underline cursor-pointer"
                 >
                   {avgSeedtime === null ? "+ Enable" : "Clear"}
                 </button>
@@ -414,7 +414,7 @@ export function DatapointRowDrawer({
                 className={`${inputClass("md")} w-full font-mono`}
               />
               {avgSeedtime !== null && (
-                <span className="text-[10px] text-slate-400 dark:text-slate-500 block truncate">
+                <span className="text-[10px] text-fg-subtle block truncate">
                   ≈ {formatDuration(avgSeedtime)}
                 </span>
               )}
@@ -425,22 +425,22 @@ export function DatapointRowDrawer({
         {/* Section 3: Points, Tokens & Requirements */}
         <div className="space-y-3">
           <div className="flex items-center gap-2">
-            <h4 className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
+            <h4 className="text-xs font-bold text-fg-muted uppercase tracking-wider">
               Economy & Standing
             </h4>
-            <div className="h-px bg-slate-200 dark:border-slate-800 flex-1" />
+            <div className="h-px bg-line flex-1" />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {/* Bonus Points */}
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="text-xs font-semibold text-fg-secondary">
                   Bonus Points
                 </label>
                 <button
                   type="button"
                   onClick={() => setBonusPoints(bonusPoints === null ? 0 : null)}
-                  className="text-[10px] text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                  className="text-[10px] text-accent-fg hover:underline cursor-pointer"
                 >
                   {bonusPoints === null ? "+ Enable" : "Clear"}
                 </button>
@@ -461,13 +461,13 @@ export function DatapointRowDrawer({
             {/* Tokens */}
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="text-xs font-semibold text-fg-secondary">
                   Tokens
                 </label>
                 <button
                   type="button"
                   onClick={() => setTokens(tokens === null ? 0 : null)}
-                  className="text-[10px] text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                  className="text-[10px] text-accent-fg hover:underline cursor-pointer"
                 >
                   {tokens === null ? "+ Enable" : "Clear"}
                 </button>
@@ -488,13 +488,13 @@ export function DatapointRowDrawer({
             {/* Required Ratio */}
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="text-xs font-semibold text-fg-secondary">
                   Required Ratio
                 </label>
                 <button
                   type="button"
                   onClick={() => setRequiredRatio(requiredRatio === null ? 0 : null)}
-                  className="text-[10px] text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                  className="text-[10px] text-accent-fg hover:underline cursor-pointer"
                 >
                   {requiredRatio === null ? "+ Enable" : "Clear"}
                 </button>
@@ -516,7 +516,7 @@ export function DatapointRowDrawer({
         </div>
 
         {/* Footer Action Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-line">
           <Button variant="danger" icon={<TrashIcon />} onClick={onDelete}>
             Delete Datapoint
           </Button>

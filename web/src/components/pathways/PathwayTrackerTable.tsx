@@ -47,7 +47,7 @@ interface PathwayTrackerTableProps {
 const TYPE_CELL = "hidden sm:block w-36 shrink-0";
 const SINCE_CELL = "hidden sm:block w-14 shrink-0";
 const TRAILING_CELL = "w-5 shrink-0 flex justify-center";
-const HEADER_TEXT = "whitespace-nowrap text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500";
+const HEADER_TEXT = "whitespace-nowrap text-[10px] font-semibold uppercase tracking-wider text-fg-subtle";
 
 function statCell(s: TrackerStatColumn): string {
     return `${s.width ?? "w-20"} shrink-0 ${s.align === "left" ? "text-left" : "text-right"} ${s.hideOnMobile ? "hidden sm:block" : ""}`;
@@ -80,7 +80,7 @@ export function PathwayTrackerTable({
 
     return (
         <div className="-mx-2">
-            <div className={`flex items-center gap-3 px-2 pb-2 border-b border-slate-100 dark:border-slate-800 ${HEADER_TEXT}`}>
+            <div className={`flex items-center gap-3 px-2 pb-2 border-b border-line-subtle ${HEADER_TEXT}`}>
                 <span className="flex-1 min-w-0">Tracker</span>
                 {showDetails && (
                     <>
@@ -96,21 +96,21 @@ export function PathwayTrackerTable({
                 {trailing && <span className={TRAILING_CELL} aria-hidden="true" />}
                 <span className="w-4 shrink-0" aria-hidden="true" />
             </div>
-            <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+            <ul className="divide-y divide-line-subtle">
                 {trackers.map((t) => {
                     const types = parseTypes(t.info.type).join(", ");
                     const isOpen = expanded.has(t.name);
                     const noteContent = note?.(t);
-                    const rowClass = "w-full flex items-center gap-3 px-2 py-2.5 rounded-xl text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors";
+                    const rowClass = "w-full flex items-center gap-3 px-2 py-2.5 rounded-xl text-left hover:bg-muted transition-colors";
                     const cells = (
                         <>
                             <span className="flex-1 min-w-0 flex items-center gap-2.5">
                                 <PathwayAvatar name={t.name} abbr={t.info.abbr} links={links} size="xs" />
                                 <span className="min-w-0">
                                     <span className="flex items-center gap-1.5 min-w-0">
-                                        <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">{t.name}</span>
+                                        <span className="text-sm font-semibold text-fg truncate">{t.name}</span>
                                         {t.info.abbr && t.info.abbr !== t.name && (
-                                            <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500 shrink-0">{t.info.abbr}</span>
+                                            <span className="text-[11px] font-medium text-fg-subtle shrink-0">{t.info.abbr}</span>
                                         )}
                                         {showMember && t.is_member && <MemberChip />}
                                         {showInviteForums && t.has_invite_forums && <InviteForumsChip />}
@@ -120,22 +120,22 @@ export function PathwayTrackerTable({
                             </span>
                             {showDetails && (
                                 <>
-                                    <span className={`${TYPE_CELL} text-xs text-slate-500 dark:text-slate-400 truncate`} title={types || undefined}>
+                                    <span className={`${TYPE_CELL} text-xs text-fg-muted truncate`} title={types || undefined}>
                                         {types || "—"}
                                     </span>
-                                    <span className={`${SINCE_CELL} text-xs text-slate-500 dark:text-slate-400 tabular-nums truncate`} title={t.info.birthdate || undefined}>
+                                    <span className={`${SINCE_CELL} text-xs text-fg-muted tabular-nums truncate`} title={t.info.birthdate || undefined}>
                                         {t.info.birthdate || "—"}
                                     </span>
                                 </>
                             )}
                             {stats.map((s) => (
-                                <span key={s.label} className={`${statCell(s)} text-sm font-bold text-slate-900 dark:text-slate-100 tabular-nums`}>
+                                <span key={s.label} className={`${statCell(s)} text-sm font-bold text-fg tabular-nums`}>
                                     {s.value(t)}
                                 </span>
                             ))}
                             {trailing && <span className={TRAILING_CELL}>{trailing(t)}</span>}
                             <svg
-                                className={`w-4 h-4 text-slate-300 dark:text-slate-600 shrink-0 transition-transform ${expand && isOpen ? "rotate-180" : ""}`}
+                                className={`w-4 h-4 text-fg-faint shrink-0 transition-transform ${expand && isOpen ? "rotate-180" : ""}`}
                                 fill="none"
                                 viewBox="0 0 24 24"
                                 strokeWidth="2"

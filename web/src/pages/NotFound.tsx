@@ -5,13 +5,13 @@ export function NotFound() {
   return (
     <main className="min-h-[calc(100vh-4rem)] flex items-center justify-center p-6">
       <div className="max-w-md w-full text-center space-y-6">
-        <div className="w-20 h-20 rounded-3xl bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-800/60 flex items-center justify-center mx-auto text-blue-600 dark:text-blue-400 shadow-sm">
+        <div className="w-20 h-20 rounded-3xl bg-accent-soft border border-accent-line flex items-center justify-center mx-auto text-accent-fg shadow-sm">
           <span className="text-3xl font-black">404</span>
         </div>
 
         <div className="space-y-2">
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">Page Not Found</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+          <h1 className="text-2xl font-bold text-fg tracking-tight">Page Not Found</h1>
+          <p className="text-sm text-fg-muted leading-relaxed">
             The page or route you are looking for does not exist or has been relocated.
           </p>
         </div>

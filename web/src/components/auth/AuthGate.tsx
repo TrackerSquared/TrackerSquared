@@ -40,7 +40,7 @@ function SignInScreen() {
             <div className="w-full max-w-sm space-y-6">
                 <div className="flex flex-col items-center gap-3">
                     <BrandMark size="lg" />
-                    <h1 className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100">Tracker Squared</h1>
+                    <h1 className="text-lg font-bold tracking-tight text-fg">Tracker Squared</h1>
                 </div>
 
                 <Card className="p-6">

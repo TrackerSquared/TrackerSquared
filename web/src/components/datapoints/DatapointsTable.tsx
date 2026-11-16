@@ -71,7 +71,7 @@ export function DatapointsTable({
   if (isLoading && datapoints.length === 0) {
     return (
       <TableFrame selectAll={<SelectCheckbox checked={false} onToggle={() => {}} label="Select all on this page" disabled />}>
-        <tbody aria-busy className="divide-y divide-slate-100 dark:divide-slate-800/60 animate-skeleton">
+        <tbody aria-busy className="divide-y divide-line-subtle animate-skeleton">
           {Array.from({ length: skeletonRows }, (_, i) => (
             <SkeletonRow key={i} />
           ))}
@@ -83,20 +83,20 @@ export function DatapointsTable({
   if (datapoints.length === 0) {
     return (
       <Card className="p-12 text-center">
-        <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 flex items-center justify-center mx-auto mb-3 text-lg font-bold">
+        <div className="w-12 h-12 rounded-full bg-muted text-fg-subtle flex items-center justify-center mx-auto mb-3 text-lg font-bold">
           📊
         </div>
-        <h3 className="text-base font-semibold text-slate-800 dark:text-slate-200">
+        <h3 className="text-base font-semibold text-fg">
           No datapoints found
         </h3>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
+        <p className="text-xs text-fg-muted mt-1 max-w-sm mx-auto">
           No historical metrics recorded matching your filter criteria.
         </p>
         {onResetFilter && (
           <button
             type="button"
             onClick={onResetFilter}
-            className="mt-3 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer"
+            className="mt-3 text-xs font-semibold text-accent-fg hover:text-accent-strong cursor-pointer"
           >
             Reset Filter
           </button>
@@ -107,7 +107,7 @@ export function DatapointsTable({
 
   return (
     <TableFrame selectAll={pageCheckbox}>
-      <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 bg-white dark:bg-slate-900">
+      <tbody className="divide-y divide-line-subtle bg-surface">
         <LayoutGroup>
           {datapoints.map((dp) => {
             const tracker = trackerMap.get(dp.tracker_id);
@@ -141,9 +141,9 @@ export function DatapointsTable({
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
                       transition={{ duration: 0.15, layout: { duration: slide ? 0.2 : 0 } }}
-                      className="bg-slate-50/50 dark:bg-slate-900/50"
+                      className="bg-well"
                     >
-                      <td colSpan={totalCols} className="p-0 border-b border-slate-200 dark:border-slate-800">
+                      <td colSpan={totalCols} className="p-0 border-b border-line">
                         <motion.div
                           key={`drawer-content-${key}`}
                           initial={{ height: 0, opacity: 0 }}
@@ -181,7 +181,7 @@ function TableFrame({ selectAll, children }: { selectAll: ReactNode; children: R
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/60 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider select-none">
+            <tr className="border-b border-line bg-well text-[11px] font-bold text-fg-muted uppercase tracking-wider select-none">
               <th scope="col" className="py-3 pl-4 pr-2 w-16">
                 <div className="flex items-center">{selectAll}</div>
               </th>
@@ -209,7 +209,7 @@ function TableFrame({ selectAll, children }: { selectAll: ReactNode; children: R
 // Sized like DatapointsTableRow: the same cell padding, and two lines of text
 // in the tracker and timestamp cells.
 function SkeletonRow() {
-  const bar = "rounded bg-slate-200 dark:bg-slate-700";
+  const bar = "rounded bg-track";
   return (
     <tr>
       <td className="py-3.5 pl-4 pr-2 w-16">
@@ -220,7 +220,7 @@ function SkeletonRow() {
       </td>
       <td className="py-3.5 px-3">
         <div className="flex items-center gap-2.5">
-          <div className="w-6 h-6 shrink-0 rounded-md bg-slate-200 dark:bg-slate-700" />
+          <div className="w-6 h-6 shrink-0 rounded-md bg-track" />
           <div>
             <div className={`h-4 w-28 ${bar}`} />
             <div className={`h-3 w-16 mt-1 ${bar}`} />

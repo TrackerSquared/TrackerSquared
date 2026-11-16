@@ -108,7 +108,7 @@ export function TrackerDirectory() {
                     <button
                         type="button"
                         onClick={() => setSearchParams((prev) => applyDirectoryFiltersToParams(prev, DEFAULT_DIRECTORY_FILTERS), { replace: true })}
-                        className="text-xs font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-slate-200 cursor-pointer px-2"
+                        className="text-xs font-semibold text-fg-muted hover:text-fg cursor-pointer px-2"
                     >
                         Clear filters
                     </button>

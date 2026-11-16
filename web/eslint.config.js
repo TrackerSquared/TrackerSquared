@@ -5,23 +5,10 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
-// Folders that use the colour roles from src/themes/tokens.css. Raw palette
-// classes, dark: variants and hex colours are errors there, so every colour
-// follows the theme.
-const TOKENISED = [
-  'src/components/ui/**/*.{ts,tsx}',
-  'src/components/common/**/*.{ts,tsx}',
-  'src/components/charts/**/*.{ts,tsx}',
-  'src/components/tracker/**/*.{ts,tsx}',
-  'src/ui/**/*.{ts,tsx}',
-  'src/components/settings/**/*.{ts,tsx}',
-  'src/components/analytics/**/*.{ts,tsx}',
-  'src/components/dashboard/**/*.{ts,tsx}',
-  'src/utils/metricColors.ts',
-  'src/components/tracker/historyMetrics.ts',
-  'src/utils/theme.ts',
-  'src/utils/metricRegistry.ts',
-]
+// All colours come from the roles in src/themes/tokens.css. Raw palette
+// classes, dark: variants and hex colours are errors, so every colour follows
+// the theme.
+const TOKENISED = ['src/**/*.{ts,tsx}']
 
 const RAW_COLOUR =
   '(^|[\\s:])(bg|text|border|border-[trblxy]|ring|ring-offset|divide|fill|stroke|outline|from|via|to|shadow|decoration|accent|caret)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|white|black)(-\\d+)?\\b|(^|\\s)dark:|#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})\\b'

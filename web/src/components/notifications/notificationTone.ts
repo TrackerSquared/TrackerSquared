@@ -9,20 +9,20 @@ export interface NotificationTone {
 }
 
 const SUCCESS: NotificationTone = {
-  chip: "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400",
-  accent: "bg-emerald-500",
+  chip: "bg-success-soft text-success-fg",
+  accent: "bg-success",
 };
 const DANGER: NotificationTone = {
-  chip: "bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400",
-  accent: "bg-rose-500",
+  chip: "bg-danger-soft text-danger-fg",
+  accent: "bg-danger",
 };
 const WARNING: NotificationTone = {
-  chip: "bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400",
-  accent: "bg-amber-500",
+  chip: "bg-warning-soft text-warning-fg",
+  accent: "bg-warning",
 };
 const INFO: NotificationTone = {
-  chip: "bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400",
-  accent: "bg-blue-500",
+  chip: "bg-accent-soft text-accent-fg",
+  accent: "bg-accent",
 };
 
 const TONES: Record<NotificationType, NotificationTone> = {

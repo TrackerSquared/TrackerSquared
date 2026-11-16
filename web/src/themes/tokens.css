@@ -144,6 +144,9 @@
   --tone-prowlarr: var(--prowlarr);
   --tone-logic-or: var(--logic-or);
   --tone-trigger-time: var(--trigger-time);
+  --tone-source-api: var(--source-api);
+  --tone-source-qui: var(--source-qui);
+  --tone-source-userscript: var(--source-userscript);
   --tone-viz-1: var(--viz-1);
   --tone-viz-2: var(--viz-2);
   --tone-viz-3: var(--viz-3);
@@ -248,7 +251,10 @@
   /* Things told apart by colour that are neither a metric nor a tracker. */
   --rank: var(--viz-9); /* user groups and pinned targets */
   --milestone: var(--viz-12);
-  --join: var(--viz-5); /* a tracker joining the fleet */
+  --join: var(--color-sky-500); /* a tracker joining the fleet */
+  --source-api: var(--color-sky-500); /* where a data point came from */
+  --source-qui: var(--color-teal-500);
+  --source-userscript: var(--color-purple-500);
   --prowlarr: var(--viz-7); /* the integration's own orange */
   --logic-or: var(--viz-12); /* OR groups in automation triggers */
   --trigger-time: var(--viz-9); /* time triggers */

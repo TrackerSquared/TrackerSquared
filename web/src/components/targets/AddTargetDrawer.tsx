@@ -164,7 +164,7 @@ function AddTargetForm({
 
         {/* Step 1: Select Tracker */}
         <div className="space-y-1.5">
-          <label className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">
+          <label className="text-[11px] font-bold text-fg-subtle uppercase tracking-wider block">
             1. Select Tracker
           </label>
           <TrackerSelect
@@ -179,17 +179,17 @@ function AddTargetForm({
 
         {/* Step 2: Target Type Tabs */}
         <div className="space-y-1.5">
-          <label className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">
+          <label className="text-[11px] font-bold text-fg-subtle uppercase tracking-wider block">
             2. Goal Type
           </label>
-          <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
+          <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-muted border border-line-strong">
             <button
               type="button"
               onClick={() => setTargetType("user_group")}
               className={`py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                 targetType === "user_group"
-                  ? "bg-white dark:bg-slate-700 text-blue-700 dark:text-blue-300 shadow-2xs"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                  ? "bg-raised text-accent-strong shadow-2xs"
+                  : "text-fg-muted hover:text-fg"
               }`}
             >
               <UserGroupBadgeIcon className="w-3.5 h-3.5" />
@@ -200,8 +200,8 @@ function AddTargetForm({
               onClick={() => setTargetType("milestone")}
               className={`py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                 targetType === "milestone"
-                  ? "bg-white dark:bg-slate-700 text-purple-700 dark:text-purple-300 shadow-2xs"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                  ? "bg-raised tone-milestone text-tone-fg shadow-2xs"
+                  : "text-fg-muted hover:text-fg"
               }`}
             >
               <MilestoneSignpostIcon className="w-3.5 h-3.5" />
@@ -212,8 +212,8 @@ function AddTargetForm({
               onClick={() => setTargetType("unlock")}
               className={`py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                 targetType === "unlock"
-                  ? "bg-white dark:bg-slate-700 text-amber-700 dark:text-amber-300 shadow-2xs"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                  ? "bg-raised text-warning-strong shadow-2xs"
+                  : "text-fg-muted hover:text-fg"
               }`}
             >
               <PerkUnlockIcon className="w-3.5 h-3.5" />
@@ -224,14 +224,14 @@ function AddTargetForm({
 
         {/* Step 3: Select Item (Stable fixed height container to prevent resize jump) */}
         <div className="space-y-1.5">
-          <label className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">
+          <label className="text-[11px] font-bold text-fg-subtle uppercase tracking-wider block">
             3. Choose Target
           </label>
 
-          <div className="h-56 overflow-y-auto space-y-1.5 p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
+          <div className="h-56 overflow-y-auto space-y-1.5 p-2 rounded-xl border border-line bg-well">
             {availableItems.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center p-6 text-center space-y-1.5 text-slate-400 dark:text-slate-500">
-                <span className="w-8 h-8 rounded-lg bg-slate-200/60 dark:bg-slate-800 flex items-center justify-center text-slate-400">
+              <div className="h-full flex flex-col items-center justify-center p-6 text-center space-y-1.5 text-fg-subtle">
+                <span className="w-8 h-8 rounded-lg bg-track flex items-center justify-center text-fg-subtle">
                   {targetType === "user_group" ? (
                     <UserGroupBadgeIcon className="w-4 h-4" />
                   ) : targetType === "milestone" ? (
@@ -240,10 +240,10 @@ function AddTargetForm({
                     <PerkUnlockIcon className="w-4 h-4" />
                   )}
                 </span>
-                <p className="text-xs font-bold text-slate-600 dark:text-slate-400">
+                <p className="text-xs font-bold text-fg-muted">
                   No {targetType.replace("_", " ")} definitions found
                 </p>
-                <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                <p className="text-[11px] text-fg-subtle">
                   This tracker does not have any {targetType.replace("_", " ")} items configured.
                 </p>
               </div>
@@ -254,42 +254,42 @@ function AddTargetForm({
                   onClick={() => !item.isPinned && setSelectedRef(item.id)}
                   className={`p-2.5 rounded-lg flex items-center justify-between transition-all select-none ${
                     item.isPinned
-                      ? "opacity-45 bg-slate-100 dark:bg-slate-800/30 cursor-not-allowed"
+                      ? "opacity-45 bg-muted cursor-not-allowed"
                       : selectedRef === item.id
-                      ? "bg-blue-50 dark:bg-blue-950/60 border border-blue-500/40 text-blue-900 dark:text-blue-100 font-semibold shadow-2xs cursor-pointer"
-                      : "hover:bg-white dark:hover:bg-slate-800 cursor-pointer border border-transparent"
+                      ? "bg-accent-soft border border-focus/40 text-accent-strong font-semibold shadow-2xs cursor-pointer"
+                      : "hover:bg-raised cursor-pointer border border-transparent"
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     {targetType === "user_group" && (
-                      <UserGroupBadgeIcon className="w-4 h-4 text-blue-500 shrink-0" />
+                      <UserGroupBadgeIcon className="w-4 h-4 text-accent-fg shrink-0" />
                     )}
                     {targetType === "milestone" && (
-                      <MilestoneSignpostIcon className="w-4 h-4 text-purple-500 shrink-0" />
+                      <MilestoneSignpostIcon className="w-4 h-4 tone-milestone text-tone shrink-0" />
                     )}
                     {targetType === "unlock" && (
-                      <PerkUnlockIcon className="w-4 h-4 text-amber-500 shrink-0" />
+                      <PerkUnlockIcon className="w-4 h-4 text-warning shrink-0" />
                     )}
                     <div className="min-w-0">
                       <div className="text-xs font-bold truncate">{item.name}</div>
-                      <div className="text-[10px] text-slate-400 dark:text-slate-500 truncate">{item.subtitle}</div>
+                      <div className="text-[10px] text-fg-subtle truncate">{item.subtitle}</div>
                     </div>
                   </div>
 
                   {item.isPinned ? (
-                    <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800">
+                    <span className="text-[10px] font-bold text-fg-subtle px-1.5 py-0.5 rounded bg-track">
                       Already Pinned
                     </span>
                   ) : (
                     <div
                       className={`w-4 h-4 rounded-full border flex items-center justify-center ${
                         selectedRef === item.id
-                          ? "border-blue-600 bg-blue-600 text-white"
-                          : "border-slate-300 dark:border-slate-600"
+                          ? "border-accent bg-accent text-on-solid"
+                          : "border-line-emphasis"
                       }`}
                     >
                       {selectedRef === item.id && (
-                        <div className="w-1.5 h-1.5 rounded-full bg-white" />
+                        <div className="w-1.5 h-1.5 rounded-full bg-on-solid" />
                       )}
                     </div>
                   )}

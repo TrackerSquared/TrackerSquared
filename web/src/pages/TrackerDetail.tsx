@@ -146,7 +146,7 @@ function HistoryHeading({ chartPrefs, setChartPrefs, canClear }: {
                         <button
                             type="button"
                             onClick={() => setChartPrefs((prev) => ({ ...prev, metrics: [] }))}
-                            className="text-[11px] font-semibold text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                            className="text-[11px] font-semibold text-fg-subtle hover:text-fg-secondary cursor-pointer"
                         >
                             Clear
                         </button>
@@ -166,10 +166,10 @@ function HistoryHeading({ chartPrefs, setChartPrefs, canClear }: {
 function ChartPlaceholder({ children, loading = false }: { children: React.ReactNode; loading?: boolean }) {
     return (
         <div
-            className={`w-full h-[300px] rounded-xl bg-slate-50/50 dark:bg-slate-950/40 flex flex-col items-center justify-center text-center p-6 border border-dashed border-slate-200 dark:border-slate-800 gap-3 ${loading ? "animate-skeleton" : ""}`}
+            className={`w-full h-[300px] rounded-xl bg-well flex flex-col items-center justify-center text-center p-6 border border-dashed border-line gap-3 ${loading ? "animate-skeleton" : ""}`}
         >
-            {loading && <div className="w-8 h-8 rounded-full border-2 border-slate-300 dark:border-slate-700 border-t-blue-600 dark:border-t-blue-500 animate-spin" />}
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400 max-w-sm">{children}</p>
+            {loading && <div className="w-8 h-8 rounded-full border-2 border-line-emphasis border-t-accent animate-spin" />}
+            <p className="text-xs font-medium text-fg-muted max-w-sm">{children}</p>
         </div>
     )
 }
@@ -413,11 +413,11 @@ function TrackerDetailView({ id, slug }: { id: number; slug: string }) {
         return (
             <PageShell>
                 <Card className="p-8 sm:p-10 text-center max-w-lg mx-auto">
-                    <div className="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 flex items-center justify-center mx-auto mb-5 text-xl font-bold">
+                    <div className="w-14 h-14 rounded-2xl bg-muted border border-line-strong text-fg-muted flex items-center justify-center mx-auto mb-5 text-xl font-bold">
                         ?
                     </div>
-                    <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 mb-2">Tracker Not Found</h2>
-                    <p className="text-sm text-slate-500 dark:text-slate-400 mb-6 leading-relaxed">
+                    <h2 className="text-xl font-bold text-fg mb-2">Tracker Not Found</h2>
+                    <p className="text-sm text-fg-muted mb-6 leading-relaxed">
                         The requested tracker could not be found or has been removed.
                     </p>
                     <BackLink className={buttonClass("primary")}>
@@ -716,15 +716,15 @@ function TrackerDetailView({ id, slug }: { id: number; slug: string }) {
                                     title="Sync now: fetch new data from this tracker's API and qui sources, then reload the page"
                                     icon={
                                         sourceSyncFeedback === "Synced" && !isSyncingSources ? (
-                                            <CheckIcon className="text-emerald-600 dark:text-emerald-400" />
+                                            <CheckIcon className="text-success-fg" />
                                         ) : (
-                                            <SyncIcon className={isSyncingSources || isRefreshingAll ? "animate-pulse text-blue-600 dark:text-blue-400" : ""} />
+                                            <SyncIcon className={isSyncingSources || isRefreshingAll ? "animate-pulse text-accent-fg" : ""} />
                                         )
                                     }
                                 />
                                 {/* Failures show here once there's data; before that the banner below says it. */}
                                 {hasData && sourceSyncFeedback && sourceSyncFeedback !== "Synced" && (
-                                    <div className="absolute right-0 top-full mt-1.5 z-20 px-2.5 py-1 bg-slate-900 dark:bg-slate-800 text-rose-300 text-[11px] font-medium rounded-lg shadow-md border border-slate-800 dark:border-slate-700 w-max max-w-xs">
+                                    <div className="absolute right-0 top-full mt-1.5 z-20 px-2.5 py-1 bg-raised text-danger-fg text-[11px] font-medium rounded-lg shadow-md border border-danger-line w-max max-w-xs">
                                         {sourceSyncFeedback}
                                     </div>
                                 )}
@@ -773,7 +773,7 @@ function TrackerDetailView({ id, slug }: { id: number; slug: string }) {
                         ? "No data yet. Sync now to fetch the first data point, or wait for the next scheduled sync."
                         : "No data yet. Data will appear once the userscript sends it while you browse the tracker."}
                     {sourceSyncFeedback && sourceSyncFeedback !== "Synced" && (
-                        <span className="block mt-1 text-rose-700 dark:text-rose-300 font-semibold">{sourceSyncFeedback}</span>
+                        <span className="block mt-1 text-danger-strong font-semibold">{sourceSyncFeedback}</span>
                     )}
                 </Alert>
             )}
@@ -803,7 +803,7 @@ function TrackerDetailView({ id, slug }: { id: number; slug: string }) {
                         icon={ICON_ARROW_DOWN}
                         color={metricColor("download")}
                         value={currentDownload != null ? bytesToString(currentDownload, settings.unitSystem) : "—"}
-                        // More download isn't bad news, so a fall is neutral rather than red.
+                        // More download isn't bad news, so a fall is neutral rather than danger.
                         delta={<HeroDelta tone={downloadDelta.isPositive ? undefined : "neutral"}>{arrow(downloadDelta)}{downloadDelta.text}</HeroDelta>}
                         prev={prevDownload != null ? bytesToString(prevDownload, settings.unitSystem) : "—"}
                         chart={chartToggle("download")}
@@ -816,12 +816,12 @@ function TrackerDetailView({ id, slug }: { id: number; slug: string }) {
                         value={formatBuffer(displayBufferBytes)}
                         valueClassName={
                             displayBufferBytes == null
-                                ? "text-slate-400 dark:text-slate-500"
+                                ? "text-fg-subtle"
                                 : displayBufferBytes > 0
-                                ? "text-slate-900 dark:text-slate-100"
+                                ? "text-fg"
                                 : displayBufferBytes === 0
-                                ? "text-slate-700 dark:text-slate-300"
-                                : "text-rose-600 dark:text-rose-400"
+                                ? "text-fg-secondary"
+                                : "text-danger-fg"
                         }
                         delta={<HeroDelta tone={bufferDelta.isPositive ? "success" : bufferDelta.isNegative ? "danger" : "neutral"}>{arrow(bufferDelta)}{bufferDelta.text}</HeroDelta>}
                         prev={formatBuffer(displayPrevBufferBytes)}
@@ -834,7 +834,7 @@ function TrackerDetailView({ id, slug }: { id: number; slug: string }) {
                         iconState={ratioIsGood ? "good" : "warn"}
                         value={currentRatioStr}
                         valueClassName={
-                            currentRatioStr === "—" ? "text-slate-400 dark:text-slate-500" : ratioIsGood ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"
+                            currentRatioStr === "—" ? "text-fg-subtle" : ratioIsGood ? "text-success-fg" : "text-warning-fg"
                         }
                         delta={
                             <HeroDelta tone={deltaRatio !== null && deltaRatio > 0 ? "success" : deltaRatio !== null && deltaRatio < 0 ? "danger" : "neutral"}>
@@ -1003,7 +1003,7 @@ function TrackerDetailSkeleton({ cached }: { cached?: CachedTracker }) {
                 <Card className="overflow-hidden" aria-hidden>
                     <Skeleton className="h-24 sm:h-28 rounded-none" />
                     <div className="px-5 sm:px-7 pb-5 sm:pb-6 flex flex-col sm:flex-row gap-x-5 gap-y-3">
-                        <div className="-mt-10 relative w-fit rounded-[28px] bg-white dark:bg-slate-900 p-1">
+                        <div className="-mt-10 relative w-fit rounded-[28px] bg-surface p-1">
                             <Skeleton className="w-20 h-20 rounded-3xl" />
                         </div>
                         <div className="flex-1 sm:pt-3 space-y-2.5">
@@ -1051,12 +1051,12 @@ function TrackerDetailSkeleton({ cached }: { cached?: CachedTracker }) {
 function TrackerLoadError({ message, onRetry }: { message?: string; onRetry: () => void }) {
     return (
         <PageShell>
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-rose-100 dark:border-rose-900/40 p-8 sm:p-10 text-center shadow-sm max-w-lg mx-auto">
-                <div className="w-14 h-14 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-100 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto mb-5 shadow-2xs">
+            <div className="bg-surface rounded-2xl border border-danger-line p-8 sm:p-10 text-center shadow-sm max-w-lg mx-auto">
+                <div className="w-14 h-14 rounded-2xl bg-danger-soft border border-danger-line text-danger-fg flex items-center justify-center mx-auto mb-5 shadow-2xs">
                     <WarningIcon className="w-7 h-7" />
                 </div>
-                <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 mb-2">Failed to Load Tracker</h2>
-                <p className="text-sm text-slate-500 dark:text-slate-400 mb-6 leading-relaxed">
+                <h2 className="text-xl font-bold text-fg mb-2">Failed to Load Tracker</h2>
+                <p className="text-sm text-fg-muted mb-6 leading-relaxed">
                     {message || "An unexpected error occurred while communicating with the tracker service."}
                 </p>
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-3">

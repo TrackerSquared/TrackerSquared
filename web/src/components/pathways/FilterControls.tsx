@@ -16,12 +16,12 @@ export function SearchBox({ value, onChange, placeholder }: { value: string; onC
                 aria-label={placeholder}
                 className={`${inputClass("md")} w-full pl-9 font-semibold`}
             />
-            <SearchIcon className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+            <SearchIcon className="w-4 h-4 text-fg-subtle absolute left-3 top-2.5" />
         </div>
     );
 }
 
-// An on/off pill. Pressed pills are blue, like a highlighted select.
+// An on/off pill. Pressed pills take the accent colour, like a highlighted select.
 export function FilterToggle({
     pressed,
     onChange,
@@ -41,8 +41,8 @@ export function FilterToggle({
             onClick={() => onChange(!pressed)}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 pressed
-                    ? "bg-blue-50 dark:bg-blue-950/60 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300"
-                    : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:border-slate-300 dark:hover:border-slate-700"
+                    ? "bg-accent-soft border-accent-line text-accent-strong"
+                    : "bg-surface border-line text-fg-muted hover:text-fg hover:border-line-emphasis"
             }`}
         >
             {pressed && (

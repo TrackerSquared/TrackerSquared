@@ -258,14 +258,14 @@ export function AddTracker() {
                     <div className="flex items-start justify-between gap-3">
                         <div>
                             <div className="flex items-center gap-1.5">
-                                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">{text.title}</h2>
+                                <h2 className="text-base font-bold text-fg">{text.title}</h2>
                                 {step === "userscript" && (
                                     <button
                                         type="button"
                                         onClick={() => tracker && userscript.showHelp(tracker.slug, tracker.name)}
                                         aria-label="How to install the userscript"
                                         title="How to install the userscript"
-                                        className="w-7 h-7 shrink-0 flex items-center justify-center rounded-full text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                                        className="w-7 h-7 shrink-0 flex items-center justify-center rounded-full text-fg-subtle hover:text-accent-fg hover:bg-muted transition-colors cursor-pointer"
                                     >
                                         <svg className="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" strokeWidth="1.8" stroke="currentColor" aria-hidden>
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z" />
@@ -323,7 +323,7 @@ export function AddTracker() {
                         <div className="space-y-5">
                             <CredentialsForm tracker={tracker} onSaved={() => setHasCredentials(true)} onSavedSecretChange={setHasCredentials} />
                             {sourceOf("api") && !hasCredentials && (
-                                <p className={`${HELP_CLASS} text-amber-700 dark:text-amber-300`}>
+                                <p className={`${HELP_CLASS} text-warning-strong`}>
                                     API sync is on, but no credentials are saved yet, so it won't be able to sign in.
                                 </p>
                             )}
@@ -332,8 +332,8 @@ export function AddTracker() {
 
                     {step === "userscript" && tracker && (
                         <div className="space-y-4">
-                            <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                <p className="text-xs text-slate-600 dark:text-slate-300">
+                            <div className="rounded-xl border border-line p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <p className="text-xs text-fg-secondary">
                                     Needs a userscript manager such as Tampermonkey or Violentmonkey. Unsure? Use the{" "}
                                     <span className="font-semibold">?</span> above for step-by-step help.
                                 </p>
@@ -404,12 +404,12 @@ export function AddTracker() {
                                 onEdit={goTo}
                             />
                             {canSyncOnFinish && (
-                                <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer select-none">
+                                <label className="flex items-center gap-2 text-xs text-fg-secondary cursor-pointer select-none">
                                     <input
                                         type="checkbox"
                                         checked={syncOnFinish}
                                         onChange={(e) => setSyncOnFinish(e.target.checked)}
-                                        className="w-3.5 h-3.5 rounded text-blue-600 border-slate-300 dark:border-slate-600 focus:ring-blue-500 cursor-pointer"
+                                        className="w-3.5 h-3.5 rounded text-accent-fg border-line-emphasis focus:ring-focus cursor-pointer"
                                     />
                                     Sync now when finished, so the tracker page has data straight away
                                 </label>

@@ -102,13 +102,13 @@ function NotificationPanel({ onClose, triggerRef }: Omit<NotificationDropdownPro
       ref={dropdownRef}
       role="dialog"
       aria-label="Notifications"
-      className="absolute right-0 mt-2 w-96 max-w-[calc(100vw-1rem)] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl z-50 overflow-hidden flex flex-col animate-in fade-in slide-in-from-top-2 duration-150"
+      className="absolute right-0 mt-2 w-96 max-w-[calc(100vw-1rem)] rounded-2xl bg-surface border border-line shadow-xl z-50 overflow-hidden flex flex-col animate-in fade-in slide-in-from-top-2 duration-150"
     >
       {/* Header, laid out like a dashboard tile's */}
-      <header className="flex items-center justify-between gap-2 px-4 pt-3.5 pb-2.5 border-b border-slate-100 dark:border-slate-800">
+      <header className="flex items-center justify-between gap-2 px-4 pt-3.5 pb-2.5 border-b border-line-subtle">
         <div className="flex items-center gap-2 min-w-0">
-          <BellIcon className="w-4 h-4 shrink-0 text-blue-600 dark:text-blue-400" />
-          <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 tracking-tight truncate">Notifications</h2>
+          <BellIcon className="w-4 h-4 shrink-0 text-accent-fg" />
+          <h2 className="text-sm font-bold text-fg tracking-tight truncate">Notifications</h2>
         </div>
         <RangePills<Filter>
           presets={[
@@ -121,28 +121,28 @@ function NotificationPanel({ onClose, triggerRef }: Omit<NotificationDropdownPro
       </header>
 
       {/* List: scrolls past the ceiling, eases its height as rows come and go */}
-      <div className="max-h-[26rem] overflow-y-auto [scrollbar-width:thin] [scrollbar-color:var(--color-slate-300)_transparent] dark:[scrollbar-color:var(--color-slate-700)_transparent]">
+      <div className="max-h-[26rem] overflow-y-auto [scrollbar-width:thin] [scrollbar-color:var(--line-emphasis)_transparent]">
         <AnimatedHeight>
           <div className="min-h-40 flex flex-col">
             {isLoading && notifications.length === 0 ? (
-              <div className="flex-1 flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <div className="flex-1 flex items-center justify-center gap-2 text-xs text-fg-muted">
                 <SpinnerIcon className="w-3.5 h-3.5" />
                 Loading notifications…
               </div>
             ) : displayedNotifications.length === 0 ? (
               <div className="flex-1 flex flex-col items-center justify-center gap-2 px-4 text-center">
-                <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 flex items-center justify-center">
+                <span className="w-9 h-9 rounded-xl bg-muted text-fg-subtle flex items-center justify-center">
                   <CheckIcon className="w-4 h-4" />
                 </span>
                 <div>
-                  <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">All caught up</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p className="text-xs font-semibold text-fg-secondary">All caught up</p>
+                  <p className="text-xs text-fg-muted mt-0.5">
                     {filter === "unread" ? "No unread notifications" : "No notifications to show"}
                   </p>
                 </div>
               </div>
             ) : (
-              <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+              <ul className="divide-y divide-line-subtle">
                 {displayedNotifications.map((notif) => (
                   <NotificationRow
                     key={notif.id}
@@ -162,7 +162,7 @@ function NotificationPanel({ onClose, triggerRef }: Omit<NotificationDropdownPro
       </div>
 
       {/* Footer: always shown so the panel doesn't shift */}
-      <footer className="flex items-center justify-between gap-2 px-2 py-1.5 border-t border-slate-100 dark:border-slate-800">
+      <footer className="flex items-center justify-between gap-2 px-2 py-1.5 border-t border-line-subtle">
         <Button
           variant="ghost"
           size="sm"
@@ -224,8 +224,8 @@ function NotificationRow({
       title={!isRead ? "Click to mark as read" : undefined}
       className={`group flex items-start gap-3 px-4 py-3 transition-colors ${
         isRead
-          ? "hover:bg-slate-50 dark:hover:bg-slate-800/40"
-          : "bg-blue-50/40 dark:bg-blue-950/20 hover:bg-blue-50/70 dark:hover:bg-blue-950/30 cursor-pointer"
+          ? "hover:bg-muted"
+          : "bg-accent-soft/40 hover:bg-accent-soft/70 cursor-pointer"
       }`}
     >
       <span className={`w-8 h-8 shrink-0 rounded-lg flex items-center justify-center ${tone.chip} ${isRead ? "opacity-60" : ""}`}>
@@ -234,10 +234,10 @@ function NotificationRow({
 
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5">
-          {!isRead && <span className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0" aria-label="Unread" />}
+          {!isRead && <span className="w-1.5 h-1.5 rounded-full bg-accent shrink-0" aria-label="Unread" />}
           <h3
             className={`text-xs font-bold truncate ${
-              isRead ? "text-slate-600 dark:text-slate-400" : "text-slate-900 dark:text-slate-100"
+              isRead ? "text-fg-muted" : "text-fg"
             }`}
           >
             {notification.title}
@@ -245,19 +245,19 @@ function NotificationRow({
         </div>
         <p
           className={`mt-0.5 text-xs leading-snug break-words ${
-            isRead ? "text-slate-500 dark:text-slate-500" : "text-slate-600 dark:text-slate-300"
+            isRead ? "text-fg-muted" : "text-fg-secondary"
           }`}
         >
           {notification.message}
         </p>
 
-        <div className="mt-1.5 flex items-center gap-1.5 min-w-0 text-[11px] text-slate-400 dark:text-slate-500">
+        <div className="mt-1.5 flex items-center gap-1.5 min-w-0 text-[11px] text-fg-subtle">
           {tracker && (
             <>
               <Link
                 to={trackerPath(tracker)}
                 onClick={onNavigate}
-                className="inline-flex items-center gap-1.5 min-w-0 font-semibold text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400"
+                className="inline-flex items-center gap-1.5 min-w-0 font-semibold text-fg-muted hover:text-accent-fg"
               >
                 <TrackerAvatar slug={tracker.slug} name={tracker.name} label={tracker.definition?.abbr} size="2xs" />
                 <span className="truncate">{trackerLabel(tracker)}</span>

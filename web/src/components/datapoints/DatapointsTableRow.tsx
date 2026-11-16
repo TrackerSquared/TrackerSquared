@@ -71,7 +71,7 @@ export const DatapointsTableRow = memo(function DatapointsTableRow({
     badges.push({
       id: "upload",
       prefix: "↑",
-      prefixColor: "text-emerald-600 dark:text-emerald-400",
+      prefixColor: "text-success-fg",
       label: bytesToString(datapoint.upload, settings.unitSystem),
       title: `Upload: ${bytesToString(datapoint.upload, settings.unitSystem)}`,
     });
@@ -81,7 +81,7 @@ export const DatapointsTableRow = memo(function DatapointsTableRow({
     badges.push({
       id: "download",
       prefix: "↓",
-      prefixColor: "text-indigo-600 dark:text-indigo-400",
+      prefixColor: "tone-download text-tone-fg",
       label: bytesToString(datapoint.download, settings.unitSystem),
       title: `Download: ${bytesToString(datapoint.download, settings.unitSystem)}`,
     });
@@ -160,17 +160,17 @@ export const DatapointsTableRow = memo(function DatapointsTableRow({
       id={`datapoint-row-${datapointKey(datapoint)}`}
       onClick={() => onToggleExpand(datapoint)}
       aria-busy={isPending || undefined}
-      className={`group border-b border-slate-100 dark:border-slate-800/60 hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-[background-color,opacity] duration-150 cursor-pointer ${
+      className={`group border-b border-line-subtle hover:bg-muted transition-[background-color,opacity] duration-150 cursor-pointer ${
         isLeaving ? "opacity-0 pointer-events-none" : isPending ? "opacity-50 pointer-events-none" : ""
       } ${
         isFailed
-          ? "ring-2 ring-red-500/80 ring-inset bg-red-50/40 dark:bg-red-950/30"
+          ? "ring-2 ring-danger/80 ring-inset bg-danger-soft/40"
           : isFocused
-            ? "ring-2 ring-blue-500/80 ring-inset bg-blue-50/30 dark:bg-blue-950/30"
+            ? "ring-2 ring-focus/80 ring-inset bg-accent-soft/30"
             : isSelected
-              ? "bg-blue-50/40 dark:bg-blue-950/30"
+              ? "bg-accent-soft/40"
               : isExpanded
-                ? "bg-slate-50/60 dark:bg-slate-800/40"
+                ? "bg-well"
                 : ""
       }`}
     >
@@ -190,10 +190,10 @@ export const DatapointsTableRow = memo(function DatapointsTableRow({
               onToggleExpand(datapoint);
             }}
             title={isExpanded ? "Collapse details" : "Expand details"}
-            className="p-1 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800 rounded-md transition-colors cursor-pointer"
+            className="p-1 text-fg-subtle hover:text-fg-secondary hover:bg-track rounded-md transition-colors cursor-pointer"
           >
             <ChevronRightIcon className={`w-3.5 h-3.5 transition-transform duration-150 ${
-                isExpanded ? "rotate-90 text-blue-600 dark:text-blue-400" : ""
+                isExpanded ? "rotate-90 text-accent-fg" : ""
               }`} strokeWidth={2.5} />
           </button>
         </div>
@@ -210,13 +210,13 @@ export const DatapointsTableRow = memo(function DatapointsTableRow({
                 <Link
                   to={trackerPath(tracker)}
                   onClick={(e) => e.stopPropagation()}
-                  className="font-bold text-slate-900 dark:text-slate-100 text-xs sm:text-sm hover:text-blue-600 dark:hover:text-blue-400 transition-colors truncate block"
+                  className="font-bold text-fg text-xs sm:text-sm hover:text-accent-fg transition-colors truncate block"
                   title={tracker.name}
                 >
                   {tracker.name}
                 </Link>
               ) : (
-                <span className="font-bold text-slate-900 dark:text-slate-100 text-xs sm:text-sm truncate">
+                <span className="font-bold text-fg text-xs sm:text-sm truncate">
                   {trackerName}
                 </span>
               )}
@@ -226,7 +226,7 @@ export const DatapointsTableRow = memo(function DatapointsTableRow({
                   target="_blank"
                   rel="noreferrer"
                   onClick={(e) => e.stopPropagation()}
-                  className="text-slate-400 dark:text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 transition-colors p-0.5 shrink-0"
+                  className="text-fg-subtle hover:text-accent-fg transition-colors p-0.5 shrink-0"
                   title={`Visit website for ${tracker.name}`}
                 >
                   <svg
@@ -247,7 +247,7 @@ export const DatapointsTableRow = memo(function DatapointsTableRow({
             </div>
             <div className="flex items-center gap-1 mt-0.5 flex-wrap">
               {tracker?.definition?.abbr && (
-                <span className="px-1.5 py-0.2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold rounded text-[10px] shrink-0">
+                <span className="px-1.5 py-0.2 bg-muted text-fg-secondary font-bold rounded text-[10px] shrink-0">
                   {tracker.definition.abbr}
                 </span>
               )}
@@ -266,12 +266,12 @@ export const DatapointsTableRow = memo(function DatapointsTableRow({
       <td className="py-3.5 px-3 w-36 min-w-[125px] whitespace-nowrap">
         <div>
           <span
-            className="text-xs text-slate-700 dark:text-slate-200 font-medium block"
+            className="text-xs text-fg-secondary font-medium block"
             title={getTimestampTooltip(datapoint.timestamp, settings.timeFormat)}
           >
             {formatTimestamp(datapoint.timestamp, settings.timeFormat)}
           </span>
-          <span className="text-[10px] text-slate-400 dark:text-slate-500 font-normal block mt-0.5">
+          <span className="text-[10px] text-fg-subtle font-normal block mt-0.5">
             {new Date(datapoint.timestamp).toLocaleTimeString(undefined, {
               hour: "2-digit",
               minute: "2-digit",
@@ -284,7 +284,7 @@ export const DatapointsTableRow = memo(function DatapointsTableRow({
       {/* 4. Captured Metrics */}
       <td className="py-3.5 px-3 min-w-[280px]">
         {badges.length === 0 ? (
-          <span className="text-[11px] text-slate-400 dark:text-slate-500 italic">
+          <span className="text-[11px] text-fg-subtle italic">
             No metrics captured
           </span>
         ) : (
@@ -292,11 +292,11 @@ export const DatapointsTableRow = memo(function DatapointsTableRow({
             {badges.map((b) => (
               <span
                 key={b.id}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/60 whitespace-nowrap shadow-2xs"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-muted text-fg-secondary border border-line-strong whitespace-nowrap shadow-2xs"
                 title={b.title}
               >
                 {b.prefix && (
-                  <span className={`font-bold ${b.prefixColor || "text-slate-400 dark:text-slate-500"}`}>
+                  <span className={`font-bold ${b.prefixColor || "text-fg-subtle"}`}>
                     {b.prefix}
                   </span>
                 )}

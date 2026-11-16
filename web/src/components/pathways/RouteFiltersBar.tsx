@@ -64,8 +64,8 @@ export function RouteFiltersBar({ filters, onChange, onClear, trackers, links }:
                 {AVOIDABLE.map(({ key, description }) => (
                     <div key={key} className="px-3 py-1.5 flex items-center justify-between gap-3">
                         <div className="min-w-0">
-                            <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">{EXCLUDE_LABELS[key]}</div>
-                            <div className="text-[10px] text-slate-400 dark:text-slate-500">{description}</div>
+                            <div className="text-xs font-semibold text-fg">{EXCLUDE_LABELS[key]}</div>
+                            <div className="text-[10px] text-fg-subtle">{description}</div>
                         </div>
                         <Switch
                             checked={filters.exclude.includes(key)}
@@ -105,14 +105,14 @@ export function RouteFiltersBar({ filters, onChange, onClear, trackers, links }:
             {filters.avoid.map((name) => (
                 <span
                     key={name}
-                    className="inline-flex items-center gap-1 pl-2.5 pr-1 py-1 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-xs font-semibold text-rose-700 dark:text-rose-300"
+                    className="inline-flex items-center gap-1 pl-2.5 pr-1 py-1 rounded-xl bg-danger-soft border border-danger-line text-xs font-semibold text-danger-strong"
                 >
                     {name}
                     <button
                         type="button"
                         onClick={() => onChange({ ...filters, avoid: filters.avoid.filter((n) => n !== name) })}
                         aria-label={`Allow routes through ${name} again`}
-                        className="p-0.5 rounded-md hover:bg-rose-100 dark:hover:bg-rose-900/60 cursor-pointer"
+                        className="p-0.5 rounded-md hover:bg-danger-line cursor-pointer"
                     >
                         <XIcon className="w-3 h-3" strokeWidth={2.5} />
                     </button>
@@ -120,7 +120,7 @@ export function RouteFiltersBar({ filters, onChange, onClear, trackers, links }:
             ))}
 
             {countActiveFilters(filters) > 0 && (
-                <button type="button" onClick={onClear} className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer px-1">
+                <button type="button" onClick={onClear} className="text-xs font-semibold text-accent-fg hover:underline cursor-pointer px-1">
                     Clear filters
                 </button>
             )}

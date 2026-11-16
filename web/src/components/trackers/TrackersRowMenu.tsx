@@ -7,8 +7,8 @@ import { iconButtonClass } from "../ui/buttonStyles";
 const MENU_WIDTH = 160;
 
 const ITEM_CLASS =
-  "w-full block px-3 py-1.5 text-xs text-left text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer";
-const DISABLED_ITEM_CLASS = "w-full block px-3 py-1.5 text-xs text-left text-slate-400 dark:text-slate-600 cursor-not-allowed";
+  "w-full block px-3 py-1.5 text-xs text-left text-fg-secondary hover:bg-muted cursor-pointer";
+const DISABLED_ITEM_CLASS = "w-full block px-3 py-1.5 text-xs text-left text-fg-subtle cursor-not-allowed";
 
 interface TrackersRowMenuProps {
   trackerName: string;
@@ -51,7 +51,7 @@ export function TrackersRowMenu({ trackerName, detailPath, pathwayPath, onEdit, 
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.12 }}
             style={{ position: "fixed", top: position.top, left: position.left, width: MENU_WIDTH }}
-            className="z-[60] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl py-1"
+            className="z-[60] rounded-xl bg-surface border border-line shadow-xl py-1"
           >
             <Link role="menuitem" to={detailPath} onClick={close} className={ITEM_CLASS}>
               Open
@@ -76,7 +76,7 @@ export function TrackersRowMenu({ trackerName, detailPath, pathwayPath, onEdit, 
                 Pathways
               </span>
             )}
-            <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+            <div className="my-1 border-t border-line-subtle" />
             <button
               role="menuitem"
               type="button"
@@ -84,7 +84,7 @@ export function TrackersRowMenu({ trackerName, detailPath, pathwayPath, onEdit, 
                 close();
                 onDelete();
               }}
-              className="w-full block px-3 py-1.5 text-xs text-left text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+              className="w-full block px-3 py-1.5 text-xs text-left text-danger-fg hover:bg-danger-soft cursor-pointer"
             >
               Delete
             </button>

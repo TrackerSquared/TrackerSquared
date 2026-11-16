@@ -61,7 +61,7 @@ export function SetupForm({ onUseLogin }: SetupFormProps) {
     return (
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             <div>
-                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Create your account</h2>
+                <h2 className="text-base font-bold text-fg">Create your account</h2>
                 <p className={HELP_CLASS}>Tracker Squared has one account. You'll sign in with it from now on.</p>
             </div>
             {error && <Alert tone="error">{error}</Alert>}

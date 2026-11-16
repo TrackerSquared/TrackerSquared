@@ -32,11 +32,11 @@ import { TrackersRowMenu } from "./TrackersRowMenu";
 // actions cells count whole, so a near miss doesn't open the tracker.
 const ROW_CONTROLS = "a, button, input, label, [data-row-control], [role='menu'], [role='dialog']";
 
-const EMPTY_CLASS = "text-slate-400 dark:text-slate-500 text-xs";
-const VALUE_CLASS = "text-slate-800 dark:text-slate-100";
-const UP_CLASS = "text-emerald-600 dark:text-emerald-400";
-const DOWN_CLASS = "text-amber-600 dark:text-amber-400";
-const NEGATIVE_CLASS = "text-red-600 dark:text-red-400";
+const EMPTY_CLASS = "text-fg-subtle text-xs";
+const VALUE_CLASS = "text-fg";
+const UP_CLASS = "text-success-fg";
+const DOWN_CLASS = "text-warning-fg";
+const NEGATIVE_CLASS = "text-danger-fg";
 
 // Buffer is the one current value that's coloured: in credit or in debt.
 function bufferClass(value: number): string {
@@ -53,8 +53,8 @@ function isBelowRequired(ratio: number | null, required: number | null | undefin
   return ratio != null && required != null && required > 0 && ratio < required;
 }
 
-// One cell's text and colour. Current values are neutral; changes are green
-// when they're good news and amber when they're not.
+// One cell's text and colour. Current values are neutral; changes are in the
+// success colour when they're good news and the warning colour when they're not.
 function formatMetric(
   column: MetricColumn,
   value: number | null,
@@ -144,8 +144,8 @@ export const TrackersTableRow = memo(function TrackersTableRow({
   return (
     <tr
       onClick={handleRowClick}
-      className={`group border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors cursor-pointer ${
-        isSelected ? "bg-blue-50/40 dark:bg-blue-950/30" : ""
+      className={`group border-b border-line-subtle hover:bg-muted transition-colors cursor-pointer ${
+        isSelected ? "bg-accent-soft/40" : ""
       } ${!tracker.is_active ? "opacity-75" : ""}`}
     >
       {/* 1. Checkbox */}
@@ -155,7 +155,7 @@ export const TrackersTableRow = memo(function TrackersTableRow({
           checked={isSelected}
           onChange={onToggleSelect}
           aria-label={`Select ${tracker.name}`}
-          className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 dark:border-slate-600 dark:bg-slate-800 cursor-pointer"
+          className="w-4 h-4 rounded accent-accent focus:ring-focus border-line-emphasis cursor-pointer"
         />
       </td>
 
@@ -164,7 +164,7 @@ export const TrackersTableRow = memo(function TrackersTableRow({
         <div className="flex items-center gap-2.5 min-w-0">
           <TrackerStatusOrb
             health={trackerHealth(tracker.is_active, sources)}
-            ringClass="ring-white dark:ring-slate-900 group-hover:ring-slate-50 dark:group-hover:ring-slate-800"
+            ringClass="ring-surface group-hover:ring-muted"
           >
             <TrackerAvatar slug={tracker.slug} label={tracker.definition?.abbr} name={tracker.name} size="sm" variant="dark" />
           </TrackerStatusOrb>
@@ -172,13 +172,13 @@ export const TrackersTableRow = memo(function TrackersTableRow({
           <div className="flex items-center gap-1.5 min-w-0">
             <Link
               to={detailPath}
-              className="font-bold text-slate-900 dark:text-slate-100 text-xs sm:text-sm hover:text-blue-600 dark:hover:text-blue-400 transition-colors truncate block"
+              className="font-bold text-fg text-xs sm:text-sm hover:text-accent-fg transition-colors truncate block"
               title={tracker.name}
             >
               {tracker.name}
             </Link>
             {tracker.definition?.abbr && tracker.definition.abbr !== tracker.name && (
-              <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500 shrink-0">
+              <span className="text-[11px] font-medium text-fg-subtle shrink-0">
                 {tracker.definition.abbr}
               </span>
             )}
@@ -187,7 +187,7 @@ export const TrackersTableRow = memo(function TrackersTableRow({
                 href={tracker.url}
                 target="_blank"
                 rel="noreferrer"
-                className="text-slate-400 dark:text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 transition-colors p-0.5 shrink-0"
+                className="text-fg-subtle hover:text-accent-fg transition-colors p-0.5 shrink-0"
                 title={`Visit website for ${tracker.name}`}
               >
                 <svg
@@ -230,7 +230,7 @@ export const TrackersTableRow = memo(function TrackersTableRow({
           return (
             <td key={col.key} className={cellClass}>
               <span
-                className="text-xs text-slate-700 dark:text-slate-300 font-medium"
+                className="text-xs text-fg-secondary font-medium"
                 title={stats ? getTimestampTooltip(tracker.last_sync) : "Enable a data source in the tracker's settings to start collecting data"}
               >
                 {stats ? formatTimestamp(tracker.last_sync, settings.timeFormat) : "No data yet"}
@@ -271,18 +271,18 @@ export const TrackersTableRow = memo(function TrackersTableRow({
               }
               className={`p-1.5 rounded-lg transition-colors cursor-pointer disabled:cursor-not-allowed ${
                 isSyncSuccess
-                  ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400"
+                  ? "bg-success-soft text-success-fg"
                   : isSyncFailure
-                  ? "bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400"
-                  : "text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50"
+                  ? "bg-danger-soft text-danger-fg"
+                  : "text-fg-muted hover:text-accent-fg hover:bg-muted disabled:opacity-50"
               }`}
             >
               {isSyncSuccess ? (
-                <CheckIcon className="w-4 h-4 text-emerald-600 dark:text-emerald-400 animate-in zoom-in-75 duration-150" />
+                <CheckIcon className="w-4 h-4 text-success-fg animate-in zoom-in-75 duration-150" />
               ) : isSyncFailure ? (
-                <XIcon className="w-4 h-4 text-rose-600 dark:text-rose-400" strokeWidth={2.5} />
+                <XIcon className="w-4 h-4 text-danger-fg" strokeWidth={2.5} />
               ) : (
-                <SyncIcon className={`w-4 h-4 ${isSyncing ? "animate-pulse text-blue-600" : ""}`} />
+                <SyncIcon className={`w-4 h-4 ${isSyncing ? "animate-pulse text-accent-fg" : ""}`} />
               )}
             </button>
           </div>

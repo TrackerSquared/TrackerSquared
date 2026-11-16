@@ -46,9 +46,9 @@ export class RootErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4">
-          <div className="max-w-lg w-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl p-6 sm:p-8 space-y-6 text-center">
-            <div className="w-16 h-16 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-100 dark:border-rose-900/50 flex items-center justify-center mx-auto text-rose-500 dark:text-rose-400 shadow-inner">
+        <div className="min-h-screen bg-well flex items-center justify-center p-4">
+          <div className="max-w-lg w-full bg-surface rounded-2xl border border-line shadow-xl p-6 sm:p-8 space-y-6 text-center">
+            <div className="w-16 h-16 rounded-2xl bg-danger-soft border border-danger-line flex items-center justify-center mx-auto text-danger-fg shadow-inner">
               <svg
                 className="w-8 h-8"
                 fill="none"
@@ -66,22 +66,22 @@ export class RootErrorBoundary extends Component<Props, State> {
             </div>
 
             <div className="space-y-2">
-              <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+              <h1 className="text-xl font-bold text-fg tracking-tight">
                 An unexpected application error occurred
               </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto leading-relaxed">
+              <p className="text-xs text-fg-muted max-w-sm mx-auto leading-relaxed">
                 Tracker² encountered an unhandled exception while rendering this view. Your saved
                 data and settings remain safe.
               </p>
             </div>
 
             {this.state.error && (
-              <div className="text-left bg-slate-900 rounded-xl p-3.5 text-slate-300 font-mono text-[11px] overflow-x-auto max-h-40 border border-slate-800">
-                <span className="text-rose-400 font-bold block mb-1">
+              <div className="text-left bg-well rounded-xl p-3.5 text-fg-secondary font-mono text-[11px] overflow-x-auto max-h-40 border border-line">
+                <span className="text-danger-fg font-bold block mb-1">
                   {this.state.error.name}: {this.state.error.message}
                 </span>
                 {this.state.error.stack && (
-                  <span className="text-slate-500 whitespace-pre-wrap text-[10px]">
+                  <span className="text-fg-muted whitespace-pre-wrap text-[10px]">
                     {this.state.error.stack.split("\n").slice(1, 4).join("\n")}
                   </span>
                 )}

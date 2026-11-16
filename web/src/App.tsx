@@ -47,7 +47,7 @@ function App() {
   return (
     <RootErrorBoundary>
       <SettingsProvider>
-        <div className="app-layout min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
+        <div className="app-layout min-h-screen bg-well text-fg transition-colors">
           {/* Honour the system's reduced-motion setting for every animation */}
           <MotionConfig reducedMotion="user">
             <AuthGate>
