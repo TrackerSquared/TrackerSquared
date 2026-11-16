@@ -7,10 +7,10 @@ import { XIcon } from "./icons";
 export type AlertTone = "error" | "warning" | "info" | "success";
 
 const TONES: Record<AlertTone, string> = {
-    error: "bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-900/50 text-rose-800 dark:text-rose-200",
-    warning: "bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-900/50 text-amber-800 dark:text-amber-200",
-    info: "bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-900/50 text-blue-800 dark:text-blue-200",
-    success: "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900/50 text-emerald-800 dark:text-emerald-200",
+    error: "bg-danger-soft border-danger-line text-danger-strong",
+    warning: "bg-warning-soft border-warning-line text-warning-strong",
+    info: "bg-accent-soft border-accent-line text-accent-strong",
+    success: "bg-success-soft border-success-line text-success-strong",
 };
 
 interface AlertProps {

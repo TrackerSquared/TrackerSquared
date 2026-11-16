@@ -21,6 +21,7 @@
   --line: var(--color-slate-200);
   --line-subtle: var(--color-slate-100);
   --line-strong: var(--color-slate-200);
+  --line-emphasis: var(--color-slate-300);
 
   --accent: var(--color-blue-600);
   --accent-hover: var(--color-blue-700);
@@ -83,6 +84,7 @@
   --line: var(--color-slate-800);
   --line-subtle: var(--color-slate-800);
   --line-strong: var(--color-slate-700);
+  --line-emphasis: var(--color-slate-600);
 
   --accent-fg: var(--color-blue-400);
   --accent-strong: var(--color-blue-300);

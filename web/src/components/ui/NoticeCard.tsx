@@ -6,7 +6,7 @@ import { Card } from "./Card"
 export function NoticeCard({ title, children, as: Heading = "h2" }: { title: string; children?: ReactNode; as?: "h1" | "h2" }) {
     return (
         <Card className="p-8 sm:p-12 text-center space-y-3">
-            <Heading className="text-base font-bold text-slate-900 dark:text-slate-100">{title}</Heading>
+            <Heading className="text-base font-bold text-fg">{title}</Heading>
             {children}
         </Card>
     );

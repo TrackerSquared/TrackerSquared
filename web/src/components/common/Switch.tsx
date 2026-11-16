@@ -14,12 +14,12 @@ interface SwitchProps {
     size?: keyof typeof SIZES;
 }
 
-// The app's on/off switch: blue when on.
+// The app's on/off switch: the accent colour when on.
 export function Switch({ checked, onChange, label, "aria-label": ariaLabel, title, disabled = false, size = "md" }: SwitchProps) {
     const styles = SIZES[size];
     return (
         <label className="inline-flex items-center gap-2.5 cursor-pointer select-none shrink-0" title={title}>
-            {label && <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">{label}</span>}
+            {label && <span className="text-xs font-bold uppercase tracking-wider text-fg-secondary">{label}</span>}
             <span className="relative inline-flex items-center">
                 <input
                     type="checkbox"
@@ -31,9 +31,9 @@ export function Switch({ checked, onChange, label, "aria-label": ariaLabel, titl
                     onChange={(e) => onChange(e.target.checked)}
                 />
                 <span
-                    className={`${styles.track} bg-slate-200 dark:bg-slate-700 peer-checked:bg-blue-600 peer-disabled:opacity-50 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500 rounded-full transition-colors duration-200`}
+                    className={`${styles.track} bg-track peer-checked:bg-accent peer-disabled:opacity-50 peer-focus-visible:ring-2 peer-focus-visible:ring-focus rounded-full transition-colors duration-200`}
                 />
-                <span className={`absolute ${styles.knob} bg-white rounded-full shadow-sm transition-transform duration-200 ${styles.on}`} />
+                <span className={`absolute ${styles.knob} bg-on-solid rounded-full shadow-sm transition-transform duration-200 ${styles.on}`} />
             </span>
         </label>
     );

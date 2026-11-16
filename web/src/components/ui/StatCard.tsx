@@ -4,10 +4,10 @@ import { Skeleton } from "./Skeleton";
 
 // The same value colours as the dashboard's stat cards.
 const TONE_VALUE = {
-  default: "text-slate-900 dark:text-slate-100",
-  good: "text-emerald-600 dark:text-emerald-400",
-  warn: "text-yellow-600 dark:text-yellow-400",
-  bad: "text-red-600 dark:text-red-400",
+  default: "text-fg",
+  good: "text-success-fg",
+  warn: "text-stale-fg",
+  bad: "text-danger-fg",
 };
 
 export interface StatCardProps {
@@ -31,7 +31,7 @@ export interface StatCardProps {
 export function StatCard({ label, icon, value, detail, tone = "default", title, onClick, isPressed, isLoading = false }: StatCardProps) {
   const body = (
     <>
-      <span className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 min-w-0">
+      <span className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-fg-subtle min-w-0">
         {icon && <span className="shrink-0 flex [&>svg]:w-3.5 [&>svg]:h-3.5">{icon}</span>}
         <span className="truncate">{label}</span>
       </span>
@@ -43,7 +43,7 @@ export function StatCard({ label, icon, value, detail, tone = "default", title, 
           {value}
         </span>
       )}
-      {detail && !isLoading && <span className="block text-[11px] text-slate-500 dark:text-slate-400 truncate">{detail}</span>}
+      {detail && !isLoading && <span className="block text-[11px] text-fg-muted truncate">{detail}</span>}
     </>
   );
   if (!onClick || isLoading) {
@@ -59,10 +59,10 @@ export function StatCard({ label, icon, value, detail, tone = "default", title, 
       onClick={onClick}
       aria-pressed={isPressed}
       title={title}
-      className={`min-w-0 text-left p-3 rounded-2xl bg-white dark:bg-slate-900 border shadow-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+      className={`min-w-0 text-left p-3 rounded-2xl bg-surface border shadow-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
         isPressed
-          ? "border-blue-400 dark:border-blue-600 ring-1 ring-blue-400/40"
-          : "border-slate-200 dark:border-slate-800 hover:border-blue-300 dark:hover:border-blue-700"
+          ? "border-focus ring-1 ring-focus/40"
+          : "border-line hover:border-accent-line"
       }`}
     >
       {body}

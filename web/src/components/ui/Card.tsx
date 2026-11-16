@@ -1,4 +1,4 @@
-// <Card>: the white rounded box that pages are built from. It sets only the
+// <Card>: the rounded box that pages are built from. It sets only the
 // surface (background, border, radius, shadow); padding and layout come from
 // className. Use SectionCard for a card with a title row.
 import type { HTMLAttributes } from "react";
@@ -11,7 +11,7 @@ export function Card({ as: Tag = "div", className = "", ...rest }: CardProps) {
     return (
         <Tag
             {...rest}
-            className={`bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs ${className}`}
+            className={`bg-surface rounded-2xl border border-line shadow-xs ${className}`}
         />
     );
 }

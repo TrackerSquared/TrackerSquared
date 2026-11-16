@@ -23,7 +23,7 @@ export function RefreshButton({ onClick, busy = false, disabled = false, what, v
             disabled={busy || disabled}
             title={`${label}. Doesn't fetch new data from trackers.`}
             aria-label={label}
-            icon={<RefreshIcon className={busy ? "animate-spin text-blue-600 dark:text-blue-400" : undefined} />}
+            icon={<RefreshIcon className={busy ? "animate-spin text-accent-fg" : undefined} />}
         />
     );
 }

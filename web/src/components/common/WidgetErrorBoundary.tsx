@@ -41,15 +41,15 @@ export class WidgetErrorBoundary extends Component<Props, State> {
     render() {
         if (this.state.hasError) {
             return (
-                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-rose-200 dark:border-rose-900/60 p-6 shadow-xs text-center space-y-3 my-2">
-                    <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto text-base font-bold">
+                <div className="bg-surface rounded-2xl border border-danger-line p-6 shadow-xs text-center space-y-3 my-2">
+                    <div className="w-10 h-10 rounded-xl bg-danger-soft text-danger-fg flex items-center justify-center mx-auto text-base font-bold">
                         ⚠
                     </div>
                     <div>
-                        <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                        <h4 className="text-sm font-bold text-fg">
                             {this.props.widgetName ? `Error loading ${this.props.widgetName}` : (this.props.fallbackTitle || "Failed to render component")}
                         </h4>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
+                        <p className="text-xs text-fg-muted mt-1 max-w-sm mx-auto">
                             {this.state.error?.message || "An error occurred while displaying this section."}
                         </p>
                     </div>

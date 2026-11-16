@@ -54,6 +54,7 @@
   --color-line: var(--line);
   --color-line-subtle: var(--line-subtle);
   --color-line-strong: var(--line-strong);
+  --color-line-emphasis: var(--line-emphasis);
 
   /* Accent and status. For each: the solid fill, its hover, -fg for text and
      icons, -strong for text on a tint, -soft for a tinted background, -line
@@ -138,6 +139,7 @@
 
   --line-subtle: color-mix(in oklab, var(--line) 55%, var(--surface));
   --line-strong: color-mix(in oklab, var(--line) 85%, var(--fg));
+  --line-emphasis: color-mix(in oklab, var(--line) 70%, var(--fg));
 
   --accent-hover: color-mix(in oklab, var(--accent) 88%, var(--fg));
   --accent-fg: var(--accent);

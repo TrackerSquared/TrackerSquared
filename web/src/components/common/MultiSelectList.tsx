@@ -50,15 +50,15 @@ export function MultiSelectList({
                 aria-label={ariaLabel}
             />
             {value.length === 0 ? (
-                emptyMessage && <p className="text-xs text-slate-400 dark:text-slate-500">{emptyMessage}</p>
+                emptyMessage && <p className="text-xs text-fg-subtle">{emptyMessage}</p>
             ) : (
-                <ul className="rounded-xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
+                <ul className="rounded-xl border border-line divide-y divide-line-subtle bg-surface">
                     {value.map((v) => {
                         const option = byValue.get(v)
                         return (
                             <li key={v} className="flex items-center gap-2.5 pl-3 pr-1.5 py-1.5">
                                 {option?.icon}
-                                <span className="flex-1 min-w-0 text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
+                                <span className="flex-1 min-w-0 text-xs font-semibold text-fg truncate">
                                     {option?.label ?? `#${v}`}
                                 </span>
                                 <IconButton

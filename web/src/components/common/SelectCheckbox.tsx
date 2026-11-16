@@ -25,7 +25,7 @@ export function SelectCheckbox({ checked, indeterminate = false, onToggle, label
                 onToggle(e.shiftKey);
             }}
             aria-label={label}
-            className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 dark:border-slate-600 dark:bg-slate-800 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+            className="w-4 h-4 rounded accent-accent focus:ring-focus border-line-emphasis cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
         />
     );
 }

@@ -43,7 +43,7 @@ export function Modal({ isOpen, onClose, title, subtitle, icon, tone = "default"
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.15 }}
-                    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+                    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay backdrop-blur-xs"
                     onClick={() => !locked && onClose()}
                 >
                     <motion.div
@@ -55,30 +55,30 @@ export function Modal({ isOpen, onClose, title, subtitle, icon, tone = "default"
                         aria-modal="true"
                         aria-labelledby={titleId}
                         onClick={(e) => e.stopPropagation()}
-                        className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden"
+                        className="w-full max-w-md bg-surface rounded-2xl border border-line shadow-xl overflow-hidden"
                     >
                         <div className="p-6 space-y-4">
                             <div
                                 className={`flex items-center gap-3 ${
-                                    isDanger ? "text-red-600 dark:text-red-400" : "text-blue-600 dark:text-blue-400"
+                                    isDanger ? "text-danger-fg" : "text-accent-fg"
                                 }`}
                             >
                                 {icon && (
                                     <div
                                         className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border [&>svg]:w-5 [&>svg]:h-5 ${
                                             isDanger
-                                                ? "bg-red-50 dark:bg-red-950/50 border-red-100 dark:border-red-900/50"
-                                                : "bg-blue-50 dark:bg-blue-950/50 border-blue-100 dark:border-blue-900/50"
+                                                ? "bg-danger-soft border-danger-line"
+                                                : "bg-accent-soft border-accent-line"
                                         }`}
                                     >
                                         {icon}
                                     </div>
                                 )}
                                 <div>
-                                    <h3 id={titleId} className="text-base font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+                                    <h3 id={titleId} className="text-base font-bold text-fg tracking-tight">
                                         {title}
                                     </h3>
-                                    {subtitle && <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</p>}
+                                    {subtitle && <p className="text-xs text-fg-muted mt-0.5">{subtitle}</p>}
                                 </div>
                             </div>
 

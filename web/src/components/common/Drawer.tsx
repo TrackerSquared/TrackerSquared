@@ -66,7 +66,7 @@ export function Drawer({ isOpen, onClose, title, description, icon, iconTile = t
                         exit={{ opacity: 0 }}
                         transition={{ duration: 0.2 }}
                         onClick={onClose}
-                        className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs cursor-pointer"
+                        className="fixed inset-0 bg-overlay backdrop-blur-xs cursor-pointer"
                     />
 
                     <div className="fixed inset-y-0 right-0 max-w-full flex pl-4 sm:pl-10">
@@ -78,20 +78,20 @@ export function Drawer({ isOpen, onClose, title, description, icon, iconTile = t
                             animate={{ x: 0 }}
                             exit={{ x: "100%" }}
                             transition={{ type: "spring", stiffness: 360, damping: 32 }}
-                            className={`w-screen ${WIDTHS[width]} bg-white dark:bg-slate-900 shadow-2xl border-l border-slate-200 dark:border-slate-800 flex flex-col overscroll-contain`}
+                            className={`w-screen ${WIDTHS[width]} bg-surface shadow-2xl border-l border-line flex flex-col overscroll-contain`}
                         >
-                            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 bg-slate-50/50 dark:bg-slate-900/50 shrink-0">
+                            <div className="px-6 py-4 border-b border-line flex items-center justify-between gap-3 bg-well shrink-0">
                                 <div className="flex items-center gap-2.5 min-w-0">
                                     {icon && iconTile && (
-                                        <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border border-blue-200/50 dark:border-blue-900/50 shrink-0">
+                                        <div className="p-2 rounded-xl bg-accent-soft text-accent-fg border border-accent-line shrink-0">
                                             {icon}
                                         </div>
                                     )}
                                     {icon && !iconTile && icon}
                                     <div className="min-w-0">
-                                        <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 tracking-tight truncate">{title}</h2>
+                                        <h2 className="text-sm font-bold text-fg tracking-tight truncate">{title}</h2>
                                         {description && (
-                                            <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{description}</p>
+                                            <p className="text-xs text-fg-muted truncate">{description}</p>
                                         )}
                                     </div>
                                 </div>

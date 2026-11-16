@@ -42,7 +42,7 @@ export function BackLink({ fallback, className = "", children }: BackLinkProps) 
         <Link
             to={back.to}
             onClick={onClick}
-            className={`flex w-fit items-center gap-1 max-w-full text-xs font-semibold text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200 ${className}`}
+            className={`flex w-fit items-center gap-1 max-w-full text-xs font-semibold text-fg-muted hover:text-fg ${className}`}
         >
             <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />

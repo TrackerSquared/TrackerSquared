@@ -245,13 +245,13 @@ export function CustomSelect<T extends string = string>({
     const activeId = isOpen && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined;
 
     const chevron = (
-        <ChevronDownIcon className={`w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0 transition-transform duration-150 ${
-                isOpen ? "rotate-180 text-blue-600 dark:text-blue-400" : ""
+        <ChevronDownIcon className={`w-3.5 h-3.5 text-fg-subtle shrink-0 transition-transform duration-150 ${
+                isOpen ? "rotate-180 text-accent-fg" : ""
             }`} strokeWidth={2.5} />
     );
 
     const triggerShape = `w-full flex items-center justify-between gap-2 ${TRIGGER_SIZES[size]} rounded-xl border transition-all text-left`;
-    const openColors = "border-blue-500 ring-2 ring-blue-500/20 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100";
+    const openColors = "border-focus ring-2 ring-focus/20 bg-raised text-fg";
 
     return (
         <div ref={rootRef} className={`relative inline-block ${className}`}>
@@ -279,7 +279,7 @@ export function CustomSelect<T extends string = string>({
                             autoComplete="off"
                             spellCheck={false}
                             placeholder={selectedOption?.label ?? searchPlaceholder}
-                            className="flex-1 min-w-0 p-0 border-0 bg-transparent font-medium focus:outline-none focus:ring-0 placeholder:font-normal placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                            className="flex-1 min-w-0 p-0 border-0 bg-transparent font-medium focus:outline-none focus:ring-0 placeholder:font-normal placeholder:text-fg-subtle"
                         />
                     </span>
                     <button
@@ -311,22 +311,22 @@ export function CustomSelect<T extends string = string>({
                     aria-activedescendant={activeId}
                     onClick={() => (isOpen ? close() : open())}
                     onKeyDown={handleKeyDown}
-                    className={`${triggerShape} select-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed ${
+                    className={`${triggerShape} select-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-50 disabled:cursor-not-allowed ${
                         isOpen
                             ? openColors
                             : highlighted
-                              ? "border-blue-300 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300"
-                              : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 hover:border-slate-300 dark:hover:border-slate-600"
+                              ? "border-accent-line bg-accent-soft text-accent-strong"
+                              : "border-line-strong bg-raised text-fg hover:border-line-emphasis"
                     } ${triggerClassName}`}
                 >
                     <span className="flex items-center gap-2 min-w-0">
                         {selectedOption?.icon}
                         <span className="truncate font-medium">
-                            {prefix && <span className="font-normal text-slate-400 dark:text-slate-500 mr-1">{prefix}</span>}
+                            {prefix && <span className="font-normal text-fg-subtle mr-1">{prefix}</span>}
                             {selectedOption ? (
                                 selectedOption.label
                             ) : (
-                                <span className="text-slate-400 dark:text-slate-500">{placeholder}</span>
+                                <span className="text-fg-subtle">{placeholder}</span>
                             )}
                         </span>
                     </span>
@@ -352,16 +352,16 @@ export function CustomSelect<T extends string = string>({
                                 maxHeight: position?.maxHeight ?? LIST_MAX_HEIGHT,
                                 visibility: position ? "visible" : "hidden",
                             }}
-                            className={`z-[60] ${size === "md" ? "" : "w-max max-w-xs"} rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl py-1 overflow-y-auto overscroll-contain ${dropdownClassName}`}
+                            className={`z-[60] ${size === "md" ? "" : "w-max max-w-xs"} rounded-xl bg-surface border border-line shadow-xl py-1 overflow-y-auto overscroll-contain ${dropdownClassName}`}
                         >
                             {heading && (
-                                <div className="px-3 pt-1 pb-1.5 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+                                <div className="px-3 pt-1 pb-1.5 text-[10px] font-bold text-fg-subtle uppercase tracking-wider">
                                     {heading}
                                 </div>
                             )}
                             <div role="listbox" id={listId} aria-label={ariaLabel ?? heading}>
                                 {visibleOptions.length === 0 && (
-                                    <div className="px-3 py-3 text-xs text-slate-400 dark:text-slate-500 text-center">No matches</div>
+                                    <div className="px-3 py-3 text-xs text-fg-subtle text-center">No matches</div>
                                 )}
                                 {visibleOptions.map((opt, index) => {
                                     const isSelected = opt.value === value;
@@ -382,25 +382,25 @@ export function CustomSelect<T extends string = string>({
                                                 opt.disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer"
                                             } ${
                                                 isSelected
-                                                    ? "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-semibold"
+                                                    ? "bg-accent-soft text-accent-strong font-semibold"
                                                     : isActive
-                                                      ? "bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100"
-                                                      : "text-slate-700 dark:text-slate-300"
-                                            } ${isSelected && isActive ? "ring-1 ring-inset ring-blue-200 dark:ring-blue-900" : ""}`}
+                                                      ? "bg-muted text-fg"
+                                                      : "text-fg-secondary"
+                                            } ${isSelected && isActive ? "ring-1 ring-inset ring-accent-line" : ""}`}
                                         >
                                             <span className="flex items-center gap-2 min-w-0">
                                                 {opt.icon}
                                                 <span className="min-w-0">
                                                     <span className="block truncate">{opt.label}</span>
                                                     {opt.description && (
-                                                        <span className="block text-[10px] text-slate-400 dark:text-slate-500 truncate font-normal">
+                                                        <span className="block text-[10px] text-fg-subtle truncate font-normal">
                                                             {opt.description}
                                                         </span>
                                                     )}
                                                 </span>
                                             </span>
                                             {opt.meta !== undefined && (
-                                                <span className="shrink-0 text-[10px] font-mono font-semibold text-slate-400 dark:text-slate-500">{opt.meta}</span>
+                                                <span className="shrink-0 text-[10px] font-mono font-semibold text-fg-subtle">{opt.meta}</span>
                                             )}
                                         </div>
                                     );

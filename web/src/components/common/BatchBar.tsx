@@ -47,14 +47,14 @@ export function BatchBar({ count, onClear, note, children }: BatchBarProps) {
                     <div
                         role="toolbar"
                         aria-label="Actions for selected rows"
-                        className="pointer-events-auto flex flex-wrap items-center gap-2 sm:gap-3 bg-slate-900/95 text-white backdrop-blur-md px-4 py-2.5 rounded-2xl shadow-2xl border border-slate-700/60 text-xs"
+                        className="pointer-events-auto flex flex-wrap items-center gap-2 sm:gap-3 bg-inverse/95 text-on-inverse backdrop-blur-md px-4 py-2.5 rounded-2xl shadow-2xl border border-on-inverse/15 text-xs"
                     >
-                        <div className="flex items-center gap-2 pr-2 border-r border-slate-700">
-                            <span className="min-w-5 h-5 px-1.5 rounded-full bg-blue-500 text-white font-bold flex items-center justify-center text-[11px] tabular-nums">
+                        <div className="flex items-center gap-2 pr-2 border-r border-on-inverse/20">
+                            <span className="min-w-5 h-5 px-1.5 rounded-full bg-accent text-on-solid font-bold flex items-center justify-center text-[11px] tabular-nums">
                                 {shownCount.toLocaleString()}
                             </span>
-                            <span className="font-semibold text-slate-200 hidden sm:inline">selected</span>
-                            {note && <span className="text-slate-400 hidden sm:inline">{note}</span>}
+                            <span className="font-semibold text-on-inverse/85 hidden sm:inline">selected</span>
+                            {note && <span className="text-on-inverse/60 hidden sm:inline">{note}</span>}
                         </div>
 
                         {children}
@@ -64,7 +64,7 @@ export function BatchBar({ count, onClear, note, children }: BatchBarProps) {
                             onClick={onClear}
                             title="Clear selection (Esc)"
                             aria-label="Clear selection"
-                            className="ml-1 text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
+                            className="ml-1 text-on-inverse/60 hover:text-on-inverse p-1 rounded-lg hover:bg-on-inverse/10 transition-colors cursor-pointer"
                         >
                             <XIcon className="w-4 h-4" />
                         </button>
@@ -119,8 +119,8 @@ export function BatchBarButton({
             aria-haspopup={ariaExpanded !== undefined ? "dialog" : undefined}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 font-semibold rounded-xl transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                 tone === "danger"
-                    ? "bg-red-600/80 hover:bg-red-600 text-white"
-                    : "bg-slate-800 hover:bg-slate-700 text-slate-100 hover:text-white"
+                    ? "bg-danger/80 hover:bg-danger text-on-solid"
+                    : "bg-on-inverse/10 hover:bg-on-inverse/20 text-on-inverse"
             }`}
         >
             {showSpinner ? SPINNER : icon}
@@ -154,9 +154,9 @@ export function BatchBarMenu({ width, heading, children, ...button }: BatchBarMe
                             initial={{ opacity: 0, y: 4 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ duration: 0.12 }}
-                            className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl py-1 text-slate-700 dark:text-slate-300"
+                            className="rounded-xl bg-surface border border-line shadow-xl py-1 text-fg-secondary"
                         >
-                            <div className="px-3 pt-1 pb-1.5 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+                            <div className="px-3 pt-1 pb-1.5 text-[10px] font-bold text-fg-subtle uppercase tracking-wider">
                                 {heading}
                             </div>
                             {children(close)}

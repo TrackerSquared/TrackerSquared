@@ -38,14 +38,14 @@ export function SortableHeader<F extends string>({
                 type="button"
                 title={title}
                 onClick={() => onSort(field)}
-                className={`group/sort inline-flex items-center gap-1 uppercase tracking-wider cursor-pointer hover:text-slate-700 dark:hover:text-slate-200 transition-colors ${
+                className={`group/sort inline-flex items-center gap-1 uppercase tracking-wider cursor-pointer hover:text-fg-secondary transition-colors ${
                     align === "right" ? "flex-row-reverse" : ""
-                } ${isSorted ? "text-slate-700 dark:text-slate-200" : ""}`}
+                } ${isSorted ? "text-fg-secondary" : ""}`}
             >
                 <span>{label}</span>
                 <Icon
                     className={`${iconClass} ${
-                        isSorted ? "text-blue-600 dark:text-blue-400" : "opacity-0 group-hover/sort:opacity-100 transition-opacity"
+                        isSorted ? "text-accent-fg" : "opacity-0 group-hover/sort:opacity-100 transition-opacity"
                     }`}
                     strokeWidth={2.5}
                 />

@@ -33,20 +33,20 @@ export function FilterPopover({ summary, prefix, active, heading, onReset, child
                 onClick={toggle}
                 aria-haspopup="dialog"
                 aria-expanded={isOpen}
-                className={`flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs rounded-xl border transition-all text-left select-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                className={`flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs rounded-xl border transition-all text-left select-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                     isOpen
-                        ? "border-blue-500 ring-2 ring-blue-500/20 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                        ? "border-focus ring-2 ring-focus/20 bg-raised text-fg"
                         : active
-                          ? "border-blue-300 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300"
-                          : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 hover:border-slate-300 dark:hover:border-slate-600"
+                          ? "border-accent-line bg-accent-soft text-accent-strong"
+                          : "border-line-strong bg-raised text-fg hover:border-line-emphasis"
                 }`}
             >
                 <span className="truncate font-medium max-w-48">
-                    {prefix && <span className="font-normal text-slate-400 dark:text-slate-500 mr-1">{prefix}</span>}
+                    {prefix && <span className="font-normal text-fg-subtle mr-1">{prefix}</span>}
                     {summary}
                 </span>
-                <ChevronDownIcon className={`w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0 transition-transform duration-150 ${
-                        isOpen ? "rotate-180 text-blue-600 dark:text-blue-400" : ""
+                <ChevronDownIcon className={`w-3.5 h-3.5 text-fg-subtle shrink-0 transition-transform duration-150 ${
+                        isOpen ? "rotate-180 text-accent-fg" : ""
                     }`} strokeWidth={2.5} />
             </button>
 
@@ -60,18 +60,18 @@ export function FilterPopover({ summary, prefix, active, heading, onReset, child
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.12 }}
                         style={{ position: "fixed", top: position.top, left: position.left, width }}
-                        className="z-[60] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl py-1"
+                        className="z-[60] rounded-xl bg-surface border border-line shadow-xl py-1"
                     >
-                        <div className="px-3 pt-1 pb-1.5 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+                        <div className="px-3 pt-1 pb-1.5 text-[10px] font-bold text-fg-subtle uppercase tracking-wider">
                             {heading}
                         </div>
                         {children}
-                        <div className="mt-1 px-3 pt-1.5 pb-1 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                        <div className="mt-1 px-3 pt-1.5 pb-1 border-t border-line-subtle flex items-center justify-between">
                             <button
                                 type="button"
                                 onClick={onReset}
                                 disabled={!active}
-                                className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 disabled:opacity-40 disabled:cursor-default cursor-pointer"
+                                className="text-xs font-semibold text-accent-fg hover:text-accent-strong disabled:opacity-40 disabled:cursor-default cursor-pointer"
                             >
                                 Reset
                             </button>
@@ -81,7 +81,7 @@ export function FilterPopover({ summary, prefix, active, heading, onReset, child
                                     close();
                                     buttonRef.current?.focus();
                                 }}
-                                className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
+                                className="text-xs font-semibold text-fg-muted hover:text-fg cursor-pointer"
                             >
                                 Done
                             </button>

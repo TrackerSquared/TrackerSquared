@@ -32,8 +32,8 @@ const SIZE_STYLES = {
 const PROFILE_MAX_UPSCALE = 2;
 
 const VARIANT_FALLBACK_STYLES = {
-  dark: "bg-gradient-to-br from-slate-800 to-slate-950 text-white font-bold tracking-tight shadow-2xs",
-  blue: "bg-blue-50 dark:bg-blue-950/60 border border-blue-100 dark:border-blue-900/60 text-blue-600 dark:text-blue-400 font-extrabold shadow-2xs",
+  dark: "bg-gradient-to-br from-inverse/85 to-inverse text-on-inverse font-bold tracking-tight shadow-2xs",
+  blue: "bg-accent-soft border border-accent-line text-accent-fg font-extrabold shadow-2xs",
 };
 
 export function TrackerAvatar({
@@ -67,7 +67,7 @@ export function TrackerAvatar({
     const maxSize = isProfile && naturalWidth > 0 ? naturalWidth * PROFILE_MAX_UPSCALE : undefined;
     return (
       <div
-        className={`bg-white dark:bg-slate-800 shadow-2xs flex items-center justify-center shrink-0 overflow-hidden ring-1 ring-inset ring-black/10 dark:ring-white/10 ${isProfile ? "p-3" : ""} ${sizeClasses} ${className}`}
+        className={`bg-raised shadow-2xs flex items-center justify-center shrink-0 overflow-hidden ring-1 ring-inset ring-fg/10 ${isProfile ? "p-3" : ""} ${sizeClasses} ${className}`}
         title={name || label || slug}
       >
         <img

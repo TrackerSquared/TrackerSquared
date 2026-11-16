@@ -11,15 +11,15 @@ export type ButtonSize = "sm" | "md";
 // Every variant has a border (transparent on the solid ones) so a primary and a
 // secondary button side by side are the same height. The focus ring sits a
 // little outside the button so it shows on the solid colours too.
-const BASE = `inline-flex items-center justify-center text-xs border transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${FOCUS_VISIBLE_RING} focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-slate-900`;
+const BASE = `inline-flex items-center justify-center text-xs border transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${FOCUS_VISIBLE_RING} focus-visible:ring-offset-2 focus-visible:ring-offset-surface`;
 
 const VARIANTS: Record<ButtonVariant, string> = {
-    primary: "font-bold text-white bg-blue-600 border-transparent hover:bg-blue-700 active:bg-blue-800 shadow-xs",
+    primary: "font-bold text-on-solid bg-accent border-transparent hover:bg-accent-hover active:brightness-90 shadow-xs",
     secondary:
-        "font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700",
-    danger: "font-bold text-white bg-rose-600 border-transparent hover:bg-rose-700 active:bg-rose-800 shadow-xs",
-    ghost: "font-semibold text-slate-600 dark:text-slate-400 border-transparent hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800",
-    success: "font-bold text-white bg-emerald-600 border-transparent hover:bg-emerald-700 shadow-xs",
+        "font-semibold text-fg-secondary bg-raised border-line-strong hover:bg-muted",
+    danger: "font-bold text-on-solid bg-danger border-transparent hover:bg-danger-hover active:brightness-90 shadow-xs",
+    ghost: "font-semibold text-fg-muted border-transparent hover:text-fg hover:bg-muted",
+    success: "font-bold text-on-solid bg-success border-transparent hover:bg-success-hover shadow-xs",
 };
 
 // Icons inside a text button are drawn at 14px whatever size they were made at.
@@ -43,11 +43,11 @@ export type IconButtonVariant = "secondary" | "ghost" | "danger" | "danger-ghost
 
 const ICON_VARIANTS: Record<IconButtonVariant, string> = {
     secondary:
-        "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700",
-    ghost: "text-slate-400 dark:text-slate-500 border-transparent hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800",
-    danger: "text-slate-400 dark:text-slate-500 bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:border-rose-200 dark:hover:border-rose-900",
-    "danger-ghost": "text-slate-400 dark:text-slate-500 border-transparent hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40",
-    "danger-solid": "text-white bg-rose-600 border-transparent hover:bg-rose-700 active:bg-rose-800 shadow-xs",
+        "text-fg-muted hover:text-fg bg-raised border-line-strong hover:bg-muted",
+    ghost: "text-fg-subtle border-transparent hover:text-fg hover:bg-muted",
+    danger: "text-fg-subtle bg-raised border-line-strong hover:text-danger-fg hover:bg-danger-soft hover:border-danger-line",
+    "danger-ghost": "text-fg-subtle border-transparent hover:text-danger-fg hover:bg-danger-soft",
+    "danger-solid": "text-on-solid bg-danger border-transparent hover:bg-danger-hover active:brightness-90 shadow-xs",
 };
 
 // The classes for a text button, for things that aren't a <button> but should
