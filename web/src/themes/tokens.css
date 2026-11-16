@@ -1,0 +1,193 @@
+/* The app's colour roles. Components use these names (bg-surface, text-fg,
+   border-line…) and never a raw palette shade, so a theme only has to change
+   the values behind them.
+
+   A theme file (see tracker2.css) sets the base values below for
+   [data-theme="<id>"], and again for [data-theme="<id>"].dark if it has a dark
+   variant. Everything under "Derived" is worked out from the base values; a
+   theme may set any of those too when the derived colour isn't good enough.
+
+   Base values every theme sets:
+     --canvas         the page behind everything
+     --surface        cards, drawers, modals
+     --raised         things that sit on a surface: inputs, secondary buttons, popovers
+     --fg             main text
+     --fg-secondary   body text that isn't a heading or a value
+     --fg-muted       labels and help text
+     --fg-subtle      placeholders, captions, quiet icons
+     --line           the normal border
+     --accent         primary buttons, links, selection
+     --success        things that worked or are healthy
+     --warning        needs attention
+     --danger         errors and anything that deletes or breaks
+     --stale          data that is out of date (kept apart from --warning)
+     --on-solid       text on a solid accent/success/danger fill
+*/
+
+@theme {
+  /* Small print. No line-height of their own, like the text-[11px] and
+     text-[10px] they replace. */
+  --text-2xs: 0.6875rem;
+  --text-3xs: 0.625rem;
+}
+
+@theme inline {
+  /* Surfaces */
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-well: var(--well);
+  --color-muted: var(--muted);
+  --color-track: var(--track);
+  --color-inverse: var(--inverse);
+  --color-on-inverse: var(--on-inverse);
+  --color-overlay: var(--overlay);
+
+  /* Text */
+  --color-fg: var(--fg);
+  --color-fg-secondary: var(--fg-secondary);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-fg-faint: var(--fg-faint);
+
+  /* Borders */
+  --color-line: var(--line);
+  --color-line-subtle: var(--line-subtle);
+  --color-line-strong: var(--line-strong);
+
+  /* Accent and status. For each: the solid fill, its hover, -fg for text and
+     icons, -strong for text on a tint, -soft for a tinted background, -line
+     for a tinted border or ring. */
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-line: var(--accent-line);
+
+  --color-success: var(--success);
+  --color-success-hover: var(--success-hover);
+  --color-success-fg: var(--success-fg);
+  --color-success-strong: var(--success-strong);
+  --color-success-soft: var(--success-soft);
+  --color-success-line: var(--success-line);
+
+  --color-warning: var(--warning);
+  --color-warning-hover: var(--warning-hover);
+  --color-warning-fg: var(--warning-fg);
+  --color-warning-strong: var(--warning-strong);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-line: var(--warning-line);
+
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-fg: var(--danger-fg);
+  --color-danger-strong: var(--danger-strong);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-line: var(--danger-line);
+
+  --color-stale: var(--stale);
+  --color-stale-hover: var(--stale-hover);
+  --color-stale-fg: var(--stale-fg);
+  --color-stale-strong: var(--stale-strong);
+  --color-stale-soft: var(--stale-soft);
+  --color-stale-line: var(--stale-line);
+
+  --color-on-solid: var(--on-solid);
+  --color-focus: var(--focus);
+
+  /* Charts */
+  --color-viz-1: var(--viz-1);
+  --color-viz-2: var(--viz-2);
+  --color-viz-3: var(--viz-3);
+  --color-viz-4: var(--viz-4);
+  --color-viz-5: var(--viz-5);
+  --color-viz-6: var(--viz-6);
+  --color-viz-7: var(--viz-7);
+  --color-viz-8: var(--viz-8);
+  --color-viz-9: var(--viz-9);
+  --color-viz-10: var(--viz-10);
+  --color-viz-11: var(--viz-11);
+  --color-viz-12: var(--viz-12);
+  --color-chart-grid: var(--chart-grid);
+  --color-chart-axis: var(--chart-axis);
+
+  /* Tone: for a chip or icon whose colour is data (a metric, a category)
+     rather than a role. Set --tone on the element, e.g.
+     style={{ "--tone": color }}, and use bg-tone-soft, text-tone-fg,
+     ring-tone-line or bg-tone. */
+  --color-tone: var(--tone);
+  --color-tone-fg: color-mix(in oklab, var(--tone) 75%, var(--fg));
+  --color-tone-soft: color-mix(in oklab, var(--tone) 12%, transparent);
+  --color-tone-line: color-mix(in oklab, var(--tone) 28%, transparent);
+}
+
+/* Derived values. Declared for every themed element (not just :root) so a
+   theme preview nested in the page works them out from its own base values. */
+[data-theme] {
+  color-scheme: light;
+
+  --well: color-mix(in oklab, var(--fg) 3%, var(--surface));
+  --muted: color-mix(in oklab, var(--fg) 7%, var(--surface));
+  --track: color-mix(in oklab, var(--fg) 15%, var(--surface));
+  --inverse: color-mix(in oklab, var(--fg) 90%, var(--surface));
+  --on-inverse: var(--surface);
+  --overlay: rgb(0 0 0 / 0.5);
+
+  --fg-faint: color-mix(in oklab, var(--fg-subtle) 55%, var(--surface));
+
+  --line-subtle: color-mix(in oklab, var(--line) 55%, var(--surface));
+  --line-strong: color-mix(in oklab, var(--line) 85%, var(--fg));
+
+  --accent-hover: color-mix(in oklab, var(--accent) 88%, var(--fg));
+  --accent-fg: var(--accent);
+  --accent-strong: color-mix(in oklab, var(--accent) 75%, var(--fg));
+  --accent-soft: color-mix(in oklab, var(--accent) 12%, transparent);
+  --accent-line: color-mix(in oklab, var(--accent) 30%, transparent);
+
+  --success-hover: color-mix(in oklab, var(--success) 88%, var(--fg));
+  --success-fg: var(--success);
+  --success-strong: color-mix(in oklab, var(--success) 75%, var(--fg));
+  --success-soft: color-mix(in oklab, var(--success) 12%, transparent);
+  --success-line: color-mix(in oklab, var(--success) 30%, transparent);
+
+  --warning-hover: color-mix(in oklab, var(--warning) 88%, var(--fg));
+  --warning-fg: var(--warning);
+  --warning-strong: color-mix(in oklab, var(--warning) 75%, var(--fg));
+  --warning-soft: color-mix(in oklab, var(--warning) 12%, transparent);
+  --warning-line: color-mix(in oklab, var(--warning) 30%, transparent);
+
+  --danger-hover: color-mix(in oklab, var(--danger) 88%, var(--fg));
+  --danger-fg: var(--danger);
+  --danger-strong: color-mix(in oklab, var(--danger) 75%, var(--fg));
+  --danger-soft: color-mix(in oklab, var(--danger) 12%, transparent);
+  --danger-line: color-mix(in oklab, var(--danger) 30%, transparent);
+
+  --stale-hover: color-mix(in oklab, var(--stale) 88%, var(--fg));
+  --stale-fg: var(--stale);
+  --stale-strong: color-mix(in oklab, var(--stale) 75%, var(--fg));
+  --stale-soft: color-mix(in oklab, var(--stale) 12%, transparent);
+  --stale-line: color-mix(in oklab, var(--stale) 30%, transparent);
+
+  --focus: var(--accent);
+
+  /* Tracker series colours, shared by every theme. */
+  --viz-1: #2563eb;
+  --viz-2: #10b981;
+  --viz-3: #8b5cf6;
+  --viz-4: #f59e0b;
+  --viz-5: #06b6d4;
+  --viz-6: #ec4899;
+  --viz-7: #f97316;
+  --viz-8: #14b8a6;
+  --viz-9: #6366f1;
+  --viz-10: #84cc16;
+  --viz-11: #e11d48;
+  --viz-12: #a855f7;
+  --chart-grid: var(--line-subtle);
+  --chart-axis: var(--fg-subtle);
+}
+
+[data-theme].dark {
+  color-scheme: dark;
+}

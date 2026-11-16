@@ -1,10 +1,9 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "./themes/tokens.css";
+@import "./themes/tracker2.css";
 
 @theme {
-  --color-slate-750: #253347;
-  --color-slate-850: #172033;
-
   /* For loading placeholders (use instead of animate-pulse). The placeholder
      keeps its space but stays invisible for the first 150ms, so a fast load
      never flashes it. After that it pulses like animate-pulse. */
@@ -17,42 +16,11 @@
   }
 }
 
-
 @custom-variant dark (&:where(.dark, .dark *));
 
-:root {
-  color-scheme: light;
-  --bg-canvas: #f8fafc;
-  --bg-surface: #ffffff;
-  --bg-surface-raised: #f1f5f9;
-  --bg-surface-well: #f8fafc;
-  --border-subtle: #f1f5f9;
-  --border-default: #e2e8f0;
-  --border-emphasis: #cbd5e1;
-  --text-primary: #0f172a;
-  --text-secondary: #334155;
-  --text-muted: #64748b;
-  --text-dim: #94a3b8;
-}
-
-html.dark {
-  color-scheme: dark;
-  --bg-canvas: #020617;
-  --bg-surface: #0b1329;
-  --bg-surface-raised: #1e293b;
-  --bg-surface-well: #0f172a;
-  --border-subtle: #1e293b;
-  --border-default: #334155;
-  --border-emphasis: #475569;
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-  --text-dim: #64748b;
-}
-
 body {
-  background-color: var(--bg-canvas);
-  color: var(--text-primary);
+  background-color: var(--canvas);
+  color: var(--fg);
   transition-property: color, background-color, border-color;
   transition-duration: 150ms;
 }
@@ -63,21 +31,14 @@ html.dark ::-webkit-scrollbar {
   height: 8px;
 }
 html.dark ::-webkit-scrollbar-track {
-  background: #020617;
+  background: var(--canvas);
 }
 html.dark ::-webkit-scrollbar-thumb {
-  background: #1e293b;
+  background: var(--muted);
   border-radius: 4px;
 }
 html.dark ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
-}
-
-/* Global Form Elements Default Dark Styling */
-html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-html.dark select,
-html.dark textarea {
-  color-scheme: dark;
+  background: var(--track);
 }
 
 /* Bonus Points Tier Float-Down Animation */
@@ -307,8 +268,8 @@ html.dark textarea {
 
 /* Dashboard grid (react-grid-layout): the drop preview and the resize handle. */
 .react-grid-item.react-grid-placeholder {
-  background: rgb(59 130 246 / 0.12);
-  border: 2px dashed rgb(59 130 246 / 0.6);
+  background: color-mix(in oklab, var(--accent) 12%, transparent);
+  border: 2px dashed color-mix(in oklab, var(--accent) 60%, transparent);
   border-radius: 1rem;
   opacity: 1;
 }
@@ -325,13 +286,9 @@ html.dark textarea {
   bottom: 6px;
   width: 8px;
   height: 8px;
-  border-color: rgb(37 99 235);
+  border-color: var(--accent-fg);
   border-right-width: 3px;
   border-bottom-width: 3px;
-}
-
-.dark .dashboard-editing .react-grid-item > .react-resizable-handle::after {
-  border-color: rgb(96 165 250);
 }
 
 /* Only show the handle while editing. */
