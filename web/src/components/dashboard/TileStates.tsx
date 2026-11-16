@@ -23,7 +23,7 @@ function StatCardsSkeleton({ w }: { w: number }) {
   return (
     <div aria-hidden className="grid h-full gap-2 p-3" style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}>
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="min-w-0 flex flex-col justify-center gap-1.5 px-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
+        <div key={i} className="min-w-0 flex flex-col justify-center gap-1.5 px-3 rounded-xl bg-well border border-line-subtle">
           <Skeleton className="h-2.5 w-16" />
           <Skeleton className="h-5 w-12" />
           <Skeleton className="h-2.5 w-20" />
@@ -37,7 +37,7 @@ function StatCardsSkeleton({ w }: { w: number }) {
 function ListSkeleton({ h }: { h: number }) {
   const { slots } = fitList(h, Infinity);
   return (
-    <ul aria-hidden className="grid grid-cols-1 h-full divide-y divide-slate-100 dark:divide-slate-800" style={{ gridTemplateRows: `repeat(${slots}, minmax(0, 1fr))` }}>
+    <ul aria-hidden className="grid grid-cols-1 h-full divide-y divide-line-subtle" style={{ gridTemplateRows: `repeat(${slots}, minmax(0, 1fr))` }}>
       {Array.from({ length: slots }, (_, i) => (
         <li key={i} className="min-h-0 flex items-center gap-3 px-3.5">
           <Skeleton className="w-7 h-7 shrink-0 rounded-lg" />
@@ -68,7 +68,7 @@ function ChartSkeleton() {
 export function TileMessage({ children, action, tone = "muted" }: { children: ReactNode; action?: ReactNode; tone?: "muted" | "error" }) {
   return (
     <div className="h-full min-h-28 flex flex-col items-center justify-center gap-3 px-4 py-6 text-center">
-      <p className={`text-xs ${tone === "error" ? "text-rose-600 dark:text-rose-400" : "text-slate-500 dark:text-slate-400"}`}>{children}</p>
+      <p className={`text-xs ${tone === "error" ? "text-danger-fg" : "text-fg-muted"}`}>{children}</p>
       {action}
     </div>
   );

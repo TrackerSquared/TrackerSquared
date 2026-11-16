@@ -22,9 +22,9 @@ type TierFilter = RatioRiskTier | "stale" | "all";
 const TIER_PARAM = oneOfParam<TierFilter>(["all", "critical", "watch", "fortified", "stale"]);
 
 const TIER_CHIP: Record<RatioRiskTier, string> = {
-    critical: "bg-rose-50 text-rose-700 ring-rose-600/20 dark:bg-rose-950/40 dark:text-rose-400 dark:ring-rose-500/30",
-    watch: "bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-950/40 dark:text-amber-400 dark:ring-amber-500/30",
-    fortified: "bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-950/40 dark:text-emerald-400 dark:ring-emerald-500/30",
+    critical: "bg-danger-soft text-danger-strong ring-danger-line",
+    watch: "bg-warning-soft text-warning-strong ring-warning-line",
+    fortified: "bg-success-soft text-success-strong ring-success-line",
 };
 
 interface RatioDefenseTabProps {
@@ -120,7 +120,7 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
             <SectionCard
                 title="Ratio"
                 badge={
-                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">
+                    <span className="text-[11px] font-semibold text-fg-muted bg-muted px-2 py-0.5 rounded-full">
                         {highlighted.length === counts.all ? counts.all : `${highlighted.length} of ${counts.all}`}
                     </span>
                 }
@@ -133,7 +133,7 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
                             </Button>
                         )}
                         <div className="relative w-full sm:w-56">
-                            <SearchIcon className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-2.5 top-2" />
+                            <SearchIcon className="w-4 h-4 text-fg-subtle absolute left-2.5 top-2" />
                             <input
                                 type="text"
                                 placeholder="Filter trackers…"
@@ -190,20 +190,20 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
                         return (
                             <Fragment key={s.tracker.id}>
                             {index === highlighted.length && (
-                                <div className="md:col-span-2 flex items-center gap-3 pt-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                                <div className="md:col-span-2 flex items-center gap-3 pt-2 text-[10px] font-semibold uppercase tracking-wider text-fg-subtle">
                                     <span>Other trackers</span>
-                                    <span className="flex-1 border-t border-slate-100 dark:border-slate-800" />
+                                    <span className="flex-1 border-t border-line-subtle" />
                                 </div>
                             )}
                             <div
-                                className={`p-5 rounded-xl border space-y-4 bg-slate-50/40 dark:bg-slate-800/20 transition-opacity ${
+                                className={`p-5 rounded-xl border space-y-4 bg-well transition-opacity ${
                                     dimmed ? "opacity-50 hover:opacity-100" : ""
                                 } ${
                                     s.riskTier === "critical"
-                                        ? "border-rose-300 dark:border-rose-900/60"
+                                        ? "border-danger-line"
                                         : s.riskTier === "watch"
-                                        ? "border-amber-300 dark:border-amber-900/60"
-                                        : "border-slate-200 dark:border-slate-800"
+                                        ? "border-warning-line"
+                                        : "border-line"
                                 }`}
                             >
                                 {/* Card Top: Avatar, Name, Tier Badge */}
@@ -218,12 +218,12 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
                                         <div>
                                             <Link
                                                 to={trackerPath(s.tracker)}
-                                                className="font-black text-slate-900 dark:text-slate-100 text-sm sm:text-base hover:text-blue-600 dark:hover:text-blue-400 transition-colors flex items-center gap-1.5 group"
+                                                className="font-black text-fg text-sm sm:text-base hover:text-accent-fg transition-colors flex items-center gap-1.5 group"
                                             >
                                                 <span>{s.tracker.name}</span>
-                                                <ChevronRightIcon className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition-all" strokeWidth={2.5} />
+                                                <ChevronRightIcon className="w-3.5 h-3.5 text-fg-subtle group-hover:text-accent-fg group-hover:translate-x-0.5 transition-all" strokeWidth={2.5} />
                                             </Link>
-                                            <div className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">
+                                            <div className="text-[11px] text-fg-subtle font-medium">
                                                 {trackerLabel(s.tracker)} • {s.sources.length
                                                     ? s.sources.map((src) => SOURCE_LABELS[src.source]).join(", ")
                                                     : "No sources"}
@@ -235,26 +235,26 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
                                 </div>
 
                                 {/* Ratio Margin Bar */}
-                                <div className="space-y-2 bg-slate-50/70 dark:bg-slate-800/30 p-3.5 rounded-xl border border-slate-100 dark:border-slate-800/80">
+                                <div className="space-y-2 bg-well p-3.5 rounded-xl border border-line-subtle">
                                     <div className="flex items-center justify-between text-xs">
-                                        <span className="text-slate-500 dark:text-slate-400 font-medium">
-                                            Current Ratio: <strong className="text-slate-900 dark:text-slate-100">{curRatioText}</strong>
+                                        <span className="text-fg-muted font-medium">
+                                            Current Ratio: <strong className="text-fg">{curRatioText}</strong>
                                         </span>
-                                        <span className="text-slate-500 dark:text-slate-400 font-medium">
-                                            Required: <strong className="text-slate-700 dark:text-slate-300">{reqRatioText}</strong>
+                                        <span className="text-fg-muted font-medium">
+                                            Required: <strong className="text-fg-secondary">{reqRatioText}</strong>
                                         </span>
                                     </div>
 
                                     {req != null && req > 0 ? (
                                         <div className="space-y-1.5">
-                                            <div className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                                            <div className="w-full h-2 bg-track rounded-full overflow-hidden">
                                                 <div
                                                     className={`h-full rounded-full transition-all ${
                                                         s.riskTier === "critical"
-                                                            ? "bg-rose-500"
+                                                            ? "bg-danger"
                                                             : s.riskTier === "watch"
-                                                            ? "bg-amber-500"
-                                                            : "bg-emerald-500"
+                                                            ? "bg-warning"
+                                                            : "bg-success"
                                                     }`}
                                                     style={{
                                                         width: `${Math.min(
@@ -267,24 +267,24 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
                                             <div className="flex items-center justify-between text-[11px]">
                                                 <span>
                                                     {s.riskTier === "critical" ? (
-                                                        <span className="text-rose-600 dark:text-rose-400 font-semibold">
+                                                        <span className="text-danger-fg font-semibold">
                                                             {s.currentRatio < req
                                                                 ? `Deficit: ${(req - s.currentRatio).toFixed(2)} below required`
                                                                 : `Critical: Safety margin < 0.20 (+${s.ratioMargin?.toFixed(2)})`}
                                                         </span>
                                                     ) : s.riskTier === "watch" ? (
-                                                        <span className="text-amber-600 dark:text-amber-400 font-semibold">
+                                                        <span className="text-warning-fg font-semibold">
                                                             {s.currentRatio < 1.1
                                                                 ? `Ratio below 1.10 (+${s.ratioMargin?.toFixed(2)} margin)`
                                                                 : `Safety margin < 0.50 (+${s.ratioMargin?.toFixed(2)})`}
                                                         </span>
                                                     ) : (
-                                                        <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                                                        <span className="text-success-fg font-semibold">
                                                             Healthy safety margin (+{s.ratioMargin?.toFixed(2)})
                                                         </span>
                                                     )}
                                                 </span>
-                                                <span className="text-slate-400 dark:text-slate-500 font-medium">
+                                                <span className="text-fg-subtle font-medium">
                                                     {s.currentRatio >= req * 2
                                                         ? `${(s.currentRatio / req).toFixed(1)}x required`
                                                         : `${Math.round((s.currentRatio / req) * 100)}% of required`}
@@ -293,27 +293,27 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
                                         </div>
                                     ) : req === 0 ? (
                                         <div className="space-y-1.5">
-                                            <div className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                                            <div className="w-full h-2 bg-track rounded-full overflow-hidden">
                                                 <div
                                                     className={`h-full rounded-full ${
-                                                        s.riskTier === "watch" ? "bg-amber-500" : "bg-emerald-500"
+                                                        s.riskTier === "watch" ? "bg-warning" : "bg-success"
                                                     }`}
                                                     style={{ width: "100%" }}
                                                 />
                                             </div>
                                             <div className="flex items-center justify-between text-[11px]">
-                                                <span className={s.riskTier === "watch" ? "text-amber-600 dark:text-amber-400 font-semibold" : "text-emerald-600 dark:text-emerald-400 font-semibold"}>
+                                                <span className={s.riskTier === "watch" ? "text-warning-fg font-semibold" : "text-success-fg font-semibold"}>
                                                     {s.riskTier === "watch"
                                                         ? `Ratio below 1.10 (Req: 0.00)`
                                                         : `Required ratio is currently 0.00`}
                                                 </span>
-                                                <span className="text-slate-400 dark:text-slate-500 font-medium">
+                                                <span className="text-fg-subtle font-medium">
                                                     Margin: +{curRatioText}
                                                 </span>
                                             </div>
                                         </div>
                                     ) : (
-                                        <div className="text-[11px] text-slate-400 dark:text-slate-500 italic">
+                                        <div className="text-[11px] text-fg-subtle italic">
                                             No mandatory ratio enforced.
                                         </div>
                                     )}
@@ -322,14 +322,14 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
                                 {/* Key Stats: Buffer to Danger, Ratio Safety Margin & Emergency BP Reserve */}
                                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1 text-xs">
                                     <div>
-                                        <span className="text-slate-400 dark:text-slate-500 block text-[10px] font-semibold uppercase">
+                                        <span className="text-fg-subtle block text-[10px] font-semibold uppercase">
                                             {req != null && req > 0 ? "Buffer to Danger" : "Download Headroom"}
                                         </span>
                                         <span
                                             className={`font-black text-sm ${
                                                 (s.bufferToDangerBytes ?? 0) < 0
-                                                    ? "text-rose-600 dark:text-rose-400"
-                                                    : "text-slate-900 dark:text-slate-100"
+                                                    ? "text-danger-fg"
+                                                    : "text-fg"
                                             }`}
                                         >
                                             {req === 0
@@ -341,16 +341,16 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
                                     </div>
 
                                     <div>
-                                        <span className="text-slate-400 dark:text-slate-500 block text-[10px] font-semibold uppercase">
+                                        <span className="text-fg-subtle block text-[10px] font-semibold uppercase">
                                             Ratio Safety Margin
                                         </span>
                                         <span
                                             className={`font-black text-sm ${
                                                 s.ratioMargin != null && s.ratioMargin < 0
-                                                    ? "text-rose-600 dark:text-rose-400"
+                                                    ? "text-danger-fg"
                                                     : s.riskTier === "watch"
-                                                    ? "text-amber-600 dark:text-amber-400"
-                                                    : "text-emerald-600 dark:text-emerald-400"
+                                                    ? "text-warning-fg"
+                                                    : "text-success-fg"
                                             }`}
                                         >
                                             {s.ratioMargin != null
@@ -361,13 +361,13 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
 
                                     <div>
                                         <span
-                                            className="text-slate-400 dark:text-slate-500 flex items-center gap-1 text-[10px] font-semibold uppercase"
+                                            className="text-fg-subtle flex items-center gap-1 text-[10px] font-semibold uppercase"
                                             title="Buffer you could get by spending your bonus points"
                                         >
-                                            <CoinIcon className="w-3 h-3 text-amber-500" />
+                                            <CoinIcon className="w-3 h-3 text-warning" />
                                             Bonus Reserve
                                         </span>
-                                        <span className="font-black text-sm text-slate-900 dark:text-slate-100">
+                                        <span className="font-black text-sm text-fg">
                                             {s.emergencyBPReserveBytes != null && s.emergencyBPReserveBytes > 0
                                                 ? `+${bytesToString(s.emergencyBPReserveBytes, settings.unitSystem)}`
                                                 : "—"}
@@ -376,15 +376,15 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
                                 </div>
 
                                 {/* Dormancy / Last Synced Health Footer */}
-                                <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800/80 text-xs text-slate-400 dark:text-slate-500">
+                                <div className="flex items-center justify-between pt-3 border-t border-line-subtle text-xs text-fg-subtle">
                                     <div className="flex items-center gap-1.5">
                                         <span
                                             className={`w-2 h-2 rounded-full ${
                                                 s.daysSinceLastSync >= 30
-                                                    ? "bg-rose-500"
+                                                    ? "bg-danger"
                                                     : s.daysSinceLastSync >= 14
-                                                    ? "bg-amber-500"
-                                                    : "bg-emerald-500"
+                                                    ? "bg-warning"
+                                                    : "bg-success"
                                             }`}
                                         />
                                         <span>
@@ -399,7 +399,7 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
                                     </div>
 
                                     {s.daysSinceLastSync >= 30 && (
-                                        <span className="flex items-center gap-1 text-rose-600 dark:text-rose-400 font-bold text-[10px] uppercase tracking-wider">
+                                        <span className="flex items-center gap-1 text-danger-fg font-bold text-[10px] uppercase tracking-wider">
                                             <WarningIcon className="w-3.5 h-3.5" />
                                             30+ days without a sync
                                         </span>

@@ -32,9 +32,9 @@ interface MetricOption {
 function TrackerName({ name, abbr }: { name: string; abbr: string }) {
     return (
         <>
-            <span className="font-bold text-slate-800 dark:text-slate-200 truncate">{name}</span>
+            <span className="font-bold text-fg truncate">{name}</span>
             {abbr !== name && (
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shrink-0">
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-raised text-fg-secondary border border-line-strong shrink-0">
                     {abbr}
                 </span>
             )}
@@ -90,22 +90,22 @@ export function PortfolioDistributionTab({ trackersWithStats, range }: Portfolio
                     view beside a long list. */}
                 <Card className="lg:col-span-5 lg:sticky lg:top-22 p-6 flex flex-col items-center">
                     <div className="text-center space-y-1">
-                        <span className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                        <span className="text-xs font-bold uppercase tracking-wider text-fg-subtle">
                             {option.label}
                         </span>
-                        <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
+                        <div className="text-2xl sm:text-3xl font-black text-fg tracking-tight">
                             {formatShareValue(shareData.total, activeMetric, settings.unitSystem)}
                         </div>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">{option.title}</p>
+                        <p className="text-xs text-fg-muted">{option.title}</p>
                     </div>
 
                     <div className="w-full h-64 sm:h-72 flex items-center justify-center">
                         {shareData.items.length === 0 ? (
-                            <p className="text-xs text-slate-400 dark:text-slate-500 font-medium text-center max-w-xs">
+                            <p className="text-xs text-fg-subtle font-medium text-center max-w-xs">
                                 No active tracker reports {option.label.toLowerCase()}.
                             </p>
                         ) : pieItems.length === 0 ? (
-                            <p className="text-xs text-slate-400 dark:text-slate-500 font-medium text-center max-w-xs leading-relaxed">
+                            <p className="text-xs text-fg-subtle font-medium text-center max-w-xs leading-relaxed">
                                 Every reporting tracker is at zero or below, so there is nothing to chart.
                             </p>
                         ) : (
@@ -140,7 +140,7 @@ export function PortfolioDistributionTab({ trackersWithStats, range }: Portfolio
                                         outerRadius="88%"
                                         paddingAngle={3}
                                         stroke="currentColor"
-                                        className="text-white dark:text-slate-900"
+                                        className="text-surface"
                                         strokeWidth={2}
                                     >
                                         {pieItems.map((entry) => (
@@ -158,11 +158,11 @@ export function PortfolioDistributionTab({ trackersWithStats, range }: Portfolio
                     </div>
 
                     {(topThreeShare != null || shrunkCount > 0) && (
-                        <div className="text-center text-[11px] text-slate-500 dark:text-slate-400 space-y-0.5">
+                        <div className="text-center text-[11px] text-fg-muted space-y-0.5">
                             {topThreeShare != null && (
                                 <p>
                                     Top 3 trackers hold{" "}
-                                    <span className="font-semibold text-slate-700 dark:text-slate-200">{topThreeShare.toFixed(0)}%</span>{" "}
+                                    <span className="font-semibold text-fg-secondary">{topThreeShare.toFixed(0)}%</span>{" "}
                                     of the total
                                 </p>
                             )}
@@ -182,7 +182,7 @@ export function PortfolioDistributionTab({ trackersWithStats, range }: Portfolio
                     className="lg:col-span-7"
                     title="By tracker"
                     badge={
-                        <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">
+                        <span className="text-[11px] font-semibold text-fg-muted bg-muted px-2 py-0.5 rounded-full">
                             {shareData.reportingCount} of {shareData.totalTrackersCount} reporting
                         </span>
                     }
@@ -192,7 +192,7 @@ export function PortfolioDistributionTab({ trackersWithStats, range }: Portfolio
                             <Link
                                 key={item.trackerId}
                                 to={trackerPath(item)}
-                                className="block p-3 rounded-xl bg-slate-50/70 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 hover:border-blue-300 dark:hover:border-blue-700 transition-all space-y-2"
+                                className="block p-3 rounded-xl bg-well border border-line-subtle hover:border-accent-line transition-all space-y-2"
                             >
                                 <div className="flex items-center justify-between gap-3 text-xs">
                                     <div className="flex items-center gap-2 min-w-0">
@@ -200,13 +200,13 @@ export function PortfolioDistributionTab({ trackersWithStats, range }: Portfolio
                                         <TrackerName name={item.name} abbr={item.abbr} />
                                     </div>
                                     <div className="flex items-center gap-3 shrink-0">
-                                        <span className="font-black text-slate-900 dark:text-slate-100 tabular-nums">{item.formattedValue}</span>
-                                        <span className="font-bold text-slate-500 dark:text-slate-400 text-[11px] w-12 text-right tabular-nums">
+                                        <span className="font-black text-fg tabular-nums">{item.formattedValue}</span>
+                                        <span className="font-bold text-fg-muted text-[11px] w-12 text-right tabular-nums">
                                             {item.percentage.toFixed(1)}%
                                         </span>
                                     </div>
                                 </div>
-                                <div className="w-full h-1.5 bg-slate-200/80 dark:bg-slate-700 rounded-full overflow-hidden">
+                                <div className="w-full h-1.5 bg-track rounded-full overflow-hidden">
                                     <div
                                         className="h-full rounded-full transition-all duration-500"
                                         style={{ width: `${item.percentage}%`, backgroundColor: item.color }}
@@ -220,16 +220,16 @@ export function PortfolioDistributionTab({ trackersWithStats, range }: Portfolio
                                 key={t.trackerId}
                                 to={trackerPath(t)}
                                 title={`${t.name} does not report ${option.label.toLowerCase()}`}
-                                className="block p-3 rounded-xl border border-dashed border-slate-200 dark:border-slate-800 opacity-60 hover:opacity-100 transition-all space-y-2"
+                                className="block p-3 rounded-xl border border-dashed border-line opacity-60 hover:opacity-100 transition-all space-y-2"
                             >
                                 <div className="flex items-center justify-between gap-3 text-xs">
                                     <div className="flex items-center gap-2 min-w-0">
-                                        <span className="w-3 h-3 rounded-full shrink-0 bg-slate-300 dark:bg-slate-600" />
+                                        <span className="w-3 h-3 rounded-full shrink-0 bg-track" />
                                         <TrackerName name={t.name} abbr={t.abbr} />
                                     </div>
-                                    <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 shrink-0">Not reported</span>
+                                    <span className="text-[11px] font-semibold text-fg-subtle shrink-0">Not reported</span>
                                 </div>
-                                <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full" />
+                                <div className="w-full h-1.5 bg-muted rounded-full" />
                             </Link>
                         ))}
                     </div>

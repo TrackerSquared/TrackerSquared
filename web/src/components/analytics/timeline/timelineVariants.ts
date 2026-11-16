@@ -195,37 +195,37 @@ export function getEventBadgeInfo(type: string) {
     case "promotion":
       return {
         label: "Promotion",
-        bgClass: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
-        nodeClass: "bg-emerald-500 ring-emerald-500/30",
-        stemGradient: "from-emerald-500/50 to-slate-300 dark:to-slate-700",
+        bgClass: "bg-success/10 text-success-fg border-success/20",
+        nodeClass: "bg-success ring-success/30",
+        stemGradient: "from-success/50 to-track",
       };
     case "demotion":
       return {
         label: "Demotion",
-        bgClass: "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20",
-        nodeClass: "bg-rose-500 ring-rose-500/30",
-        stemGradient: "from-rose-500/50 to-slate-300 dark:to-slate-700",
+        bgClass: "bg-danger/10 text-danger-fg border-danger/20",
+        nodeClass: "bg-danger ring-danger/30",
+        stemGradient: "from-danger/50 to-track",
       };
     case "milestone":
       return {
         label: "Milestone",
-        bgClass: "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20",
-        nodeClass: "bg-purple-500 ring-purple-500/30",
-        stemGradient: "from-purple-500/50 to-slate-300 dark:to-slate-700",
+        bgClass: "tone-milestone bg-tone/10 text-tone-fg border-tone/20",
+        nodeClass: "tone-milestone bg-tone ring-tone/30",
+        stemGradient: "tone-milestone from-tone/50 to-track",
       };
     case "join":
       return {
         label: "Joined Fleet",
-        bgClass: "bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20",
-        nodeClass: "bg-sky-500 ring-sky-500/30",
-        stemGradient: "from-sky-500/50 to-slate-300 dark:to-slate-700",
+        bgClass: "tone-join bg-tone/10 text-tone-fg border-tone/20",
+        nodeClass: "tone-join bg-tone ring-tone/30",
+        stemGradient: "tone-join from-tone/50 to-track",
       };
     default:
       return {
         label: "Placement",
-        bgClass: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20",
-        nodeClass: "bg-indigo-500 ring-indigo-500/30",
-        stemGradient: "from-indigo-500/50 to-slate-300 dark:to-slate-700",
+        bgClass: "tone-rank bg-tone/10 text-tone-fg border-tone/20",
+        nodeClass: "tone-rank bg-tone ring-tone/30",
+        stemGradient: "tone-rank from-tone/50 to-track",
       };
   }
 }

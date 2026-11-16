@@ -123,14 +123,14 @@ export const GroupEventEditForm: FC<GroupEventEditFormProps> = ({
   return (
     <form
       onSubmit={handleSubmit}
-      className="p-3.5 bg-slate-50 dark:bg-slate-800/80 rounded-xl border border-blue-200/80 dark:border-blue-900/60 shadow-xs space-y-3 text-left mt-2 select-none"
+      className="p-3.5 bg-well rounded-xl border border-accent-line shadow-xs space-y-3 text-left mt-2 select-none"
     >
-      <div className="flex items-center justify-between pb-1.5 border-b border-slate-200 dark:border-slate-700/80">
-        <span className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-          <PencilIcon className="w-3.5 h-3.5 text-blue-500" />
+      <div className="flex items-center justify-between pb-1.5 border-b border-line-strong">
+        <span className="text-xs font-bold text-fg flex items-center gap-1.5">
+          <PencilIcon className="w-3.5 h-3.5 text-accent-fg" />
           Edit Group Event
         </span>
-        <span className="text-[10px] text-slate-400 dark:text-slate-500 font-mono">
+        <span className="text-[10px] text-fg-subtle font-mono">
           ID: {event.id}
         </span>
       </div>
@@ -138,7 +138,7 @@ export const GroupEventEditForm: FC<GroupEventEditFormProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
         {/* Timestamp */}
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+          <label className="block text-[11px] font-semibold text-fg-secondary">
             Date & Time
           </label>
           <input
@@ -152,7 +152,7 @@ export const GroupEventEditForm: FC<GroupEventEditFormProps> = ({
 
         {/* Event Type */}
         <div className="space-y-1">
-          <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+          <label className="block text-[11px] font-semibold text-fg-secondary">
             Event Type
           </label>
           <CustomSelect<GroupEventType>
@@ -170,7 +170,7 @@ export const GroupEventEditForm: FC<GroupEventEditFormProps> = ({
         {/* From Group */}
         <div className="space-y-1">
           <div className="flex items-center justify-between">
-            <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+            <label className="text-[11px] font-semibold text-fg-secondary">
               From Rank
             </label>
             <button
@@ -179,7 +179,7 @@ export const GroupEventEditForm: FC<GroupEventEditFormProps> = ({
                 setIsCustomFrom(!isCustomFrom);
                 if (isCustomFrom) setFromGroup("");
               }}
-              className="text-[10px] text-blue-500 hover:text-blue-600 dark:hover:text-blue-400 font-medium"
+              className="text-[10px] text-accent-fg hover:text-accent-strong font-medium"
             >
               {isCustomFrom ? "Use rank list" : "Custom text"}
             </button>
@@ -209,13 +209,13 @@ export const GroupEventEditForm: FC<GroupEventEditFormProps> = ({
         {/* To Group */}
         <div className="space-y-1">
           <div className="flex items-center justify-between">
-            <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+            <label className="text-[11px] font-semibold text-fg-secondary">
               To Rank
             </label>
             <button
               type="button"
               onClick={() => setIsCustomTo(!isCustomTo)}
-              className="text-[10px] text-blue-500 hover:text-blue-600 dark:hover:text-blue-400 font-medium"
+              className="text-[10px] text-accent-fg hover:text-accent-strong font-medium"
             >
               {isCustomTo ? "Use rank list" : "Custom text"}
             </button>
@@ -243,7 +243,7 @@ export const GroupEventEditForm: FC<GroupEventEditFormProps> = ({
       </div>
 
       {/* Buttons */}
-      <div className="flex items-center justify-end gap-2 pt-1 border-t border-slate-200 dark:border-slate-700/80">
+      <div className="flex items-center justify-end gap-2 pt-1 border-t border-line-strong">
         <Button variant="ghost" size="sm" onClick={onCancel} disabled={isSaving}>
           Cancel
         </Button>

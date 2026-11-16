@@ -33,7 +33,7 @@ function DeckCard({ title, actionOrBadge, children }: DeckCardProps) {
     return (
         <Card className="p-5 flex flex-col justify-between space-y-3">
             <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+                <span className="text-xs font-bold text-fg-subtle uppercase tracking-wider">
                     {title}
                 </span>
                 {actionOrBadge}
@@ -58,11 +58,11 @@ export function FleetSummaryDeckSkeleton() {
     );
 }
 
-const NEUTRAL = "text-slate-900 dark:text-slate-100";
-const NEGATIVE = "text-rose-600 dark:text-rose-400";
-const EMERALD = "text-emerald-600 dark:text-emerald-400";
-const INDIGO = "text-indigo-600 dark:text-indigo-400";
-const AMBER = "text-amber-600 dark:text-amber-400";
+const NEUTRAL = "text-fg";
+const NEGATIVE = "text-danger-fg";
+const EMERALD = "text-success-fg";
+const DOWNLOAD = "tone-download text-tone-fg";
+const BONUS = "tone-bonus-points text-tone-fg";
 
 interface Delta {
     isPositive?: boolean;
@@ -88,14 +88,14 @@ interface DeckValueProps {
 
 // The headline and second line every deck card shares, so a range and
 // Current read the same way: headline with its range, then the other view.
-function DeckValue({ value, tone, label, detail, detailTone = "text-slate-700 dark:text-slate-200", caption }: DeckValueProps) {
+function DeckValue({ value, tone, label, detail, detailTone = "text-fg-secondary", caption }: DeckValueProps) {
     return (
         <>
             <div className="text-xl sm:text-2xl font-black tracking-tight truncate flex items-baseline gap-2">
                 <span className={tone}>{value}</span>
-                <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 font-normal">({label})</span>
+                <span className="text-xs font-semibold text-fg-subtle font-normal">({label})</span>
             </div>
-            <div className="mt-2 text-xs text-slate-500 dark:text-slate-400 truncate">
+            <div className="mt-2 text-xs text-fg-muted truncate">
                 {detail != null && (
                     <>
                         <span className={`font-semibold ${detailTone}`}>{detail}</span>{" "}
@@ -304,7 +304,7 @@ export function FleetSummaryDeck({
             <DeckCard
                 title="Fleet Upload"
                 actionOrBadge={
-                    <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                    <div className="w-7 h-7 rounded-lg tone-upload bg-tone-soft text-tone-fg flex items-center justify-center">
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 10.5L12 3m0 0l7.5 7.5M12 3v18" />
                         </svg>
@@ -334,7 +334,7 @@ export function FleetSummaryDeck({
             <DeckCard
                 title="Fleet Download"
                 actionOrBadge={
-                    <div className="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                    <div className="w-7 h-7 rounded-lg tone-download bg-tone-soft text-tone-fg flex items-center justify-center">
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 13.5L12 21m0 0l-7.5-7.5M12 21V3" />
                         </svg>
@@ -352,7 +352,7 @@ export function FleetSummaryDeck({
                 ) : (
                     <DeckValue
                         value={summary.downloadDelta.text}
-                        tone={deltaTone(summary.downloadDelta, INDIGO, NEUTRAL)}
+                        tone={deltaTone(summary.downloadDelta, DOWNLOAD, NEUTRAL)}
                         label={summary.rangeLabel}
                         detail={bytesToString(summary.totalDownload, settings.unitSystem)}
                         caption="current"
@@ -367,8 +367,8 @@ export function FleetSummaryDeck({
                     <div
                         className={`w-7 h-7 rounded-lg flex items-center justify-center ${
                             (settings.combineBonusAndBuffer ? summary.totalCombinedBuffer : summary.totalBuffer) >= 0
-                                ? "bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400"
-                                : "bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400"
+                                ? "tone-buffer bg-tone-soft text-tone-fg"
+                                : "bg-danger-soft text-danger-fg"
                         }`}
                     >
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
@@ -401,7 +401,7 @@ export function FleetSummaryDeck({
             <DeckCard
                 title="Fleet Ratio"
                 actionOrBadge={
-                    <div className="w-7 h-7 rounded-lg bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400 flex items-center justify-center font-black text-xs">
+                    <div className="w-7 h-7 rounded-lg tone-ratio bg-tone-soft text-tone-fg flex items-center justify-center font-black text-xs">
                         ÷
                     </div>
                 }
@@ -437,8 +437,8 @@ export function FleetSummaryDeck({
                         }
                         className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border cursor-help ${
                             summary.seedsizeReportingCount === summary.totalActive
-                                ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60"
-                                : "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60"
+                                ? "bg-success-soft text-success-strong border-success-line"
+                                : "bg-warning-soft text-warning-strong border-warning-line"
                         }`}
                     >
                         {summary.seedsizeReportingCount}/{summary.totalActive} reporting
@@ -476,8 +476,8 @@ export function FleetSummaryDeck({
                         }
                         className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border cursor-help ${
                             summary.seedingReportingCount === summary.totalActive
-                                ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60"
-                                : "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60"
+                                ? "bg-success-soft text-success-strong border-success-line"
+                                : "bg-warning-soft text-warning-strong border-warning-line"
                         }`}
                     >
                         {summary.seedingReportingCount}/{summary.totalActive} reporting
@@ -513,7 +513,7 @@ export function FleetSummaryDeck({
                                 ? `No BP system on: ${summary.bpMissing.join(", ")}`
                                 : "Reported by all active trackers"
                         }
-                        className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 cursor-help"
+                        className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-warning-soft text-warning-strong border border-warning-line cursor-help"
                     >
                         {summary.bpReportingCount}/{summary.totalActive} trackers
                     </span>
@@ -523,7 +523,7 @@ export function FleetSummaryDeck({
                     isCurrent ? (
                         <DeckValue
                             value={bytesToString(summary.totalBonusBuffer, settings.unitSystem)}
-                            tone={AMBER}
+                            tone={BONUS}
                             label={summary.rangeLabel}
                             detail={week?.bonusBufferDelta.text}
                             caption={weekCaption}
@@ -531,17 +531,17 @@ export function FleetSummaryDeck({
                     ) : (
                         <DeckValue
                             value={summary.bonusBufferDelta.text}
-                            tone={deltaTone(summary.bonusBufferDelta, AMBER)}
+                            tone={deltaTone(summary.bonusBufferDelta, BONUS)}
                             label={summary.rangeLabel}
                             detail={bytesToString(summary.totalBonusBuffer, settings.unitSystem)}
-                            detailTone="text-amber-700 dark:text-amber-300"
+                            detailTone="text-warning-strong"
                             caption="current"
                         />
                     )
                 ) : isCurrent ? (
                     <DeckValue
                         value={Math.round(summary.totalBonusPoints).toLocaleString()}
-                        tone={AMBER}
+                        tone={BONUS}
                         label={summary.rangeLabel}
                         detail={week?.bonusDelta.text}
                         caption={weekCaption}
@@ -549,10 +549,10 @@ export function FleetSummaryDeck({
                 ) : (
                     <DeckValue
                         value={summary.bonusDelta.text}
-                        tone={deltaTone(summary.bonusDelta, AMBER)}
+                        tone={deltaTone(summary.bonusDelta, BONUS)}
                         label={summary.rangeLabel}
                         detail={Math.round(summary.totalBonusPoints).toLocaleString()}
-                        detailTone="text-amber-700 dark:text-amber-300"
+                        detailTone="text-warning-strong"
                         caption="current"
                     />
                 )}
@@ -562,7 +562,7 @@ export function FleetSummaryDeck({
             <DeckCard
                 title="Data Points"
                 actionOrBadge={
-                    <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                    <div className="w-7 h-7 rounded-lg bg-accent-soft text-accent-fg flex items-center justify-center">
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M6.429 9.75L2.25 12l4.179 2.25m0-4.5l5.571 3 5.571-3m-11.142 0L2.25 7.5 12 2.25l9.75 5.25-4.179 2.25m0 0L21.75 12l-4.179 2.25m0 0l4.179 2.25L12 21.75 2.25 16.5l4.179-2.25m11.142 0l-5.571 3-5.571-3" />
                         </svg>
@@ -575,11 +575,11 @@ export function FleetSummaryDeck({
                     <>
                         <div className="text-xl sm:text-2xl font-black tracking-tight truncate flex items-baseline gap-2">
                             <span className={NEUTRAL}>{sourceBreakdown.total.toLocaleString()}</span>
-                            <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 font-normal">
+                            <span className="text-xs font-semibold text-fg-subtle font-normal">
                                 ({summary.rangeLabel})
                             </span>
                         </div>
-                        <div className="mt-2 w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden flex">
+                        <div className="mt-2 w-full h-1.5 bg-muted rounded-full overflow-hidden flex">
                             {sourceBreakdown.sources.map(({ source, count, percentage }) => (
                                 <div
                                     key={source}
@@ -589,7 +589,7 @@ export function FleetSummaryDeck({
                                 />
                             ))}
                         </div>
-                        <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                        <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-fg-muted">
                             {sourceBreakdown.sources.map(({ source, count, percentage }) => (
                                 <span
                                     key={source}
@@ -598,7 +598,7 @@ export function FleetSummaryDeck({
                                 >
                                     <span className={`w-2 h-2 rounded-full ${SOURCE_FILL_CLASSES[source]}`} />
                                     {SOURCE_LABELS[source]}
-                                    <span className="font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
+                                    <span className="font-semibold text-fg-secondary tabular-nums">
                                         {Math.round(percentage)}%
                                     </span>
                                 </span>

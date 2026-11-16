@@ -63,9 +63,9 @@ function ratioValue(up: number, down: number): number {
     return up > 0 ? INFINITE_RATIO : 0;
 }
 
-const POSITIVE = "text-emerald-700 dark:text-emerald-400";
-const NEGATIVE = "text-rose-600 dark:text-rose-400";
-const PLAIN = "text-slate-800 dark:text-slate-200";
+const POSITIVE = "text-success-strong";
+const NEGATIVE = "text-danger-fg";
+const PLAIN = "text-fg";
 
 // Everything a row shows, worked out once per tracker for sorting and display.
 interface Row {
@@ -129,7 +129,7 @@ function buildRow(tws: TrackerWithStats): Row {
 }
 
 // A cell's main figure and an optional smaller line under it.
-function Cell({ main, mainClass = PLAIN, sub, subClass = "text-slate-400 dark:text-slate-500" }: {
+function Cell({ main, mainClass = PLAIN, sub, subClass = "text-fg-subtle" }: {
     main: ReactNode;
     mainClass?: string;
     sub?: ReactNode;
@@ -236,7 +236,7 @@ export function ComparativeLeaderboardTab({ trackersWithStats, range = "1w" }: C
                     return (
                         <Cell
                             main={d.text}
-                            mainClass={d.isPositive ? "text-indigo-700 dark:text-indigo-400" : PLAIN}
+                            mainClass={d.isPositive ? "tone-download text-tone-fg" : PLAIN}
                             sub={current(total)}
                         />
                     );
@@ -252,7 +252,7 @@ export function ComparativeLeaderboardTab({ trackersWithStats, range = "1w" }: C
                         main={formatBuffer(r.effBuffer, units)}
                         mainClass={r.effBuffer >= 0 ? PLAIN : NEGATIVE}
                         sub={r.bonusReserve > 0 ? `+${bytesToString(r.bonusReserve, units)} from bonus` : undefined}
-                        subClass="text-amber-600 dark:text-amber-400"
+                        subClass="text-warning-fg"
                     />
                 ),
             },
@@ -288,13 +288,13 @@ export function ComparativeLeaderboardTab({ trackersWithStats, range = "1w" }: C
                 render: (r) => (
                     <Cell
                         main={r.bonusPoints != null ? Math.round(r.bonusPoints).toLocaleString() : "—"}
-                        mainClass="text-amber-700 dark:text-amber-400"
+                        mainClass="text-warning-strong"
                         sub={
                             isTimeScoped && r.bonusPointsDelta
                                 ? `${formatDeltaNumber(Math.round(r.bonusPointsDelta)).text} (${rangeLabel})`
                                 : undefined
                         }
-                        subClass="text-amber-600/70 dark:text-amber-400/70"
+                        subClass="text-warning-fg/70"
                     />
                 ),
             },
@@ -304,7 +304,7 @@ export function ComparativeLeaderboardTab({ trackersWithStats, range = "1w" }: C
                 views: ["overview"],
                 sortValue: (r) => r.tokens ?? 0,
                 render: (r) => (
-                    <Cell main={r.tokens != null ? r.tokens.toLocaleString() : "—"} mainClass="text-indigo-700 dark:text-indigo-400" />
+                    <Cell main={r.tokens != null ? r.tokens.toLocaleString() : "—"} mainClass="tone-tokens text-tone-fg" />
                 ),
             },
             {
@@ -313,7 +313,7 @@ export function ComparativeLeaderboardTab({ trackersWithStats, range = "1w" }: C
                 views: ["overview", "bandwidth", "storage"],
                 sortValue: (r) => r.lastSync,
                 render: (r) => (
-                    <td className="py-3.5 px-4 text-right text-[11px] text-slate-400 dark:text-slate-500 whitespace-nowrap">
+                    <td className="py-3.5 px-4 text-right text-[11px] text-fg-subtle whitespace-nowrap">
                         {formatRelativeTime(r.tws.tracker.last_sync)}
                     </td>
                 ),
@@ -396,7 +396,7 @@ export function ComparativeLeaderboardTab({ trackersWithStats, range = "1w" }: C
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 className={`${inputClass("sm")} w-full pl-8`}
                             />
-                            <SearchIcon className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-2.5 top-2" />
+                            <SearchIcon className="w-4 h-4 text-fg-subtle absolute left-2.5 top-2" />
                         </div>
                     </>
                 }
@@ -404,7 +404,7 @@ export function ComparativeLeaderboardTab({ trackersWithStats, range = "1w" }: C
                 <div className="-mx-6 sm:-mx-7 -mb-6 sm:-mb-7 overflow-x-auto">
                     <table className="w-full text-left text-xs border-collapse">
                         <thead>
-                            <tr className="border-b border-slate-100 dark:border-slate-800 text-[10px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider select-none">
+                            <tr className="border-b border-line-subtle text-[10px] font-semibold text-fg-subtle uppercase tracking-wider select-none">
                                 <SortableHeader
                                     field="name"
                                     label="Tracker"
@@ -427,10 +427,10 @@ export function ComparativeLeaderboardTab({ trackersWithStats, range = "1w" }: C
                                 ))}
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+                        <tbody className="divide-y divide-line-subtle">
                             {rows.length === 0 ? (
                                 <tr>
-                                    <td colSpan={visibleColumns.length + 1} className="py-8 text-center text-slate-400 dark:text-slate-500">
+                                    <td colSpan={visibleColumns.length + 1} className="py-8 text-center text-fg-subtle">
                                         No active trackers match your filter.
                                     </td>
                                 </tr>
@@ -439,7 +439,7 @@ export function ComparativeLeaderboardTab({ trackersWithStats, range = "1w" }: C
                                     const { tracker } = r.tws;
                                     const label = trackerLabel(tracker);
                                     return (
-                                        <tr key={tracker.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
+                                        <tr key={tracker.id} className="hover:bg-muted transition-colors">
                                             <td className="py-3.5 pl-6 sm:pl-7 pr-3">
                                                 <Link to={trackerPath(tracker)} className="group flex items-center gap-2.5 min-w-0">
                                                     <TrackerAvatar
@@ -450,11 +450,11 @@ export function ComparativeLeaderboardTab({ trackersWithStats, range = "1w" }: C
                                                         className="rounded-lg shadow-2xs"
                                                     />
                                                     <div className="min-w-0">
-                                                        <div className="font-bold text-slate-900 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors truncate">
+                                                        <div className="font-bold text-fg group-hover:text-accent-fg transition-colors truncate">
                                                             {tracker.name}
                                                         </div>
                                                         {label !== tracker.name && (
-                                                            <div className="text-[10px] text-slate-400 dark:text-slate-500 font-medium">{label}</div>
+                                                            <div className="text-[10px] text-fg-subtle font-medium">{label}</div>
                                                         )}
                                                     </div>
                                                 </Link>
@@ -476,12 +476,12 @@ export function ComparativeLeaderboardTab({ trackersWithStats, range = "1w" }: C
                 subtitle={isTimeScoped ? `Latest values, plus upload over ${rangeLabel}` : "Latest values"}
                 actions={
                     trackerA && trackerB && duelResults && (
-                        <div className="inline-flex items-center gap-2 px-3 py-1 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-bold">
-                            <span className="text-blue-600 dark:text-blue-400">{trackerLabel(trackerA.tracker)} ({duelScore.winsA})</span>
-                            <span className="text-slate-400 dark:text-slate-500">vs</span>
-                            <span className="text-purple-600 dark:text-purple-400">{trackerLabel(trackerB.tracker)} ({duelScore.winsB})</span>
+                        <div className="inline-flex items-center gap-2 px-3 py-1 bg-muted rounded-xl text-xs font-bold">
+                            <span className="text-accent-fg">{trackerLabel(trackerA.tracker)} ({duelScore.winsA})</span>
+                            <span className="text-fg-subtle">vs</span>
+                            <span className="tone-viz-12 text-tone-fg">{trackerLabel(trackerB.tracker)} ({duelScore.winsB})</span>
                             {duelScore.ties > 0 && (
-                                <span className="text-slate-400 dark:text-slate-500">
+                                <span className="text-fg-subtle">
                                     {duelScore.ties} {duelScore.ties === 1 ? "tie" : "ties"}
                                 </span>
                             )}
@@ -490,12 +490,12 @@ export function ComparativeLeaderboardTab({ trackersWithStats, range = "1w" }: C
                 }
             >
                 {activeTrackers.length < 2 ? (
-                    <p className="text-sm text-slate-500 dark:text-slate-400">Comparing needs at least two active trackers.</p>
+                    <p className="text-sm text-fg-muted">Comparing needs at least two active trackers.</p>
                 ) : (
                     <>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div className="p-3.5 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900/40 space-y-2">
-                                <span className="text-xs font-bold text-blue-900 dark:text-blue-300 block">Tracker A</span>
+                            <div className="p-3.5 rounded-xl bg-accent-soft/50 border border-accent-line space-y-2">
+                                <span className="text-xs font-bold text-accent-strong block">Tracker A</span>
                                 <TrackerSelect
                                     value={resolvedTrackerAId}
                                     onChange={(v) => setTrackerAId(Number(v))}
@@ -504,8 +504,8 @@ export function ComparativeLeaderboardTab({ trackersWithStats, range = "1w" }: C
                                     aria-label="Tracker A"
                                 />
                             </div>
-                            <div className="p-3.5 rounded-xl bg-purple-50/50 dark:bg-purple-950/20 border border-purple-100 dark:border-purple-900/40 space-y-2">
-                                <span className="text-xs font-bold text-purple-900 dark:text-purple-300 block">Tracker B</span>
+                            <div className="p-3.5 rounded-xl tone-viz-12 bg-tone-soft/50 border border-tone-line space-y-2">
+                                <span className="text-xs font-bold text-tone-fg block">Tracker B</span>
                                 <TrackerSelect
                                     value={resolvedTrackerBId}
                                     onChange={(v) => setTrackerBId(Number(v))}
@@ -521,19 +521,19 @@ export function ComparativeLeaderboardTab({ trackersWithStats, range = "1w" }: C
                                 {duelResults.map((m) => (
                                     <div
                                         key={m.key}
-                                        className="grid grid-cols-12 items-center p-3 rounded-xl border border-slate-100 dark:border-slate-800/80 bg-slate-50/30 dark:bg-slate-800/20 text-xs"
+                                        className="grid grid-cols-12 items-center p-3 rounded-xl border border-line-subtle bg-well text-xs"
                                     >
                                         <div className="col-span-4 flex items-center gap-2 min-w-0">
                                             {m.winner === "A" && <WinChip />}
-                                            <span className={`truncate tabular-nums ${m.winner === "A" ? "font-black text-slate-900 dark:text-slate-100" : "font-bold text-slate-600 dark:text-slate-400"}`}>
+                                            <span className={`truncate tabular-nums ${m.winner === "A" ? "font-black text-fg" : "font-bold text-fg-muted"}`}>
                                                 {m.textA}
                                             </span>
                                         </div>
-                                        <div className="col-span-4 text-center font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[10px]">
+                                        <div className="col-span-4 text-center font-bold text-fg-muted uppercase tracking-wider text-[10px]">
                                             {m.label}
                                         </div>
                                         <div className="col-span-4 flex items-center justify-end gap-2 text-right min-w-0">
-                                            <span className={`truncate tabular-nums ${m.winner === "B" ? "font-black text-slate-900 dark:text-slate-100" : "font-bold text-slate-600 dark:text-slate-400"}`}>
+                                            <span className={`truncate tabular-nums ${m.winner === "B" ? "font-black text-fg" : "font-bold text-fg-muted"}`}>
                                                 {m.textB}
                                             </span>
                                             {m.winner === "B" && <WinChip />}
@@ -551,7 +551,7 @@ export function ComparativeLeaderboardTab({ trackersWithStats, range = "1w" }: C
 
 function WinChip() {
     return (
-        <span className="text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/50 shrink-0">
+        <span className="text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-success-soft text-success-strong border border-success-line shrink-0">
             Higher
         </span>
     );

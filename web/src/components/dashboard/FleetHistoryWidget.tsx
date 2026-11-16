@@ -175,7 +175,7 @@ export function FleetHistoryWidget({ trackersWithStats, loading, range, size, op
     <DashboardTile
       title="Fleet history"
       icon={<PulseIcon color={color} />}
-      badge={<span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">{rangeLabel(range)}</span>}
+      badge={<span className="text-[11px] font-semibold text-fg-subtle">{rangeLabel(range)}</span>}
       actions={<MetricToggle options={choices(settings.combineBonusAndBuffer)} value={choice} onChange={setChoice} />}
       flush={short}
     >
@@ -193,24 +193,24 @@ export function FleetHistoryWidget({ trackersWithStats, loading, range, size, op
       ) : (
         <div className="h-full flex flex-col gap-2">
           <div className="flex items-baseline gap-x-2 gap-y-0.5 flex-wrap">
-            <span className="text-2xl font-black tracking-tight text-slate-900 dark:text-slate-100">{fmt(latest!)}</span>
+            <span className="text-2xl font-black tracking-tight text-fg">{fmt(latest!)}</span>
             {delta && (
               <span
                 className={`text-xs font-semibold ${
                   delta.isPositive
-                    ? "text-emerald-600 dark:text-emerald-400"
+                    ? "text-success-fg"
                     : delta.isNegative
-                    ? "text-rose-600 dark:text-rose-400"
-                    : "text-slate-500 dark:text-slate-400"
+                    ? "text-danger-fg"
+                    : "text-fg-muted"
                 }`}
               >
                 {delta.text}
               </span>
             )}
             {wide && range_ && (
-              <span className="ml-auto text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                High <span className="font-semibold text-slate-700 dark:text-slate-200">{fmt(range_.high.value)}</span>
-                {" · "}Low <span className="font-semibold text-slate-700 dark:text-slate-200">{fmt(range_.low.value)}</span>
+              <span className="ml-auto text-[11px] text-fg-muted tabular-nums">
+                High <span className="font-semibold text-fg-secondary">{fmt(range_.high.value)}</span>
+                {" · "}Low <span className="font-semibold text-fg-secondary">{fmt(range_.low.value)}</span>
               </span>
             )}
           </div>
@@ -243,7 +243,7 @@ export function FleetHistoryWidget({ trackersWithStats, loading, range, size, op
             </ResponsiveContainer>
           </div>
           {wide && (
-            <div className="flex items-center justify-between gap-3 text-[11px] text-slate-400 dark:text-slate-500">
+            <div className="flex items-center justify-between gap-3 text-[11px] text-fg-subtle">
               <span className="shrink-0">{formatDate(new Date(series[0].timestamp))}</span>
               <span className="shrink-0">{formatDate(new Date(series.at(-1)!.timestamp))}</span>
             </div>

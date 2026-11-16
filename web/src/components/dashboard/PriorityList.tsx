@@ -45,7 +45,7 @@ export function PriorityList<K extends string | number>({ items, onReorder, onTo
 }
 
 const ROW_BUTTON =
-  "inline-flex items-center justify-center w-6 h-6 rounded-md text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:pointer-events-none cursor-pointer";
+  "inline-flex items-center justify-center w-6 h-6 rounded-md text-fg-subtle hover:text-fg hover:bg-muted disabled:opacity-30 disabled:pointer-events-none cursor-pointer";
 
 function PriorityRow<K extends string | number>({
   item,
@@ -69,7 +69,7 @@ function PriorityRow<K extends string | number>({
       value={item.key}
       dragListener={false}
       dragControls={controls}
-      className="flex items-center gap-2 px-2 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 select-none"
+      className="flex items-center gap-2 px-2 py-1.5 rounded-xl bg-surface border border-line select-none"
     >
       <button
         type="button"
@@ -77,7 +77,7 @@ function PriorityRow<K extends string | number>({
         aria-hidden
         tabIndex={-1}
         title="Drag to reorder"
-        className="touch-none cursor-grab active:cursor-grabbing text-slate-400 px-0.5"
+        className="touch-none cursor-grab active:cursor-grabbing text-fg-subtle px-0.5"
       >
         <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
           <path d="M7 4a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Zm0 6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Zm-1.5 7.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM16 4a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Zm-1.5 7.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM16 16a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z" />
@@ -96,7 +96,7 @@ function PriorityRow<K extends string | number>({
           checked={item.shown}
           onChange={(e) => onToggle(item.key, e.target.checked)}
           aria-label={item.shown ? "Shown: click to hide" : "Hidden: click to show"}
-          className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 dark:border-slate-600 dark:bg-slate-800 cursor-pointer"
+          className="w-4 h-4 rounded accent-accent focus:ring-focus border-line-emphasis cursor-pointer"
         />
       )}
     </Reorder.Item>

@@ -384,14 +384,14 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
             )}
             <Button size="sm" icon={<ClockIcon className="w-4 h-4" />} onClick={() => setIsHistoryDrawerOpen(true)}>
               Event history
-              <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500">{groupEvents.length}</span>
+              <span className="text-[10px] font-bold text-fg-subtle">{groupEvents.length}</span>
             </Button>
           </>
         }
       >
       {/* 4. Continuous Canvas or Loading / Empty State */}
       {isLoading ? (
-        <div className="h-96 rounded-2xl bg-slate-50 dark:bg-slate-800/50 animate-skeleton" />
+        <div className="h-96 rounded-2xl bg-well animate-skeleton" />
       ) : error ? (
         <ErrorBanner message={error} onAction={retryLoad} />
       ) : filteredEvents.length === 0 ? (
@@ -400,16 +400,16 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
           initial={{ opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={springTransition}
-          className="rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 p-12 text-center space-y-4"
+          className="rounded-2xl border border-dashed border-line p-12 text-center space-y-4"
         >
-          <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto text-slate-400">
+          <div className="w-12 h-12 rounded-2xl bg-muted flex items-center justify-center mx-auto text-fg-subtle">
             <ClockIcon className="w-6 h-6" strokeWidth={1.5} />
           </div>
           <div className="max-w-md mx-auto space-y-1">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+            <h3 className="text-sm font-bold text-fg">
               No progression events recorded yet
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            <p className="text-xs text-fg-muted leading-relaxed">
               {selectedTrackerId !== "all"
                 ? "This tracker has no events yet. Clear the filter to see every tracker."
                 : "Promotions, demotions, target achievements, and tracker join dates will automatically plot along the continuous timeline as your trackers progress."}

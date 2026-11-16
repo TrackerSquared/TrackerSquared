@@ -126,7 +126,7 @@ export const GroupEventHistoryDrawer: FC<GroupEventHistoryDrawerProps> = ({
       title={
         <span className="flex items-center gap-2">
           <span>Group Event History</span>
-          <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 border border-blue-200/50 dark:border-blue-800/40">
+          <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-accent-soft text-accent-fg border border-accent-line">
             {events.length}
           </span>
         </span>
@@ -142,7 +142,7 @@ export const GroupEventHistoryDrawer: FC<GroupEventHistoryDrawerProps> = ({
       )}
 
       {/* Filter Controls Bar with Custom Dropdowns */}
-      <div className="px-5 py-3 border-b border-slate-100 dark:border-slate-800/80 bg-white dark:bg-slate-900 flex flex-wrap items-center justify-between gap-2.5">
+      <div className="px-5 py-3 border-b border-line-subtle bg-surface flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <TrackerSelect
             value={selectedTrackerId}
@@ -194,11 +194,11 @@ export const GroupEventHistoryDrawer: FC<GroupEventHistoryDrawerProps> = ({
       {/* Event Cards List */}
       <div className="flex-1 overflow-y-auto p-5 space-y-3">
         {filteredEvents.length === 0 ? (
-          <div className="text-center py-12 px-4 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-800">
-            <p className="text-sm font-semibold text-slate-600 dark:text-slate-400">
+          <div className="text-center py-12 px-4 rounded-2xl border-2 border-dashed border-line">
+            <p className="text-sm font-semibold text-fg-muted">
               No group events found
             </p>
-            <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
+            <p className="text-xs text-fg-subtle mt-1">
               {isFiltered
                 ? "Try clearing your filters to see more events."
                 : "Group progression events will appear here once recorded."}
@@ -217,10 +217,10 @@ export const GroupEventHistoryDrawer: FC<GroupEventHistoryDrawerProps> = ({
             return (
               <div
                 key={ev.id}
-                className={`rounded-2xl p-3.5 bg-white dark:bg-slate-900 border transition-all ${
+                className={`rounded-2xl p-3.5 bg-surface border transition-all ${
                   isEditing
-                    ? "border-blue-500 shadow-md ring-1 ring-blue-500/30"
-                    : "border-slate-200 dark:border-slate-800 shadow-xs hover:border-slate-300 dark:hover:border-slate-700"
+                    ? "border-focus shadow-md ring-1 ring-focus/30"
+                    : "border-line shadow-xs hover:border-line-emphasis"
                 }`}
               >
                 {/* Event Card Header */}
@@ -230,7 +230,7 @@ export const GroupEventHistoryDrawer: FC<GroupEventHistoryDrawerProps> = ({
                       className="w-2.5 h-2.5 rounded-full shrink-0"
                       style={{ backgroundColor: color }}
                     />
-                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
+                    <span className="text-xs font-bold text-fg truncate">
                       {trackerName} ({trackerAbbr})
                     </span>
                     <span
@@ -265,24 +265,24 @@ export const GroupEventHistoryDrawer: FC<GroupEventHistoryDrawerProps> = ({
 
                 {/* Rank Transition Details */}
                 <div className="mt-2 flex items-center justify-between text-xs">
-                  <div className="font-semibold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                  <div className="font-semibold text-fg flex items-center gap-1.5">
                     {ev.from_group ? (
                       <>
-                        <span className="text-slate-500 dark:text-slate-400">
+                        <span className="text-fg-muted">
                           {ev.from_group}
                         </span>
-                        <span className="text-slate-400">→</span>
-                        <span className="text-blue-600 dark:text-blue-400 font-bold">
+                        <span className="text-fg-subtle">→</span>
+                        <span className="text-accent-fg font-bold">
                           {ev.to_group}
                         </span>
                       </>
                     ) : (
                       <span>
-                        Placed in <span className="text-indigo-600 dark:text-indigo-400 font-bold">{ev.to_group}</span>
+                        Placed in <span className="tone-rank text-tone-fg font-bold">{ev.to_group}</span>
                       </span>
                     )}
                   </div>
-                  <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">
+                  <span className="text-[11px] text-fg-subtle font-medium">
                     {eventDate.toLocaleString(undefined, {
                       month: "short",
                       day: "numeric",

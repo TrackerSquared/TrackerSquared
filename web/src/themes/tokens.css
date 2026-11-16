@@ -121,6 +121,45 @@
   --color-tone-fg: color-mix(in oklab, var(--tone) 75%, var(--fg));
   --color-tone-soft: color-mix(in oklab, var(--tone) 12%, transparent);
   --color-tone-line: color-mix(in oklab, var(--tone) 28%, transparent);
+
+  /* tone-<name> sets --tone to a metric's colour or one of the identity
+     colours below, for when a class is easier than a style. */
+  --tone-upload: var(--metric-upload);
+  --tone-download: var(--metric-download);
+  --tone-buffer: var(--metric-buffer);
+  --tone-raw-buffer: var(--metric-raw-buffer);
+  --tone-ratio: var(--metric-ratio);
+  --tone-required-ratio: var(--metric-required-ratio);
+  --tone-bonus-points: var(--metric-bonus-points);
+  --tone-seeding: var(--metric-seeding);
+  --tone-seedsize: var(--metric-seedsize);
+  --tone-uploads: var(--metric-uploads);
+  --tone-snatched: var(--metric-snatched);
+  --tone-tokens: var(--metric-tokens);
+  --tone-average-seedtime: var(--metric-average-seedtime);
+  --tone-custom: var(--metric-custom);
+  --tone-rank: var(--rank);
+  --tone-milestone: var(--milestone);
+  --tone-join: var(--join);
+  --tone-prowlarr: var(--prowlarr);
+  --tone-logic-or: var(--logic-or);
+  --tone-trigger-time: var(--trigger-time);
+  --tone-viz-1: var(--viz-1);
+  --tone-viz-2: var(--viz-2);
+  --tone-viz-3: var(--viz-3);
+  --tone-viz-4: var(--viz-4);
+  --tone-viz-5: var(--viz-5);
+  --tone-viz-6: var(--viz-6);
+  --tone-viz-7: var(--viz-7);
+  --tone-viz-8: var(--viz-8);
+  --tone-viz-9: var(--viz-9);
+  --tone-viz-10: var(--viz-10);
+  --tone-viz-11: var(--viz-11);
+  --tone-viz-12: var(--viz-12);
+}
+
+@utility tone-* {
+  --tone: --value(--tone-*);
 }
 
 /* Derived values. Declared for every themed element (not just :root) so a
@@ -188,6 +227,31 @@
   --viz-12: #a855f7;
   --chart-grid: var(--line-subtle);
   --chart-axis: var(--fg-subtle);
+
+  /* Each metric's colour: its chart line, its cards and its chips. Shared by
+     every theme; the user can change them in Settings. */
+  --metric-upload: #10b981;
+  --metric-download: #6366f1;
+  --metric-buffer: #0ea5e9;
+  --metric-raw-buffer: #0284c7;
+  --metric-ratio: #a855f7;
+  --metric-required-ratio: #ef4444;
+  --metric-bonus-points: #f59e0b;
+  --metric-seeding: #0d9488;
+  --metric-seedsize: #06b6d4;
+  --metric-uploads: #8b5cf6;
+  --metric-snatched: #f43f5e;
+  --metric-tokens: #d97706;
+  --metric-average-seedtime: #d946ef;
+  --metric-custom: #a855f7;
+
+  /* Things told apart by colour that are neither a metric nor a tracker. */
+  --rank: var(--viz-9); /* user groups and pinned targets */
+  --milestone: var(--viz-12);
+  --join: var(--viz-5); /* a tracker joining the fleet */
+  --prowlarr: var(--viz-7); /* the integration's own orange */
+  --logic-or: var(--viz-12); /* OR groups in automation triggers */
+  --trigger-time: var(--viz-9); /* time triggers */
 }
 
 [data-theme].dark {

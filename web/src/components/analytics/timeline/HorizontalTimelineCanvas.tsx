@@ -264,7 +264,7 @@ export const HorizontalTimelineCanvas: FC<HorizontalTimelineCanvasProps> = ({
   };
 
   return (
-    <div className="relative rounded-2xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 shadow-inner">
+    <div className="relative rounded-2xl bg-well border border-line shadow-inner">
 
       {/* Continuous Side-Scrolling & Click-and-Drag Canvas */}
       <div
@@ -274,7 +274,7 @@ export const HorizontalTimelineCanvas: FC<HorizontalTimelineCanvasProps> = ({
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseLeave}
-        className={`w-full overflow-x-auto overflow-y-hidden py-8 px-8 scrollbar-thin scrollbar-thumb-slate-300 dark:scrollbar-thumb-slate-700 select-none ${
+        className={`w-full overflow-x-auto overflow-y-hidden py-8 px-8 [scrollbar-width:thin] [scrollbar-color:var(--line-emphasis)_transparent] select-none ${
           isDragging ? "cursor-grabbing" : "cursor-grab"
         }`}
       >
@@ -305,9 +305,9 @@ export const HorizontalTimelineCanvas: FC<HorizontalTimelineCanvasProps> = ({
                 }}
               >
                 {/* Top Month & Year Label */}
-                <div className="flex flex-col items-center text-[10px] font-semibold text-slate-400 dark:text-slate-500">
+                <div className="flex flex-col items-center text-[10px] font-semibold text-fg-subtle">
                   {tick.year && (
-                    <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300">
+                    <span className="text-[10px] font-bold text-fg-secondary">
                       {tick.year}
                     </span>
                   )}
@@ -315,10 +315,10 @@ export const HorizontalTimelineCanvas: FC<HorizontalTimelineCanvasProps> = ({
                 </div>
 
                 {/* Subtle Vertical Divider Line */}
-                <div className="w-px h-full bg-slate-200/50 dark:bg-slate-800/40 my-3" />
+                <div className="w-px h-full bg-track my-3" />
 
                 {/* Bottom Month Label */}
-                <div className="text-[10px] font-semibold text-slate-400 dark:text-slate-500">
+                <div className="text-[10px] font-semibold text-fg-subtle">
                   {tick.label}
                 </div>
               </motion.div>
@@ -335,13 +335,13 @@ export const HorizontalTimelineCanvas: FC<HorizontalTimelineCanvasProps> = ({
               }}
             >
               {/* Top Beacon Badge */}
-              <div className="absolute top-2 -translate-x-1/2 left-1/2 flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-bold shadow-md shadow-blue-500/30">
-                <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+              <div className="absolute top-2 -translate-x-1/2 left-1/2 flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-accent text-on-solid text-[10px] font-bold shadow-md shadow-accent/30">
+                <span className="w-1.5 h-1.5 rounded-full bg-on-solid animate-pulse" />
                 <span>Today</span>
               </div>
 
               {/* Vertical Dashed Line */}
-              <div className="w-px h-full bg-blue-500/50 dark:bg-blue-400/50 border-r border-dashed border-blue-500/70" />
+              <div className="w-px h-full bg-accent-fg/50 border-r border-dashed border-focus/70" />
 
               {/* Central Beacon Pulse Circle */}
               <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 left-1/2">
@@ -349,7 +349,7 @@ export const HorizontalTimelineCanvas: FC<HorizontalTimelineCanvasProps> = ({
                   variants={beaconPulseVariants}
                   initial="initial"
                   animate="animate"
-                  className="w-4 h-4 rounded-full bg-blue-500/30 ring-2 ring-blue-500"
+                  className="w-4 h-4 rounded-full bg-focus/30 ring-2 ring-focus"
                 />
               </div>
             </div>
@@ -360,7 +360,7 @@ export const HorizontalTimelineCanvas: FC<HorizontalTimelineCanvasProps> = ({
             variants={railVariants}
             initial="hidden"
             animate="visible"
-            className="absolute top-1/2 left-0 right-0 h-1.5 -translate-y-1/2 bg-gradient-to-r from-slate-200 via-slate-300 to-slate-200 dark:from-slate-800 dark:via-slate-700 dark:to-slate-800 rounded-full shadow-sm z-10"
+            className="absolute top-1/2 left-0 right-0 h-1.5 -translate-y-1/2 bg-gradient-to-r from-track via-track to-track rounded-full shadow-sm z-10"
           />
 
           {/* 4. LAYER 1: STEMS AND DOTS LAYER (z-index: 10)

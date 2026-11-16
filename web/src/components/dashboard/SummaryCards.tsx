@@ -11,60 +11,15 @@ import { TileMessage } from "./TileStates";
 import { parseSummaryOptions, shownMetrics, type SummaryMetric } from "./summaryOptions";
 import { Card } from "../ui/Card";
 import { Skeleton } from "../ui/Skeleton";
+import { METRIC_TONE, type MetricColorKey } from "../../utils/metricColors";
 
 type Delta = ReturnType<typeof formatDeltaBytes>;
-type Tone = "emerald" | "indigo" | "sky" | "amber" | "rose" | "violet" | "teal" | "slate" | "cyan";
+// A card's icon and rising-change chip are in its metric's colour (set with a
+// tone- class); an alarming value turns the card to the danger colour.
+const TONE_FACE = { icon: "bg-tone-soft text-tone-fg", chip: "bg-tone-soft text-tone-fg ring-1 ring-tone-line" };
+const DANGER_FACE = { icon: "bg-danger-soft text-danger-fg", chip: "bg-danger-soft text-danger-strong ring-1 ring-danger-line" };
 
-// Full class names per tone, so Tailwind can find them.
-const TONES: Record<Tone, { icon: string; chip: string; value: string }> = {
-  emerald: {
-    icon: "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400",
-    chip: "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-600/20 dark:ring-emerald-500/30",
-    value: "text-slate-900 dark:text-slate-100",
-  },
-  indigo: {
-    icon: "bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400",
-    chip: "bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 ring-1 ring-indigo-600/20 dark:ring-indigo-500/30",
-    value: "text-slate-900 dark:text-slate-100",
-  },
-  sky: {
-    icon: "bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400",
-    chip: "bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 ring-1 ring-sky-600/20 dark:ring-sky-500/30",
-    value: "text-slate-900 dark:text-slate-100",
-  },
-  amber: {
-    icon: "bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400",
-    chip: "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 ring-1 ring-amber-600/20 dark:ring-amber-500/30",
-    value: "text-amber-600 dark:text-amber-400",
-  },
-  rose: {
-    icon: "bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400",
-    chip: "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 ring-1 ring-rose-600/20 dark:ring-rose-500/30",
-    value: "text-rose-600 dark:text-rose-400",
-  },
-  violet: {
-    icon: "bg-violet-50 dark:bg-violet-950/50 text-violet-600 dark:text-violet-400",
-    chip: "bg-violet-50 dark:bg-violet-950/50 text-violet-700 dark:text-violet-300 ring-1 ring-violet-600/20 dark:ring-violet-500/30",
-    value: "text-slate-900 dark:text-slate-100",
-  },
-  teal: {
-    icon: "bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400",
-    chip: "bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 ring-1 ring-teal-600/20 dark:ring-teal-500/30",
-    value: "text-slate-900 dark:text-slate-100",
-  },
-  cyan: {
-    icon: "bg-cyan-50 dark:bg-cyan-950/50 text-cyan-600 dark:text-cyan-400",
-    chip: "bg-cyan-50 dark:bg-cyan-950/50 text-cyan-700 dark:text-cyan-300 ring-1 ring-cyan-600/20 dark:ring-cyan-500/30",
-    value: "text-slate-900 dark:text-slate-100",
-  },
-  slate: {
-    icon: "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300",
-    chip: "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 ring-1 ring-slate-500/20 dark:ring-slate-500/30",
-    value: "text-slate-900 dark:text-slate-100",
-  },
-};
-
-const NEUTRAL_CHIP = "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400";
+const NEUTRAL_CHIP = "bg-muted text-fg-muted";
 
 const ICON_PATHS = {
   upload: "M4.5 10.5L12 3m0 0l7.5 7.5M12 3v18",
@@ -84,12 +39,15 @@ interface CardSpec {
   key: SummaryMetric;
   label: string;
   icon: string;
-  tone: Tone;
+  // The metric whose colour the card takes.
+  metric: MetricColorKey;
+  // Show the value itself in the metric's colour.
+  tintValue?: boolean;
   value: string;
   delta: Delta;
-  // Whether a fall is bad news (red) or just a change (grey).
+  // Whether a fall is bad news (danger colour) or just a change (neutral).
   fallIsBad: boolean;
-  // The value itself is bad news, e.g. a negative buffer: shown in red.
+  // The value itself is bad news, e.g. a negative buffer: shown in the danger colour.
   alarm?: boolean;
   aside?: ReactNode;
 }
@@ -109,7 +67,7 @@ function buildCards(t: FleetTotals, combine: boolean, unitSystem: UnitSystemOpti
       key: "buffer",
       label: "Buffer",
       icon: ICON_PATHS.buffer,
-      tone: "sky",
+      metric: "buffer",
       alarm: buffer < 0,
       value: formatBuffer(buffer, unitSystem),
       delta: formatDeltaBytes(combine ? t.effectiveBufferDelta : t.bufferDelta, unitSystem),
@@ -119,7 +77,7 @@ function buildCards(t: FleetTotals, combine: boolean, unitSystem: UnitSystemOpti
       key: "upload",
       label: "Upload",
       icon: ICON_PATHS.upload,
-      tone: "emerald",
+      metric: "upload",
       value: bytesToString(t.upload, unitSystem),
       delta: formatDeltaBytes(t.uploadDelta, unitSystem),
       fallIsBad: true,
@@ -128,7 +86,7 @@ function buildCards(t: FleetTotals, combine: boolean, unitSystem: UnitSystemOpti
       key: "download",
       label: "Download",
       icon: ICON_PATHS.download,
-      tone: "indigo",
+      metric: "download",
       value: bytesToString(t.download, unitSystem),
       delta: formatDeltaBytes(t.downloadDelta, unitSystem),
       fallIsBad: false,
@@ -138,7 +96,8 @@ function buildCards(t: FleetTotals, combine: boolean, unitSystem: UnitSystemOpti
           key: "bonus",
           label: "Bonus buffer",
           icon: ICON_PATHS.bonus,
-          tone: "amber",
+          metric: "bonus_points",
+          tintValue: true,
           value: bytesToString(t.bonusBuffer, unitSystem),
           delta: formatDeltaBytes(t.bonusBufferDelta, unitSystem),
           fallIsBad: true,
@@ -150,7 +109,8 @@ function buildCards(t: FleetTotals, combine: boolean, unitSystem: UnitSystemOpti
           key: "bonus",
           label: "Bonus points",
           icon: ICON_PATHS.bonus,
-          tone: "amber",
+          metric: "bonus_points",
+          tintValue: true,
           value: t.bonusPoints.toLocaleString(),
           delta: formatDeltaNumber(t.bonusPointsDelta),
           fallIsBad: true,
@@ -159,7 +119,7 @@ function buildCards(t: FleetTotals, combine: boolean, unitSystem: UnitSystemOpti
       key: "ratio",
       label: "Ratio",
       icon: ICON_PATHS.ratio,
-      tone: "violet",
+      metric: "ratio",
       value: t.ratio == null ? "∞" : t.ratio.toFixed(2),
       delta: formatDeltaRatio(ratioChange),
       fallIsBad: true,
@@ -168,7 +128,7 @@ function buildCards(t: FleetTotals, combine: boolean, unitSystem: UnitSystemOpti
       key: "seedsize",
       label: "Seed size",
       icon: ICON_PATHS.seedsize,
-      tone: "teal",
+      metric: "seedsize",
       value: bytesToString(t.seedsize, unitSystem),
       delta: formatDeltaBytes(t.seedsizeDelta, unitSystem),
       fallIsBad: false,
@@ -177,7 +137,7 @@ function buildCards(t: FleetTotals, combine: boolean, unitSystem: UnitSystemOpti
       key: "seeding",
       label: "Seeding",
       icon: ICON_PATHS.seeding,
-      tone: "slate",
+      metric: "seeding",
       value: t.seeding.toLocaleString(),
       delta: formatDeltaNumber(t.seedingDelta),
       fallIsBad: false,
@@ -186,7 +146,7 @@ function buildCards(t: FleetTotals, combine: boolean, unitSystem: UnitSystemOpti
       key: "seedtime",
       label: "Avg seedtime",
       icon: ICON_PATHS.seedtime,
-      tone: "cyan",
+      metric: "average_seedtime",
       value: formatDuration(t.avgSeedtime),
       delta: formatDeltaDuration(t.avgSeedtimeDelta),
       fallIsBad: true,
@@ -197,18 +157,19 @@ function buildCards(t: FleetTotals, combine: boolean, unitSystem: UnitSystemOpti
 // While loading, the card keeps its label and icon (they don't depend on the
 // data) and shows placeholders for the value and change.
 function SummaryCard({ card, label, loading = false }: { card: CardSpec; label: string; loading?: boolean }) {
-  const tone = TONES[card.tone];
-  const face = card.alarm && !loading ? TONES.rose : tone;
+  const alarm = card.alarm && !loading;
+  const face = alarm ? DANGER_FACE : TONE_FACE;
+  const value = alarm ? "text-danger-fg" : card.tintValue ? "text-tone-fg" : "text-fg";
   const chip = card.delta.isPositive
-    ? tone.chip
+    ? TONE_FACE.chip
     : card.delta.isNegative && card.fallIsBad
-    ? TONES.rose.chip
+    ? DANGER_FACE.chip
     : NEUTRAL_CHIP;
 
   return (
-    <Card className="@container min-w-0 p-4 hover:border-slate-300 dark:hover:border-slate-700 transition-colors flex flex-col justify-between gap-2">
+    <Card className={`@container min-w-0 p-4 ${METRIC_TONE[card.metric]} hover:border-line-emphasis transition-colors flex flex-col justify-between gap-2`}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">
+        <span className="text-xs font-semibold text-fg-subtle uppercase tracking-wider truncate">
           {card.label}
         </span>
         <span className={`w-7 h-7 shrink-0 rounded-lg flex items-center justify-center ${face.icon}`}>
@@ -225,7 +186,7 @@ function SummaryCard({ card, label, loading = false }: { card: CardSpec; label: 
           </>
         ) : (
           <>
-            <div className={`text-xl @[15rem]:text-2xl font-black tracking-tight truncate ${face.value}`}>{card.value}</div>
+            <div className={`text-xl @[15rem]:text-2xl font-black tracking-tight truncate ${value}`}>{card.value}</div>
             <div className="mt-2 flex items-center justify-between gap-1.5 text-xs">
               <div className="flex items-center gap-1.5 min-w-0">
                 <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-semibold whitespace-nowrap ${chip}`}>
@@ -233,9 +194,9 @@ function SummaryCard({ card, label, loading = false }: { card: CardSpec; label: 
                   {card.delta.isNegative && "↓"}
                   {card.delta.text}
                 </span>
-                <span className="text-slate-400 dark:text-slate-500">({label})</span>
+                <span className="text-fg-subtle">({label})</span>
               </div>
-              {card.aside && <span className="hidden @[14rem]:inline text-[11px] text-slate-400 dark:text-slate-500 truncate">{card.aside}</span>}
+              {card.aside && <span className="hidden @[14rem]:inline text-[11px] text-fg-subtle truncate">{card.aside}</span>}
             </div>
           </>
         )}
@@ -313,7 +274,7 @@ export function SummaryOptionsEditor({ options, onChange }: WidgetOptionsEditorP
   const save = (next: typeof metrics) => onChange({ ...options, metrics: next });
   return (
     <div className="space-y-3">
-      <p className="text-xs text-slate-500 dark:text-slate-400">
+      <p className="text-xs text-fg-muted">
         Tick the metrics to show and drag them into order. The tile shows as many as fit, from the top.
       </p>
       <PriorityList

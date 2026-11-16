@@ -28,8 +28,8 @@ function DirectionMark({ event }: { event: GroupEvent }) {
     <span
       className={`shrink-0 w-4 h-4 rounded-full inline-flex items-center justify-center text-[10px] font-black ${
         promoted
-          ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400"
-          : "bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400"
+          ? "bg-success-soft text-success-fg"
+          : "bg-danger-soft text-danger-fg"
       }`}
       title={promoted ? "Promoted" : "Demoted"}
     >
@@ -59,15 +59,15 @@ function ChangeLine({
   const body = (
     <>
       <TrackerAvatar slug={tracker?.slug} name={tracker?.name} label={tracker?.definition?.abbr} size="xs" />
-      {wide && <span className="w-12 shrink-0 text-xs font-semibold text-slate-600 dark:text-slate-300 truncate">{name}</span>}
+      {wide && <span className="w-12 shrink-0 text-xs font-semibold text-fg-secondary truncate">{name}</span>}
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5 text-xs min-w-0">
           <DirectionMark event={event} />
-          <span className="font-semibold text-slate-800 dark:text-slate-100 truncate">{event.to_group}</span>
-          {event.from_group && <span className="text-slate-400 dark:text-slate-500 truncate">from {event.from_group}</span>}
+          <span className="font-semibold text-fg truncate">{event.to_group}</span>
+          {event.from_group && <span className="text-fg-subtle truncate">from {event.from_group}</span>}
         </div>
         {!wide && (
-          <div className="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500 truncate">
+          <div className="mt-0.5 text-[11px] text-fg-subtle truncate">
             {name} · {when}
           </div>
         )}
@@ -75,12 +75,12 @@ function ChangeLine({
       {wide && (
         <>
           <span
-            className="w-24 shrink-0 text-[11px] text-slate-500 dark:text-slate-400 truncate"
+            className="w-24 shrink-0 text-[11px] text-fg-muted truncate"
             title={event.from_group ? `Time spent in ${event.from_group}` : "Time in the previous group"}
           >
             {heldMs != null && `after ${compactAge(heldMs)}`}
           </span>
-          <span className="w-28 shrink-0 text-right text-[11px] text-slate-400 dark:text-slate-500 truncate">{when}</span>
+          <span className="w-28 shrink-0 text-right text-[11px] text-fg-subtle truncate">{when}</span>
         </>
       )}
     </>
@@ -89,7 +89,7 @@ function ChangeLine({
     <button
       type="button"
       onClick={onOpen}
-      className="flex items-center gap-3 min-w-0 w-full h-full overflow-hidden -mx-3.5 px-3.5 text-left cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
+      className="flex items-center gap-3 min-w-0 w-full h-full overflow-hidden -mx-3.5 px-3.5 text-left cursor-pointer hover:bg-muted transition-colors"
     >
       {body}
     </button>
@@ -151,7 +151,7 @@ export function GroupEventsWidget({ trackersWithStats, loading, size }: WidgetPr
     <DashboardTile
       title="Group changes"
       icon={BADGE_ICON}
-      iconClassName="text-purple-600 dark:text-purple-400"
+      iconClassName="tone-rank text-tone-fg"
       link={{ to: "/analytics?tab=timeline", label: "Timeline" }}
       flush
     >

@@ -1,29 +1,53 @@
-// The colour each metric is drawn in: its chart line, its card and its chips.
-// This is the only place the defaults live. A metric's colour can be changed
-// by setting --metric-<key> on <html>, which is why metricColor() returns a
-// CSS var() and not the hex itself.
+// The colour each metric is drawn in: its chart line, its cards and its
+// chips. The colours themselves are the --metric-* variables in
+// themes/tokens.css, so a theme or the user can change them.
 
-export const METRIC_COLOR_DEFAULTS = {
-    upload: "#10b981",
-    download: "#6366f1",
-    buffer: "#0ea5e9",
-    raw_buffer: "#0284c7",
-    ratio: "#a855f7",
-    required_ratio: "#ef4444",
-    bonus_points: "#f59e0b",
-    seeding: "#0d9488",
-    seedsize: "#06b6d4",
-    uploads: "#8b5cf6",
-    snatched: "#f43f5e",
-    tokens: "#d97706",
-    average_seedtime: "#d946ef",
+export const METRIC_COLOR_KEYS = [
+    "upload",
+    "download",
+    "buffer",
+    "raw_buffer",
+    "ratio",
+    "required_ratio",
+    "bonus_points",
+    "seeding",
+    "seedsize",
+    "uploads",
+    "snatched",
+    "tokens",
+    "average_seedtime",
     // Custom metrics, which have no colour of their own.
-    custom: "#a855f7",
-} as const;
+    "custom",
+] as const;
 
-export type MetricColorKey = keyof typeof METRIC_COLOR_DEFAULTS;
+export type MetricColorKey = (typeof METRIC_COLOR_KEYS)[number];
+
+// The CSS variable behind a metric's colour, e.g. --metric-raw-buffer.
+export function metricColorVar(key: MetricColorKey): string {
+    return `--metric-${key.replace(/_/g, "-")}`;
+}
 
 // A colour usable anywhere CSS is: a style, or an SVG stroke or fill.
 export function metricColor(key: MetricColorKey): string {
-    return `var(--metric-${key}, ${METRIC_COLOR_DEFAULTS[key]})`;
+    return `var(${metricColorVar(key)})`;
 }
+
+// A class that sets --tone to the metric's colour, for bg-tone-soft,
+// text-tone-fg and friends where a class is easier than a style. Full class
+// names so Tailwind can find them.
+export const METRIC_TONE: Record<MetricColorKey, string> = {
+    upload: "tone-upload",
+    download: "tone-download",
+    buffer: "tone-buffer",
+    raw_buffer: "tone-raw-buffer",
+    ratio: "tone-ratio",
+    required_ratio: "tone-required-ratio",
+    bonus_points: "tone-bonus-points",
+    seeding: "tone-seeding",
+    seedsize: "tone-seedsize",
+    uploads: "tone-uploads",
+    snatched: "tone-snatched",
+    tokens: "tone-tokens",
+    average_seedtime: "tone-average-seedtime",
+    custom: "tone-custom",
+};

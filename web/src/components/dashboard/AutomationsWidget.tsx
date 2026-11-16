@@ -32,15 +32,15 @@ const BOLT_ICON = (
 // (and for how long), or ready. Nothing when it has no cooldown.
 function CooldownChip({ firing, now }: { firing: Firing; now: number }) {
   const base = "shrink-0 whitespace-nowrap text-[10px] font-semibold px-1.5 py-0.5 rounded";
-  if (!firing.automation.is_enabled) return <span className={`${base} bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400`}>Off</span>;
+  if (!firing.automation.is_enabled) return <span className={`${base} bg-muted text-fg-muted`}>Off</span>;
   const left = cooldownLeft(firing, now);
   if (left == null) return null;
   return left > 0 ? (
-    <span className={`${base} bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300`} title="Cooling down on this tracker">
+    <span className={`${base} bg-warning-soft text-warning-strong`} title="Cooling down on this tracker">
       Cooldown · {compactAge(left)}
     </span>
   ) : (
-    <span className={`${base} bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300`} title="Can fire again on this tracker">
+    <span className={`${base} bg-success-soft text-success-strong`} title="Can fire again on this tracker">
       Ready
     </span>
   );
@@ -56,10 +56,10 @@ function FiringLine({ firing, tracker, now }: { firing: Firing; tracker?: Tracke
     <>
       <TrackerAvatar slug={tracker?.slug} name={tracker?.name} label={tracker?.definition?.abbr} size="xs" />
       <div className="min-w-0 flex-1">
-        <div className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate" title={automation.name}>
+        <div className="text-xs font-semibold text-fg truncate" title={automation.name}>
           {automation.name}
         </div>
-        <div className="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500 truncate">
+        <div className="mt-0.5 text-[11px] text-fg-subtle truncate">
           {name} · <span title={getTimestampTooltip(at, settings.timeFormat)}>{formatTimestamp(at, settings.timeFormat)}</span>
         </div>
       </div>
@@ -70,7 +70,7 @@ function FiringLine({ firing, tracker, now }: { firing: Firing; tracker?: Tracke
     <Link
       to={automationPath(automation.id)}
       title={`Open ${automation.name}`}
-      className="flex items-center gap-3 min-w-0 w-full h-full overflow-hidden -mx-3.5 px-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
+      className="flex items-center gap-3 min-w-0 w-full h-full overflow-hidden -mx-3.5 px-3.5 hover:bg-muted transition-colors"
     >
       {body}
     </Link>
@@ -114,7 +114,7 @@ export function AutomationsWidget({ trackersWithStats, loading, size }: WidgetPr
     <DashboardTile
       title="Automations fired"
       icon={BOLT_ICON}
-      iconClassName="text-amber-500 dark:text-amber-400"
+      iconClassName="text-warning-fg"
       link={{ to: "/automations", label: "All" }}
       flush
     >

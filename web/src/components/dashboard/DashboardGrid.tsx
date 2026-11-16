@@ -152,20 +152,20 @@ export function DashboardGrid({ layout, editing, stacked, onLayoutChange, maxRow
       </Drawer>
 
       {editing && (
-        <section className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-4">
-          <h2 className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Hidden widgets</h2>
+        <section className="rounded-2xl border border-dashed border-line-emphasis p-4">
+          <h2 className="text-xs font-semibold text-fg-muted uppercase tracking-wider">Hidden widgets</h2>
           {hidden.length === 0 ? (
-            <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">Everything is on the dashboard. Hide a tile to keep it here.</p>
+            <p className="mt-2 text-xs text-fg-subtle">Everything is on the dashboard. Hide a tile to keep it here.</p>
           ) : (
             <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {hidden.map((p) => (
                 <li
                   key={p.id}
-                  className="flex items-center justify-between gap-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-2"
+                  className="flex items-center justify-between gap-3 rounded-xl bg-surface border border-line px-3 py-2"
                 >
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold text-slate-800 dark:text-slate-100">{WIDGETS[p.id].title}</div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{WIDGETS[p.id].description}</div>
+                    <div className="text-xs font-semibold text-fg">{WIDGETS[p.id].title}</div>
+                    <div className="text-[11px] text-fg-muted truncate">{WIDGETS[p.id].description}</div>
                   </div>
                   <Button onClick={() => onLayoutChange(showWidget(layout, p.id))}>
                     <PlusIcon />
@@ -199,7 +199,7 @@ function GridTile({ placement, size, editing, onHide, onCustomise, children }: G
   return (
     <div
       className={`relative h-full rounded-2xl ${
-        editing ? "ring-2 ring-blue-500/50 hover:ring-blue-500 cursor-grab active:cursor-grabbing select-none" : ""
+        editing ? "ring-2 ring-focus/50 hover:ring-focus cursor-grab active:cursor-grabbing select-none" : ""
       }`}
       title={editing ? `${title}: drag to move, pull the corner to resize` : undefined}
     >
@@ -208,7 +208,7 @@ function GridTile({ placement, size, editing, onHide, onCustomise, children }: G
       </div>
 
       {editing && (
-        <div className="absolute top-2 right-2 z-10 inline-flex items-center gap-0.5 px-1 py-0.5 rounded-lg bg-slate-900/85 dark:bg-slate-700/90 text-white shadow-md">
+        <div className="absolute top-2 right-2 z-10 inline-flex items-center gap-0.5 px-1 py-0.5 rounded-lg bg-inverse/90 text-on-inverse shadow-md">
           {size.w > 1 && (
             <span className="text-[11px] font-semibold tabular-nums pr-0.5">
               {size.w}×{size.h}
@@ -220,7 +220,7 @@ function GridTile({ placement, size, editing, onHide, onCustomise, children }: G
               onClick={onCustomise}
               aria-label={`Customise ${title}`}
               title={`Choose what ${title} shows`}
-              className="tile-no-drag inline-flex items-center p-1 rounded-md hover:bg-white/20 cursor-pointer"
+              className="tile-no-drag inline-flex items-center p-1 rounded-md hover:bg-on-inverse/20 cursor-pointer"
             >
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75" />
@@ -232,7 +232,7 @@ function GridTile({ placement, size, editing, onHide, onCustomise, children }: G
             onClick={onHide}
             aria-label={`Hide ${title}`}
             title={`Hide ${title}`}
-            className="tile-no-drag inline-flex items-center p-1 rounded-md hover:bg-white/20 cursor-pointer"
+            className="tile-no-drag inline-flex items-center p-1 rounded-md hover:bg-on-inverse/20 cursor-pointer"
           >
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" aria-hidden>
               <path strokeLinecap="round" strokeLinejoin="round" d="M3.98 8.223A10.477 10.477 0 0 0 1.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.451 10.451 0 0 1 12 4.5c4.756 0 8.773 3.162 10.065 7.498a10.522 10.522 0 0 1-4.293 5.774M6.228 6.228 3 3m3.228 3.228 3.65 3.65m7.894 7.894L21 21m-3.228-3.228-3.65-3.65m0 0a3 3 0 1 0-4.243-4.243m4.242 4.242L9.88 9.88" />

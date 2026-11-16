@@ -32,8 +32,8 @@ import { toneStyle } from "../../utils/theme"
 
 // OR groups and sub-groups get a colour of their own, apart from AND (the
 // accent) and NOT (danger); time triggers get another.
-const OR_COLOR = "var(--viz-12)"
-const TIME_COLOR = "var(--viz-9)"
+const OR_COLOR = "var(--logic-or)"
+const TIME_COLOR = "var(--trigger-time)"
 
 // Metrics that can be compared directly, and the ones that can be watched for change.
 const METRIC_OPTIONS: CustomSelectOption<MetricType>[] = [

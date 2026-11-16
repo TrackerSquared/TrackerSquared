@@ -18,10 +18,11 @@ export const TRACKER_PALETTE = [
     "var(--viz-12)",
 ] as const;
 
-// Identity colours for things that are neither a metric nor a tracker.
-export const RANK_COLOR = "var(--viz-9)"; // user groups and pinned targets
-export const MILESTONE_COLOR = "var(--viz-12)";
-export const PROWLARR_COLOR = "var(--viz-7)"; // the integration's own orange
+// Colours for things that are neither a metric nor a tracker, from
+// themes/tokens.css. Each also has a class: tone-rank, tone-milestone…
+export const RANK_COLOR = "var(--rank)"; // user groups and pinned targets
+export const MILESTONE_COLOR = "var(--milestone)";
+export const PROWLARR_COLOR = "var(--prowlarr)";
 
 // For an element coloured by its data (a metric, a tracker) rather than by a
 // role: sets --tone so bg-tone, text-tone-fg, bg-tone-soft and ring-tone-line

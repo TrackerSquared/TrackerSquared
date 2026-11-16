@@ -53,17 +53,17 @@ function TargetLine({ row: { target, tws, progress }, rowPx, wide }: { row: Row;
       <TrackerAvatar slug={tracker?.slug} name={tracker?.name} label={tracker?.definition?.abbr} size="xs" />
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate" title={title}>
+          <span className="text-xs font-semibold text-fg truncate" title={title}>
             {title}
-            {wide && <span className="ml-1.5 font-normal text-slate-400 dark:text-slate-500">{trackerName}</span>}
+            {wide && <span className="ml-1.5 font-normal text-fg-subtle">{trackerName}</span>}
           </span>
-          <span className="shrink-0 text-[11px] font-bold tabular-nums text-slate-600 dark:text-slate-300">{progress.progressPct}%</span>
+          <span className="shrink-0 text-[11px] font-bold tabular-nums text-fg-secondary">{progress.progressPct}%</span>
         </div>
-        <div className="mt-1 h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-          <div className="h-full rounded-full bg-blue-500" style={{ width: `${progress.progressPct}%` }} />
+        <div className="mt-1 h-1.5 rounded-full bg-muted overflow-hidden">
+          <div className="h-full rounded-full bg-accent" style={{ width: `${progress.progressPct}%` }} />
         </div>
         {showMeta && !wide && (
-          <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-slate-400 dark:text-slate-500">
+          <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-fg-subtle">
             <span className="truncate">
               {trackerName} · {progress.metCount}/{progress.totalCount} met
             </span>
@@ -75,7 +75,7 @@ function TargetLine({ row: { target, tws, progress }, rowPx, wide }: { row: Row;
         <>
           {/* One line of requirement chips; whatever doesn't fit is cut off. */}
           <CriteriaChips items={progress.criteriaItems} className="w-2/5 shrink-0 overflow-hidden flex-nowrap" />
-          <span className="w-20 shrink-0 text-right text-[11px] text-slate-400 dark:text-slate-500">{eta}</span>
+          <span className="w-20 shrink-0 text-right text-[11px] text-fg-subtle">{eta}</span>
         </>
       )}
     </>
@@ -83,7 +83,7 @@ function TargetLine({ row: { target, tws, progress }, rowPx, wide }: { row: Row;
   return (
     <Link
       to={targetPath(target.id)}
-      className="flex items-center gap-3 w-full h-full hover:bg-slate-50 dark:hover:bg-slate-800/60 -mx-3.5 px-3.5 transition-colors"
+      className="flex items-center gap-3 w-full h-full hover:bg-muted -mx-3.5 px-3.5 transition-colors"
     >
       {body}
     </Link>
@@ -139,7 +139,7 @@ export function TargetsWidget({ size }: WidgetProps) {
     <DashboardTile
       title="Targets"
       icon={TARGET_ICON}
-      badge={rows.length > 0 && <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">{rows.length} active</span>}
+      badge={rows.length > 0 && <span className="text-[11px] font-semibold text-fg-subtle">{rows.length} active</span>}
       link={{ to: "/targets", label: "All" }}
       flush
     >

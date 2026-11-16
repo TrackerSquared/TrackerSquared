@@ -7,7 +7,7 @@ export function FittedList<T>({ items, h, render }: { items: T[]; h: number; ren
   const fit = fitList(h, items.length);
   const rowPx = listRowPx(h, fit.slots);
   return (
-    <ul className="grid grid-cols-1 h-full divide-y divide-slate-100 dark:divide-slate-800" style={{ gridTemplateRows: `repeat(${fit.slots}, minmax(0, 1fr))` }}>
+    <ul className="grid grid-cols-1 h-full divide-y divide-line-subtle" style={{ gridTemplateRows: `repeat(${fit.slots}, minmax(0, 1fr))` }}>
       {items.slice(0, fit.shown).map((item, i) => (
         <li key={i} className="min-h-0 min-w-0 flex items-center px-3.5">
           {render(item, rowPx)}

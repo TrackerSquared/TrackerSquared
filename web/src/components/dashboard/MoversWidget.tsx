@@ -56,7 +56,7 @@ function formatPct(pct: number): string {
   return `${pct > 0 ? "+" : "-"}${abs >= 10 ? Math.round(abs) : abs.toFixed(1)}%`;
 }
 
-const changeClass = (rising: boolean) => (rising ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400");
+const changeClass = (rising: boolean) => (rising ? "text-success-fg" : "text-danger-fg");
 
 const CHOICES = choices(false).map((c) => c.value);
 
@@ -76,9 +76,9 @@ function MoverLine({ mover, metric, biggest, detailed }: { mover: Mover; metric:
       <TrackerAvatar slug={tracker.slug} name={tracker.name} label={tracker.definition?.abbr} size="xs" />
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2 text-xs">
-          <span className="font-semibold text-slate-700 dark:text-slate-200 truncate group-hover:underline">{trackerLabel(tracker)}</span>
+          <span className="font-semibold text-fg-secondary truncate group-hover:underline">{trackerLabel(tracker)}</span>
           {detailed && current != null && (
-            <span className="ml-auto truncate text-[11px] text-slate-400 dark:text-slate-500" title="Now">
+            <span className="ml-auto truncate text-[11px] text-fg-subtle" title="Now">
               {formatValue(metric, current, settings.unitSystem)}
             </span>
           )}
@@ -87,9 +87,9 @@ function MoverLine({ mover, metric, biggest, detailed }: { mover: Mover; metric:
             <span className={`w-12 shrink-0 text-right text-[11px] tabular-nums ${changeClass(rising)}`}>{pct != null && formatPct(pct)}</span>
           )}
         </div>
-        <div className="mt-1 h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+        <div className="mt-1 h-1.5 rounded-full bg-muted overflow-hidden">
           <div
-            className={`h-full rounded-full ${rising ? "bg-emerald-500" : "bg-rose-500"}`}
+            className={`h-full rounded-full ${rising ? "bg-success" : "bg-danger"}`}
             style={{ width: `${biggest > 0 ? Math.max(4, (Math.abs(change) / biggest) * 100) : 0}%` }}
           />
         </div>
@@ -140,8 +140,8 @@ export function MoversWidget({ trackersWithStats, loading, range, size, options,
     <DashboardTile
       title="Biggest movers"
       icon={CHART_ICON}
-      iconClassName="text-emerald-600 dark:text-emerald-400"
-      badge={<span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">{rangeLabel(range)}</span>}
+      iconClassName="text-success-fg"
+      badge={<span className="text-[11px] font-semibold text-fg-subtle">{rangeLabel(range)}</span>}
       actions={<MetricToggle options={choices(settings.combineBonusAndBuffer)} value={choice} onChange={setChoice} />}
       flush
     >

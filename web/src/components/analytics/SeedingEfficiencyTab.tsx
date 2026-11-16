@@ -40,18 +40,18 @@ const SORT_KEY = storageKey("analytics", "efficiency_sort");
 const DIR_KEY = storageKey("analytics", "efficiency_dir");
 
 const GRADE_CLASSES: Record<EfficiencyGrade, string> = {
-    "A+": "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30",
-    A: "bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/30",
-    B: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30",
-    C: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30",
-    F: "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30",
+    "A+": "bg-success/10 text-success-fg border-success/30",
+    A: "tone-viz-8 bg-tone/10 text-tone-fg border-tone/30",
+    B: "bg-accent/10 text-accent-fg border-accent/30",
+    C: "bg-warning/10 text-warning-fg border-warning/30",
+    F: "bg-danger/10 text-danger-fg border-danger/30",
 };
 
 const BADGE_COLORS: Record<EfficiencyBadge["kind"], string> = {
-    top_upload: "bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-950/50 dark:text-emerald-400 dark:ring-emerald-500/30",
-    top_bonus: "bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-950/50 dark:text-amber-400 dark:ring-amber-500/30",
-    top_buffer: "bg-sky-50 text-sky-700 ring-sky-600/20 dark:bg-sky-950/50 dark:text-sky-400 dark:ring-sky-500/30",
-    low_yield: "bg-rose-50 text-rose-700 ring-rose-600/20 dark:bg-rose-950/50 dark:text-rose-400 dark:ring-rose-500/30",
+    top_upload: "bg-success-soft text-success-strong ring-success-line",
+    top_bonus: "bg-warning-soft text-warning-strong ring-warning-line",
+    top_buffer: "tone-buffer bg-tone-soft text-tone-fg ring-tone-line",
+    low_yield: "bg-danger-soft text-danger-strong ring-danger-line",
 };
 
 // One icon per ranking, used on the cards, the badges and the key so they
@@ -62,9 +62,9 @@ const RANK_ICONS = {
     top_buffer: <BufferIcon strokeWidth={2.2} />,
 } as const;
 const RANK_ICON_COLORS = {
-    top_upload: "text-emerald-600 dark:text-emerald-400",
-    top_bonus: "text-amber-600 dark:text-amber-400",
-    top_buffer: "text-sky-600 dark:text-sky-400",
+    top_upload: "text-success-fg",
+    top_bonus: "text-warning-fg",
+    top_buffer: "tone-buffer text-tone-fg",
 } as const;
 
 const isTop = (m: EfficiencyMetric) => m.badges.some((b) => b.kind !== "low_yield");
@@ -254,12 +254,12 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 className={`${inputClass("sm")} w-full pl-8`}
                             />
-                            <SearchIcon className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-2.5 top-2" />
+                            <SearchIcon className="w-4 h-4 text-fg-subtle absolute left-2.5 top-2" />
                         </div>
                     </>
                 }
             >
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-fg-muted">
                     {(Object.keys(rankingNames) as (keyof typeof rankingNames)[])
                         .filter((kind) => hasBonus || kind !== "top_bonus")
                         .map((kind) => (
@@ -270,13 +270,13 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                 {rankingNames[kind]}
                             </span>
                         ))}
-                    <span className="text-slate-400 dark:text-slate-500">
+                    <span className="text-fg-subtle">
                         {badgePlacesNote}
                     </span>
                 </div>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-fg-muted">
                     <span>
-                        Median: <span className="font-semibold text-slate-700 dark:text-slate-200">{rate(median)}</span>
+                        Median: <span className="font-semibold text-fg-secondary">{rate(median)}</span>
                     </span>
                     <span>
                         {GRADE_BANDS.map((b) => `${b.grade} ≥ ${b.atLeast}×`).join(" · ")} · F below
@@ -286,7 +286,7 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                 <div className="-mx-6 sm:-mx-7 -mb-6 sm:-mb-7 overflow-x-auto">
                     <table className="w-full text-left text-xs border-collapse">
                         <thead>
-                            <tr className="border-b border-slate-100 dark:border-slate-800 text-[10px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider select-none">
+                            <tr className="border-b border-line-subtle text-[10px] font-semibold text-fg-subtle uppercase tracking-wider select-none">
                                 <SortableHeader
                                     field="rank"
                                     label="#"
@@ -305,10 +305,10 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                 </th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                        <tbody className="divide-y divide-line-subtle">
                             {filter !== "all" && tableData.highlightedCount === 0 && tableData.rows.length > 0 && (
                                 <tr>
-                                    <td colSpan={columnCount} className="py-4 text-center text-slate-400 dark:text-slate-500">
+                                    <td colSpan={columnCount} className="py-4 text-center text-fg-subtle">
                                         No trackers in this group.
                                     </td>
                                 </tr>
@@ -324,18 +324,18 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                             <tr>
                                                 <td
                                                     colSpan={columnCount}
-                                                    className="pt-4 pb-1.5 px-6 sm:px-7 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500"
+                                                    className="pt-4 pb-1.5 px-6 sm:px-7 text-[10px] font-semibold uppercase tracking-wider text-fg-subtle"
                                                 >
                                                     Other trackers
                                                 </td>
                                             </tr>
                                         )}
                                         <tr
-                                            className={`hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition ${
+                                            className={`hover:bg-muted transition ${
                                                 dimmed ? "opacity-50 hover:opacity-100" : ""
                                             }`}
                                         >
-                                            <td className="py-3.5 pl-6 sm:pl-7 pr-3 font-mono font-bold text-slate-400 dark:text-slate-500">
+                                            <td className="py-3.5 pl-6 sm:pl-7 pr-3 font-mono font-bold text-fg-subtle">
                                                 {m.rank != null ? `#${m.rank}` : "—"}
                                             </td>
 
@@ -349,7 +349,7 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                                         className="rounded-lg shadow-2xs"
                                                     />
                                                     <div className="min-w-0">
-                                                        <div className="font-bold text-slate-900 dark:text-slate-100 text-sm group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors truncate">
+                                                        <div className="font-bold text-fg text-sm group-hover:text-accent-fg transition-colors truncate">
                                                             {m.tracker.name}
                                                         </div>
                                                         {m.badges.length > 0 && (
@@ -378,23 +378,23 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                             </td>
 
                                             <td className="py-3.5 px-3 text-right whitespace-nowrap">
-                                                <div className="font-bold text-slate-800 dark:text-slate-200">{bytesToString(m.seedsize, units)}</div>
-                                                <div className="text-[11px] text-slate-400 dark:text-slate-500">
+                                                <div className="font-bold text-fg">{bytesToString(m.seedsize, units)}</div>
+                                                <div className="text-[11px] text-fg-subtle">
                                                     {m.seedingCount != null ? `${m.seedingCount.toLocaleString()} torrents` : "—"}
                                                 </div>
                                             </td>
 
                                             <td className="py-3.5 px-3 text-right whitespace-nowrap">
-                                                <div className="font-mono font-bold text-slate-800 dark:text-slate-200">
+                                                <div className="font-mono font-bold text-fg">
                                                     {m.uploadDelta != null && m.uploadDelta > 0 ? `+${bytesToString(m.uploadDelta, units)}` : "0 B"}
                                                 </div>
                                                 <div
                                                     className={`text-[11px] ${
                                                         !combined && high
-                                                            ? "text-emerald-600 dark:text-emerald-400 font-semibold"
+                                                            ? "text-success-fg font-semibold"
                                                             : !combined && low
-                                                            ? "text-rose-600 dark:text-rose-400 font-semibold"
-                                                            : "text-slate-400 dark:text-slate-500"
+                                                            ? "text-danger-fg font-semibold"
+                                                            : "text-fg-subtle"
                                                     }`}
                                                 >
                                                     {rate(m.uploadRate)}
@@ -403,14 +403,14 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
 
                                             {hasBonus && (
                                                 <td className="py-3.5 px-3 text-right whitespace-nowrap">
-                                                    <div className="font-mono font-bold text-amber-600 dark:text-amber-400">
+                                                    <div className="font-mono font-bold text-warning-fg">
                                                         {m.bonusBuffer != null && m.bonusBuffer > 0
                                                             ? `+${bytesToString(m.bonusBuffer, units)}`
                                                             : m.bpDelta != null && m.bpDelta > 0
                                                             ? `+${Math.round(m.bpDelta).toLocaleString()} BP`
                                                             : "—"}
                                                     </div>
-                                                    <div className="text-[11px] text-slate-400 dark:text-slate-500">
+                                                    <div className="text-[11px] text-fg-subtle">
                                                         {m.bonusBuffer != null ? rate(m.bonusRate) : "No conversion rate"}
                                                     </div>
                                                 </td>
@@ -420,10 +420,10 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                                 <div
                                                     className={`font-mono font-black ${
                                                         m.bufferDelta == null || m.bufferDelta === 0
-                                                            ? "text-slate-800 dark:text-slate-200"
+                                                            ? "text-fg"
                                                             : m.bufferDelta > 0
-                                                            ? "text-emerald-600 dark:text-emerald-400"
-                                                            : "text-rose-600 dark:text-rose-400"
+                                                            ? "text-success-fg"
+                                                            : "text-danger-fg"
                                                     }`}
                                                 >
                                                     {m.bufferDelta == null
@@ -434,10 +434,10 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                                     <div
                                                         className={`text-[11px] ${
                                                             high
-                                                                ? "text-emerald-600 dark:text-emerald-400 font-semibold"
+                                                                ? "text-success-fg font-semibold"
                                                                 : low
-                                                                ? "text-rose-600 dark:text-rose-400 font-semibold"
-                                                                : "text-slate-400 dark:text-slate-500"
+                                                                ? "text-danger-fg font-semibold"
+                                                                : "text-fg-subtle"
                                                         }`}
                                                         title="Upload plus bonus, per seeded unit per day: the rate the grade uses"
                                                     >
@@ -453,13 +453,13 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                                             {m.grade}
                                                         </span>
                                                         {m.relative != null && (
-                                                            <div className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">
+                                                            <div className="text-[10px] text-fg-subtle mt-0.5 tabular-nums">
                                                                 {formatMultiple(m.relative)} median
                                                             </div>
                                                         )}
                                                     </>
                                                 ) : (
-                                                    <span className="text-slate-400 dark:text-slate-500">—</span>
+                                                    <span className="text-fg-subtle">—</span>
                                                 )}
                                             </td>
                                         </tr>
@@ -468,7 +468,7 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                 })
                             ) : (
                                 <tr>
-                                    <td colSpan={columnCount} className="py-8 text-center text-slate-400 dark:text-slate-500">
+                                    <td colSpan={columnCount} className="py-8 text-center text-fg-subtle">
                                         {metrics.length === 0 ? "No active tracker reports a seed size." : "No trackers match your search."}
                                     </td>
                                 </tr>
@@ -477,8 +477,8 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                     </table>
 
                     {untracked.length > 0 && (
-                        <p className="px-6 sm:px-7 py-4 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
-                            <span className="font-semibold text-slate-700 dark:text-slate-300">Not included:</span>{" "}
+                        <p className="px-6 sm:px-7 py-4 border-t border-line-subtle text-[11px] text-fg-muted">
+                            <span className="font-semibold text-fg-secondary">Not included:</span>{" "}
                             {untracked.map((t) => t.name).join(", ")} {untracked.length === 1 ? "doesn't" : "don't"} report a seed size.
                         </p>
                     )}

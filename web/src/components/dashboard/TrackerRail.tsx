@@ -22,9 +22,9 @@ import { Skeleton } from "../ui/Skeleton";
 
 // Full class names so Tailwind can find them.
 const HEALTH_DOT: Record<TrackerHealth, string> = {
-  ok: "bg-emerald-500",
-  new: "bg-sky-500",
-  none: "bg-slate-400",
+  ok: "bg-success",
+  new: "tone-join bg-tone",
+  none: "bg-fg-subtle",
   stale: PROBLEM_ACCENT.stale.fill,
   error: PROBLEM_ACCENT.error.fill,
 };
@@ -53,7 +53,7 @@ function AvatarWithDot({ tracker, health }: { tracker: Tracker; health: TrackerH
       <TrackerAvatar slug={tracker.slug} name={tracker.name} label={tracker.definition?.abbr} size="xs" />
       {health && (
         <span
-          className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-slate-50 dark:ring-slate-800 ${HEALTH_DOT[health]}`}
+          className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-well ${HEALTH_DOT[health]}`}
           aria-hidden
         />
       )}
@@ -62,7 +62,7 @@ function AvatarWithDot({ tracker, health }: { tracker: Tracker; health: TrackerH
 }
 
 const CHIP_CLASS =
-  "rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-blue-300 dark:hover:border-blue-700 hover:bg-white dark:hover:bg-slate-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500";
+  "rounded-xl border border-line-strong bg-well hover:border-accent-line hover:bg-raised transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
 
 const dimIfPaused = (health: TrackerHealth | null) => (health === null ? "opacity-50" : "");
 
@@ -93,14 +93,14 @@ function StripCell({ entry: { tracker, label, health }, cellPx }: { entry: Entry
       title={`${tracker.name}: ${healthText(health)}`}
       aria-label={label}
       // box-content: the divider sits outside the square.
-      className={`group box-content shrink-0 flex items-center justify-center hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 ${dimIfPaused(health)}`}
+      className={`group box-content shrink-0 flex items-center justify-center hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus ${dimIfPaused(health)}`}
       style={{ width: cellPx, height: cellPx }}
     >
       <span className="relative" style={{ width: icon, height: icon }}>
         <TrackerAvatar slug={tracker.slug} name={tracker.name} label={tracker.definition?.abbr} size="xs" className="w-full! h-full!" />
         {problem && (
           <span
-            className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-white dark:ring-slate-900 group-hover:ring-slate-50 dark:group-hover:ring-slate-800 ${PROBLEM_ACCENT[problem].fill}`}
+            className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-surface group-hover:ring-muted ${PROBLEM_ACCENT[problem].fill}`}
             aria-hidden
           />
         )}
@@ -121,7 +121,7 @@ function TrackerStrip({ entries }: { entries: Entry[] }) {
         // border and divide widths are railLayout's STRIP_BORDER_PX and STRIP_DIVIDER_PX.
         <Card as="nav"
           aria-label="Trackers"
-          className="flex w-fit overflow-hidden divide-x divide-slate-100 dark:divide-slate-800"
+          className="flex w-fit overflow-hidden divide-x divide-line-subtle"
         >
           {entries.slice(0, strip.shown).map((entry) => (
             <StripCell key={entry.tracker.id} entry={entry} cellPx={strip.cellPx} />
@@ -161,7 +161,7 @@ export function TrackerRail({ trackersWithStats, loading, range, size, options }
   return (
     <DashboardTile
       title="Trackers"
-      badge={<span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">{entries.length}</span>}
+      badge={<span className="text-[11px] font-semibold text-fg-subtle">{entries.length}</span>}
       link={{ to: "/trackers", label: "Manage" }}
       flush
     >
@@ -223,7 +223,7 @@ function TrackerRailSkeleton({ size }: { size: WidgetProps["size"] }) {
         {Array.from({ length: grid.perPage }, (_, i) => (
           <li
             key={i}
-            className={`min-h-0 flex items-center gap-2.5 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 ${cardDetail(grid.cardPx) === "compact" ? "px-2 py-1" : "p-2.5"}`}
+            className={`min-h-0 flex items-center gap-2.5 overflow-hidden rounded-xl border border-line-strong bg-well ${cardDetail(grid.cardPx) === "compact" ? "px-2 py-1" : "p-2.5"}`}
           >
             <Skeleton className="w-7 h-7 shrink-0 rounded-lg" />
             <Skeleton className="h-3 w-2/3" />
@@ -240,7 +240,7 @@ export function RailOptionsEditor({ options, onChange, trackersWithStats }: Widg
   const entries = toEntries(trackersWithStats, options);
   return (
     <div className="space-y-3">
-      <p className="text-xs text-slate-500 dark:text-slate-400">
+      <p className="text-xs text-fg-muted">
         Drag trackers into the order you want them. When the tile can't show them all, the ones at the top come first.
       </p>
       <PriorityList
@@ -249,8 +249,8 @@ export function RailOptionsEditor({ options, onChange, trackersWithStats }: Widg
           label: (
             <span className="flex items-center gap-2.5">
               <AvatarWithDot tracker={tracker} health={health} />
-              <span className="font-semibold text-slate-800 dark:text-slate-100 truncate">{label}</span>
-              <span className="text-xs text-slate-400 dark:text-slate-500 truncate">{tracker.name}</span>
+              <span className="font-semibold text-fg truncate">{label}</span>
+              <span className="text-xs text-fg-subtle truncate">{tracker.name}</span>
             </span>
           ),
         }))}
@@ -275,7 +275,7 @@ function TrackerCard({
   const lastData = newestSync(sources);
   const age = lastData ? formatTimestamp(lastData, settings.timeFormat) : null;
   const ageTitle = lastData ? getTimestampTooltip(lastData, settings.timeFormat) : undefined;
-  const healthClass = health === "stale" || health === "error" ? PROBLEM_ACCENT[health].text : "text-slate-500 dark:text-slate-400";
+  const healthClass = health === "stale" || health === "error" ? PROBLEM_ACCENT[health].text : "text-fg-muted";
   const bufferChange = detail === "stats" ? metricChange(tracker, stats, bufferMetric) : null;
 
   return (
@@ -286,12 +286,12 @@ function TrackerCard({
     >
       <AvatarWithDot tracker={tracker} health={health} />
       <div className="min-w-0 flex-1 text-[11px] leading-4">
-        <div className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">{label}</div>
+        <div className="text-xs font-semibold text-fg truncate">{label}</div>
         {detail === "status" && (
           <div className="truncate">
             <span className={healthClass}>{healthText(health)}</span>
             {age && (
-              <span className="text-slate-400 dark:text-slate-500" title={ageTitle}>
+              <span className="text-fg-subtle" title={ageTitle}>
                 {" "}· {age}
               </span>
             )}
@@ -300,19 +300,19 @@ function TrackerCard({
         {(detail === "full" || detail === "stats") && (
           <>
             <div className={`truncate ${healthClass}`}>{healthText(health)}</div>
-            <div className="text-slate-400 dark:text-slate-500 truncate" title={ageTitle}>
+            <div className="text-fg-subtle truncate" title={ageTitle}>
               {age ? `Data ${age}` : "No data yet"}
             </div>
           </>
         )}
         {detail === "stats" && stats && (
           <div className="mt-1 flex items-center justify-between gap-2 tabular-nums">
-            <span className="text-slate-500 dark:text-slate-400" title="Ratio">
+            <span className="text-fg-muted" title="Ratio">
               {formatRatio(stats.current.upload, stats.current.download).text}
             </span>
             {bufferChange != null && (
               <span
-                className={`font-semibold ${bufferChange >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}
+                className={`font-semibold ${bufferChange >= 0 ? "text-success-fg" : "text-danger-fg"}`}
                 title={`Buffer change, ${rangeLabel(range)}`}
               >
                 {formatDeltaBytes(bufferChange, settings.unitSystem).text}

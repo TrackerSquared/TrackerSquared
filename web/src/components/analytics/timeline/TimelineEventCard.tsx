@@ -201,7 +201,7 @@ export const TimelineEventCard: FC<TimelineEventCardProps> = ({
               e.stopPropagation();
               onToggleExpand();
             }}
-            className="w-40 sm:w-44 rounded-lg px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs hover:shadow-md text-left backdrop-blur-xs cursor-pointer select-none"
+            className="w-40 sm:w-44 rounded-lg px-2.5 py-1.5 bg-surface border border-line shadow-xs hover:shadow-md text-left backdrop-blur-xs cursor-pointer select-none"
           >
             {/* Row 1: Tracker dot & Abbr + Date */}
             <div className="flex items-center justify-between gap-1 mb-0.5 whitespace-nowrap">
@@ -212,11 +212,11 @@ export const TimelineEventCard: FC<TimelineEventCardProps> = ({
                     style={{ backgroundColor: event.color }}
                   />
                 )}
-                <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300 truncate">
+                <span className="text-[10px] font-bold text-fg-secondary truncate">
                   {event.trackerAbbr || event.trackerName}
                 </span>
               </div>
-              <span className="text-[9px] text-slate-400 dark:text-slate-500 font-medium shrink-0">
+              <span className="text-[9px] text-fg-subtle font-medium shrink-0">
                 {formattedDate}
               </span>
             </div>
@@ -226,7 +226,7 @@ export const TimelineEventCard: FC<TimelineEventCardProps> = ({
               <span className={`p-0.5 rounded text-[9px] shrink-0 ${badgeInfo.bgClass}`}>
                 {getEventIcon()}
               </span>
-              <span className="text-[11px] font-semibold text-slate-800 dark:text-slate-200 truncate leading-tight">
+              <span className="text-[11px] font-semibold text-fg truncate leading-tight">
                 {event.title}
               </span>
             </div>
@@ -253,10 +253,10 @@ export const TimelineEventCard: FC<TimelineEventCardProps> = ({
               transformOrigin: expandedTransformOrigin,
             }}
             onClick={(e) => e.stopPropagation()}
-            className="w-72 sm:w-80 rounded-2xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl ring-1 ring-slate-900/10 dark:ring-white/10 text-left select-none"
+            className="w-72 sm:w-80 rounded-2xl p-4 bg-surface border border-line-strong shadow-2xl ring-1 ring-fg/10 text-left select-none"
           >
             {/* Header */}
-            <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-line-subtle">
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 mb-1 whitespace-nowrap">
                   {event.color && (
@@ -265,7 +265,7 @@ export const TimelineEventCard: FC<TimelineEventCardProps> = ({
                       style={{ backgroundColor: event.color }}
                     />
                   )}
-                  <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 truncate">
+                  <span className="text-[11px] font-bold text-fg-secondary truncate">
                     {event.trackerName}
                   </span>
                   <span
@@ -275,7 +275,7 @@ export const TimelineEventCard: FC<TimelineEventCardProps> = ({
                     <span>{badgeInfo.label}</span>
                   </span>
                 </div>
-                <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 leading-snug">
+                <h3 className="text-xs font-bold text-fg leading-snug">
                   {event.title}
                 </h3>
               </div>
@@ -295,42 +295,42 @@ export const TimelineEventCard: FC<TimelineEventCardProps> = ({
 
             {/* Details Body */}
             <div className="py-2.5 space-y-2 text-[11px]">
-              <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
-                <span className="text-slate-400 dark:text-slate-500 font-medium">Timestamp:</span>
-                <span className="font-semibold text-slate-800 dark:text-slate-200">
+              <div className="flex items-center justify-between text-fg-secondary">
+                <span className="text-fg-subtle font-medium">Timestamp:</span>
+                <span className="font-semibold text-fg">
                   {formattedFullDateTime}
                 </span>
               </div>
 
               {event.fromGroup && event.toGroup && (
-                <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
-                  <span className="text-slate-400 dark:text-slate-500 font-medium">Transition:</span>
-                  <span className="font-semibold text-slate-800 dark:text-slate-200">
-                    {event.fromGroup} → <span className="text-blue-600 dark:text-blue-400">{event.toGroup}</span>
+                <div className="flex items-center justify-between text-fg-secondary">
+                  <span className="text-fg-subtle font-medium">Transition:</span>
+                  <span className="font-semibold text-fg">
+                    {event.fromGroup} → <span className="text-accent-fg">{event.toGroup}</span>
                   </span>
                 </div>
               )}
 
               {event.tier !== undefined && (
-                <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
-                  <span className="text-slate-400 dark:text-slate-500 font-medium">Tier:</span>
-                  <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                <div className="flex items-center justify-between text-fg-secondary">
+                  <span className="text-fg-subtle font-medium">Tier:</span>
+                  <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-muted text-fg-secondary">
                     Tier {event.tier}
                   </span>
                 </div>
               )}
 
               {event.subtitle && !event.fromGroup && (
-                <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
-                  <span className="text-slate-400 dark:text-slate-500 font-medium">Info:</span>
-                  <span className="font-semibold text-slate-800 dark:text-slate-200 truncate max-w-[150px]">
+                <div className="flex items-center justify-between text-fg-secondary">
+                  <span className="text-fg-subtle font-medium">Info:</span>
+                  <span className="font-semibold text-fg truncate max-w-[150px]">
                     {event.subtitle}
                   </span>
                 </div>
               )}
 
               {event.description && (
-                <p className="text-[10px] text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 rounded-lg p-2 leading-relaxed">
+                <p className="text-[10px] text-fg-muted bg-well rounded-lg p-2 leading-relaxed">
                   {event.description}
                 </p>
               )}
@@ -338,8 +338,8 @@ export const TimelineEventCard: FC<TimelineEventCardProps> = ({
               {/* Unlocks / Perks */}
               {event.perks && event.perks.length > 0 && (
                 <div className="space-y-1 pt-0.5">
-                  <div className="flex items-center gap-1 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-                    <PerkUnlockIcon className="w-3 h-3 text-amber-500" />
+                  <div className="flex items-center gap-1 text-[10px] font-semibold text-fg-muted">
+                    <PerkUnlockIcon className="w-3 h-3 text-warning" />
                     <span>Perks unlocked</span>
                   </div>
                   {/* The shared perk pill: Invite Forums links to the tracker's Pathways page. */}
@@ -353,11 +353,11 @@ export const TimelineEventCard: FC<TimelineEventCardProps> = ({
             </div>
 
             {/* Footer */}
-            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <div className="pt-2 border-t border-line-subtle flex items-center justify-between gap-2">
               {event.trackerSlug ? (
                 <Link
                   to={`${trackerPath({ slug: event.trackerSlug })}?tab=progression`}
-                  className="text-[10px] font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 inline-flex items-center gap-1 hover:underline"
+                  className="text-[10px] font-semibold text-accent-fg hover:text-accent-strong inline-flex items-center gap-1 hover:underline"
                 >
                   <span>Career Details</span>
                   <span>→</span>
@@ -372,8 +372,8 @@ export const TimelineEventCard: FC<TimelineEventCardProps> = ({
                   onClick={handleDelete}
                   className={`w-6 h-6 flex items-center justify-center rounded cursor-pointer transition-colors shrink-0 ${
                     isConfirmingDelete
-                      ? "bg-rose-600 text-white shadow-xs"
-                      : "text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                      ? "bg-danger text-on-solid shadow-xs"
+                      : "text-fg-subtle hover:text-danger-fg hover:bg-danger-soft"
                   }`}
                   title={isConfirmingDelete ? "Click tick to confirm deletion" : "Delete Event"}
                 >

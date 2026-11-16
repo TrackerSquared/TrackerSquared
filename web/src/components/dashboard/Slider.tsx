@@ -107,7 +107,7 @@ export function SliderArrow({
       type="button"
       onClick={direction === "previous" ? slider.previous : slider.next}
       aria-label={label}
-      className={`inline-flex items-center justify-center w-7 h-7 rounded-full bg-white/90 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 shadow-sm text-slate-500 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer absolute top-1/2 -translate-y-1/2 z-10 ${direction === "previous" ? "left-1.5" : "right-1.5"}`}
+      className={`inline-flex items-center justify-center w-7 h-7 rounded-full bg-raised/90 border border-line-strong shadow-sm text-fg-muted hover:bg-raised hover:text-fg transition-colors cursor-pointer absolute top-1/2 -translate-y-1/2 z-10 ${direction === "previous" ? "left-1.5" : "right-1.5"}`}
     >
       <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor" aria-hidden>
         <path strokeLinecap="round" strokeLinejoin="round" d={ARROW_PATHS[direction]} />

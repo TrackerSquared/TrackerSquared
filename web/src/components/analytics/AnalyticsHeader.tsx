@@ -126,10 +126,10 @@ export function AnalyticsHeader({
                 <form
                     onSubmit={handleApplyCustom}
                     noValidate
-                    className="p-4 bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl flex flex-wrap items-center gap-3 animate-fadeIn"
+                    className="p-4 bg-well border border-line rounded-2xl flex flex-wrap items-center gap-3 animate-fadeIn"
                 >
                     <div className="flex items-center gap-2">
-                        <label htmlFor={`${fieldId}-from`} className="text-xs font-semibold text-slate-500 dark:text-slate-400">From:</label>
+                        <label htmlFor={`${fieldId}-from`} className="text-xs font-semibold text-fg-muted">From:</label>
                         <input
                             id={`${fieldId}-from`}
                             type="datetime-local"
@@ -146,7 +146,7 @@ export function AnalyticsHeader({
                     </div>
 
                     <div className="flex items-center gap-2">
-                        <label htmlFor={`${fieldId}-to`} className="text-xs font-semibold text-slate-500 dark:text-slate-400">To:</label>
+                        <label htmlFor={`${fieldId}-to`} className="text-xs font-semibold text-fg-muted">To:</label>
                         <input
                             id={`${fieldId}-to`}
                             type="datetime-local"
@@ -178,7 +178,7 @@ export function AnalyticsHeader({
                     </Button>
 
                     {customError && (
-                        <p id={`${fieldId}-error`} role="alert" className="basis-full text-xs font-medium text-rose-600 dark:text-rose-400">
+                        <p id={`${fieldId}-error`} role="alert" className="basis-full text-xs font-medium text-danger-fg">
                             {customError}
                         </p>
                     )}

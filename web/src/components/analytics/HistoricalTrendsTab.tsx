@@ -318,7 +318,7 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                                     key={tracker.id}
                                     label={estimated ? `${trackerLabel(tracker)} (estimated)` : trackerLabel(tracker)}
                                     color={colorOf.get(tracker.id)}
-                                    value={value == null ? <span className="font-normal text-slate-500">no data</span> : fmt(value)}
+                                    value={value == null ? <span className="font-normal text-fg-muted">no data</span> : fmt(value)}
                                 />
                             ))}
                         </div>
@@ -497,8 +497,8 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                                 title="Overlay the same length of time just before this range"
                                 className={`${CHIP_CLASS} inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                                     showPrev
-                                        ? "bg-blue-50 text-blue-700 ring-blue-600/30 dark:bg-blue-950/50 dark:text-blue-300 dark:ring-blue-500/40"
-                                        : "bg-white text-slate-500 ring-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:ring-slate-700"
+                                        ? "bg-accent-soft text-accent-strong ring-accent-line"
+                                        : "bg-raised text-fg-muted ring-line-strong"
                                 }`}
                             >
                                 <span className="w-3 border-t-2 border-dashed border-current" />
@@ -525,8 +525,8 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                                     onClick={() => toggleTracker(tracker.id)}
                                     className={`${CHIP_CLASS} inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                                         shown
-                                            ? "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 ring-slate-200 dark:ring-slate-700"
-                                            : "bg-transparent text-slate-400 dark:text-slate-500 ring-slate-200/60 dark:ring-slate-800 line-through"
+                                            ? "bg-raised text-fg-secondary ring-line-strong"
+                                            : "bg-transparent text-fg-subtle ring-line line-through"
                                     }`}
                                 >
                                     <span
@@ -545,7 +545,7 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                             <button
                                 type="button"
                                 onClick={() => setHiddenIds(NO_IDS)}
-                                className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer ml-1"
+                                className="text-[11px] font-semibold text-accent-fg hover:underline cursor-pointer ml-1"
                             >
                                 Show all
                             </button>
@@ -556,7 +556,7 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                 {error ? (
                     <ErrorBanner message={error.message || "Failed to load history"} actionLabel="Retry" onAction={() => refetch()} />
                 ) : isLoading ? (
-                    <div className="h-80 rounded-xl bg-slate-50 dark:bg-slate-800/50 animate-skeleton" />
+                    <div className="h-80 rounded-xl bg-well animate-skeleton" />
                 ) : !hasData ? (
                     <SectionEmpty message="No data recorded in this range yet. Trends fill in as your trackers sync." />
                 ) : (
@@ -568,7 +568,7 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                 )}
 
                 {hasData && (view === "compare" || notReporting.length > 0) && (
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-0.5">
+                    <div className="text-[11px] text-fg-muted space-y-0.5">
                         {view === "compare" &&
                             (isChange && stackable ? (
                                 <p>Lighter chunks are estimates: a change seen after a gap is spread evenly over the {bucketName}s since the previous reading.</p>
@@ -577,7 +577,7 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                             ))}
                         {notReporting.length > 0 && (
                             <p>
-                                <span className="font-semibold text-slate-700 dark:text-slate-300">No {def.label.toLowerCase()} data:</span>{" "}
+                                <span className="font-semibold text-fg-secondary">No {def.label.toLowerCase()} data:</span>{" "}
                                 {notReporting.join(", ")}
                             </p>
                         )}
@@ -592,14 +592,14 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                             <Link
                                 key={tracker.id}
                                 to={trackerPath(tracker)}
-                                className="block p-3 rounded-xl bg-slate-50/70 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 hover:border-blue-300 dark:hover:border-blue-700 transition-colors space-y-2"
+                                className="block p-3 rounded-xl bg-well border border-line-subtle hover:border-accent-line transition-colors space-y-2"
                             >
                                 <div className="flex items-center gap-2 min-w-0">
                                     <TrackerAvatar slug={tracker.slug} label={tracker.definition?.abbr} name={tracker.name} size="xs" />
-                                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">{tracker.name}</span>
+                                    <span className="text-xs font-bold text-fg truncate">{tracker.name}</span>
                                     {isSparse(tracker.id) && (
                                         <span
-                                            className="ml-auto text-[10px] text-slate-400 dark:text-slate-500 shrink-0"
+                                            className="ml-auto text-[10px] text-fg-subtle shrink-0"
                                             title={`Reported in ${series.coverage.get(tracker.id) ?? 0} of ${bucketCount} intervals`}
                                         >
                                             sparse
@@ -607,10 +607,10 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                                     )}
                                 </div>
                                 <div className="flex items-baseline justify-between gap-2">
-                                    <span className="text-sm font-black text-slate-900 dark:text-slate-100 tabular-nums truncate">{fmt(latest, false)}</span>
+                                    <span className="text-sm font-black text-fg tabular-nums truncate">{fmt(latest, false)}</span>
                                     <span
                                         className={`text-[11px] font-semibold tabular-nums shrink-0 ${
-                                            change > 0 ? "text-emerald-600 dark:text-emerald-400" : change < 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-400"
+                                            change > 0 ? "text-success-fg" : change < 0 ? "text-danger-fg" : "text-fg-subtle"
                                         }`}
                                     >
                                         {fmt(change, true)}
