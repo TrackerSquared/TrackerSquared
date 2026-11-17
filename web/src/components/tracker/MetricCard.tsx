@@ -53,7 +53,7 @@ export function MetricCard({ label, labelTitle, icon, color, value, valueTitle, 
     <div
       {...selectableProps(chart, label)}
       style={toneStyle(color)}
-      className={`flex-1 min-w-0 bg-well hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-3 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between gap-1.5 ${selectableClass(chart)}`}
+      className={`flex-1 min-w-0 bg-surface hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-3 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-1.5 ${selectableClass(chart)}`}
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
