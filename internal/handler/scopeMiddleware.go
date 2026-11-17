@@ -28,7 +28,7 @@ func requireSlug(queryVal string, next http.HandlerFunc) http.HandlerFunc {
 			http.Error(w, http.StatusText(http.StatusUnauthorized), http.StatusUnauthorized)
 			return
 		}
-		if r.URL.Query().Get(queryVal) == slug {
+		if r.PathValue(queryVal) == slug {
 			next.ServeHTTP(w, r)
 			return
 		}

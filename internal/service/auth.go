@@ -272,8 +272,12 @@ func (s *AuthService) ValidateKey(ctx context.Context, key string) (domain.KeySc
 	return apiKey.Scopes, apiKey.TrackerSlug, nil
 }
 
-func (s *AuthService) RevokeKey(ctx context.Context, id int64) error {
+func (s *AuthService) DeleteKey(ctx context.Context, id int64) error {
 	return s.apiKeys.DeleteKey(ctx, id)
+}
+
+func (s *AuthService) GetKeys(ctx context.Context) ([]domain.APIKey, error) {
+	return s.apiKeys.List(ctx)
 }
 
 func hashKey(key []byte) ([]byte, error) {

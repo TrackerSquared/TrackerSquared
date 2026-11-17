@@ -5,6 +5,8 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"slices"
+	"strconv"
 	"time"
 
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
@@ -38,6 +40,11 @@ func (h *AuthHandler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/auth/me", h.me)
 	mux.HandleFunc("GET /api/auth/status", h.status)
 	mux.HandleFunc("POST /api/auth/password", h.changePassword)
+
+	mux.HandleFunc("GET /api/auth/keys", h.keys)
+	mux.HandleFunc("POST /api/auth/keys", h.newKey)
+	mux.HandleFunc("DELETE /api/auth/keys/{id}", h.deleteKey)
+	mux.HandleFunc("GET /api/auth/keys/scopes", h.scopes)
 }
 
 func (h *AuthHandler) login(w http.ResponseWriter, r *http.Request) {
@@ -208,4 +215,70 @@ func (h *AuthHandler) sessionCookie(value string, age int) *http.Cookie {
 		SameSite: http.SameSiteStrictMode,
 		MaxAge:   age,
 	}
+}
+
+func (h *AuthHandler) keys(w http.ResponseWriter, r *http.Request) {
+	keys, err := h.authService.GetKeys(r.Context())
+	if err != nil {
+		http.Error(w, "failed to get keys", http.StatusInternalServerError)
+		return
+	}
+	sendJSON(w, http.StatusOK, keys)
+}
+
+func (h *AuthHandler) newKey(w http.ResponseWriter, r *http.Request) {
+	var keyValues struct{
+		Name string `json:"name"`
+		Scope string `json:"scope"`
+	}
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+
+	var err error
+	if err = dec.Decode(&keyValues); err != nil {
+		slog.Debug("invalid request body", "error", err)
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	key := struct{
+		ID int64 `json:"id"`
+		Key string `json:"key"`
+	}{}
+	key.ID, key.Key, err = h.authService.CreateKey(r.Context(), keyValues.Name, domain.KeyScope(keyValues.Scope))
+	if err != nil {
+		http.Error(w, "failed to generate key", http.StatusInternalServerError)
+		return
+	}
+	sendJSON(w, http.StatusOK, key)
+}
+
+func (h *AuthHandler) deleteKey(w http.ResponseWriter, r *http.Request) {
+	idStr := r.PathValue("id")
+	id, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil {
+		http.Error(w, "bad id", http.StatusBadRequest)
+		return
+	}
+	
+	err = h.authService.DeleteKey(r.Context(), id)
+	if err != nil {
+		if errors.Is(err, domain.ErrNotFound) {
+			http.Error(w, "key not found", http.StatusNotFound)
+			return
+		}
+		http.Error(w, "could not delete key", http.StatusInternalServerError)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *AuthHandler) scopes(w http.ResponseWriter, r *http.Request) {
+	scopesMap := domain.AllScopes()
+	scopes := make([]string, 0, len(scopesMap))
+	for s := range scopesMap {
+		scopes = append(scopes, string(s))
+	}
+	slices.Sort(scopes)
+	sendJSON(w, http.StatusOK, scopes)
 }
