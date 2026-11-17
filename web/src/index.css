@@ -270,6 +270,31 @@ html.dark ::-webkit-scrollbar-thumb:hover {
 }
 
 
+/* Charts: the plotted series wipe in from the left when a chart appears.
+   Put chart-reveal on an element around the chart. Done in CSS rather than
+   with Recharts' own animation, which re-renders the chart every frame and
+   stutters on big charts. It runs when the series' elements are created, so
+   a new chart (or a line shown again) wipes in, but redraws such as dragging
+   the brush don't replay it. */
+@keyframes chartReveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.chart-reveal :is(.recharts-bar, .recharts-line, .recharts-area, .recharts-line-dots) {
+  animation: chartReveal 500ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart-reveal :is(.recharts-bar, .recharts-line, .recharts-area, .recharts-line-dots) {
+    animation: none;
+  }
+}
+
 /* Dashboard grid (react-grid-layout): the drop preview and the resize handle. */
 .react-grid-item.react-grid-placeholder {
   background: color-mix(in oklab, var(--accent) 12%, transparent);

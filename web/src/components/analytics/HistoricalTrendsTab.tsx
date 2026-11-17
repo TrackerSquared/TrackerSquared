@@ -1,6 +1,7 @@
 import { usePreviousDataDim } from "../../hooks/usePreviousDataDim";
 import { queries } from "../../api/queries";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import {
     ResponsiveContainer,
     Area,
@@ -92,6 +93,32 @@ function formatTimeTick(ms: number, resolution: TrendResolution): string {
 
 type Row = Record<string, number | null>;
 
+// One feel for every transition on this tab: short, easing out like the
+// app's CSS animations. MotionConfig in App.tsx turns them off for anyone
+// who asks for reduced motion.
+const EASE = [0.16, 1, 0.3, 1] as const;
+const FADE = { duration: 0.2, ease: EASE };
+
+// A row that opens and closes smoothly instead of pushing the chart about.
+// Spacing goes inside (pad), so it opens and closes with the row. It only
+// clips while moving, so rings on the chips inside aren't cut off.
+function Collapsible({ show, pad, children }: { show: boolean; pad: string; children: React.ReactNode }) {
+    return (
+        <AnimatePresence initial={false}>
+            {show && (
+                <motion.div
+                    initial={{ height: 0, opacity: 0, overflow: "hidden" }}
+                    animate={{ height: "auto", opacity: 1, transitionEnd: { overflow: "visible" } }}
+                    exit={{ height: 0, opacity: 0, overflow: "hidden" }}
+                    transition={FADE}
+                >
+                    <div className={pad}>{children}</div>
+                </motion.div>
+            )}
+        </AnimatePresence>
+    );
+}
+
 export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFrom, customTo }: HistoricalTrendsTabProps) {
     const { settings } = useSettings();
     const units = settings.unitSystem;
@@ -135,6 +162,17 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
         placeholderData: keepPreviousData,
     });
     const chartDim = usePreviousDataDim(isPlaceholderData);
+
+    // The range whose data the chart is showing. While a new range loads the
+    // old chart stays up, so this only moves on once the new data lands, and
+    // the chart fades in once rather than on the click and again on arrival.
+    const rangeKey = `${range}|${customFrom?.getTime() ?? ""}|${customTo?.getTime() ?? ""}`;
+    const [shownRange, setShownRange] = useState(rangeKey);
+    if (!isPlaceholderData && shownRange !== rangeKey) setShownRange(rangeKey);
+
+    // A new chart (metric, view, data mode or range) is a fresh element, so
+    // it fades in and its series wipe in (chart-reveal in index.css).
+    const chartKey = `${metric}|${view}|${dataMode}|${shownRange}`;
 
     const targets = useMemo(() => {
         const map = new Map<number, BonusConversionTarget>();
@@ -512,113 +550,133 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
             >
                 <RangePills presets={metricOptions} value={metric} onChange={setMetric} />
 
-                {view === "compare" && (
-                    <div className="flex flex-wrap items-center gap-1.5">
-                        {activeTrackers.map(({ tracker }) => {
-                            const shown = !hidden.has(tracker.id);
-                            return (
+                <div>
+                    <Collapsible show={view === "compare"} pad="pb-4">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            {activeTrackers.map(({ tracker }) => {
+                                const shown = !hidden.has(tracker.id);
+                                return (
+                                    <button
+                                        key={tracker.id}
+                                        type="button"
+                                        aria-pressed={shown}
+                                        title={`${shown ? "Hide" : "Show"} ${tracker.name}. Reported in ${series.coverage.get(tracker.id) ?? 0} of ${bucketCount} intervals${isSparse(tracker.id) ? ", so its line is mostly estimated" : ""}`}
+                                        onClick={() => toggleTracker(tracker.id)}
+                                        className={`${CHIP_CLASS} inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                                            shown
+                                                ? "bg-raised text-fg-secondary ring-line-strong"
+                                                : "bg-transparent text-fg-subtle ring-line line-through"
+                                        }`}
+                                    >
+                                        <span
+                                            className="w-2 h-2 rounded-full shrink-0 border-2"
+                                            style={{
+                                                borderColor: shown ? colorOf.get(tracker.id) : "var(--fg-subtle)",
+                                                // A hollow dot marks a tracker that reports in under half the intervals.
+                                                backgroundColor: isSparse(tracker.id) ? "transparent" : shown ? colorOf.get(tracker.id) : "var(--fg-subtle)",
+                                            }}
+                                        />
+                                        {trackerLabel(tracker)}
+                                    </button>
+                                );
+                            })}
+                            {hidden.size > 0 && (
                                 <button
-                                    key={tracker.id}
                                     type="button"
-                                    aria-pressed={shown}
-                                    title={`${shown ? "Hide" : "Show"} ${tracker.name}. Reported in ${series.coverage.get(tracker.id) ?? 0} of ${bucketCount} intervals${isSparse(tracker.id) ? ", so its line is mostly estimated" : ""}`}
-                                    onClick={() => toggleTracker(tracker.id)}
-                                    className={`${CHIP_CLASS} inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                                        shown
-                                            ? "bg-raised text-fg-secondary ring-line-strong"
-                                            : "bg-transparent text-fg-subtle ring-line line-through"
-                                    }`}
+                                    onClick={() => setHiddenIds(NO_IDS)}
+                                    className="text-2xs font-semibold text-accent-fg hover:underline cursor-pointer ml-1"
                                 >
-                                    <span
-                                        className="w-2 h-2 rounded-full shrink-0 border-2"
-                                        style={{
-                                            borderColor: shown ? colorOf.get(tracker.id) : "var(--fg-subtle)",
-                                            // A hollow dot marks a tracker that reports in under half the intervals.
-                                            backgroundColor: isSparse(tracker.id) ? "transparent" : shown ? colorOf.get(tracker.id) : "var(--fg-subtle)",
-                                        }}
-                                    />
-                                    {trackerLabel(tracker)}
+                                    Show all
                                 </button>
-                            );
-                        })}
-                        {hidden.size > 0 && (
-                            <button
-                                type="button"
-                                onClick={() => setHiddenIds(NO_IDS)}
-                                className="text-2xs font-semibold text-accent-fg hover:underline cursor-pointer ml-1"
+                            )}
+                        </div>
+                    </Collapsible>
+
+                    {error ? (
+                        <ErrorBanner message={error.message || "Failed to load history"} actionLabel="Retry" onAction={() => refetch()} />
+                    ) : isLoading ? (
+                        <div className="h-80 rounded-xl bg-well animate-skeleton" />
+                    ) : !hasData ? (
+                        <SectionEmpty message="No data recorded in this range yet. Trends fill in as your trackers sync." />
+                    ) : (
+                        <div className={`h-80 w-full ${chartDim}`}>
+                            <motion.div
+                                key={chartKey}
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                transition={FADE}
+                                className="h-full w-full chart-reveal"
                             >
-                                Show all
-                            </button>
-                        )}
-                    </div>
-                )}
+                                <ResponsiveContainer width="100%" height="100%">
+                                    {chart}
+                                </ResponsiveContainer>
+                            </motion.div>
+                        </div>
+                    )}
 
-                {error ? (
-                    <ErrorBanner message={error.message || "Failed to load history"} actionLabel="Retry" onAction={() => refetch()} />
-                ) : isLoading ? (
-                    <div className="h-80 rounded-xl bg-well animate-skeleton" />
-                ) : !hasData ? (
-                    <SectionEmpty message="No data recorded in this range yet. Trends fill in as your trackers sync." />
-                ) : (
-                    <div className={`h-80 w-full ${chartDim}`}>
-                        <ResponsiveContainer width="100%" height="100%">
-                            {chart}
-                        </ResponsiveContainer>
-                    </div>
-                )}
-
-                {hasData && (view === "compare" || notReporting.length > 0) && (
-                    <div className="text-2xs text-fg-muted space-y-0.5">
-                        {view === "compare" &&
-                            (isChange && stackable ? (
-                                <p>Lighter chunks are estimates: a change seen after a gap is spread evenly over the {bucketName}s since the previous reading.</p>
-                            ) : (
-                                <p>Dashed lines bridge gaps between readings. A hollow dot marks a tracker that reports in under half the intervals.</p>
-                            ))}
-                        {notReporting.length > 0 && (
-                            <p>
-                                <span className="font-semibold text-fg-secondary">No {def.label.toLowerCase()} data:</span>{" "}
-                                {notReporting.join(", ")}
-                            </p>
-                        )}
-                    </div>
-                )}
+                    <Collapsible show={hasData && (view === "compare" || notReporting.length > 0)} pad="pt-4">
+                        <div className="text-2xs text-fg-muted space-y-0.5">
+                            {view === "compare" &&
+                                (isChange && stackable ? (
+                                    <p>Lighter chunks are estimates: a change seen after a gap is spread evenly over the {bucketName}s since the previous reading.</p>
+                                ) : (
+                                    <p>Dashed lines bridge gaps between readings. A hollow dot marks a tracker that reports in under half the intervals.</p>
+                                ))}
+                            {notReporting.length > 0 && (
+                                <p>
+                                    <span className="font-semibold text-fg-secondary">No {def.label.toLowerCase()} data:</span>{" "}
+                                    {notReporting.join(", ")}
+                                </p>
+                            )}
+                        </div>
+                    </Collapsible>
+                </div>
             </SectionCard>
 
             {hasData && trackerCards.length > 0 && (
                 <SectionCard title="By tracker" subtitle={`${def.label} over this range, biggest change first`}>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-                        {trackerCards.map(({ tracker, latest, change, spark }) => (
-                            <Link
-                                key={tracker.id}
-                                to={trackerPath(tracker)}
-                                className="block p-3 rounded-xl bg-well border border-line-subtle hover:border-accent-line transition-colors space-y-2"
-                            >
-                                <div className="flex items-center gap-2 min-w-0">
-                                    <TrackerAvatar slug={tracker.slug} label={tracker.definition?.abbr} name={tracker.name} size="xs" />
-                                    <span className="text-xs font-bold text-fg truncate">{tracker.name}</span>
-                                    {isSparse(tracker.id) && (
-                                        <span
-                                            className="ml-auto text-3xs text-fg-subtle shrink-0"
-                                            title={`Reported in ${series.coverage.get(tracker.id) ?? 0} of ${bucketCount} intervals`}
-                                        >
-                                            sparse
-                                        </span>
-                                    )}
-                                </div>
-                                <div className="flex items-baseline justify-between gap-2">
-                                    <span className="text-sm font-black text-fg tabular-nums truncate">{fmt(latest, false)}</span>
-                                    <span
-                                        className={`text-2xs font-semibold tabular-nums shrink-0 ${
-                                            change > 0 ? "text-success-fg" : change < 0 ? "text-danger-fg" : "text-fg-subtle"
-                                        }`}
+                        <AnimatePresence initial={false} mode="popLayout">
+                            {trackerCards.map(({ tracker, latest, change, spark }) => (
+                                <motion.div
+                                    key={tracker.id}
+                                    layout
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    exit={{ opacity: 0 }}
+                                    transition={FADE}
+                                >
+                                    <Link
+                                        to={trackerPath(tracker)}
+                                        className="block p-3 rounded-xl bg-well border border-line-subtle hover:border-accent-line transition-colors space-y-2"
                                     >
-                                        {fmt(change, true)}
-                                    </span>
-                                </div>
-                                <Sparkline data={spark} color={colorOf.get(tracker.id)!} />
-                            </Link>
-                        ))}
+                                        <div className="flex items-center gap-2 min-w-0">
+                                            <TrackerAvatar slug={tracker.slug} label={tracker.definition?.abbr} name={tracker.name} size="xs" />
+                                            <span className="text-xs font-bold text-fg truncate">{tracker.name}</span>
+                                            {isSparse(tracker.id) && (
+                                                <span
+                                                    className="ml-auto text-3xs text-fg-subtle shrink-0"
+                                                    title={`Reported in ${series.coverage.get(tracker.id) ?? 0} of ${bucketCount} intervals`}
+                                                >
+                                                    sparse
+                                                </span>
+                                            )}
+                                        </div>
+                                        <div className="flex items-baseline justify-between gap-2">
+                                            <span className="text-sm font-black text-fg tabular-nums truncate">{fmt(latest, false)}</span>
+                                            <span
+                                                className={`text-2xs font-semibold tabular-nums shrink-0 ${
+                                                    change > 0 ? "text-success-fg" : change < 0 ? "text-danger-fg" : "text-fg-subtle"
+                                                }`}
+                                            >
+                                                {fmt(change, true)}
+                                            </span>
+                                        </div>
+                                        <Sparkline data={spark} color={colorOf.get(tracker.id)!} />
+                                    </Link>
+                                </motion.div>
+                            ))}
+                        </AnimatePresence>
                     </div>
                 </SectionCard>
             )}
