@@ -181,7 +181,7 @@ function TableFrame({ selectAll, children }: { selectAll: ReactNode; children: R
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-line bg-well text-2xs font-bold text-fg-muted uppercase tracking-wider select-none">
+            <tr className="border-b border-line-subtle text-3xs font-semibold text-fg-subtle uppercase tracking-wider select-none">
               <th scope="col" className="py-3 pl-4 pr-2 w-16">
                 <div className="flex items-center">{selectAll}</div>
               </th>

@@ -10,7 +10,8 @@ import {
 import { useSettings } from "../../context/SettingsContext";
 import { SOURCE_BADGE_CLASSES, SOURCE_LABELS } from "../../utils/sources";
 import { trackerPath } from "../../utils/trackers";
-import { Button } from "../ui/Button";
+import { Button, IconButton } from "../ui/Button";
+import { buttonClass } from "../ui/buttonStyles";
 import { TrashIcon, XIcon } from "../ui/icons";
 import { Alert } from "../ui/Alert";
 import { inputClass } from "../ui/formStyles";
@@ -139,16 +140,14 @@ export function DatapointRowDrawer({
   };
 
   return (
-    <div className="w-full max-w-full min-w-0 p-4 sm:p-6 bg-gradient-to-b from-well to-muted/70 border-t border-b border-line space-y-5">
+    <div className="w-full max-w-full min-w-0 p-4 sm:p-6 bg-well space-y-5">
       {/* Header bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line pb-3 min-w-0">
         <div className="flex items-center gap-2 flex-wrap min-w-0">
           <span className="w-2.5 h-2.5 rounded-full bg-accent shadow-xs shrink-0" />
           <h3 className="text-xs sm:text-sm font-bold text-fg tracking-tight truncate">
             Datapoint Details:{" "}
-            <span className="text-accent-fg">
-              {tracker?.name || `Tracker #${datapoint.tracker_id}`}
-            </span>
+            {tracker?.name || `Tracker #${datapoint.tracker_id}`}
           </h3>
           <span className="text-fg-subtle text-xs shrink-0">•</span>
           <span className="text-xs text-fg-muted font-medium whitespace-nowrap shrink-0">
@@ -165,7 +164,7 @@ export function DatapointRowDrawer({
           {tracker && (
             <Link
               to={trackerPath(tracker)}
-              className="text-xs font-semibold text-fg-muted hover:text-accent-fg px-2.5 py-1 rounded-lg hover:bg-track transition-colors inline-flex items-center gap-1"
+              className={buttonClass("ghost", "sm")}
             >
               <span>View Tracker</span>
               <span>↗</span>
@@ -517,9 +516,7 @@ export function DatapointRowDrawer({
 
         {/* Footer Action Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-line">
-          <Button variant="danger" icon={<TrashIcon />} onClick={onDelete}>
-            Delete Datapoint
-          </Button>
+          <IconButton variant="danger" icon={<TrashIcon />} aria-label="Delete datapoint" onClick={onDelete} />
 
           <div className="flex items-center gap-2 self-end sm:self-auto">
             <Button onClick={handleReset} disabled={!isDirty || isSaving}>
