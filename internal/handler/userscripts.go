@@ -32,6 +32,10 @@ func (h *UserscriptsHandler) getUserscript(w http.ResponseWriter, r *http.Reques
 
 	query := r.URL.Query()
 	userscriptQuery := domain.UserscriptQuery{}
+	
+	if apiKey := query.Get("cooldown"); apiKey != "" {
+		userscriptQuery.APIKey = &apiKey
+	}
 	if cooldownMinutes := query.Get("cooldown"); cooldownMinutes != "" {
 		parseMinutes, err := strconv.Atoi(cooldownMinutes)
 		if err != nil || parseMinutes < 0 {
@@ -55,6 +59,14 @@ func (h *UserscriptsHandler) getUserscript(w http.ResponseWriter, r *http.Reques
 			return
 		}
 		userscriptQuery.RetryCount = &retries
+	}
+	if backoffMinutes := query.Get("backoff"); backoffMinutes != "" {
+		parseMinutes, err := strconv.Atoi(backoffMinutes)
+		if err != nil || parseMinutes < 0 {
+			http.Error(w, "bad backoff time", http.StatusBadRequest)
+			return
+		}
+		userscriptQuery.BackoffMinutes = &parseMinutes
 	}
 	if backoffMinutes := query.Get("backoff"); backoffMinutes != "" {
 		parseMinutes, err := strconv.Atoi(backoffMinutes)

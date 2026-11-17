@@ -15,6 +15,7 @@ type UserscriptMetadata struct {
 	RetryCount      int      `json:"retry_count"`
 	BackoffMinutes  int      `json:"backoff_minutes"`
 	CooldownNotifs  int      `json:"-"`
+	APIKey          string   `json:"-"`
 	TrackerScript   string   `json:"-"`
 	Queries         string   `json:"-"`
 }
@@ -24,6 +25,7 @@ type UserscriptQuery struct {
 	CooldownNotifs  *int
 	RetryCount      *int
 	BackoffMinutes  *int
+	APIKey          *string
 }
 
 func (q UserscriptQuery) QueryString() string {
@@ -39,6 +41,9 @@ func (q UserscriptQuery) QueryString() string {
 	}
 	if q.BackoffMinutes != nil {
 		vals.Set("backoff", strconv.Itoa(*q.BackoffMinutes))
+	}
+	if q.APIKey != nil {
+		vals.Set("api_key", *q.APIKey)
 	}
 
 	encoded := vals.Encode()

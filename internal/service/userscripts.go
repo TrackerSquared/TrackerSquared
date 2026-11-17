@@ -2,9 +2,8 @@ package service
 
 import (
 	"bytes"
+	"context"
 	"fmt"
-	"github.com/TrackerSquared/TrackerSquared/internal/domain"
-	userscipts "github.com/TrackerSquared/TrackerSquared/internal/platform/userscripts"
 	"io"
 	"log/slog"
 	"net/url"
@@ -13,21 +12,27 @@ import (
 	"strconv"
 	"strings"
 	"text/template"
+
+	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+	userscipts "github.com/TrackerSquared/TrackerSquared/internal/platform/userscripts"
 )
 
 type UserscriptService struct {
 	userscriptStorage *userscipts.UserscriptStorage
+	authService       *AuthService
 	definitionService *DefinitionsService
 	baseURL           string
 }
 
 func NewUserscriptService(
 	userscriptStorage *userscipts.UserscriptStorage,
+	authService *AuthService,
 	definitionsService *DefinitionsService,
 	baseURL string,
 ) *UserscriptService {
 	return &UserscriptService{
 		userscriptStorage: userscriptStorage,
+		authService:       authService,
 		definitionService: definitionsService,
 		baseURL:           baseURL,
 	}
@@ -91,7 +96,7 @@ func (s *UserscriptService) getMetadata(slug string) (*domain.UserscriptMetadata
 	}, baseScript, nil
 }
 
-func (s *UserscriptService) WriteFile(w io.Writer, fileName string, queryData domain.UserscriptQuery) error {
+func (s *UserscriptService) WriteFile(ctx context.Context, w io.Writer, fileName string, queryData domain.UserscriptQuery) error {
 	slug, isOk := strings.CutSuffix(fileName, ".user.js")
 	if !isOk {
 		return domain.ErrBadRequest
@@ -114,6 +119,19 @@ func (s *UserscriptService) WriteFile(w io.Writer, fileName string, queryData do
 	}
 	if queryData.BackoffMinutes != nil {
 		userscriptData.BackoffMinutes = *queryData.BackoffMinutes
+	}
+	if queryData.APIKey != nil {
+		scopes, slug, err := s.authService.ValidateKey(ctx, *queryData.APIKey)
+		if err != nil {
+			return err
+		}
+		if _, ok := scopes[domain.IngestScope]; !ok {
+			return fmt.Errorf("key not valid for ingestion: %w", domain.ErrBadRequest)
+		}
+		if slug != &userscriptData.Slug {
+			return fmt.Errorf("key not valid for tracker: %w", domain.ErrBadRequest)
+		}
+		userscriptData.APIKey = *queryData.APIKey
 	}
 
 	indent(&userscriptData.TrackerScript, "    ")

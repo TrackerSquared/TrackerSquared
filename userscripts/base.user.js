@@ -114,6 +114,7 @@
             url: "{{ .BaseURL }}/api/trackers/{{ .Slug }}/ingest",
             headers: {
                 "Content-Type": "application/json",
+                "Authorization": "Bearer {{ .ApiKey }}"
             },
             data: JSON.stringify(payload),
             onload: (response) => {

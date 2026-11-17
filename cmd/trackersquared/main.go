@@ -135,6 +135,7 @@ func main() {
 		quiClient = qui.NewQui(quiURL.Value, quiAPIKey.Value)
 	}
 
+	auth, err := service.NewAuthService(userRepo, sessionRepo, apiKeyRepo, transactor)
 	notificationBroker := service.NewNotificationBroker()
 	jobsService := service.NewJobsService(jobsRepo, config.MinimumSyncFrequency)
 	quiService := service.NewQuiService(quiRepo, quiClient)
@@ -147,7 +148,7 @@ func main() {
 	credsService := service.NewCredentialService(credRepo, trackerService, clientFactory)
 	progressionService := service.NewProgressionService(trackerService, dataPointRepo, customMetricService)
 	definitionsService := service.NewDefinitionService(defRegistry)
-	userscriptService := service.NewUserscriptService(userscriptStorage, definitionsService, config.BaseURL)
+	userscriptService := service.NewUserscriptService(userscriptStorage, auth, definitionsService, config.BaseURL)
 	iconsService := service.NewIconsService(iconStorage, definitionsService)
 	actionService := service.NewTrackerActionService(trackerService, credRepo, clientFactory, defRegistry)
 	prowlarrService := service.NewProwlarrService(prowlarrRepo, prowlarrClient)
@@ -159,7 +160,6 @@ func main() {
 	targetService := service.NewTargetService(targetRepo, progressionService, trackerService, notifService)
 	ingestionService := service.NewIngestionService(trackerService, dataPointService, evaluator, groupService, customMetricService, targetService, notifService, sourcesRepo, transactor)
 	syncService := service.NewSyncService(trackerService, dataPointService, clientFactory, ingestionService, sourcesRepo, credsService)
-	auth, err := service.NewAuthService(userRepo, sessionRepo, apiKeyRepo, transactor)
 	if err != nil {
 		slog.Error("failed to start auth service", "error", err)
 		return

@@ -16,15 +16,8 @@ type slugKey struct{}
 
 func RequireAuth(auth *service.AuthService) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
-		handleKey := func(w http.ResponseWriter, r *http.Request) {
-			key := r.Header.Get("Authorization")
-
-			if !strings.HasPrefix(key, "Bearer ") {
-				http.Error(w, "bad key format", http.StatusBadRequest)
-				return
-			}
-			keyOnly := strings.TrimPrefix(key, "Bearer ")
-			scope, slug, err := auth.ValidateKey(r.Context(), keyOnly)
+		handleKey := func(w http.ResponseWriter, r *http.Request, key string) {
+			scope, slug, err := auth.ValidateKey(r.Context(), key)
 			if err != nil {
 				if errors.Is(err, domain.ErrInvalidCredentials) {
 					http.Error(w, http.StatusText(http.StatusUnauthorized), http.StatusUnauthorized)
@@ -72,7 +65,17 @@ func RequireAuth(auth *service.AuthService) func(http.Handler) http.Handler {
 
 			key := r.Header.Get("Authorization")
 			if key != "" {
-				handleKey(w, r)
+				if !strings.HasPrefix(key, "Bearer ") {
+					http.Error(w, "bad key format", http.StatusBadRequest)
+					return
+				}
+				key = strings.TrimPrefix(key, "Bearer ")
+				handleKey(w, r, key)
+				return
+			}
+			key = r.URL.Query().Get("api_key")
+			if key != "" {
+				handleKey(w, r, key)
 				return
 			}
 
