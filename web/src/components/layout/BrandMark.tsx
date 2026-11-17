@@ -1,15 +1,15 @@
-// The app's name and its T² square, shared by the navbar and the sign-in screen.
+// The app's name and its logo, shared by the navbar and the sign-in screen.
 export const APP_NAME = "Tracker²";
 
 const SIZES = {
-    md: "w-7 h-7 rounded-md text-xs",
-    lg: "w-12 h-12 rounded-xl text-lg",
+    md: "w-9 h-9",
+    lg: "w-12 h-12",
 };
 
+// The logo keeps its own brand colours in every theme, so it's the favicon
+// itself (web/public/favicon.svg). Replace that file to change the logo. The
+// corner radius matches the favicon's (128 on the 1024 canvas) so the shadow
+// follows its corners.
 export function BrandMark({ size = "md" }: { size?: keyof typeof SIZES }) {
-    return (
-        <span className={`${SIZES[size]} bg-accent text-on-solid flex items-center justify-center font-black shadow-xs`} aria-hidden>
-            T²
-        </span>
-    );
+    return <img src="/favicon.svg" alt="" className={`${SIZES[size]} shrink-0 rounded-[12.5%] shadow-xs`} aria-hidden />;
 }

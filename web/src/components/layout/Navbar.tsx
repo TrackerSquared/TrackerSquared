@@ -67,10 +67,10 @@ export function Navbar() {
           <Link 
             to="/" 
             state={NAV_ROOT_STATE}
-            className="flex items-center gap-2.5 text-fg font-bold text-lg tracking-tight hover:opacity-85 transition-opacity"
+            aria-label="Tracker Squared home"
+            className="flex items-center hover:opacity-85 transition-opacity"
           >
             <BrandMark />
-            <span>Tracker Squared</span>
           </Link>
 
           {/* Desktop Navigation Links */}
