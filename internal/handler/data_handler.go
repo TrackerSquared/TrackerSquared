@@ -36,7 +36,7 @@ func (h *DataHandler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/trackers/{id}/data", h.addTrackerDataPoint)
 	mux.HandleFunc("PUT /api/trackers/{id}/data", h.updateDataPoint)
 	mux.HandleFunc("DELETE /api/trackers/{id}/data", h.deleteDataPoint)
-	mux.HandleFunc("POST /api/trackers/{id}/ingest", h.ingestDataPoint)
+	mux.HandleFunc("POST /api/trackers/{id}/ingest", requireScope(domain.IngestScope, requireSlug("id", h.ingestDataPoint)))
 
 	mux.HandleFunc("GET /api/data", h.getDataPoints)
 	mux.HandleFunc("GET /api/data/count", h.getCount)

@@ -221,7 +221,7 @@ func (s *AuthService) CreateKey(ctx context.Context, name string, scope domain.K
 		Name:   name,
 		Hash:   string(hash),
 		Prefix: string(key[0:7]),
-		Scope:  domain.FullScope,
+		Scopes: domain.AllScopes(),
 	})
 
 	return id, string(key), err
@@ -245,7 +245,7 @@ func (s *AuthService) CreateUserscriptKey(ctx context.Context, trackerID int64, 
 		Name:        slug + device,
 		Hash:        string(hash),
 		Prefix:      string(key[0:7]),
-		Scope:       domain.IngestScope,
+		Scopes:      domain.IngestScope.Scopes(),
 		TrackerSlug: &slug,
 		Device:      &device,
 	})
@@ -253,23 +253,23 @@ func (s *AuthService) CreateUserscriptKey(ctx context.Context, trackerID int64, 
 	return id, string(key), err
 }
 
-func (s *AuthService) ValidateKey(ctx context.Context, key string) (domain.KeyScope, string, error) {
+func (s *AuthService) ValidateKey(ctx context.Context, key string) (domain.KeyScopes, *string, error) {
 	hash, err := hashKey([]byte(key))
 	if err != nil {
-		return "", "", err
+		return nil, nil, err
 	}
 
 	apiKey, err := s.apiKeys.GetFromHash(ctx, string(hash))
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
-			return "", "", domain.ErrInvalidCredentials
+			return nil, nil, domain.ErrInvalidCredentials
 		}
-		return "", "", err
+		return nil, nil, err
 	}
 
 	s.apiKeys.UpdateUsed(ctx, string(hash))
 
-	return apiKey.Scope, *apiKey.TrackerSlug, nil
+	return apiKey.Scopes, apiKey.TrackerSlug, nil
 }
 
 func (s *AuthService) RevokeKey(ctx context.Context, id int64) error {

@@ -2,15 +2,50 @@ package domain
 
 import (
 	"context"
+	"slices"
+	"strings"
 	"time"
 )
 
 type KeyScope string
 
+func (s KeyScope) Scopes() KeyScopes {
+	return map[KeyScope]struct{}{s: {}}
+}
+
 const (
-	FullScope   KeyScope = "full"
-	IngestScope KeyScope = "ingest"
+	IngestScope KeyScope = "ingest:write"
+	OtherScope  KeyScope = "other"
 )
+
+type KeyScopes map[KeyScope]struct{}
+
+func NewKeyScopes(scopes []string) KeyScopes {
+	keyScopes := KeyScopes(make(map[KeyScope]struct{}, len(scopes)))
+	for _, s := range scopes {
+		keyScopes[KeyScope(s)] = struct{}{}
+	}
+	return keyScopes
+}
+
+func (s *KeyScopes) String() string {
+	if s == nil {
+		return ""
+	}
+	keys := make([]string, 0, len(*s))
+	for k := range *s {
+		keys = append(keys, string(k))
+	}
+	slices.Sort(keys)
+	return strings.Join(keys, ",")
+}
+
+func AllScopes() KeyScopes {
+	return map[KeyScope]struct{}{
+		IngestScope: {},
+		OtherScope:  {},
+	}
+}
 
 type APIKeyRepository interface {
 	Create(ctx context.Context, key APIKey) (int64, error)
@@ -26,7 +61,7 @@ type APIKey struct {
 	Name        string     `json:"name"`
 	Hash        string     `json:"hash"`
 	Prefix      string     `json:"prefix"`
-	Scope       KeyScope   `json:"scope"`
+	Scopes      KeyScopes  `json:"scopes"`
 	TrackerSlug *string    `json:"tracker_slug,omitempty"`
 	Device      *string    `json:"device,omitempty"`
 	CreatedAt   time.Time  `json:"created_at"`

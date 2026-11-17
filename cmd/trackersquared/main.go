@@ -91,6 +91,7 @@ func main() {
 	}
 	userRepo := repository.NewUsersRepository(db)
 	sessionRepo := repository.NewSessionsRepository(db)
+	apiKeyRepo := repository.NewAPIKeysRepository(db)
 
 	defRegistry, err := tracker.NewRegistry("./definitions", config.RegistryDir)
 	if err != nil {
@@ -158,7 +159,7 @@ func main() {
 	targetService := service.NewTargetService(targetRepo, progressionService, trackerService, notifService)
 	ingestionService := service.NewIngestionService(trackerService, dataPointService, evaluator, groupService, customMetricService, targetService, notifService, sourcesRepo, transactor)
 	syncService := service.NewSyncService(trackerService, dataPointService, clientFactory, ingestionService, sourcesRepo, credsService)
-	auth, err := service.NewAuthService(userRepo, sessionRepo, transactor)
+	auth, err := service.NewAuthService(userRepo, sessionRepo, apiKeyRepo, transactor)
 	if err != nil {
 		slog.Error("failed to start auth service", "error", err)
 		return

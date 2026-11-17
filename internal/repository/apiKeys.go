@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
@@ -35,7 +36,7 @@ func (r *APIKeysRepository) Create(ctx context.Context, key domain.APIKey) (int6
 		key.Name,
 		key.Hash,
 		key.Prefix,
-		key.Scope,
+		key.Scopes.String(),
 		key.TrackerSlug,
 		key.Device,
 		now,
@@ -106,13 +107,14 @@ func (r *APIKeysRepository) List(ctx context.Context) ([]domain.APIKey, error) {
 	keys := []domain.APIKey{}
 	for rows.Next() {
 		key := domain.APIKey{}
+		var scopes string
 		err := rows.Scan(
 			&key.ID,
 			&key.TrackerID,
 			&key.Name,
 			&key.Hash,
 			&key.Prefix,
-			&key.Scope,
+			&scopes,
 			&key.TrackerSlug,
 			&key.Device,
 			&key.CreatedAt,
@@ -122,6 +124,7 @@ func (r *APIKeysRepository) List(ctx context.Context) ([]domain.APIKey, error) {
 		if err != nil {
 			return nil, err
 		}
+		key.Scopes = domain.NewKeyScopes(strings.Split(scopes, ","))
 		keys = append(keys, key)
 	}
 	if err := rows.Err(); err != nil {
@@ -142,19 +145,21 @@ func (r *APIKeysRepository) GetFromHash(ctx context.Context, hash string) (domai
 	row := db.QueryRowContext(ctx, query, hash)
 
 	key := domain.APIKey{}
+	var scopes string
 	err := row.Scan(
 		&key.ID,
 		&key.TrackerID,
 		&key.Name,
 		&key.Hash,
 		&key.Prefix,
-		&key.Scope,
+		&scopes,
 		&key.TrackerSlug,
 		&key.Device,
 		&key.CreatedAt,
 		&key.LastUsed,
 		&key.UsedCount,
 	)
+	key.Scopes = domain.NewKeyScopes(strings.Split(scopes, ","))
 	if err != nil {
 		return domain.APIKey{}, err
 	}

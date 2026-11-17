@@ -69,6 +69,7 @@ func newEmptyAuthTestEnv(t *testing.T, allowInsecure bool) *authEnv {
 	svc, err := service.NewAuthService(
 		repository.NewUsersRepository(db),
 		repository.NewSessionsRepository(db),
+		repository.NewAPIKeysRepository(db),
 		repository.NewTransactor(db),
 	)
 	if err != nil {

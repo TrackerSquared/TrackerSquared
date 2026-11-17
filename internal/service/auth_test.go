@@ -36,6 +36,7 @@ func newAuthEnv(t *testing.T) *authTestEnv {
 	svc, err := NewAuthService(
 		repository.NewUsersRepository(db),
 		repository.NewSessionsRepository(db),
+		repository.NewAPIKeysRepository(db),
 		repository.NewTransactor(db),
 	)
 	if err != nil {
