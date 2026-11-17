@@ -60,10 +60,13 @@ type envOption func(*envConfig)
 // testEnv is the full HTTP router from cmd/trackersquared/main.go on a fresh database,
 // with only the webhook sender faked.
 type testEnv struct {
-	t        *testing.T
-	ctx      context.Context
-	db       *sql.DB
-	mux      http.Handler
+	t   *testing.T
+	ctx context.Context
+	db  *sql.DB
+	mux http.Handler
+	// server is mux behind the auth middleware, as main.go serves it.
+	server   http.Handler
+	auth     *service.AuthService
 	registry *tracker.Registry
 	shoutrrr *fakeShoutrrr
 	// notifier is the real webhook sender the settings handler adds and removes webhooks on.
@@ -153,7 +156,16 @@ func newTestEnv(t *testing.T, opts ...envOption) *testEnv {
 	credsService := service.NewCredentialService(credRepo, trackerService, clientFactory)
 	progressionService := service.NewProgressionService(trackerService, dataPointRepo, customMetricService)
 	definitionsService := service.NewDefinitionService(registry)
-	userscriptService := service.NewUserscriptService(userscriptStorage, definitionsService, "http://trackersquared.test")
+	authService, err := service.NewAuthService(
+		repository.NewUsersRepository(db),
+		repository.NewSessionsRepository(db),
+		repository.NewAPIKeysRepository(db),
+		transactor,
+	)
+	if err != nil {
+		t.Fatalf("NewAuthService: %v", err)
+	}
+	userscriptService := service.NewUserscriptService(userscriptStorage, authService, definitionsService, "http://trackersquared.test")
 	iconsService := service.NewIconsService(iconStorage, definitionsService)
 	actionService := service.NewTrackerActionService(trackerService, credRepo, clientFactory, registry)
 	prowlarrService := service.NewProwlarrService(prowlarrRepo, prowlarr.NewProwlarr("", ""))
@@ -191,6 +203,7 @@ func newTestEnv(t *testing.T, opts ...envOption) *testEnv {
 		NewNotificationsHandler(notificationRepo, notificationBroker),
 		NewSourcesHandler(sourcesService, trackerService, syncService),
 		NewPathwaysHandler(pathwaysService),
+		NewAuthHandler(authService, true),
 	)
 
 	return &testEnv{
@@ -198,6 +211,8 @@ func newTestEnv(t *testing.T, opts ...envOption) *testEnv {
 		ctx:      context.Background(),
 		db:       db,
 		mux:      mux,
+		server:   RequireAuth(authService)(mux),
+		auth:     authService,
 		registry: registry,
 		shoutrrr: shoutrrr,
 		notifier: notifier,
@@ -220,9 +235,18 @@ func newTestEnv(t *testing.T, opts ...envOption) *testEnv {
 	}
 }
 
-// do sends a request through the router. body may be nil, a string (sent as-is, so
+// do sends a request straight to the router, skipping the auth middleware. body may be nil, a string (sent as-is, so
 // malformed JSON can be tested) or any value (JSON-encoded).
 func (e *testEnv) do(method, path string, body any) *httptest.ResponseRecorder {
+	e.t.Helper()
+	rec := httptest.NewRecorder()
+	e.mux.ServeHTTP(rec, e.newRequest(method, path, body))
+	return rec
+}
+
+// newRequest builds a request. body may be nil, a string (sent as-is) or any value
+// (JSON-encoded).
+func (e *testEnv) newRequest(method, path string, body any) *http.Request {
 	e.t.Helper()
 	var r io.Reader
 	switch b := body.(type) {
@@ -236,9 +260,17 @@ func (e *testEnv) do(method, path string, body any) *httptest.ResponseRecorder {
 		}
 		r = bytes.NewReader(raw)
 	}
-	req := httptest.NewRequest(method, path, r)
+	return httptest.NewRequest(method, path, r)
+}
+
+// doWithKey sends a request through the auth middleware with a Bearer key, as a
+// userscript or other tool would.
+func (e *testEnv) doWithKey(key, method, path string, body any) *httptest.ResponseRecorder {
+	e.t.Helper()
+	req := e.newRequest(method, path, body)
+	req.Header.Set("Authorization", "Bearer "+key)
 	rec := httptest.NewRecorder()
-	e.mux.ServeHTTP(rec, req)
+	e.server.ServeHTTP(rec, req)
 	return rec
 }
 

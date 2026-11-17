@@ -25,14 +25,13 @@ func NewAPIKeysRepository(db *sql.DB) *APIKeysRepository {
 
 func (r *APIKeysRepository) Create(ctx context.Context, key domain.APIKey) (int64, error) {
 	query := `
-	INSERT INTO api_keys(tracker_id, name, key_hash, prefix, scope, tracker_slug, device, created_at, last_used_at)
+	INSERT INTO api_keys(name, key_hash, prefix, scope, tracker_slug, device, created_at, last_used_at)
 	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`
 
 	now := time.Now().UTC()
 	db := conn(ctx, r.db)
 	result, err := db.ExecContext(ctx, query,
-		key.TrackerID,
 		key.Name,
 		key.Hash,
 		key.Prefix,
@@ -93,7 +92,7 @@ func (r *APIKeysRepository) UpdateUsed(ctx context.Context, hash string) error {
 
 func (r *APIKeysRepository) List(ctx context.Context) ([]domain.APIKey, error) {
 	query := `
-	SELECT id, tracker_id, name, key_hash, prefix, scope, tracker_slug, device, created_at, last_used_at, used_count
+	SELECT id, name, key_hash, prefix, scope, tracker_slug, device, created_at, last_used_at, used_count
 	FROM api_keys
 	`
 
@@ -110,7 +109,6 @@ func (r *APIKeysRepository) List(ctx context.Context) ([]domain.APIKey, error) {
 		var scopes string
 		err := rows.Scan(
 			&key.ID,
-			&key.TrackerID,
 			&key.Name,
 			&key.Hash,
 			&key.Prefix,
@@ -136,7 +134,7 @@ func (r *APIKeysRepository) List(ctx context.Context) ([]domain.APIKey, error) {
 
 func (r *APIKeysRepository) GetFromHash(ctx context.Context, hash string) (domain.APIKey, error) {
 	query := `
-	SELECT id, tracker_id, name, key_hash, prefix, scope, tracker_slug, device, created_at, last_used_at, used_count
+	SELECT id, name, key_hash, prefix, scope, tracker_slug, device, created_at, last_used_at, used_count
 	FROM api_keys
 	WHERE key_hash = ?
 	`
@@ -148,7 +146,6 @@ func (r *APIKeysRepository) GetFromHash(ctx context.Context, hash string) (domai
 	var scopes string
 	err := row.Scan(
 		&key.ID,
-		&key.TrackerID,
 		&key.Name,
 		&key.Hash,
 		&key.Prefix,

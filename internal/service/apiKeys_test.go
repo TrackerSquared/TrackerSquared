@@ -1,0 +1,277 @@
+package service
+
+import (
+	"errors"
+	"regexp"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+)
+
+// A key is "t2_" and URL-safe text: it goes in an Authorization header, a JSON body
+// and a userscript's update URL, so raw bytes would be mangled on the way.
+var keyFormat = regexp.MustCompile(`^t2_[A-Za-z0-9_-]{40,}$`)
+
+func (e *authTestEnv) seedTracker(slug string) int64 {
+	e.t.Helper()
+	res, err := e.db.Exec(`INSERT INTO trackers (name, url, slug, is_active) VALUES (?, ?, ?, 1)`,
+		"tracker "+slug, "https://"+slug+".example", slug)
+	if err != nil {
+		e.t.Fatalf("seed tracker %s: %v", slug, err)
+	}
+	id, err := res.LastInsertId()
+	if err != nil {
+		e.t.Fatalf("tracker id: %v", err)
+	}
+	return id
+}
+
+func (e *authTestEnv) mustCreateKey(name string, scope domain.KeyScope) (int64, string) {
+	e.t.Helper()
+	id, key, err := e.svc.CreateKey(e.ctx, name, scope)
+	if err != nil {
+		e.t.Fatalf("CreateKey(%q, %q): %v", name, scope, err)
+	}
+	return id, key
+}
+
+func (e *authTestEnv) mustUserscriptKey(trackerID int64, slug string) (int64, string) {
+	e.t.Helper()
+	id, key, err := e.svc.CreateUserscriptKey(e.ctx, trackerID, slug, "Firefox on Linux")
+	if err != nil {
+		e.t.Fatalf("CreateUserscriptKey(%s): %v", slug, err)
+	}
+	return id, key
+}
+
+func (e *authTestEnv) keyByID(id int64) domain.APIKey {
+	e.t.Helper()
+	keys, err := e.svc.GetKeys(e.ctx)
+	if err != nil {
+		e.t.Fatalf("GetKeys: %v", err)
+	}
+	for _, k := range keys {
+		if k.ID == id {
+			return k
+		}
+	}
+	e.t.Fatalf("key %d not listed", id)
+	return domain.APIKey{}
+}
+
+func TestAPIKeyCreateReturnsWellFormedKey(t *testing.T) {
+	e := newAuthEnv(t)
+	_, key := e.mustCreateKey("script", domain.OtherScope)
+	if !keyFormat.MatchString(key) {
+		t.Errorf("key %q isn't t2_ followed by URL-safe text", key)
+	}
+}
+
+func TestAPIKeyCreateKeysAreUnique(t *testing.T) {
+	e := newAuthEnv(t)
+	seen := map[string]bool{}
+	for range 5 {
+		_, key := e.mustCreateKey("script", domain.OtherScope)
+		if seen[key] {
+			t.Fatalf("key %q handed out twice", key)
+		}
+		seen[key] = true
+	}
+}
+
+// Only a hash is stored. The listed prefix is the start of the key, to tell keys apart.
+func TestAPIKeyStoresHashNotPlaintext(t *testing.T) {
+	e := newAuthEnv(t)
+	id, key := e.mustCreateKey("script", domain.OtherScope)
+
+	var stored string
+	if err := e.db.QueryRow(`SELECT key_hash FROM api_keys WHERE id = ?`, id).Scan(&stored); err != nil {
+		t.Fatalf("read hash: %v", err)
+	}
+	if stored == "" || strings.Contains(stored, key) || strings.Contains(stored, strings.TrimPrefix(key, "t2_")) {
+		t.Errorf("stored hash %q is empty or contains the key", stored)
+	}
+
+	listed := e.keyByID(id)
+	if listed.Prefix == "" || !strings.HasPrefix(key, listed.Prefix) || len(listed.Prefix) >= len(key)/2 {
+		t.Errorf("prefix %q should be a short start of the key", listed.Prefix)
+	}
+}
+
+func TestAPIKeyCreateKeepsName(t *testing.T) {
+	e := newAuthEnv(t)
+	id, _ := e.mustCreateKey("backup script", domain.OtherScope)
+	if got := e.keyByID(id).Name; got != "backup script" {
+		t.Errorf("name = %q, want %q", got, "backup script")
+	}
+}
+
+// The scope asked for is the scope granted, no more.
+func TestAPIKeyCreateGrantsOnlyRequestedScope(t *testing.T) {
+	for _, scope := range []domain.KeyScope{domain.IngestScope, domain.OtherScope} {
+		t.Run(string(scope), func(t *testing.T) {
+			e := newAuthEnv(t)
+			_, key := e.mustCreateKey("script", scope)
+			scopes, _, err := e.svc.ValidateKey(e.ctx, key)
+			if err != nil {
+				t.Fatalf("ValidateKey: %v", err)
+			}
+			if len(scopes) != 1 {
+				t.Errorf("scopes = %v, want only %s", scopes.String(), scope)
+			}
+			if _, ok := scopes[scope]; !ok {
+				t.Errorf("scopes = %v, missing %s", scopes.String(), scope)
+			}
+		})
+	}
+}
+
+func TestAPIKeyCreateRejectsBadInput(t *testing.T) {
+	cases := map[string]struct {
+		name  string
+		scope domain.KeyScope
+	}{
+		"empty name":     {"", domain.OtherScope},
+		"blank name":     {"   ", domain.OtherScope},
+		"unknown scope":  {"script", "admin"},
+		"empty scope":    {"script", ""},
+		"combined scope": {"script", domain.KeyScope(string(domain.IngestScope) + "," + string(domain.OtherScope))},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			e := newAuthEnv(t)
+			if _, _, err := e.svc.CreateKey(e.ctx, c.name, c.scope); !errors.Is(err, domain.ErrBadRequest) {
+				t.Errorf("err = %v, want ErrBadRequest", err)
+			}
+			var n int
+			if err := e.db.QueryRow(`SELECT COUNT(*) FROM api_keys`).Scan(&n); err != nil || n != 0 {
+				t.Errorf("api_keys rows = %d (%v), want 0", n, err)
+			}
+		})
+	}
+}
+
+func TestAPIKeyManualKeyHasNoTracker(t *testing.T) {
+	e := newAuthEnv(t)
+	_, key := e.mustCreateKey("script", domain.IngestScope)
+	_, slug, err := e.svc.ValidateKey(e.ctx, key)
+	if err != nil {
+		t.Fatalf("ValidateKey: %v", err)
+	}
+	if slug != nil {
+		t.Errorf("manual key is tied to tracker %q, want none", *slug)
+	}
+}
+
+func TestAPIKeyUserscriptKeyIsIngestOnlyForItsTracker(t *testing.T) {
+	e := newAuthEnv(t)
+	id, key := e.mustUserscriptKey(e.seedTracker("abc"), "abc")
+	if !keyFormat.MatchString(key) {
+		t.Errorf("key %q isn't t2_ followed by URL-safe text", key)
+	}
+
+	scopes, slug, err := e.svc.ValidateKey(e.ctx, key)
+	if err != nil {
+		t.Fatalf("ValidateKey: %v", err)
+	}
+	if _, ok := scopes[domain.IngestScope]; !ok || len(scopes) != 1 {
+		t.Errorf("scopes = %v, want only %s", scopes.String(), domain.IngestScope)
+	}
+	if slug == nil || *slug != "abc" {
+		t.Errorf("slug = %v, want abc", slug)
+	}
+
+	listed := e.keyByID(id)
+	if listed.TrackerSlug == nil || *listed.TrackerSlug != "abc" || listed.Device == nil || *listed.Device != "Firefox on Linux" {
+		t.Errorf("listed = %+v, want slug abc and the device", listed)
+	}
+}
+
+// D2: each download is its own key, so revoking one device leaves the others working.
+func TestAPIKeyUserscriptKeysAreIndependent(t *testing.T) {
+	e := newAuthEnv(t)
+	trackerID := e.seedTracker("abc")
+	firstID, first := e.mustUserscriptKey(trackerID, "abc")
+	_, second := e.mustUserscriptKey(trackerID, "abc")
+	if first == second {
+		t.Fatal("two downloads got the same key")
+	}
+
+	if err := e.svc.DeleteKey(e.ctx, firstID); err != nil {
+		t.Fatalf("DeleteKey: %v", err)
+	}
+	if _, _, err := e.svc.ValidateKey(e.ctx, first); !errors.Is(err, domain.ErrInvalidCredentials) {
+		t.Errorf("revoked key err = %v, want ErrInvalidCredentials", err)
+	}
+	if _, _, err := e.svc.ValidateKey(e.ctx, second); err != nil {
+		t.Errorf("the other device's key stopped working: %v", err)
+	}
+}
+
+// Anything that isn't a live key is just bad credentials, never a server error.
+func TestAPIKeyValidateRejectsUnknownKeys(t *testing.T) {
+	e := newAuthEnv(t)
+	_, real := e.mustCreateKey("script", domain.OtherScope)
+	for name, key := range map[string]string{
+		"empty":        "",
+		"garbage":      "hello",
+		"no prefix":    strings.TrimPrefix(real, "t2_"),
+		"one changed":  flipLast(real),
+		"extra suffix": real + "x",
+		"well formed":  "t2_" + strings.Repeat("A", len(real)-3),
+	} {
+		t.Run(name, func(t *testing.T) {
+			if _, _, err := e.svc.ValidateKey(e.ctx, key); !errors.Is(err, domain.ErrInvalidCredentials) {
+				t.Errorf("err = %v, want ErrInvalidCredentials", err)
+			}
+		})
+	}
+}
+
+func TestAPIKeyValidateRecordsUse(t *testing.T) {
+	e := newAuthEnv(t)
+	id, key := e.mustCreateKey("script", domain.OtherScope)
+
+	before := time.Now().UTC().Add(-time.Second)
+	for range 3 {
+		if _, _, err := e.svc.ValidateKey(e.ctx, key); err != nil {
+			t.Fatalf("ValidateKey: %v", err)
+		}
+	}
+	got := e.keyByID(id)
+	if got.LastUsed == nil || got.LastUsed.Before(before) {
+		t.Errorf("last used = %v, want about now", got.LastUsed)
+	}
+	if got.UsedCount != 3 {
+		t.Errorf("used count = %d, want 3", got.UsedCount)
+	}
+}
+
+func TestAPIKeyRevokedKeyFailsValidation(t *testing.T) {
+	e := newAuthEnv(t)
+	id, key := e.mustCreateKey("script", domain.OtherScope)
+	if err := e.svc.DeleteKey(e.ctx, id); err != nil {
+		t.Fatalf("DeleteKey: %v", err)
+	}
+	if _, _, err := e.svc.ValidateKey(e.ctx, key); !errors.Is(err, domain.ErrInvalidCredentials) {
+		t.Errorf("err = %v, want ErrInvalidCredentials", err)
+	}
+}
+
+func TestAPIKeyDeleteUnknownIsNotFound(t *testing.T) {
+	e := newAuthEnv(t)
+	if err := e.svc.DeleteKey(e.ctx, 99); !errors.Is(err, domain.ErrNotFound) {
+		t.Errorf("err = %v, want ErrNotFound", err)
+	}
+}
+
+// flipLast changes the final character, so the key is the right shape but wrong.
+func flipLast(key string) string {
+	last := "A"
+	if strings.HasSuffix(key, "A") {
+		last = "B"
+	}
+	return key[:len(key)-1] + last
+}

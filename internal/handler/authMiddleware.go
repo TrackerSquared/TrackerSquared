@@ -29,7 +29,7 @@ func RequireAuth(auth *service.AuthService) func(http.Handler) http.Handler {
 
 			ctx := context.WithValue(r.Context(), scopeKey{}, scope)
 			if slug != nil {
-				ctx = context.WithValue(r.Context(), slugKey{}, *slug)
+				ctx = context.WithValue(ctx, slugKey{}, *slug)
 			}
 			next.ServeHTTP(w, r.WithContext(ctx))
 		}
@@ -93,7 +93,7 @@ func UserIDFrom(ctx context.Context) (int64, bool) {
 }
 
 func ScopeFrom(ctx context.Context) (map[domain.KeyScope]struct{}, bool) {
-	scopes, isOk := ctx.Value(scopeKey{}).(map[domain.KeyScope]struct{})
+	scopes, isOk := ctx.Value(scopeKey{}).(domain.KeyScopes)
 	if !isOk {
 		return nil, false
 	}

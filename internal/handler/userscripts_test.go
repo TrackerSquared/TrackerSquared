@@ -1,12 +1,17 @@
 package handler
 
 import (
+	"context"
+	"database/sql"
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+	"github.com/TrackerSquared/TrackerSquared/internal/platform/database"
 	"github.com/TrackerSquared/TrackerSquared/internal/platform/tracker"
 	userscipts "github.com/TrackerSquared/TrackerSquared/internal/platform/userscripts"
+	"github.com/TrackerSquared/TrackerSquared/internal/repository"
 	"github.com/TrackerSquared/TrackerSquared/internal/service"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -18,9 +23,19 @@ import (
 const userscriptBaseURL = "http://trackersquared.test"
 
 // userscriptServer serves userscripts from a temp dir holding the real base.user.js plus
-// the given tracker scripts, with definitions for the given ids (default url
-// https://www.<id>.example).
-func userscriptServer(t *testing.T, scripts map[string]string, slugs ...string) http.Handler {
+// the given tracker scripts, with definitions and trackers for the given slugs (default
+// url https://www.<slug>.example). It sits behind the auth middleware; requests that
+// carry no credentials of their own are sent with a signed-in session, as the app's
+// install button would. Use raw to send a request exactly as given.
+type userscriptEnv struct {
+	t       *testing.T
+	auth    *service.AuthService
+	db      *sql.DB
+	server  http.Handler
+	session *http.Cookie
+}
+
+func newUserscriptEnv(t *testing.T, scripts map[string]string, slugs ...string) *userscriptEnv {
 	t.Helper()
 	dir := t.TempDir()
 	base, err := os.ReadFile("../../userscripts/base.user.js")
@@ -44,21 +59,122 @@ func userscriptServer(t *testing.T, scripts map[string]string, slugs ...string) 
 	if err != nil {
 		t.Fatalf("NewRegistry: %v", err)
 	}
+	db, err := database.NewDatabase(t.TempDir())
+	if err != nil {
+		t.Fatalf("NewDatabase: %v", err)
+	}
+	t.Cleanup(func() { db.Close() })
+	trackers := repository.NewTrackerRepository(db)
 	for _, slug := range slugs {
-		def := &domain.Definition{Slug: slug, Name: "Tracker " + slug, DefaultURLs: []string{"https://www." + strings.ToLower(slug) + ".example"}}
+		url := "https://www." + strings.ToLower(slug) + ".example"
+		def := &domain.Definition{Slug: slug, Name: "Tracker " + slug, DefaultURLs: []string{url}}
 		if err := registry.Add(def); err != nil {
 			t.Fatalf("add definition %s: %v", slug, err)
 		}
+		if err := trackers.Create(context.Background(), &domain.Tracker{Name: "Tracker " + slug, URL: url, Slug: slug, IsActive: true}); err != nil {
+			t.Fatalf("seed tracker %s: %v", slug, err)
+		}
+	}
+	auth, err := service.NewAuthService(
+		repository.NewUsersRepository(db),
+		repository.NewSessionsRepository(db),
+		repository.NewAPIKeysRepository(db),
+		repository.NewTransactor(db),
+	)
+	if err != nil {
+		t.Fatalf("NewAuthService: %v", err)
+	}
+	ctx := context.Background()
+	if err := auth.CreateUser(ctx, domain.UserWithPassword{Username: authTestUser, Password: authTestPass}); err != nil {
+		t.Fatalf("CreateUser: %v", err)
+	}
+	token, err := auth.Login(ctx, domain.UserWithPassword{Username: authTestUser, Password: authTestPass})
+	if err != nil {
+		t.Fatalf("Login: %v", err)
 	}
 	mux := http.NewServeMux()
-	NewUserscriptsHandler(service.NewUserscriptService(storage, service.NewDefinitionService(registry), userscriptBaseURL)).RegisterRoutes(mux)
-	return mux
+	NewUserscriptsHandler(service.NewUserscriptService(storage, auth, service.NewDefinitionService(registry), userscriptBaseURL)).RegisterRoutes(mux)
+	return &userscriptEnv{t: t, auth: auth, db: db, server: RequireAuth(auth)(mux), session: &http.Cookie{Name: "session", Value: token}}
+}
+
+// ServeHTTP signs the request in with the session unless it already has credentials.
+func (e *userscriptEnv) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Header.Get("Authorization") == "" && !strings.Contains(r.URL.RawQuery, "key=") {
+		if _, err := r.Cookie("session"); err != nil {
+			r.AddCookie(e.session)
+		}
+	}
+	e.server.ServeHTTP(w, r)
+}
+
+// raw sends the request with no session added.
+func (e *userscriptEnv) raw(method, path string) *httptest.ResponseRecorder {
+	rec := httptest.NewRecorder()
+	e.server.ServeHTTP(rec, httptest.NewRequest(method, path, nil))
+	return rec
+}
+
+func (e *userscriptEnv) keyCount() int {
+	e.t.Helper()
+	var n int
+	if err := e.db.QueryRow(`SELECT COUNT(*) FROM api_keys`).Scan(&n); err != nil {
+		e.t.Fatalf("count keys: %v", err)
+	}
+	return n
+}
+
+func userscriptServer(t *testing.T, scripts map[string]string, slugs ...string) http.Handler {
+	t.Helper()
+	return newUserscriptEnv(t, scripts, slugs...)
 }
 
 func serve(h http.Handler, method, path string) *httptest.ResponseRecorder {
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest(method, path, nil))
 	return rec
+}
+
+// embeddedKey is the API key a rendered script sends on ingest.
+func embeddedKey(t *testing.T, script string) string {
+	t.Helper()
+	m := regexp.MustCompile(`"Authorization":\s*"Bearer ([^"]*)"`).FindStringSubmatch(script)
+	if m == nil || m[1] == "" {
+		t.Fatalf("no API key in the script's Authorization header")
+	}
+	return m[1]
+}
+
+// scriptURL is the @downloadURL or @updateURL of a rendered script.
+func scriptURL(t *testing.T, script, field string) string {
+	t.Helper()
+	m := regexp.MustCompile(field + `\s+(\S+)`).FindStringSubmatch(script)
+	if m == nil {
+		t.Fatalf("no %s in script", field)
+	}
+	return m[1]
+}
+
+// settingsParams are a script url's query params, minus the one holding the key.
+func settingsParams(t *testing.T, rawURL, key string) []string {
+	t.Helper()
+	_, q, _ := strings.Cut(rawURL, "?")
+	var params []string
+	keyParams := 0
+	for _, p := range strings.Split(q, "&") {
+		if p == "" {
+			continue
+		}
+		if _, v, _ := strings.Cut(p, "="); v == key {
+			keyParams++
+			continue
+		}
+		params = append(params, p)
+	}
+	if keyParams != 1 {
+		t.Errorf("%s carries the key %d times, want once", rawURL, keyParams)
+	}
+	slices.Sort(params)
+	return params
 }
 
 const trackerScriptBody = "console.log('xyz tracker script')"
@@ -93,6 +209,10 @@ func assertFullScript(t *testing.T, rec *httptest.ResponseRecorder) string {
 	if strings.Contains(body, "{{") || strings.Contains(body, "<no value>") {
 		t.Errorf("B52: template left unrendered in script")
 	}
+	// A template error part way through still sends a 200 with a cut-off script.
+	if !strings.HasSuffix(strings.TrimSpace(body), "})();") {
+		t.Fatalf("B52: rendered script is cut short: ...%s", body[max(0, len(body)-200):])
+	}
 	return body
 }
 
@@ -117,8 +237,15 @@ func TestUserscriptDefaults(t *testing.T) {
 	if strings.Contains(body, "www.xyz.example") {
 		t.Errorf("www. not stripped from match patterns")
 	}
-	if !strings.Contains(body, "@downloadURL  "+userscriptBaseURL+"/userscripts/xyz.user.js\n") {
-		t.Errorf("downloadURL should be the plain script url when no settings are given")
+	// D3: no settings given, so the update url carries only the key.
+	for _, field := range []string{"@downloadURL", "@updateURL"} {
+		u := scriptURL(t, body, field)
+		if !strings.HasPrefix(u, userscriptBaseURL+"/userscripts/xyz.user.js?") {
+			t.Errorf("%s = %s, want the script url", field, u)
+		}
+		if params := settingsParams(t, u, embeddedKey(t, body)); len(params) != 0 {
+			t.Errorf("%s has settings %v, want none", field, params)
+		}
 	}
 
 	// no /// CooldownMinutes line: the 30 minute default
@@ -139,14 +266,12 @@ func TestUserscriptQueryOverrides(t *testing.T) {
 		}
 	}
 	for _, field := range []string{"@downloadURL", "@updateURL"} {
-		m := regexp.MustCompile(field + `\s+(\S+)`).FindStringSubmatch(body)
-		if m == nil || !strings.HasPrefix(m[1], userscriptBaseURL+"/userscripts/xyz.user.js?") {
-			t.Errorf("%s = %v, want the script url with the settings", field, m)
+		u := scriptURL(t, body, field)
+		if !strings.HasPrefix(u, userscriptBaseURL+"/userscripts/xyz.user.js?") {
+			t.Errorf("%s = %s, want the script url with the settings", field, u)
 			continue
 		}
-		q := strings.SplitN(m[1], "?", 2)[1]
-		params := strings.Split(q, "&")
-		slices.Sort(params)
+		params := settingsParams(t, u, embeddedKey(t, body))
 		if !slices.Equal(params, []string{"backoff=15", "cooldown=10", "notifs=2", "retries=0"}) {
 			t.Errorf("%s settings = %v", field, params)
 		}
@@ -231,9 +356,126 @@ func TestShippedUserscriptsRender(t *testing.T) {
 			rec := serve(h, http.MethodGet, "/userscripts/"+name)
 			assertStatus(t, rec, http.StatusOK)
 			body := rec.Body.String()
-			if !strings.Contains(body, "// End of Tracker Script") || strings.Contains(body, "{{") {
+			if !strings.Contains(body, "// End of Tracker Script") || strings.Contains(body, "{{") || !strings.HasSuffix(strings.TrimSpace(body), "})();") {
 				t.Errorf("B52: %s didn't render completely (%d bytes)", name, len(body))
 			}
 		})
+	}
+}
+
+// ---- API keys (D2, D3) ----
+
+var keySlugs = []string{"xyz", "abc"}
+
+// D2: a signed-in download makes a new ingest key for that tracker and embeds it.
+func TestUserscriptSessionDownloadEmbedsNewKey(t *testing.T) {
+	e := newUserscriptEnv(t, userscriptFiles, keySlugs...)
+	req := httptest.NewRequest(http.MethodGet, "/userscripts/xyz.user.js", nil)
+	req.Header.Set("User-Agent", "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0")
+	rec := httptest.NewRecorder()
+	e.ServeHTTP(rec, req)
+	body := assertFullScript(t, rec)
+
+	key := embeddedKey(t, body)
+	scopes, slug, err := e.auth.ValidateKey(context.Background(), key)
+	if err != nil {
+		t.Fatalf("embedded key doesn't validate: %v", err)
+	}
+	if _, ok := scopes[domain.IngestScope]; !ok || len(scopes) != 1 {
+		t.Errorf("embedded key scopes = %v, want only %s", scopes.String(), domain.IngestScope)
+	}
+	if slug == nil || *slug != "xyz" {
+		t.Errorf("embedded key slug = %v, want xyz", slug)
+	}
+
+	keys, err := e.auth.GetKeys(context.Background())
+	if err != nil || len(keys) != 1 {
+		t.Fatalf("keys = %v, %v; want the one new key", keys, err)
+	}
+	if keys[0].Device == nil || *keys[0].Device == "" {
+		t.Errorf("device = %v, want something from the User-Agent", keys[0].Device)
+	}
+}
+
+// D2: every download is its own key, so each device can be revoked alone.
+func TestUserscriptEachDownloadGetsItsOwnKey(t *testing.T) {
+	e := newUserscriptEnv(t, userscriptFiles, keySlugs...)
+	first := embeddedKey(t, assertFullScript(t, serve(e, http.MethodGet, "/userscripts/xyz.user.js")))
+	second := embeddedKey(t, assertFullScript(t, serve(e, http.MethodGet, "/userscripts/xyz.user.js")))
+	if first == second {
+		t.Error("two downloads embedded the same key")
+	}
+	if n := e.keyCount(); n != 2 {
+		t.Errorf("keys = %d, want 2", n)
+	}
+}
+
+// D3: the update url works with no session, embeds the same key and makes no new one.
+func TestUserscriptUpdateURLReusesKey(t *testing.T) {
+	e := newUserscriptEnv(t, userscriptFiles, keySlugs...)
+	body := assertFullScript(t, serve(e, http.MethodGet, "/userscripts/xyz.user.js?cooldown=10"))
+	key := embeddedKey(t, body)
+
+	for _, field := range []string{"@updateURL", "@downloadURL"} {
+		path := strings.TrimPrefix(scriptURL(t, body, field), userscriptBaseURL)
+		updated := assertFullScript(t, e.raw(http.MethodGet, path))
+		if got := embeddedKey(t, updated); got != key {
+			t.Errorf("%s embedded %q, want the same key %q", field, got, key)
+		}
+		if got := jsVar(t, updated, "cooldown_minutes"); got != "10" {
+			t.Errorf("%s lost the settings: cooldown_minutes = %s", field, got)
+		}
+	}
+	if n := e.keyCount(); n != 1 {
+		t.Errorf("keys = %d, want 1: updates mustn't make new keys", n)
+	}
+}
+
+func TestUserscriptDownloadNeedsCredentials(t *testing.T) {
+	e := newUserscriptEnv(t, userscriptFiles, keySlugs...)
+	assertStatus(t, e.raw(http.MethodGet, "/userscripts/xyz.user.js"), http.StatusUnauthorized)
+	if n := e.keyCount(); n != 0 {
+		t.Errorf("keys = %d, want 0", n)
+	}
+}
+
+func TestUserscriptDownloadRejectsBadKeys(t *testing.T) {
+	e := newUserscriptEnv(t, userscriptFiles, keySlugs...)
+	ctx := context.Background()
+	abcKey := embeddedKey(t, assertFullScript(t, serve(e, http.MethodGet, "/userscripts/abc.user.js")))
+	_, fullKey, err := e.auth.CreateKey(ctx, "script", domain.OtherScope)
+	if err != nil {
+		t.Fatalf("CreateKey: %v", err)
+	}
+	revokedID, revoked, err := e.auth.CreateUserscriptKey(ctx, 1, "xyz", "old laptop")
+	if err != nil {
+		t.Fatalf("CreateUserscriptKey: %v", err)
+	}
+	if err := e.auth.DeleteKey(ctx, revokedID); err != nil {
+		t.Fatalf("DeleteKey: %v", err)
+	}
+	before := e.keyCount()
+
+	cases := []struct {
+		name string
+		key  string
+		want int
+	}{
+		{"garbage", "nope", http.StatusUnauthorized},
+		{"revoked", revoked, http.StatusUnauthorized},
+		{"another tracker's key", abcKey, http.StatusForbidden},
+		{"key without ingest scope", fullKey, http.StatusForbidden},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			rec := e.raw(http.MethodGet, "/userscripts/xyz.user.js?api_key="+url.QueryEscape(c.key))
+			assertStatus(t, rec, c.want)
+			if strings.Contains(rec.Body.String(), "Bearer") {
+				t.Error("a refused download still returned a script")
+			}
+		})
+	}
+	if n := e.keyCount(); n != before {
+		t.Errorf("keys = %d, want %d: refused downloads mustn't make keys", n, before)
 	}
 }

@@ -16,15 +16,14 @@ CREATE TABLE IF NOT EXISTS sessions (
 
 CREATE TABLE IF NOT EXISTS api_keys (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  tracker_id INTEGER,
   name TEXT NOT NULL,
   key_hash TEXT NOT NULL UNIQUE,
   prefix TEXT NOT NULL,
-  scope TEXT NOT NULL CHECK (scope IN ('ingest', 'full')),
+  scope TEXT NOT NULL,
   tracker_slug TEXT,
   device TEXT,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   last_used_at DATETIME,
   used_count INTEGER NOT NULL DEFAULT 0,
-  FOREIGN KEY (tracker_id) REFERENCES trackers (id) ON DELETE CASCADE
+  FOREIGN KEY (slug) REFERENCES trackers (slug) ON DELETE CASCADE
 )

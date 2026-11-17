@@ -13,10 +13,12 @@ import (
 
 var ingestBase = time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
 
-// ingestEnv is a test env with one active tracker that has the userscript source enabled.
+// ingestEnv is a test env with one active tracker that has the userscript source enabled,
+// and a userscript key for it, as a downloaded userscript would hold.
 type ingestEnv struct {
 	*testEnv
 	tracker *domain.Tracker
+	key     string
 }
 
 func newIngestEnv(t *testing.T) *ingestEnv {
@@ -24,12 +26,17 @@ func newIngestEnv(t *testing.T) *ingestEnv {
 	e := newTestEnv(t)
 	tr := e.seedTracker("ing", true)
 	e.seedSource(tr.ID, domain.UserscriptSource, 3600)
-	return &ingestEnv{testEnv: e, tracker: tr}
+	_, key, err := e.auth.CreateUserscriptKey(e.ctx, tr.ID, tr.Slug, "test browser")
+	if err != nil {
+		t.Fatalf("CreateUserscriptKey: %v", err)
+	}
+	return &ingestEnv{testEnv: e, tracker: tr, key: key}
 }
 
+// ingest posts to the tracker's ingest url, as the userscript does.
 func (e *ingestEnv) ingest(body any) *httptest.ResponseRecorder {
 	e.t.Helper()
-	return e.do(http.MethodPost, fmt.Sprintf("/api/trackers/%d/ingest", e.tracker.ID), body)
+	return e.doWithKey(e.key, http.MethodPost, fmt.Sprintf("/api/trackers/%s/ingest", e.tracker.Slug), body)
 }
 
 // success builds a userscript success envelope; data fields are merged over a default
@@ -137,9 +144,14 @@ func TestIngestRejectedRequestsChangeNothing(t *testing.T) {
 	}
 }
 
+// A hand-made ingest key isn't tied to a tracker, so a missing tracker is not found.
 func TestIngestUnknownTrackerIsNotFound(t *testing.T) {
 	e := newIngestEnv(t)
-	rec := e.do(http.MethodPost, "/api/trackers/9999/ingest", success(ingestBase, nil))
+	_, key, err := e.auth.CreateKey(e.ctx, "ingester", domain.IngestScope)
+	if err != nil {
+		t.Fatalf("CreateKey: %v", err)
+	}
+	rec := e.doWithKey(key, http.MethodPost, "/api/trackers/9999/ingest", success(ingestBase, nil))
 	assertStatus(t, rec, http.StatusNotFound)
 	if n := e.rowCount("data_points", ""); n != 0 {
 		t.Errorf("data_points rows = %d, want 0", n)

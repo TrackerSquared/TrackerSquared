@@ -107,6 +107,16 @@ func (s *UserscriptService) WriteFile(ctx context.Context, w io.Writer, fileName
 		return err
 	}
 
+	var key string
+	if queryData.APIKey == nil {
+		_, key, err = s.authService.CreateUserscriptKey(ctx, slug, "")
+		if err != nil {
+			return err
+		}
+	} else {
+		key = *queryData.APIKey
+	}
+
 	userscriptData.Queries = queryData.QueryString()
 	if queryData.CooldownMinutes != nil {
 		userscriptData.CooldownMinutes = *queryData.CooldownMinutes
@@ -120,19 +130,17 @@ func (s *UserscriptService) WriteFile(ctx context.Context, w io.Writer, fileName
 	if queryData.BackoffMinutes != nil {
 		userscriptData.BackoffMinutes = *queryData.BackoffMinutes
 	}
-	if queryData.APIKey != nil {
-		scopes, slug, err := s.authService.ValidateKey(ctx, *queryData.APIKey)
-		if err != nil {
-			return err
-		}
-		if _, ok := scopes[domain.IngestScope]; !ok {
-			return fmt.Errorf("key not valid for ingestion: %w", domain.ErrBadRequest)
-		}
-		if slug != &userscriptData.Slug {
-			return fmt.Errorf("key not valid for tracker: %w", domain.ErrBadRequest)
-		}
-		userscriptData.APIKey = *queryData.APIKey
+	apiKey, err := s.authService.GetKey(ctx, key)
+	if err != nil {
+		return err
 	}
+	if _, ok := apiKey.Scopes[domain.IngestScope]; !ok {
+		return fmt.Errorf("key not valid for ingestion: %w", domain.ErrBadRequest)
+	}
+	if apiKey.TrackerSlug == nil || *apiKey.TrackerSlug != slug {
+		return fmt.Errorf("key not valid for tracker: %w", domain.ErrBadRequest)
+	}
+	userscriptData.APIKey = *queryData.APIKey
 
 	indent(&userscriptData.TrackerScript, "    ")
 

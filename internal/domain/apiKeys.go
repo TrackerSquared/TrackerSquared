@@ -57,7 +57,6 @@ type APIKeyRepository interface {
 
 type APIKey struct {
 	ID          int64      `json:"id"`
-	TrackerID   *int64     `json:"trakcer_id,omitempty"`
 	Name        string     `json:"name"`
 	Hash        string     `json:"hash"`
 	Prefix      string     `json:"prefix"`

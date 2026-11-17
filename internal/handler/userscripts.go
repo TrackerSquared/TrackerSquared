@@ -32,8 +32,8 @@ func (h *UserscriptsHandler) getUserscript(w http.ResponseWriter, r *http.Reques
 
 	query := r.URL.Query()
 	userscriptQuery := domain.UserscriptQuery{}
-	
-	if apiKey := query.Get("cooldown"); apiKey != "" {
+
+	if apiKey := query.Get("api_key"); apiKey != "" {
 		userscriptQuery.APIKey = &apiKey
 	}
 	if cooldownMinutes := query.Get("cooldown"); cooldownMinutes != "" {
@@ -79,7 +79,7 @@ func (h *UserscriptsHandler) getUserscript(w http.ResponseWriter, r *http.Reques
 
 	w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
-	err := h.userscriptService.WriteFile(w, file, userscriptQuery)
+	err := h.userscriptService.WriteFile(r.Context(), w, file, userscriptQuery)
 	if errors.Is(err, domain.ErrBadRequest) {
 		http.Error(w, "bad request", http.StatusBadRequest)
 		return
