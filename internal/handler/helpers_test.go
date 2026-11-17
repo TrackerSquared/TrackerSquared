@@ -3,7 +3,10 @@ package handler
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
@@ -16,6 +19,7 @@ import (
 	userscipts "github.com/TrackerSquared/TrackerSquared/internal/platform/userscripts"
 	"github.com/TrackerSquared/TrackerSquared/internal/repository"
 	"github.com/TrackerSquared/TrackerSquared/internal/service"
+	"golang.org/x/crypto/bcrypt"
 	"io"
 	"maps"
 	"net/http"
@@ -63,13 +67,15 @@ type testEnv struct {
 	t   *testing.T
 	ctx context.Context
 	db  *sql.DB
-	// mux is the router as a signed-in user reaches it (see asSession).
+	// mux is the router as a signed-in user reaches it (see signedIn).
 	mux http.Handler
-	// server is the router behind the real auth middleware, as main.go serves it.
+	// server is the router with no credentials added, as main.go serves it.
 	server   http.Handler
 	auth     *service.AuthService
 	registry *tracker.Registry
 	shoutrrr *fakeShoutrrr
+	// session is a signed-in session cookie for the single user.
+	session *http.Cookie
 	// notifier is the real webhook sender the settings handler adds and removes webhooks on.
 	notifier *notification.Notifier
 
@@ -185,6 +191,7 @@ func newTestEnv(t *testing.T, opts ...envOption) *testEnv {
 
 	distFS := fstest.MapFS{"index.html": &fstest.MapFile{Data: []byte("<html></html>")}}
 	mux := NewRouter(
+		authService,
 		distFS,
 		NewTrackerHandler(trackerService, dataPointService),
 		NewCredentialHandler(credsService, trackerService),
@@ -207,12 +214,14 @@ func newTestEnv(t *testing.T, opts ...envOption) *testEnv {
 		NewAuthHandler(authService, true),
 	)
 
+	session := seedSession(t, db)
 	return &testEnv{
 		t:        t,
 		ctx:      context.Background(),
 		db:       db,
-		mux:      asSession(mux),
-		server:   RequireAuth(authService)(mux),
+		mux:      signedIn(mux, session),
+		server:   mux,
+		session:  session,
 		auth:     authService,
 		registry: registry,
 		shoutrrr: shoutrrr,
@@ -236,12 +245,50 @@ func newTestEnv(t *testing.T, opts ...envOption) *testEnv {
 	}
 }
 
-// asSession stands in for the auth middleware with a valid session, so tests of
-// ordinary routes don't each sign in. The real middleware is tested in auth_test.go
-// and apiKeys_test.go.
-func asSession(h http.Handler) http.Handler {
+// testPasswordHash is authTestPass hashed at bcrypt's lowest cost, so seeding the
+// user is fast. Login still checks it for real.
+var testPasswordHash = sync.OnceValue(func() string {
+	h, err := bcrypt.GenerateFromPassword([]byte(authTestPass), bcrypt.MinCost)
+	if err != nil {
+		panic(err)
+	}
+	return string(h)
+})
+
+// seedSession makes sure the single user exists and gives them a new session, written
+// straight to the database (the service's Login costs a full bcrypt hash per test).
+func seedSession(t *testing.T, db *sql.DB) *http.Cookie {
+	t.Helper()
+	if _, err := db.Exec(`INSERT OR IGNORE INTO users (id, username, password_hash) VALUES (1, ?, ?)`, authTestUser, testPasswordHash()); err != nil {
+		t.Fatalf("seed user: %v", err)
+	}
+	token := rand.Text()
+	hash := sha256.Sum256([]byte(token))
+	if _, err := db.Exec(`INSERT INTO sessions (token_hash, user_id, expires_at, created_at) VALUES (?, 1, ?, ?)`,
+		hex.EncodeToString(hash[:]), time.Now().UTC().Add(24*time.Hour), time.Now().UTC()); err != nil {
+		t.Fatalf("seed session: %v", err)
+	}
+	return &http.Cookie{Name: "session", Value: token}
+}
+
+// signedIn sends every request with the session, unless it already carries its own
+// credentials.
+func signedIn(h http.Handler, session *http.Cookie) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		h.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), userIDKey{}, int64(1))))
+		_, hasCookie := r.Cookie("session")
+		if hasCookie != nil && r.Header.Get("Authorization") == "" && r.URL.Query().Get("api_key") == "" {
+			r.AddCookie(session)
+		}
+		h.ServeHTTP(w, r)
+	})
+}
+
+// asSession stands in for the auth middleware with a valid session, for tests that
+// build only part of the router. The real middleware is tested in auth_test.go and
+// apiKeys_test.go.
+func asSession(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), userIDKey{}, int64(1))))
 	})
 }
 

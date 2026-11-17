@@ -93,8 +93,8 @@ func newUserscriptEnv(t *testing.T, scripts map[string]string, slugs ...string) 
 		t.Fatalf("Login: %v", err)
 	}
 	mux := http.NewServeMux()
-	NewUserscriptsHandler(service.NewUserscriptService(storage, auth, service.NewDefinitionService(registry), userscriptBaseURL)).RegisterRoutes(&MuxWithScope{mux})
-	return &userscriptEnv{t: t, auth: auth, db: db, server: RequireAuth(auth)(mux), session: &http.Cookie{Name: "session", Value: token}}
+	NewUserscriptsHandler(service.NewUserscriptService(storage, auth, service.NewDefinitionService(registry), userscriptBaseURL)).RegisterRoutes(&MuxWithScope{mux, RequireAuth(auth)})
+	return &userscriptEnv{t: t, auth: auth, db: db, server: mux, session: &http.Cookie{Name: "session", Value: token}}
 }
 
 // ServeHTTP signs the request in with the session unless it already has credentials.
@@ -443,7 +443,7 @@ func TestUserscriptDownloadRejectsBadKeys(t *testing.T) {
 	e := newUserscriptEnv(t, userscriptFiles, keySlugs...)
 	ctx := context.Background()
 	abcKey := embeddedKey(t, assertFullScript(t, serve(e, http.MethodGet, "/userscripts/abc.user.js")))
-	_, fullKey, err := e.auth.CreateKey(ctx, "script", domain.TrackersReadScope.Scopes())
+	_, fullKey, err := e.auth.CreateKey(ctx, "script", []string{string(domain.TrackersReadScope)})
 	if err != nil {
 		t.Fatalf("CreateKey: %v", err)
 	}

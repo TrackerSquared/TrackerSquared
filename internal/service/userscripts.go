@@ -117,7 +117,6 @@ func (s *UserscriptService) WriteFile(ctx context.Context, w io.Writer, fileName
 		key = *queryData.APIKey
 	}
 
-	userscriptData.Queries = queryData.QueryString()
 	if queryData.CooldownMinutes != nil {
 		userscriptData.CooldownMinutes = *queryData.CooldownMinutes
 	}
@@ -135,12 +134,15 @@ func (s *UserscriptService) WriteFile(ctx context.Context, w io.Writer, fileName
 		return err
 	}
 	if _, ok := apiKey.Scopes[domain.IngestScope]; !ok {
-		return fmt.Errorf("key not valid for ingestion: %w", domain.ErrBadRequest)
+		return fmt.Errorf("key not valid for ingestion: %w", domain.ErrInvalidCredentials)
 	}
 	if apiKey.TrackerSlug == nil || *apiKey.TrackerSlug != slug {
-		return fmt.Errorf("key not valid for tracker: %w", domain.ErrBadRequest)
+		return fmt.Errorf("key not valid for tracker: %w", domain.ErrInvalidCredentials)
 	}
 	userscriptData.APIKey = key
+	queryData.APIKey = &key
+
+	userscriptData.Queries = queryData.QueryString()
 
 	indent(&userscriptData.TrackerScript, "    ")
 

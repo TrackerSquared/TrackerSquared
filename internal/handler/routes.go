@@ -24,6 +24,10 @@ func NewRouter(auth *service.AuthService, distFS fs.FS, routes ...Routes) http.H
 
 	fileServer := http.FileServer(http.FS(distFS))
 
+	mux.HandleFunc("GET /api/", func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, "unknown endpoint", http.StatusNotFound)
+	})
+
 	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
 		reqPath := path.Clean(r.URL.Path)
 		if reqPath == "/" {

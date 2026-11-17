@@ -147,7 +147,7 @@ func TestIngestRejectedRequestsChangeNothing(t *testing.T) {
 // A hand-made ingest key isn't tied to a tracker, so a missing tracker is not found.
 func TestIngestUnknownTrackerIsNotFound(t *testing.T) {
 	e := newIngestEnv(t)
-	_, key, err := e.auth.CreateKey(e.ctx, "ingester", domain.IngestScope.Scopes())
+	_, key, err := e.auth.CreateKey(e.ctx, "ingester", []string{string(domain.IngestScope)})
 	if err != nil {
 		t.Fatalf("CreateKey: %v", err)
 	}

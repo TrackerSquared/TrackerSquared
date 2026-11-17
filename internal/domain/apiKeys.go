@@ -100,21 +100,18 @@ func NewKeyScopes(scopes []string) (KeyScopes, error) {
 	return keyScopes, nil
 }
 
-func (s *KeyScopes) String() string {
-	if s == nil {
-		return ""
-	}
-	keys := make([]string, 0, len(*s))
-	for k := range *s {
+func (s KeyScopes) String() string {
+	keys := make([]string, 0, len(s))
+	for k := range s {
 		keys = append(keys, string(k))
 	}
 	slices.Sort(keys)
 	return strings.Join(keys, ",")
 }
 
-func (s *KeyScopes) MarshalJSON() ([]byte, error) {
-	keys := make([]string, 0, len(*s))
-	for k := range *s {
+func (s KeyScopes) MarshalJSON() ([]byte, error) {
+	keys := make([]string, 0, len(s))
+	for k := range s {
 		keys = append(keys, string(k))
 	}
 	slices.Sort(keys)

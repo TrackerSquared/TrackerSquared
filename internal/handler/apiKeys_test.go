@@ -19,15 +19,7 @@ type keysEnv struct {
 func newKeysEnv(t *testing.T) *keysEnv {
 	t.Helper()
 	e := newTestEnv(t)
-	creds := domain.UserWithPassword{Username: authTestUser, Password: authTestPass}
-	if err := e.auth.CreateUser(e.ctx, creds); err != nil {
-		t.Fatalf("CreateUser: %v", err)
-	}
-	token, err := e.auth.Login(e.ctx, creds)
-	if err != nil {
-		t.Fatalf("Login: %v", err)
-	}
-	return &keysEnv{testEnv: e, session: &http.Cookie{Name: "session", Value: token}}
+	return &keysEnv{testEnv: e, session: e.session}
 }
 
 // withSession sends a request through the auth middleware as the signed-in user.
@@ -51,7 +43,7 @@ func (e *keysEnv) keyCount() int {
 
 func (e *keysEnv) mustKey(scope domain.KeyScope) (int64, string) {
 	e.t.Helper()
-	id, key, err := e.auth.CreateKey(e.ctx, "script", scope.Scopes())
+	id, key, err := e.auth.CreateKey(e.ctx, "script", []string{string(scope)})
 	if err != nil {
 		e.t.Fatalf("CreateKey(%s): %v", scope, err)
 	}
@@ -81,6 +73,9 @@ func TestAPIKeysCreateListRevoke(t *testing.T) {
 	listed := decodeJSON[[]map[string]any](t, rec)
 	if len(listed) != 1 || listed[0]["name"] != "backup script" || listed[0]["id"] != float64(created.ID) {
 		t.Fatalf("listed = %v, want the one new key", listed)
+	}
+	if scopes, ok := listed[0]["scopes"].([]any); !ok || len(scopes) != 1 || scopes[0] != string(domain.TrackersReadScope) {
+		t.Errorf("scopes = %#v, want [%q]", listed[0]["scopes"], domain.TrackersReadScope)
 	}
 	if _, ok := listed[0]["hash"]; ok {
 		t.Error("the list includes the key's hash")
@@ -137,7 +132,7 @@ func TestAPIKeysDeleteBadIDIsBadRequest(t *testing.T) {
 func TestAPIKeysEndpointsNeedASession(t *testing.T) {
 	e := newKeysEnv(t)
 	otherID, _ := e.mustKey(domain.TrackersReadScope)
-	_, key, err := e.auth.CreateKey(e.ctx, "everything", domain.AllScopes())
+	_, key, err := e.auth.CreateKey(e.ctx, "everything", allScopeNames())
 	if err != nil {
 		t.Fatalf("CreateKey: %v", err)
 	}
@@ -162,7 +157,7 @@ func TestAPIKeysEndpointsNeedASession(t *testing.T) {
 // The account endpoints belong to the person, not to tools, whatever the key's scopes.
 func TestAPIKeysCannotChangePassword(t *testing.T) {
 	e := newKeysEnv(t)
-	_, key, err := e.auth.CreateKey(e.ctx, "everything", domain.AllScopes())
+	_, key, err := e.auth.CreateKey(e.ctx, "everything", allScopeNames())
 	if err != nil {
 		t.Fatalf("CreateKey: %v", err)
 	}
@@ -274,7 +269,7 @@ func TestIngestKeyForAnotherTrackerIsForbidden(t *testing.T) {
 // A hand-made ingest key isn't tied to one tracker.
 func TestIngestManualIngestKeyReachesAnyTracker(t *testing.T) {
 	e := newIngestEnv(t)
-	_, key, err := e.auth.CreateKey(e.ctx, "ingester", domain.IngestScope.Scopes())
+	_, key, err := e.auth.CreateKey(e.ctx, "ingester", []string{string(domain.IngestScope)})
 	if err != nil {
 		t.Fatalf("CreateKey: %v", err)
 	}
@@ -289,16 +284,8 @@ func TestIngestManualIngestKeyReachesAnyTracker(t *testing.T) {
 // makes it safe to exempt from cross-origin protection.
 func TestIngestRefusesSessionCookie(t *testing.T) {
 	e := newIngestEnv(t)
-	creds := domain.UserWithPassword{Username: authTestUser, Password: authTestPass}
-	if err := e.auth.CreateUser(e.ctx, creds); err != nil {
-		t.Fatalf("CreateUser: %v", err)
-	}
-	token, err := e.auth.Login(e.ctx, creds)
-	if err != nil {
-		t.Fatalf("Login: %v", err)
-	}
 	req := e.newRequest(http.MethodPost, "/api/trackers/"+e.tracker.Slug+"/ingest", success(ingestBase, nil))
-	req.AddCookie(&http.Cookie{Name: "session", Value: token})
+	req.AddCookie(e.session)
 	rec := httptest.NewRecorder()
 	e.server.ServeHTTP(rec, req)
 	assertStatus(t, rec, http.StatusForbidden)
@@ -322,4 +309,13 @@ func TestDownloadedUserscriptKeyCanIngest(t *testing.T) {
 	if n := e.rowCount("data_points", ""); n != 1 {
 		t.Errorf("data_points rows = %d, want 1", n)
 	}
+}
+
+// allScopeNames is every scope a key can have, as the API receives them.
+func allScopeNames() []string {
+	var names []string
+	for s := range domain.AllScopes() {
+		names = append(names, string(s))
+	}
+	return names
 }

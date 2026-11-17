@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
@@ -205,6 +206,10 @@ func (s *AuthService) checkUserCredentials(ctx context.Context, user domain.User
 }
 
 func (s *AuthService) CreateKey(ctx context.Context, name string, scopes []string) (int64, string, error) {
+	if strings.TrimSpace(name) == "" {
+		return 0, "", fmt.Errorf("name cannot be empty: %w", domain.ErrBadRequest)
+	}
+
 	keyScopes, err := domain.NewKeyScopes(scopes)
 	if err != nil {
 		return 0, "", err
@@ -223,7 +228,7 @@ func (s *AuthService) CreateKey(ctx context.Context, name string, scopes []strin
 	id, err := s.apiKeys.Create(ctx, domain.APIKey{
 		Name:   name,
 		Hash:   hash,
-		Prefix: string(key[0:7]),
+		Prefix: string(key[0:10]),
 		Scopes: keyScopes,
 	})
 
@@ -242,7 +247,7 @@ func (s *AuthService) CreateUserscriptKey(ctx context.Context, slug, device stri
 	}
 
 	id, err := s.apiKeys.Create(ctx, domain.APIKey{
-		Name:        slug+"_userscript",
+		Name:        slug + "_userscript",
 		Hash:        hash,
 		Prefix:      string(key[0:7]),
 		Scopes:      domain.IngestScope.Scopes(),
@@ -284,7 +289,6 @@ func (s *AuthService) GetKey(ctx context.Context, key string) (domain.APIKey, er
 	return apiKey, nil
 }
 
-
 func (s *AuthService) DeleteKey(ctx context.Context, id int64) error {
 	return s.apiKeys.DeleteKey(ctx, id)
 }
@@ -306,7 +310,7 @@ func generateKey() (string, error) {
 func hashKey(key string) (string, error) {
 	keyBytes := []byte(key)
 	if len(keyBytes) != 35 {
-		return "", fmt.Errorf("api key incorrect length: %w", domain.ErrBadRequest)
+		return "", fmt.Errorf("api key incorrect length: %w", domain.ErrInvalidCredentials)
 	}
 	hash := sha256.Sum256(keyBytes)
 

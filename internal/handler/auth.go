@@ -241,11 +241,6 @@ func (h *AuthHandler) newKey(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if keyValues.Name == "" {
-		http.Error(w, "name cannot be empty", http.StatusBadRequest)
-		return
-	}
-
 	key := struct {
 		ID  int64  `json:"id"`
 		Key string `json:"key"`

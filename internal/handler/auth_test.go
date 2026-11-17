@@ -80,9 +80,9 @@ func newEmptyAuthTestEnv(t *testing.T, allowInsecure bool) *authEnv {
 		"assets/app.js": {Data: []byte("console.log(1)")},
 	}
 	whoami := &whoamiRoutes{}
-	router := NewRouter(dist, NewAuthHandler(svc, allowInsecure), whoami)
+	router := NewRouter(svc, dist, NewAuthHandler(svc, allowInsecure), whoami)
 
-	return &authEnv{t: t, db: db, svc: svc, whoami: whoami, server: RequireAuth(svc)(router)}
+	return &authEnv{t: t, db: db, svc: svc, whoami: whoami, server: router}
 }
 
 func (e *authEnv) request(method, path, body string, cookies ...*http.Cookie) *httptest.ResponseRecorder {
@@ -205,7 +205,7 @@ func TestMiddlewareAllowsPublicPathsWithoutSession(t *testing.T) {
 
 func TestMiddlewareRejectsProtectedPathsWithoutSession(t *testing.T) {
 	e := newAuthTestEnv(t, false)
-	for _, path := range []string{"/api/test/whoami", "/api/auth/me", "/api/trackers", "/api/version"} {
+	for _, path := range []string{"/api/test/whoami", "/api/auth/me", "/api/auth/keys"} {
 		rec := e.request(http.MethodGet, path, "")
 		if rec.Code != http.StatusUnauthorized {
 			t.Errorf("GET %s = %d, want 401", path, rec.Code)
@@ -213,6 +213,18 @@ func TestMiddlewareRejectsProtectedPathsWithoutSession(t *testing.T) {
 	}
 	if e.whoami.calls != 0 {
 		t.Errorf("protected handler ran %d times without a session", e.whoami.calls)
+	}
+}
+
+// An API path nothing handles is not found. It must not fall through to the SPA,
+// which would answer a client expecting JSON with a 200 and the app's HTML.
+func TestUnknownAPIPathIsNotFound(t *testing.T) {
+	e := newAuthTestEnv(t, false)
+	cookie := e.login()
+	for _, path := range []string{"/api/nope", "/api/test/whoami/extra"} {
+		if rec := e.request(http.MethodGet, path, "", cookie); rec.Code != http.StatusNotFound {
+			t.Errorf("GET %s = %d %q, want 404", path, rec.Code, rec.Body.String())
+		}
 	}
 }
 

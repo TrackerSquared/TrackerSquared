@@ -136,6 +136,10 @@ func main() {
 	}
 
 	auth, err := service.NewAuthService(userRepo, sessionRepo, apiKeyRepo, transactor)
+	if err != nil {
+		slog.Error("failed to start auth service", "error", err)
+		return
+	}
 	notificationBroker := service.NewNotificationBroker()
 	jobsService := service.NewJobsService(jobsRepo, config.MinimumSyncFrequency)
 	quiService := service.NewQuiService(quiRepo, quiClient)
@@ -160,10 +164,6 @@ func main() {
 	targetService := service.NewTargetService(targetRepo, progressionService, trackerService, notifService)
 	ingestionService := service.NewIngestionService(trackerService, dataPointService, evaluator, groupService, customMetricService, targetService, notifService, sourcesRepo, transactor)
 	syncService := service.NewSyncService(trackerService, dataPointService, clientFactory, ingestionService, sourcesRepo, credsService)
-	if err != nil {
-		slog.Error("failed to start auth service", "error", err)
-		return
-	}
 
 	pathwaysService, err := service.NewPathwayService(defRegistry, progressionService)
 	if err != nil {
@@ -228,7 +228,7 @@ func main() {
 	go schedulerService.Start(ctx)
 	slog.Info("scheduler started")
 
-	router := handler.NewRouter(
+	router := handler.NewRouter(auth,
 		distFS,
 		trackerHandler,
 		credsHandler,
@@ -256,7 +256,7 @@ func main() {
 	port := ":8080"
 	server := http.Server{
 		Addr:         port,
-		Handler:      cop.Handler(handler.RequireAuth(auth)(router)),
+		Handler:      cop.Handler((router)),
 		ReadTimeout:  10 * time.Second,
 		WriteTimeout: 10 * time.Second,
 		IdleTimeout:  120 * time.Second,

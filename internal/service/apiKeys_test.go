@@ -27,7 +27,7 @@ func (e *authTestEnv) seedTracker(slug string) string {
 
 func (e *authTestEnv) mustCreateKey(name string, scopes domain.KeyScopes) (int64, string) {
 	e.t.Helper()
-	id, key, err := e.svc.CreateKey(e.ctx, name, scopes)
+	id, key, err := e.svc.CreateKey(e.ctx, name, scopeNames(scopes))
 	if err != nil {
 		e.t.Fatalf("CreateKey(%q, %s): %v", name, scopes.String(), err)
 	}
@@ -139,7 +139,7 @@ func TestAPIKeyCreateRejectsBadInput(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			e := newAuthEnv(t)
-			if _, _, err := e.svc.CreateKey(e.ctx, c.name, c.scopes); !errors.Is(err, domain.ErrBadRequest) {
+			if _, _, err := e.svc.CreateKey(e.ctx, c.name, scopeNames(c.scopes)); !errors.Is(err, domain.ErrBadRequest) {
 				t.Errorf("err = %v, want ErrBadRequest", err)
 			}
 			var n int
@@ -271,4 +271,13 @@ func flipLast(key string) string {
 		last = "B"
 	}
 	return key[:len(key)-1] + last
+}
+
+// scopeNames is scopes as the API receives them.
+func scopeNames(scopes domain.KeyScopes) []string {
+	var names []string
+	for s := range scopes {
+		names = append(names, string(s))
+	}
+	return names
 }

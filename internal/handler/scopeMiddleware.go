@@ -10,6 +10,11 @@ func requireSession(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		_, ok := UserIDFrom(r.Context())
 		if !ok {
+			_, ok := ScopeFrom(r.Context())
+			if ok {
+				http.Error(w, "invalid route for key", http.StatusForbidden)
+				return
+			}
 			http.Error(w, http.StatusText(http.StatusUnauthorized), http.StatusUnauthorized)
 			return
 		}
