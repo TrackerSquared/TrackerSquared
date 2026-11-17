@@ -6,17 +6,19 @@ import (
 	"net/http"
 	"path"
 	"strings"
+
+	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 )
 
 type Routes interface {
-	RegisterRoutes(mux *http.ServeMux)
+	RegisterRoutes(mux *MuxWithScope)
 }
 
 func NewRouter(distFS fs.FS, routes ...Routes) http.Handler {
 	mux := http.NewServeMux()
 
 	for _, r := range routes {
-		r.RegisterRoutes(mux)
+		r.RegisterRoutes(&MuxWithScope{mux})
 	}
 
 	fileServer := http.FileServer(http.FS(distFS))
@@ -49,4 +51,20 @@ func NewRouter(distFS fs.FS, routes ...Routes) http.Handler {
 	})
 
 	return mux
+}
+
+type MuxWithScope struct {
+	mux *http.ServeMux
+}
+
+func (m *MuxWithScope) HandleFunc(route string, scope domain.KeyScope, handler func(w http.ResponseWriter, r *http.Request)) {
+	m.mux.HandleFunc(route, requireScope(scope, handler))
+}
+
+func (m *MuxWithScope) HandleFuncSessionOnly(route string, handler func(w http.ResponseWriter, r *http.Request)) {
+	m.mux.HandleFunc(route, requireSession(handler))
+}
+
+func (m *MuxWithScope) HandleFuncPublic(route string, handler func(w http.ResponseWriter, r *http.Request)) {
+	m.mux.HandleFunc(route, handler)
 }

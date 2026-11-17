@@ -32,13 +32,13 @@ func NewSourcesHandler(
 	}
 }
 
-func (h *SourcesHandler) RegisterRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/trackers/{id}/sources", h.getSources)
-	mux.HandleFunc("POST /api/trackers/{id}/sources/{source}", h.enableSource)
-	mux.HandleFunc("PUT /api/trackers/{id}/sources/{source}", h.updateSourceFrequency)
-	mux.HandleFunc("DELETE /api/trackers/{id}/sources/{source}", h.disableSource)
-	mux.HandleFunc("POST /api/trackers/{id}/sources/{source}/sync", h.syncSource)
-	mux.HandleFunc("POST /api/trackers/sync", h.syncAllSources)
+func (h *SourcesHandler) RegisterRoutes(mux *MuxWithScope) {
+	mux.HandleFunc("GET /api/trackers/{id}/sources", domain.SourcesReadScope, h.getSources)
+	mux.HandleFunc("POST /api/trackers/{id}/sources/{source}", domain.SourcesWriteScope, h.enableSource)
+	mux.HandleFunc("PUT /api/trackers/{id}/sources/{source}", domain.SourcesWriteScope, h.updateSourceFrequency)
+	mux.HandleFunc("DELETE /api/trackers/{id}/sources/{source}", domain.SourcesWriteScope, h.disableSource)
+	mux.HandleFunc("POST /api/trackers/{id}/sources/{source}/sync", domain.SourcesWriteScope, h.syncSource)
+	mux.HandleFunc("POST /api/trackers/sync", domain.SourcesWriteScope, h.syncAllSources)
 }
 
 func (h *SourcesHandler) getSources(w http.ResponseWriter, r *http.Request) {

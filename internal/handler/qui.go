@@ -27,17 +27,17 @@ func NewQuiHandler(
 	}
 }
 
-func (h *quiHandler) RegisterRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/qui/trackers-configuration", h.getTrackerConfigurations)
-	mux.HandleFunc("GET /api/trackers/{id}/qui", h.getTrackerQui)
-	mux.HandleFunc("POST /api/trackers/{id}/qui", h.addTrackerQui)
-	mux.HandleFunc("PUT /api/trackers/{id}/qui", h.putTrackerQui)
-	mux.HandleFunc("DELETE /api/trackers/{id}/qui", h.removeTrackerQui)
+func (h *quiHandler) RegisterRoutes(mux *MuxWithScope) {
+	mux.HandleFunc("GET /api/qui/trackers-configuration", domain.IntegrationsReadScope, h.getTrackerConfigurations)
+	mux.HandleFunc("GET /api/trackers/{id}/qui", domain.IntegrationsReadScope, h.getTrackerQui)
+	mux.HandleFunc("POST /api/trackers/{id}/qui", domain.IntegrationsWriteScope, h.addTrackerQui)
+	mux.HandleFunc("PUT /api/trackers/{id}/qui", domain.IntegrationsWriteScope, h.putTrackerQui)
+	mux.HandleFunc("DELETE /api/trackers/{id}/qui", domain.IntegrationsWriteScope, h.removeTrackerQui)
 
-	mux.HandleFunc("GET /api/qui/credentials", h.getQuiCredentials)
-	mux.HandleFunc("PUT /api/qui/credentials", h.updateQuiCredentials)
-	mux.HandleFunc("DELETE /api/qui/credentials", h.deleteQuiCredentials)
-	mux.HandleFunc("POST /api/qui/credentials/test", h.testQuiCredentials)
+	mux.HandleFunc("GET /api/qui/credentials", domain.CredentialsReadScope, h.getQuiCredentials)
+	mux.HandleFunc("PUT /api/qui/credentials", domain.CredentialsWriteScope, h.updateQuiCredentials)
+	mux.HandleFunc("DELETE /api/qui/credentials", domain.CredentialsWriteScope, h.deleteQuiCredentials)
+	mux.HandleFunc("POST /api/qui/credentials/test", domain.CredentialsWriteScope, h.testQuiCredentials)
 }
 
 func (h *quiHandler) getTrackerConfigurations(w http.ResponseWriter, r *http.Request) {

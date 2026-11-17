@@ -31,16 +31,16 @@ func NewDataHandler(
 	}
 }
 
-func (h *DataHandler) RegisterRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/trackers/{id}/data", h.getTrackerDataPoints)
-	mux.HandleFunc("POST /api/trackers/{id}/data", h.addTrackerDataPoint)
-	mux.HandleFunc("PUT /api/trackers/{id}/data", h.updateDataPoint)
-	mux.HandleFunc("DELETE /api/trackers/{id}/data", h.deleteDataPoint)
-	mux.HandleFunc("POST /api/trackers/{id}/ingest", requireScope(domain.IngestScope, requireSlug("id", h.ingestDataPoint)))
+func (h *DataHandler) RegisterRoutes(mux *MuxWithScope) {
+	mux.HandleFunc("GET /api/trackers/{id}/data", domain.DataReadScope, h.getTrackerDataPoints)
+	mux.HandleFunc("POST /api/trackers/{id}/data", domain.DataWriteScope, h.addTrackerDataPoint)
+	mux.HandleFunc("PUT /api/trackers/{id}/data", domain.DataWriteScope, h.updateDataPoint)
+	mux.HandleFunc("DELETE /api/trackers/{id}/data", domain.DataWriteScope, h.deleteDataPoint)
+	mux.HandleFunc("POST /api/trackers/{id}/ingest", domain.IngestScope, requireSlug("id", h.ingestDataPoint))
 
-	mux.HandleFunc("GET /api/data", h.getDataPoints)
-	mux.HandleFunc("GET /api/data/count", h.getCount)
-	mux.HandleFunc("POST /api/data/bulk", h.bulkDataUpdate)
+	mux.HandleFunc("GET /api/data", domain.DataReadScope, h.getDataPoints)
+	mux.HandleFunc("GET /api/data/count", domain.DataReadScope, h.getCount)
+	mux.HandleFunc("POST /api/data/bulk", domain.DataWriteScope, h.bulkDataUpdate)
 }
 
 func (h *DataHandler) parseFilter(w http.ResponseWriter, r *http.Request) (*domain.DataPointFilter, error) {

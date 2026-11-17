@@ -21,10 +21,10 @@ func NewUserscriptsHandler(
 	}
 }
 
-func (h *UserscriptsHandler) RegisterRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /userscripts/{file}", h.getUserscript)
-	mux.HandleFunc("HEAD /userscripts/{file}", h.checkUserscript)
-	mux.HandleFunc("GET /api/userscripts", h.getUserscripts)
+func (h *UserscriptsHandler) RegisterRoutes(mux *MuxWithScope) {
+	mux.HandleFunc("GET /userscripts/{file}", domain.IngestScope, h.getUserscript)
+	mux.HandleFunc("HEAD /userscripts/{file}", domain.IngestScope, h.checkUserscript)
+	mux.HandleFunc("GET /api/userscripts", domain.UserscriptsReadScope, h.getUserscripts)
 }
 
 func (h *UserscriptsHandler) getUserscript(w http.ResponseWriter, r *http.Request) {

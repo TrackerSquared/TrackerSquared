@@ -27,17 +27,17 @@ func NewProwlarrHandler(
 	}
 }
 
-func (h *prowlarrHandler) RegisterRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/prowlarr/sync-profiles", h.getSyncProfiles)
-	mux.HandleFunc("GET /api/prowlarr/indexers", h.getIndexers)
-	mux.HandleFunc("GET /api/trackers/{id}/prowlarr", h.getTrackerIndexers)
-	mux.HandleFunc("POST /api/trackers/{id}/prowlarr", h.addTrackerIndexers)
-	mux.HandleFunc("PUT /api/trackers/{id}/prowlarr", h.putTrackerIndexers)
-	mux.HandleFunc("DELETE /api/trackers/{id}/prowlarr", h.removeTracker)
+func (h *prowlarrHandler) RegisterRoutes(mux *MuxWithScope) {
+	mux.HandleFunc("GET /api/prowlarr/sync-profiles", domain.IntegrationsReadScope, h.getSyncProfiles)
+	mux.HandleFunc("GET /api/prowlarr/indexers", domain.IntegrationsReadScope, h.getIndexers)
+	mux.HandleFunc("GET /api/trackers/{id}/prowlarr", domain.IntegrationsReadScope, h.getTrackerIndexers)
+	mux.HandleFunc("POST /api/trackers/{id}/prowlarr", domain.IntegrationsWriteScope, h.addTrackerIndexers)
+	mux.HandleFunc("PUT /api/trackers/{id}/prowlarr", domain.IntegrationsWriteScope, h.putTrackerIndexers)
+	mux.HandleFunc("DELETE /api/trackers/{id}/prowlarr", domain.IntegrationsWriteScope, h.removeTracker)
 
-	mux.HandleFunc("GET /api/prowlarr/credentials", h.getProwlarrCredentials)
-	mux.HandleFunc("PUT /api/prowlarr/credentials", h.updateProwlarrCredentials)
-	mux.HandleFunc("DELETE /api/prowlarr/credentials", h.deleteProwlarrCredentials)
+	mux.HandleFunc("GET /api/prowlarr/credentials", domain.CredentialsReadScope, h.getProwlarrCredentials)
+	mux.HandleFunc("PUT /api/prowlarr/credentials", domain.CredentialsWriteScope, h.updateProwlarrCredentials)
+	mux.HandleFunc("DELETE /api/prowlarr/credentials", domain.CredentialsWriteScope, h.deleteProwlarrCredentials)
 }
 
 func (h *prowlarrHandler) getSyncProfiles(w http.ResponseWriter, r *http.Request) {

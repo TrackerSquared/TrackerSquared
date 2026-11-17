@@ -27,11 +27,11 @@ func NewNotificationsHandler(
 	}
 }
 
-func (h *NotificationsHandler) RegisterRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/notifications", h.getNotifications)
-	mux.HandleFunc("GET /api/notifications/stream", h.streamNotifications)
-	mux.HandleFunc("PUT /api/notifications/{id}/read", h.setIsRead)
-	mux.HandleFunc("DELETE /api/notifications/{id}", h.deleteNotification)
+func (h *NotificationsHandler) RegisterRoutes(mux *MuxWithScope) {
+	mux.HandleFunc("GET /api/notifications", domain.NotificationsReadScope, h.getNotifications)
+	mux.HandleFunc("GET /api/notifications/stream", domain.NotificationsReadScope, h.streamNotifications)
+	mux.HandleFunc("PUT /api/notifications/{id}/read", domain.NotificationsWriteScope, h.setIsRead)
+	mux.HandleFunc("DELETE /api/notifications/{id}", domain.NotificationsWriteScope, h.deleteNotification)
 }
 
 func (h *NotificationsHandler) getNotifications(w http.ResponseWriter, r *http.Request) {

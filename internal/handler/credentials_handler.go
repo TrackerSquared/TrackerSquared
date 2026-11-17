@@ -24,10 +24,10 @@ func NewCredentialHandler(
 	}
 }
 
-func (h *CredentialsHandler) RegisterRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/trackers/{id}/credentials", h.getCredentials)
-	mux.HandleFunc("PATCH /api/trackers/{id}/credentials", h.updateCredentials)
-	mux.HandleFunc("POST /api/trackers/{id}/credentials/test", h.testCredentials)
+func (h *CredentialsHandler) RegisterRoutes(mux *MuxWithScope) {
+	mux.HandleFunc("GET /api/trackers/{id}/credentials", domain.CredentialsReadScope, h.getCredentials)
+	mux.HandleFunc("PATCH /api/trackers/{id}/credentials", domain.CredentialsWriteScope, h.updateCredentials)
+	mux.HandleFunc("POST /api/trackers/{id}/credentials/test", domain.CredentialsWriteScope, h.testCredentials)
 }
 
 func (h *CredentialsHandler) getCredentials(w http.ResponseWriter, r *http.Request) {

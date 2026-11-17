@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 	"github.com/TrackerSquared/TrackerSquared/internal/service"
 	"net/http"
 )
@@ -17,8 +18,8 @@ func NewJobsHandler(
 	}
 }
 
-func (h *JobsHandler) RegisterRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/jobs", h.getJobs)
+func (h *JobsHandler) RegisterRoutes(mux *MuxWithScope) {
+	mux.HandleFunc("GET /api/jobs", domain.JobsReadScope, h.getJobs)
 }
 
 func (h *JobsHandler) getJobs(w http.ResponseWriter, r *http.Request) {

@@ -25,9 +25,9 @@ func NewActionHandler(
 	}
 }
 
-func (h *actionHandler) RegisterRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/trackers/{id}/actions", h.getActions)
-	mux.HandleFunc("POST /api/actions/execute", h.performAction)
+func (h *actionHandler) RegisterRoutes(mux *MuxWithScope) {
+	mux.HandleFunc("GET /api/trackers/{id}/actions", domain.ActionsReadScope, h.getActions)
+	mux.HandleFunc("POST /api/actions/execute", domain.ActionsExecuteScope, h.performAction)
 }
 
 func (h *actionHandler) performAction(w http.ResponseWriter, r *http.Request) {

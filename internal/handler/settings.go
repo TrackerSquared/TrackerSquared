@@ -22,16 +22,16 @@ func NewSettingHandler(settingService *service.SettingService, notifier *notific
 	}
 }
 
-func (h *SettingsHandler) RegisterRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/settings/webhooks", h.getWebhooks)
-	mux.HandleFunc("POST /api/settings/webhooks", h.addWebhook)
-	mux.HandleFunc("POST /api/settings/webhooks/{name}/test", h.testWebhook)
-	mux.HandleFunc("DELETE /api/settings/webhooks/{name}", h.deleteWebhook)
+func (h *SettingsHandler) RegisterRoutes(mux *MuxWithScope) {
+	mux.HandleFunc("GET /api/settings/webhooks", domain.SettingsReadScope, h.getWebhooks)
+	mux.HandleFunc("POST /api/settings/webhooks", domain.SettingsWriteScope, h.addWebhook)
+	mux.HandleFunc("POST /api/settings/webhooks/{name}/test", domain.SettingsWriteScope, h.testWebhook)
+	mux.HandleFunc("DELETE /api/settings/webhooks/{name}", domain.SettingsWriteScope, h.deleteWebhook)
 
-	mux.HandleFunc("GET /api/settings", h.getSettings)
-	mux.HandleFunc("GET /api/settings/defaults", h.getDefaultSettings)
-	mux.HandleFunc("PATCH /api/settings", h.updateSetting)
-	mux.HandleFunc("DELETE /api/settings/{name}", h.deleteSetting)
+	mux.HandleFunc("GET /api/settings", domain.SettingsReadScope, h.getSettings)
+	mux.HandleFunc("GET /api/settings/defaults", domain.SettingsReadScope, h.getDefaultSettings)
+	mux.HandleFunc("PATCH /api/settings", domain.SettingsWriteScope, h.updateSetting)
+	mux.HandleFunc("DELETE /api/settings/{name}", domain.SettingsWriteScope, h.deleteSetting)
 }
 
 func (h *SettingsHandler) getWebhooks(w http.ResponseWriter, r *http.Request) {

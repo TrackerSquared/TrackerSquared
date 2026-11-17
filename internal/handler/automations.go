@@ -27,21 +27,21 @@ func NewAutomationHandler(
 	}
 }
 
-func (h *automationHandler) RegisterRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/automations", h.getAutomations)
-	mux.HandleFunc("POST /api/automations", h.addAutomation)
+func (h *automationHandler) RegisterRoutes(mux *MuxWithScope) {
+	mux.HandleFunc("GET /api/automations", domain.AutomationReadScope, h.getAutomations)
+	mux.HandleFunc("POST /api/automations", domain.AutomationWriteScope, h.addAutomation)
 
-	mux.HandleFunc("GET /api/automations/{id}", h.getAutomation)
-	mux.HandleFunc("PATCH /api/automations/{id}", h.patchAutomation)
-	mux.HandleFunc("DELETE /api/automations/{id}", h.deleteAutomation)
-	mux.HandleFunc("POST /api/automations/{id}/test", h.testAutomation)
+	mux.HandleFunc("GET /api/automations/{id}", domain.AutomationReadScope, h.getAutomation)
+	mux.HandleFunc("PATCH /api/automations/{id}", domain.AutomationWriteScope, h.patchAutomation)
+	mux.HandleFunc("DELETE /api/automations/{id}", domain.AutomationWriteScope, h.deleteAutomation)
+	mux.HandleFunc("POST /api/automations/{id}/test", domain.AutomationWriteScope, h.testAutomation)
 
-	mux.HandleFunc("POST /api/automations/{id}/trackers", h.addTrackerLink)
-	mux.HandleFunc("PUT /api/automations/{id}/trackers", h.replaceAutomationsTrackers)
-	mux.HandleFunc("DELETE /api/automations/{a_id}/trackers/{id}", h.deleteTrackerLink)
+	mux.HandleFunc("POST /api/automations/{id}/trackers", domain.AutomationWriteScope, h.addTrackerLink)
+	mux.HandleFunc("PUT /api/automations/{id}/trackers", domain.AutomationWriteScope, h.replaceAutomationsTrackers)
+	mux.HandleFunc("DELETE /api/automations/{a_id}/trackers/{id}", domain.AutomationWriteScope, h.deleteTrackerLink)
 
-	mux.HandleFunc("GET /api/trackers/{id}/automations", h.getTrackerAutomations)
-	mux.HandleFunc("DELETE /api/trackers/{id}/automations/{a_id}", h.deleteTrackerLink)
+	mux.HandleFunc("GET /api/trackers/{id}/automations", domain.AutomationReadScope, h.getTrackerAutomations)
+	mux.HandleFunc("DELETE /api/trackers/{id}/automations/{a_id}", domain.AutomationWriteScope, h.deleteTrackerLink)
 }
 
 func (h *automationHandler) getAutomations(w http.ResponseWriter, r *http.Request) {

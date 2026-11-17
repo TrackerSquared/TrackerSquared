@@ -24,12 +24,12 @@ func NewTrackerHandler(
 	}
 }
 
-func (h *trackerHandler) RegisterRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/trackers", h.getTrackers)
-	mux.HandleFunc("POST /api/trackers", h.addTracker)
-	mux.HandleFunc("GET /api/trackers/{id}", h.getTracker)
-	mux.HandleFunc("PATCH /api/trackers/{id}", h.updateTracker)
-	mux.HandleFunc("DELETE /api/trackers/{id}", h.deleteTracker)
+func (h *trackerHandler) RegisterRoutes(mux *MuxWithScope) {
+	mux.HandleFunc("GET /api/trackers", domain.TrackersReadScope, h.getTrackers)
+	mux.HandleFunc("POST /api/trackers", domain.TrackersWriteScope, h.addTracker)
+	mux.HandleFunc("GET /api/trackers/{id}", domain.TrackersReadScope, h.getTracker)
+	mux.HandleFunc("PATCH /api/trackers/{id}", domain.TrackersWriteScope, h.updateTracker)
+	mux.HandleFunc("DELETE /api/trackers/{id}", domain.TrackersWriteScope, h.deleteTracker)
 }
 
 func (h *trackerHandler) getTrackers(w http.ResponseWriter, r *http.Request) {

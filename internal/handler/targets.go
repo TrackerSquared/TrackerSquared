@@ -28,14 +28,14 @@ func NewTargetsHandler(
 	}
 }
 
-func (h *TargetsHandler) RegisterRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/targets", h.getTargets)
-	mux.HandleFunc("GET /api/trackers/{id}/targets", h.getTrackerTargets)
-	mux.HandleFunc("POST /api/trackers/{id}/targets", h.addTarget)
+func (h *TargetsHandler) RegisterRoutes(mux *MuxWithScope) {
+	mux.HandleFunc("GET /api/targets", domain.TargetsReadScope, h.getTargets)
+	mux.HandleFunc("GET /api/trackers/{id}/targets", domain.TargetsReadScope, h.getTrackerTargets)
+	mux.HandleFunc("POST /api/trackers/{id}/targets", domain.TargetsWriteScope, h.addTarget)
 
-	mux.HandleFunc("GET /api/targets/{tID}", h.getTarget)
-	mux.HandleFunc("PUT /api/targets/{tID}", h.updateTarget)
-	mux.HandleFunc("DELETE /api/targets/{tID}", h.deleteTarget)
+	mux.HandleFunc("GET /api/targets/{tID}", domain.TargetsReadScope, h.getTarget)
+	mux.HandleFunc("PUT /api/targets/{tID}", domain.TargetsWriteScope, h.updateTarget)
+	mux.HandleFunc("DELETE /api/targets/{tID}", domain.TargetsWriteScope, h.deleteTarget)
 }
 
 func (h *TargetsHandler) getTargets(w http.ResponseWriter, r *http.Request) {

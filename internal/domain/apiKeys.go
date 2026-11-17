@@ -14,11 +14,72 @@ func (s KeyScope) Scopes() KeyScopes {
 }
 
 const (
-	IngestScope KeyScope = "ingest:write"
-	OtherScope  KeyScope = "other"
+	ActionsReadScope        KeyScope = "actions:read"
+	ActionsExecuteScope     KeyScope = "actions:execute"
+	AutomationReadScope     KeyScope = "automations:read"
+	AutomationWriteScope    KeyScope = "automations:write"
+	CredentialsReadScope    KeyScope = "credentials:read"
+	CredentialsWriteScope   KeyScope = "credentials:write"
+	DataReadScope           KeyScope = "data:read"
+	DataWriteScope          KeyScope = "data:write"
+	DefinitionsReadScope    KeyScope = "definitions:read"
+	DefinitionsWriteScope   KeyScope = "definitions:write"
+	GroupsReadScope         KeyScope = "groups:read"
+	GroupsWriteScope        KeyScope = "groups:write"
+	IngestScope             KeyScope = "ingest:write"
+	IntegrationsReadScope   KeyScope = "integrations:read"
+	IntegrationsWriteScope  KeyScope = "integrations:write"
+	JobsReadScope           KeyScope = "jobs:read"
+	NotificationsReadScope  KeyScope = "notifications:read"
+	NotificationsWriteScope KeyScope = "notifications:write"
+	PathwaysReadScope       KeyScope = "pathways:read"
+	SettingsReadScope       KeyScope = "settings:read"
+	SettingsWriteScope      KeyScope = "settings:write"
+	SourcesReadScope        KeyScope = "sources:read"
+	SourcesWriteScope       KeyScope = "sources:write"
+	SystemReadScope         KeyScope = "system:read"
+	TargetsReadScope        KeyScope = "targets:read"
+	TargetsWriteScope       KeyScope = "targets:write"
+	TrackersReadScope       KeyScope = "trackers:read"
+	TrackersWriteScope      KeyScope = "trackers:write"
+	UserscriptsReadScope    KeyScope = "userscripts:read"
 )
 
 type KeyScopes map[KeyScope]struct{}
+
+func AllScopes() KeyScopes {
+	return map[KeyScope]struct{}{
+		ActionsReadScope:        {},
+		ActionsExecuteScope:     {},
+		AutomationReadScope:     {},
+		AutomationWriteScope:    {},
+		CredentialsReadScope:    {},
+		CredentialsWriteScope:   {},
+		DataReadScope:           {},
+		DataWriteScope:          {},
+		DefinitionsReadScope:    {},
+		DefinitionsWriteScope:   {},
+		GroupsReadScope:         {},
+		GroupsWriteScope:        {},
+		IngestScope:             {},
+		IntegrationsReadScope:   {},
+		IntegrationsWriteScope:  {},
+		JobsReadScope:           {},
+		NotificationsReadScope:  {},
+		NotificationsWriteScope: {},
+		PathwaysReadScope:       {},
+		SettingsReadScope:       {},
+		SettingsWriteScope:      {},
+		SourcesReadScope:        {},
+		SourcesWriteScope:       {},
+		SystemReadScope:         {},
+		TargetsReadScope:        {},
+		TargetsWriteScope:       {},
+		TrackersReadScope:       {},
+		TrackersWriteScope:      {},
+		UserscriptsReadScope:    {},
+	}
+}
 
 func NewKeyScopes(scopes []string) KeyScopes {
 	keyScopes := KeyScopes(make(map[KeyScope]struct{}, len(scopes)))
@@ -38,13 +99,6 @@ func (s *KeyScopes) String() string {
 	}
 	slices.Sort(keys)
 	return strings.Join(keys, ",")
-}
-
-func AllScopes() KeyScopes {
-	return map[KeyScope]struct{}{
-		IngestScope: {},
-		OtherScope:  {},
-	}
 }
 
 type APIKeyRepository interface {

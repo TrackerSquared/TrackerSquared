@@ -19,10 +19,10 @@ func NewIconsHandler(
 	}
 }
 
-func (h *IconsHandler) RegisterRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/definitions/{slug}/icon", h.getIcon)
-	mux.HandleFunc("PUT /api/definitions/{slug}/icon", h.putIcon)
-	mux.HandleFunc("DELETE /api/definitions/{slug}/icon", h.deleteIcon)
+func (h *IconsHandler) RegisterRoutes(mux *MuxWithScope) {
+	mux.HandleFunc("GET /api/definitions/{slug}/icon", domain.DefinitionsReadScope, h.getIcon)
+	mux.HandleFunc("PUT /api/definitions/{slug}/icon", domain.DefinitionsWriteScope, h.putIcon)
+	mux.HandleFunc("DELETE /api/definitions/{slug}/icon", domain.DefinitionsWriteScope, h.deleteIcon)
 }
 
 func (h *IconsHandler) getIcon(w http.ResponseWriter, r *http.Request) {

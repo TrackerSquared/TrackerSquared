@@ -25,12 +25,12 @@ func NewPathwaysHandler(
 	}
 }
 
-func (h *PathwaysHandler) RegisterRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/pathways/status", h.getStatus)
-	mux.HandleFunc("GET /api/pathways/routes", h.getRoutes)
-	mux.HandleFunc("GET /api/pathways/trackers", h.getTrackers)
-	mux.HandleFunc("GET /api/pathways/trackers/{name}", h.getTracker)
-	mux.HandleFunc("GET /api/pathways/joinable", h.getJoinable)
+func (h *PathwaysHandler) RegisterRoutes(mux *MuxWithScope) {
+	mux.HandleFunc("GET /api/pathways/status", domain.PathwaysReadScope, h.getStatus)
+	mux.HandleFunc("GET /api/pathways/routes", domain.PathwaysReadScope, h.getRoutes)
+	mux.HandleFunc("GET /api/pathways/trackers", domain.PathwaysReadScope, h.getTrackers)
+	mux.HandleFunc("GET /api/pathways/trackers/{name}", domain.PathwaysReadScope, h.getTracker)
+	mux.HandleFunc("GET /api/pathways/joinable", domain.PathwaysReadScope, h.getJoinable)
 }
 
 func (h *PathwaysHandler) getStatus(w http.ResponseWriter, r *http.Request) {

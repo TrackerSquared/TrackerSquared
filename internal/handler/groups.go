@@ -28,13 +28,13 @@ func NewGroupsHandler(
 	}
 }
 
-func (h *GroupsHandler) RegisterRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/trackers/{id}/group-events", h.getTrackerGroupEvents)
-	mux.HandleFunc("GET /api/trackers/{id}/progression", h.getProgression)
+func (h *GroupsHandler) RegisterRoutes(mux *MuxWithScope) {
+	mux.HandleFunc("GET /api/trackers/{id}/group-events", domain.GroupsReadScope, h.getTrackerGroupEvents)
+	mux.HandleFunc("GET /api/trackers/{id}/progression", domain.GroupsReadScope, h.getProgression)
 
-	mux.HandleFunc("GET /api/group-events", h.getEvents)
-	mux.HandleFunc("PUT /api/group-events/{gID}", h.updateGroupEvent)
-	mux.HandleFunc("DELETE /api/group-events/{gID}", h.deleteGroupEvent)
+	mux.HandleFunc("GET /api/group-events", domain.GroupsReadScope, h.getEvents)
+	mux.HandleFunc("PUT /api/group-events/{gID}", domain.GroupsWriteScope, h.updateGroupEvent)
+	mux.HandleFunc("DELETE /api/group-events/{gID}", domain.GroupsWriteScope, h.deleteGroupEvent)
 }
 
 func (h *GroupsHandler) getTrackerGroupEvents(w http.ResponseWriter, r *http.Request) {

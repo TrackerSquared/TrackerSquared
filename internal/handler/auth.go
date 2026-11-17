@@ -33,18 +33,18 @@ func NewAuthHandler(
 
 const yearSeconds = 31536000
 
-func (h *AuthHandler) RegisterRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("POST /api/auth/login", h.login)
-	mux.HandleFunc("POST /api/auth/logout", h.logout)
-	mux.HandleFunc("POST /api/auth/users", h.createUser)
-	mux.HandleFunc("GET /api/auth/me", h.me)
-	mux.HandleFunc("GET /api/auth/status", h.status)
-	mux.HandleFunc("POST /api/auth/password", h.changePassword)
+func (h *AuthHandler) RegisterRoutes(mux *MuxWithScope) {
+	mux.HandleFuncPublic("POST /api/auth/login", h.login)
+	mux.HandleFuncPublic("POST /api/auth/logout", h.logout)
+	mux.HandleFuncPublic("POST /api/auth/users", h.createUser)
+	mux.HandleFuncPublic("GET /api/auth/status", h.status)
+	mux.HandleFuncSessionOnly("GET /api/auth/me", h.me)
+	mux.HandleFuncSessionOnly("POST /api/auth/password", h.changePassword)
 
-	mux.HandleFunc("GET /api/auth/keys", h.keys)
-	mux.HandleFunc("POST /api/auth/keys", h.newKey)
-	mux.HandleFunc("DELETE /api/auth/keys/{id}", h.deleteKey)
-	mux.HandleFunc("GET /api/auth/keys/scopes", h.scopes)
+	mux.HandleFuncSessionOnly("GET /api/auth/keys", h.keys)
+	mux.HandleFuncSessionOnly("POST /api/auth/keys", h.newKey)
+	mux.HandleFuncSessionOnly("DELETE /api/auth/keys/{id}", h.deleteKey)
+	mux.HandleFuncSessionOnly("GET /api/auth/keys/scopes", h.scopes)
 }
 
 func (h *AuthHandler) login(w http.ResponseWriter, r *http.Request) {

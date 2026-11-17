@@ -25,11 +25,11 @@ func NewDefinitionsHandler(definitionsService *service.DefinitionsService) *defi
 	}
 }
 
-func (h *definitionsHandler) RegisterRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/definitions", h.getDefinitions)
-	mux.HandleFunc("POST /api/definitions", h.addDefinition)
-	mux.HandleFunc("PUT /api/definitions/{slug}", h.putDefinition)
-	mux.HandleFunc("GET /api/definitions/{slug}", h.getDefinition)
+func (h *definitionsHandler) RegisterRoutes(mux *MuxWithScope) {
+	mux.HandleFunc("GET /api/definitions", domain.DefinitionsReadScope, h.getDefinitions)
+	mux.HandleFunc("POST /api/definitions", domain.DefinitionsWriteScope, h.addDefinition)
+	mux.HandleFunc("PUT /api/definitions/{slug}", domain.DefinitionsWriteScope, h.putDefinition)
+	mux.HandleFunc("GET /api/definitions/{slug}", domain.DefinitionsReadScope, h.getDefinition)
 }
 
 func (h *definitionsHandler) getDefinitions(w http.ResponseWriter, r *http.Request) {
