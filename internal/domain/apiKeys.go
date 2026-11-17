@@ -2,6 +2,7 @@ package domain
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -81,12 +82,17 @@ func AllScopes() KeyScopes {
 	}
 }
 
-func NewKeyScopes(scopes []string) KeyScopes {
+func NewKeyScopes(scopes []string) (KeyScopes, error) {
+	allScopes := AllScopes()
 	keyScopes := KeyScopes(make(map[KeyScope]struct{}, len(scopes)))
 	for _, s := range scopes {
-		keyScopes[KeyScope(s)] = struct{}{}
+		scope := KeyScope(s)
+		if _, ok := allScopes[scope]; !ok {
+			return nil, fmt.Errorf("unknown scope %v: %w", scope, ErrBadRequest)
+		}
+		keyScopes[scope] = struct{}{}
 	}
-	return keyScopes
+	return keyScopes, nil
 }
 
 func (s *KeyScopes) String() string {
@@ -112,7 +118,7 @@ type APIKeyRepository interface {
 type APIKey struct {
 	ID          int64      `json:"id"`
 	Name        string     `json:"name"`
-	Hash        string     `json:"hash"`
+	Hash        string     `json:"-"`
 	Prefix      string     `json:"prefix"`
 	Scopes      KeyScopes  `json:"scopes"`
 	TrackerSlug *string    `json:"tracker_slug,omitempty"`

@@ -227,9 +227,9 @@ func (h *AuthHandler) keys(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AuthHandler) newKey(w http.ResponseWriter, r *http.Request) {
-	var keyValues struct{
-		Name string `json:"name"`
-		Scope string `json:"scope"`
+	var keyValues struct {
+		Name   string   `json:"name"`
+		Scopes []string `json:"scopes"`
 	}
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
@@ -241,16 +241,27 @@ func (h *AuthHandler) newKey(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	key := struct{
-		ID int64 `json:"id"`
+	if keyValues.Name == "" {
+		http.Error(w, "name cannot be empty", http.StatusBadRequest)
+		return
+	}
+
+	keyScopes, err := domain.NewKeyScopes(keyValues.Scopes)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	key := struct {
+		ID  int64  `json:"id"`
 		Key string `json:"key"`
 	}{}
-	key.ID, key.Key, err = h.authService.CreateKey(r.Context(), keyValues.Name, domain.KeyScope(keyValues.Scope))
+	key.ID, key.Key, err = h.authService.CreateKey(r.Context(), keyValues.Name, keyScopes)
 	if err != nil {
 		http.Error(w, "failed to generate key", http.StatusInternalServerError)
 		return
 	}
-	sendJSON(w, http.StatusOK, key)
+	sendJSON(w, http.StatusCreated, key)
 }
 
 func (h *AuthHandler) deleteKey(w http.ResponseWriter, r *http.Request) {
@@ -260,7 +271,7 @@ func (h *AuthHandler) deleteKey(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "bad id", http.StatusBadRequest)
 		return
 	}
-	
+
 	err = h.authService.DeleteKey(r.Context(), id)
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {

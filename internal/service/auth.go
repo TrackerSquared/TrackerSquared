@@ -204,7 +204,7 @@ func (s *AuthService) checkUserCredentials(ctx context.Context, user domain.User
 	return id, nil
 }
 
-func (s *AuthService) CreateKey(ctx context.Context, name string, scope domain.KeyScope) (int64, string, error) {
+func (s *AuthService) CreateKey(ctx context.Context, name string, scope domain.KeyScopes) (int64, string, error) {
 	key, err := generateKey()
 	if err != nil {
 		return 0, "", err

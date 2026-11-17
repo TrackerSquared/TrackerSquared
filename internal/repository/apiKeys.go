@@ -64,7 +64,7 @@ func (r *APIKeysRepository) Create(ctx context.Context, key domain.APIKey) (int6
 func (r *APIKeysRepository) UpdateUsed(ctx context.Context, hash string) error {
 	query := `
 	UPDATE api_keys
-	SET last_used = ?, used_count = used_count + 1
+	SET last_used_at = ?, used_count = used_count + 1
 	WHERE key_hash = ?
 	`
 
@@ -122,7 +122,10 @@ func (r *APIKeysRepository) List(ctx context.Context) ([]domain.APIKey, error) {
 		if err != nil {
 			return nil, err
 		}
-		key.Scopes = domain.NewKeyScopes(strings.Split(scopes, ","))
+		key.Scopes, err = domain.NewKeyScopes(strings.Split(scopes, ","))
+		if err != nil {
+			return nil, err
+		}
 		keys = append(keys, key)
 	}
 	if err := rows.Err(); err != nil {
@@ -156,7 +159,13 @@ func (r *APIKeysRepository) GetFromHash(ctx context.Context, hash string) (domai
 		&key.LastUsed,
 		&key.UsedCount,
 	)
-	key.Scopes = domain.NewKeyScopes(strings.Split(scopes, ","))
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return domain.APIKey{}, domain.ErrNotFound
+		}
+		return domain.APIKey{}, err
+	}
+	key.Scopes, err = domain.NewKeyScopes(strings.Split(scopes, ","))
 	if err != nil {
 		return domain.APIKey{}, err
 	}
