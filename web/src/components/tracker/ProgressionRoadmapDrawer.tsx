@@ -431,18 +431,18 @@ export function ProgressionRoadmapDrawer({
         onClick={() => setSelectedGroupName(group.name)}
         className={`relative w-full max-w-[380px] h-[88px] min-h-[88px] max-h-[88px] px-3.5 py-2.5 rounded-xl text-left border flex flex-col justify-between transition-all duration-300 cursor-pointer select-none ${
           isCenter
-            ? "ring-2 ring-focus shadow-sm z-10 opacity-100 bg-surface"
+            ? "ring-2 ring-focus shadow-sm z-10 opacity-100"
             : isImmediate
-            ? "opacity-80 hover:opacity-100 shadow-2xs bg-surface/90"
+            ? "opacity-80 hover:opacity-100 shadow-2xs"
             : isTwoAway
-            ? "opacity-45 hover:opacity-75 shadow-2xs bg-surface/70"
+            ? "opacity-45 hover:opacity-75 shadow-2xs"
             : "opacity-0 pointer-events-none"
         } ${
           isCurrent
-            ? "border-success bg-accent-soft/50"
+            ? "border-success bg-accent-soft"
             : isMet
-            ? "border-success-line bg-success-soft/40"
-            : "border-line"
+            ? "border-success-line bg-success-soft"
+            : "border-line bg-surface"
         }`}
         title={`Click to inspect ${group.name} (Tier ${group.tier})`}
       >
@@ -914,7 +914,7 @@ export function ProgressionRoadmapDrawer({
   };
 
   return (
-    <div className="pt-3 border-t border-line-strong space-y-4">
+    <div className="bg-well rounded-xl border border-line-subtle p-4 space-y-4">
       
       {/* Header Bar */}
       <div className="flex items-center justify-between px-1">

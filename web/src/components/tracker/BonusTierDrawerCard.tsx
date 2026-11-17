@@ -46,7 +46,7 @@ export function BonusTierDrawerCard({
   if (totalTiers === 1) {
     const singleTier = tiers[0];
     return (
-      <div className="bg-well hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-4 shadow-2xs hover:shadow-xs transition-all space-y-3">
+      <div className="bg-surface hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-4 shadow-xs hover:shadow-md transition-all space-y-3">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -69,7 +69,7 @@ export function BonusTierDrawerCard({
 
         {/* Stats Content without dots */}
         <div className="pt-2 border-t border-line-strong">
-          <div className="bg-surface/80 rounded-xl p-3.5 sm:p-4 border border-line shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+          <div className="bg-well rounded-xl p-3.5 sm:p-4 border border-line shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
             {/* Column 1: Exchange Item & Cost */}
             <div className="min-w-[150px] space-y-0.5">
               <span className="text-2xs font-bold uppercase tracking-wider text-fg-subtle">
@@ -169,7 +169,7 @@ export function BonusTierDrawerCard({
   return (
     <div
       onClick={() => setIsExpanded((prev) => !prev)}
-      className="bg-well hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-4 shadow-2xs hover:shadow-xs transition-all duration-300 space-y-3.5 cursor-pointer select-none group"
+      className="bg-surface hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-4 shadow-xs hover:shadow-md transition-all duration-300 space-y-3.5 cursor-pointer select-none group"
       role="button"
       tabIndex={0}
       onKeyDown={(e) => {
@@ -314,7 +314,7 @@ export function BonusTierDrawerCard({
                     </div>
 
                     {/* Tier Row Card */}
-                    <div className="flex-1 bg-surface/80 rounded-xl p-3.5 sm:p-4 border border-line shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 hover:border-line-emphasis transition-colors">
+                    <div className="flex-1 bg-well rounded-xl p-3.5 sm:p-4 border border-line shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 hover:border-line-emphasis transition-colors">
                       {/* Column 1: Tier Identity & Reward */}
                       <div className="min-w-[150px] space-y-0.5">
                         <div className="flex items-center gap-1.5">

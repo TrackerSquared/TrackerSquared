@@ -171,7 +171,7 @@ export function BonusPointsSection({
             {/* 1. Current Bonus Points, which also toggles its line on the history chart */}
             <div
               {...selectableProps(bonusChart, "Bonus Points")}
-              className={`flex-1 min-w-[200px] bg-well hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-3 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between gap-1.5 ${selectableClass(bonusChart)}`}
+              className={`flex-1 min-w-[200px] bg-surface hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-3 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-1.5 ${selectableClass(bonusChart)}`}
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
@@ -220,7 +220,7 @@ export function BonusPointsSection({
             </div>
 
             {/* 2. Redeemable Now */}
-            <div className="flex-1 min-w-[200px] bg-well hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-3 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between gap-1.5">
+            <div className="flex-1 min-w-[200px] bg-surface hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-3 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-1.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <div className="w-6 h-6 rounded-lg bg-success-soft text-success-fg border border-success-line flex items-center justify-center shrink-0 shadow-2xs">
@@ -254,7 +254,7 @@ export function BonusPointsSection({
             </div>
 
             {/* 3. Potential Upload */}
-            <div className="flex-1 min-w-[200px] bg-well hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-3 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between gap-1.5">
+            <div className="flex-1 min-w-[200px] bg-surface hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-3 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-1.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <div className={`w-6 h-6 rounded-lg border ${TONE_ICON} flex items-center justify-center shrink-0 shadow-2xs`} style={toneStyle(metricColor("buffer"))}>
@@ -301,7 +301,7 @@ export function BonusPointsSection({
 
           {/* Limit Progress / Status Cards (if rules exist) */}
           {uploadConversion.limits && (
-            <div className="bg-well hover:bg-raised rounded-xl border border-line hover:border-line-emphasis p-4 shadow-2xs hover:shadow-xs transition-all">
+            <div className="bg-surface hover:bg-raised rounded-xl border border-line hover:border-line-emphasis p-4 shadow-xs hover:shadow-md transition-all">
               {/* Max Buffer Limit (e.g. LST 10 TiB) */}
               {uploadConversion.limits.max_buffer != null && (
                 <div className="space-y-2">
@@ -373,13 +373,13 @@ export function BonusPointsSection({
                     </span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-fg-muted">
-                    <div className="flex items-center justify-between bg-surface px-2.5 py-1.5 rounded-lg border border-line">
+                    <div className="flex items-center justify-between bg-well px-2.5 py-1.5 rounded-lg border border-line">
                       <span>Ratio Threshold (&gt; {uploadConversion.limits.ratio_above}):</span>
                       <span className={`font-bold ${uploadData.limitsCheck.isRatioAbove ? "text-warning-fg" : "text-success-fg"}`}>
                         {currentRatioStr} {uploadData.limitsCheck.isRatioAbove ? "(Met)" : "(Below)"}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between bg-surface px-2.5 py-1.5 rounded-lg border border-line">
+                    <div className="flex items-center justify-between bg-well px-2.5 py-1.5 rounded-lg border border-line">
                       <span>Upload Threshold (&gt; {bytesToString(uploadConversion.limits.upload_above, settings.unitSystem)}):</span>
                       <span className={`font-bold ${uploadData.limitsCheck.isUploadAbove ? "text-warning-fg" : "text-success-fg"}`}>
                         {currentUpload != null ? bytesToString(currentUpload, settings.unitSystem) : "—"} {uploadData.limitsCheck.isUploadAbove ? "(Met)" : "(Below)"}
@@ -413,7 +413,7 @@ export function BonusPointsSection({
             {/* 1. Current Bonus Points, which also toggles its line on the history chart */}
             <div
               {...selectableProps(bonusChart, "Bonus Points")}
-              className={`flex-1 min-w-[200px] bg-well hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-3 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between gap-1.5 ${selectableClass(bonusChart)}`}
+              className={`flex-1 min-w-[200px] bg-surface hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-3 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-1.5 ${selectableClass(bonusChart)}`}
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
@@ -462,7 +462,7 @@ export function BonusPointsSection({
             </div>
 
             {/* 2. Current Redeemable Tokens */}
-            <div className="flex-1 min-w-[200px] tone-tokens bg-well hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-3 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between gap-1.5">
+            <div className="flex-1 min-w-[200px] tone-tokens bg-surface hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-3 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-1.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <div className={`w-6 h-6 rounded-lg border ${TONE_ICON} flex items-center justify-center shrink-0 shadow-2xs`}>
@@ -487,7 +487,7 @@ export function BonusPointsSection({
             </div>
 
             {/* 3. Total Potential Tokens */}
-            <div className="flex-1 min-w-[200px] bg-well hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-3 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between gap-1.5">
+            <div className="flex-1 min-w-[200px] bg-surface hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-3 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-1.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <div className={`w-6 h-6 rounded-lg border ${TONE_ICON} flex items-center justify-center shrink-0 shadow-2xs`} style={toneStyle(metricColor("tokens"))}>

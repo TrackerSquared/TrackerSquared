@@ -247,7 +247,7 @@ export function UserGroupProgressionSection({
 
       {/* Main Container Card */}
       <div
-        className={`bg-well border border-line rounded-xl p-4 shadow-2xs space-y-3.5 ${dimClass}`}
+        className={`bg-surface border border-line rounded-xl p-4 shadow-xs space-y-3.5 ${dimClass}`}
       >
         {/* Collapsed Interactive Region: Only this part triggers hover and open/close */}
         <div
@@ -268,7 +268,7 @@ export function UserGroupProgressionSection({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           
           {/* Column 1: Current Rank & Met Requirements */}
-          <div className="bg-surface/80 rounded-xl p-4 border border-line shadow-2xs space-y-3 flex flex-col justify-between">
+          <div className="bg-well rounded-xl p-4 border border-line shadow-2xs space-y-3 flex flex-col justify-between">
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="space-y-0.5 min-w-0">
@@ -360,7 +360,7 @@ export function UserGroupProgressionSection({
           </div>
 
           {/* Column 2: Target Rank & Remaining Deficits */}
-          <div className="relative bg-surface/80 rounded-xl p-4 border border-line shadow-2xs space-y-3 flex flex-col justify-between">
+          <div className="relative bg-well rounded-xl p-4 border border-line shadow-2xs space-y-3 flex flex-col justify-between">
             {/* Pinned pushpin indicator */}
             {pinnedTarget && pinnedTarget.target_ref === activeTargetGroup?.name && (
               <div
