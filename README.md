@@ -1,4 +1,6 @@
-<h1>Tracker Squared</h1>
+<p align="center"><img src="web/public/favicon.svg" width="96" alt=""></p>
+
+<h1 align="center">Tracker Squared</h1>
 
 <!--toc:start-->
 - [Overview](#overview)

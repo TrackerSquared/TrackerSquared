@@ -37,7 +37,7 @@ func (n *Notifier) Send(notification *domain.Notification) {
 	colours := map[domain.NotificationType]string{
 		domain.TargetMet:    "0x16A34A",
 		domain.TargetLost:   "0xEA580C",
-		domain.InfoNotif:    "0x2563EB",
+		domain.InfoNotif:    "0x0088FF",
 		domain.WarningNotif: "0xD97706",
 		domain.AlertNotif:   "0xDC2626",
 	}

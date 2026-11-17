@@ -3,6 +3,7 @@ import { useVersion } from "../../hooks/useVersion";
 import type { ChangelogEntry, SystemVersion } from "../../types/system";
 import { formatTimestamp } from "../../utils/format";
 import { formatCommit, formatVersion } from "../../utils/version";
+import { BrandMark } from "../layout/BrandMark";
 import { buttonClass } from "../ui/buttonStyles";
 import { SectionCard } from "../ui/SectionCard";
 import { StatusChip } from "../ui/StatusChip";
@@ -26,7 +27,7 @@ export function AboutSettingsPanel() {
         <div className="space-y-6">
             <SettingsPanelHeader title="About" />
 
-            <SectionCard title="Tracker Squared" subtitle="Self-hosted stats and automations for private trackers">
+            <SectionCard title="Tracker Squared" icon={<BrandMark size="sm" />} subtitle="Self-hosted stats and automations for private trackers">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                         {isLoading ? (

@@ -2,6 +2,7 @@
 export const APP_NAME = "Tracker²";
 
 const SIZES = {
+    sm: "w-4 h-4",
     md: "w-9 h-9",
     lg: "w-12 h-12",
 };

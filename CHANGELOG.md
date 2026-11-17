@@ -6,6 +6,7 @@
 - Authentication system
     - User & login, routes are now protected
 - Universal styling and theme selector
+- Added new logo
 - Group Event History on dashboard opens the drawer rather than taking the user to the tracker
 - Refresh button back on tracker detail page
 

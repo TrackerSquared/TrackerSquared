@@ -1,4 +1,4 @@
-/// Version 13
+/// Version 14
 // ==UserScript==
 // @name         {{ .Name }} Tracker
 // @version      {{ .Version }}
@@ -7,6 +7,7 @@
 {{ end }}// @run-at       document-end
 // @downloadURL  {{ .BaseURL }}/userscripts/{{ .Slug }}.user.js{{ .Queries }}
 // @updateURL    {{ .BaseURL }}/userscripts/{{ .Slug }}.user.js{{ .Queries }}
+// @icon         {{ .BaseURL }}/apple-touch-icon.png
 // @grant        GM_xmlhttpRequest
 // @grant        GM.getValue
 // @grant        GM.setValue
