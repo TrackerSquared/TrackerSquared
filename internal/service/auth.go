@@ -19,6 +19,7 @@ const sessionLength = 24 * time.Hour
 type AuthService struct {
 	users      domain.UsersRepository
 	sessions   domain.SessionsRepository
+	apiKeys    domain.APIKeyRepository
 	transactor domain.Transactor
 	fakeHash   string
 }
@@ -26,6 +27,7 @@ type AuthService struct {
 func NewAuthService(
 	users domain.UsersRepository,
 	sessions domain.SessionsRepository,
+	apiKeys domain.APIKeyRepository,
 	transactor domain.Transactor,
 ) (*AuthService, error) {
 	hash, err := hashPassword(rand.Text())
@@ -35,6 +37,7 @@ func NewAuthService(
 	return &AuthService{
 		users:      users,
 		sessions:   sessions,
+		apiKeys:    apiKeys,
 		transactor: transactor,
 		fakeHash:   hash,
 	}, nil
@@ -199,6 +202,88 @@ func (s *AuthService) checkUserCredentials(ctx context.Context, user domain.User
 		return 0, err
 	}
 	return id, nil
+}
+
+func (s *AuthService) CreateKey(ctx context.Context, name string, scope domain.KeyScope) (int64, string, error) {
+	keyRand := make([]byte, 32)
+	_, err := rand.Read(keyRand)
+	if err != nil {
+		return 0, "", err
+	}
+	key := append([]byte("t2_"), keyRand...)
+
+	hash, err := hashKey(key)
+	if err != nil {
+		return 0, "", err
+	}
+
+	id, err := s.apiKeys.Create(ctx, domain.APIKey{
+		Name:   name,
+		Hash:   string(hash),
+		Prefix: string(key[0:7]),
+		Scope:  domain.FullScope,
+	})
+
+	return id, string(key), err
+}
+
+func (s *AuthService) CreateUserscriptKey(ctx context.Context, trackerID int64, slug, device string) (int64, string, error) {
+	keyRand := make([]byte, 32)
+	_, err := rand.Read(keyRand)
+	if err != nil {
+		return 0, "", err
+	}
+	key := append([]byte("t2_"), keyRand...)
+
+	hash, err := hashKey(key)
+	if err != nil {
+		return 0, "", err
+	}
+
+	id, err := s.apiKeys.Create(ctx, domain.APIKey{
+		TrackerID:   &trackerID,
+		Name:        slug + device,
+		Hash:        string(hash),
+		Prefix:      string(key[0:7]),
+		Scope:       domain.IngestScope,
+		TrackerSlug: &slug,
+		Device:      &device,
+	})
+
+	return id, string(key), err
+}
+
+func (s *AuthService) ValidateKey(ctx context.Context, key string) (domain.KeyScope, string, error) {
+	hash, err := hashKey([]byte(key))
+	if err != nil {
+		return "", "", err
+	}
+
+	apiKey, err := s.apiKeys.GetFromHash(ctx, string(hash))
+	if err != nil {
+		if errors.Is(err, domain.ErrNotFound) {
+			return "", "", domain.ErrInvalidCredentials
+		}
+		return "", "", err
+	}
+
+	s.apiKeys.UpdateUsed(ctx, string(hash))
+
+	return apiKey.Scope, *apiKey.TrackerSlug, nil
+}
+
+func (s *AuthService) RevokeKey(ctx context.Context, id int64) error {
+	return s.apiKeys.DeleteKey(ctx, id)
+}
+
+func hashKey(key []byte) ([]byte, error) {
+	keyBytes := []byte(key)
+	if len(keyBytes) != 35 {
+		return nil, fmt.Errorf("api key incorrect length: %w", domain.ErrBadRequest)
+	}
+	hash := sha256.Sum256(keyBytes)
+
+	return hash[:], nil
 }
 
 func hashPassword(password string) (string, error) {

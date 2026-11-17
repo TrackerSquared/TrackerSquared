@@ -1,5 +1,5 @@
 CREATE TABLE IF NOT EXISTS users (
-  id INTEGER PRIMARY KEY NOT NULL CHECK(id = 1),
+  id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
   username TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -19,9 +19,12 @@ CREATE TABLE IF NOT EXISTS api_keys (
   tracker_id INTEGER,
   name TEXT NOT NULL,
   key_hash TEXT NOT NULL UNIQUE,
-  last4 TEXT NOT NULL,
-  scope TEXT NOT NULL,
+  prefix TEXT NOT NULL,
+  scope TEXT NOT NULL CHECK (scope IN ('ingest', 'full')),
+  tracker_slug TEXT,
+  device TEXT,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   last_used_at DATETIME,
+  used_count INTEGER NOT NULL DEFAULT 0,
   FOREIGN KEY (tracker_id) REFERENCES trackers (id) ON DELETE CASCADE
 )
