@@ -8,17 +8,18 @@ import (
 	"strings"
 
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+	"github.com/TrackerSquared/TrackerSquared/internal/service"
 )
 
 type Routes interface {
 	RegisterRoutes(mux *MuxWithScope)
 }
 
-func NewRouter(distFS fs.FS, routes ...Routes) http.Handler {
+func NewRouter(auth *service.AuthService, distFS fs.FS, routes ...Routes) http.Handler {
 	mux := http.NewServeMux()
 
 	for _, r := range routes {
-		r.RegisterRoutes(&MuxWithScope{mux})
+		r.RegisterRoutes(&MuxWithScope{mux, RequireAuth(auth)})
 	}
 
 	fileServer := http.FileServer(http.FS(distFS))
@@ -54,15 +55,16 @@ func NewRouter(distFS fs.FS, routes ...Routes) http.Handler {
 }
 
 type MuxWithScope struct {
-	mux *http.ServeMux
+	mux         *http.ServeMux
+	requireAuth func(http.Handler) http.Handler
 }
 
 func (m *MuxWithScope) HandleFunc(route string, scope domain.KeyScope, handler func(w http.ResponseWriter, r *http.Request)) {
-	m.mux.HandleFunc(route, requireScope(scope, handler))
+	m.mux.Handle(route, m.requireAuth((requireScope(scope, handler))))
 }
 
 func (m *MuxWithScope) HandleFuncSessionOnly(route string, handler func(w http.ResponseWriter, r *http.Request)) {
-	m.mux.HandleFunc(route, requireSession(handler))
+	m.mux.Handle(route, m.requireAuth(requireSession(handler)))
 }
 
 func (m *MuxWithScope) HandleFuncPublic(route string, handler func(w http.ResponseWriter, r *http.Request)) {

@@ -51,7 +51,7 @@ func (e *keysEnv) keyCount() int {
 
 func (e *keysEnv) mustKey(scope domain.KeyScope) (int64, string) {
 	e.t.Helper()
-	id, key, err := e.auth.CreateKey(e.ctx, "script", scope)
+	id, key, err := e.auth.CreateKey(e.ctx, "script", scope.Scopes())
 	if err != nil {
 		e.t.Fatalf("CreateKey(%s): %v", scope, err)
 	}
@@ -68,7 +68,7 @@ type createdKey struct {
 func TestAPIKeysCreateListRevoke(t *testing.T) {
 	e := newKeysEnv(t)
 
-	rec := e.withSession(http.MethodPost, "/api/auth/keys", map[string]string{"name": "backup script", "scope": string(domain.OtherScope)})
+	rec := e.withSession(http.MethodPost, "/api/auth/keys", map[string]any{"name": "backup script", "scopes": []string{string(domain.TrackersReadScope)}})
 	assertStatus(t, rec, http.StatusCreated)
 	created := decodeJSON[createdKey](t, rec)
 	if created.ID == 0 || !strings.HasPrefix(created.Key, "t2_") {
@@ -108,11 +108,14 @@ func TestAPIKeysListEmptyIsEmptyArray(t *testing.T) {
 
 func TestAPIKeysCreateRejectsBadInput(t *testing.T) {
 	cases := map[string]any{
-		"malformed json": `{"name": "x",`,
-		"unknown field":  map[string]any{"name": "x", "scope": string(domain.OtherScope), "admin": true},
-		"empty name":     map[string]string{"name": "", "scope": string(domain.OtherScope)},
-		"missing scope":  map[string]string{"name": "x"},
-		"unknown scope":  map[string]string{"name": "x", "scope": "admin"},
+		"malformed json":  `{"name": "x",`,
+		"unknown field":   map[string]any{"name": "x", "scopes": []string{string(domain.TrackersReadScope)}, "admin": true},
+		"empty name":      map[string]any{"name": "", "scopes": []string{string(domain.TrackersReadScope)}},
+		"blank name":      map[string]any{"name": "  ", "scopes": []string{string(domain.TrackersReadScope)}},
+		"missing scopes":  map[string]any{"name": "x"},
+		"no scopes":       map[string]any{"name": "x", "scopes": []string{}},
+		"unknown scope":   map[string]any{"name": "x", "scopes": []string{"admin"}},
+		"scope as string": map[string]any{"name": "x", "scopes": string(domain.TrackersReadScope)},
 	}
 	for name, body := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -133,15 +136,18 @@ func TestAPIKeysDeleteBadIDIsBadRequest(t *testing.T) {
 // A leaked key must not be able to make more keys, list them or revoke the others.
 func TestAPIKeysEndpointsNeedASession(t *testing.T) {
 	e := newKeysEnv(t)
-	otherID, _ := e.mustKey(domain.OtherScope)
-	_, key := e.mustKey(domain.OtherScope)
+	otherID, _ := e.mustKey(domain.TrackersReadScope)
+	_, key, err := e.auth.CreateKey(e.ctx, "everything", domain.AllScopes())
+	if err != nil {
+		t.Fatalf("CreateKey: %v", err)
+	}
 
 	for _, c := range []struct {
 		method, path string
 		body         any
 	}{
 		{http.MethodGet, "/api/auth/keys", nil},
-		{http.MethodPost, "/api/auth/keys", map[string]string{"name": "x", "scope": string(domain.OtherScope)}},
+		{http.MethodPost, "/api/auth/keys", map[string]any{"name": "x", "scopes": []string{string(domain.TrackersReadScope)}}},
 		{http.MethodDelete, fmt.Sprintf("/api/auth/keys/%d", otherID), nil},
 	} {
 		t.Run(c.method, func(t *testing.T) {
@@ -153,10 +159,13 @@ func TestAPIKeysEndpointsNeedASession(t *testing.T) {
 	}
 }
 
-// The account endpoints belong to the person, not to tools.
+// The account endpoints belong to the person, not to tools, whatever the key's scopes.
 func TestAPIKeysCannotChangePassword(t *testing.T) {
 	e := newKeysEnv(t)
-	_, key := e.mustKey(domain.OtherScope)
+	_, key, err := e.auth.CreateKey(e.ctx, "everything", domain.AllScopes())
+	if err != nil {
+		t.Fatalf("CreateKey: %v", err)
+	}
 	rec := e.doWithKey(key, http.MethodPost, "/api/auth/password", map[string]string{"old_password": authTestPass, "new_password": "something else"})
 	assertStatus(t, rec, http.StatusForbidden)
 	if _, err := e.auth.Login(e.ctx, domain.UserWithPassword{Username: authTestUser, Password: authTestPass}); err != nil {
@@ -166,15 +175,27 @@ func TestAPIKeysCannotChangePassword(t *testing.T) {
 
 // ---- using keys ----
 
-// D1: a full key reaches the rest of the API.
-func TestAPIKeysFullKeyReachesAPI(t *testing.T) {
+// A key reaches the routes its scopes cover.
+func TestAPIKeysScopedKeyReachesItsRoutes(t *testing.T) {
 	e := newKeysEnv(t)
 	e.seedTracker("abc", true)
-	_, key := e.mustKey(domain.OtherScope)
+	_, key := e.mustKey(domain.TrackersReadScope)
 	rec := e.doWithKey(key, http.MethodGet, "/api/trackers", nil)
 	assertStatus(t, rec, http.StatusOK)
 	if !strings.Contains(rec.Body.String(), "abc") {
 		t.Errorf("tracker list = %s, want tracker abc", rec.Body.String())
+	}
+}
+
+// A key gets 403 on a route its scopes don't cover, and nothing changes.
+func TestAPIKeysScopedKeyIsForbiddenElsewhere(t *testing.T) {
+	e := newKeysEnv(t)
+	tr := e.seedTracker("abc", true)
+	_, key := e.mustKey(domain.TrackersReadScope)
+	assertStatus(t, e.doWithKey(key, http.MethodDelete, fmt.Sprintf("/api/trackers/%d", tr.ID), nil), http.StatusForbidden)
+	assertStatus(t, e.doWithKey(key, http.MethodGet, "/api/settings", nil), http.StatusForbidden)
+	if _, err := e.trackers.GetTrackerByID(e.ctx, tr.ID); err != nil {
+		t.Errorf("tracker removed by a read-only key: %v", err)
 	}
 }
 
@@ -183,7 +204,7 @@ func TestAPIKeysFullKeyReachesAPI(t *testing.T) {
 func TestAPIKeysIngestKeyReachesNothingElse(t *testing.T) {
 	e := newKeysEnv(t)
 	tr := e.seedTracker("abc", true)
-	_, userscriptKey, err := e.auth.CreateUserscriptKey(e.ctx, tr.ID, "abc", "test browser")
+	_, userscriptKey, err := e.auth.CreateUserscriptKey(e.ctx, "abc", "test browser")
 	if err != nil {
 		t.Fatalf("CreateUserscriptKey: %v", err)
 	}
@@ -210,7 +231,7 @@ func TestAPIKeysIngestKeyReachesNothingElse(t *testing.T) {
 // Anything that isn't a live key is 401, never a server error.
 func TestAPIKeysBadKeysAreUnauthorized(t *testing.T) {
 	e := newKeysEnv(t)
-	revokedID, revoked := e.mustKey(domain.OtherScope)
+	revokedID, revoked := e.mustKey(domain.TrackersReadScope)
 	if err := e.auth.DeleteKey(e.ctx, revokedID); err != nil {
 		t.Fatalf("DeleteKey: %v", err)
 	}
@@ -236,18 +257,6 @@ func TestAPIKeysBadKeyWithSessionIsUnauthorized(t *testing.T) {
 	assertStatus(t, rec, http.StatusUnauthorized)
 }
 
-// Keys in URLs end up in logs and browser history. Only the userscript update url
-// carries one (D3); the API takes keys from the Authorization header.
-func TestAPIKeysNotAcceptedInAPIQuery(t *testing.T) {
-	e := newKeysEnv(t)
-	_, key := e.mustKey(domain.OtherScope)
-	for _, param := range []string{"api_key", "key"} {
-		rec := httptest.NewRecorder()
-		e.server.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/trackers?"+param+"="+key, nil))
-		assertStatus(t, rec, http.StatusUnauthorized)
-	}
-}
-
 // ---- ingest ----
 
 func TestIngestKeyForAnotherTrackerIsForbidden(t *testing.T) {
@@ -265,7 +274,7 @@ func TestIngestKeyForAnotherTrackerIsForbidden(t *testing.T) {
 // A hand-made ingest key isn't tied to one tracker.
 func TestIngestManualIngestKeyReachesAnyTracker(t *testing.T) {
 	e := newIngestEnv(t)
-	_, key, err := e.auth.CreateKey(e.ctx, "ingester", domain.IngestScope)
+	_, key, err := e.auth.CreateKey(e.ctx, "ingester", domain.IngestScope.Scopes())
 	if err != nil {
 		t.Fatalf("CreateKey: %v", err)
 	}

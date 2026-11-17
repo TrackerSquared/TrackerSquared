@@ -27,8 +27,8 @@ const (
 // and echoes the user ID the middleware put in the context.
 type whoamiRoutes struct{ calls int }
 
-func (w *whoamiRoutes) RegisterRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/test/whoami", func(rw http.ResponseWriter, r *http.Request) {
+func (w *whoamiRoutes) RegisterRoutes(mux *MuxWithScope) {
+	mux.HandleFuncSessionOnly("GET /api/test/whoami", func(rw http.ResponseWriter, r *http.Request) {
 		w.calls++
 		id, ok := UserIDFrom(r.Context())
 		if !ok {

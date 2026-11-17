@@ -246,18 +246,16 @@ func (h *AuthHandler) newKey(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	keyScopes, err := domain.NewKeyScopes(keyValues.Scopes)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-
 	key := struct {
 		ID  int64  `json:"id"`
 		Key string `json:"key"`
 	}{}
-	key.ID, key.Key, err = h.authService.CreateKey(r.Context(), keyValues.Name, keyScopes)
+	key.ID, key.Key, err = h.authService.CreateKey(r.Context(), keyValues.Name, keyValues.Scopes)
 	if err != nil {
+		if errors.Is(err, domain.ErrBadRequest) {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 		http.Error(w, "failed to generate key", http.StatusInternalServerError)
 		return
 	}

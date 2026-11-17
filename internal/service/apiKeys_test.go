@@ -2,6 +2,7 @@ package service
 
 import (
 	"errors"
+	"maps"
 	"regexp"
 	"strings"
 	"testing"
@@ -12,34 +13,30 @@ import (
 
 // A key is "t2_" and URL-safe text: it goes in an Authorization header, a JSON body
 // and a userscript's update URL, so raw bytes would be mangled on the way.
-var keyFormat = regexp.MustCompile(`^t2_[A-Za-z0-9_-]{40,}$`)
+var keyFormat = regexp.MustCompile(`^t2_[A-Za-z0-9_-]{32,}$`)
 
-func (e *authTestEnv) seedTracker(slug string) int64 {
+// seedTracker adds a tracker, which a userscript key for that slug needs.
+func (e *authTestEnv) seedTracker(slug string) string {
 	e.t.Helper()
-	res, err := e.db.Exec(`INSERT INTO trackers (name, url, slug, is_active) VALUES (?, ?, ?, 1)`,
-		"tracker "+slug, "https://"+slug+".example", slug)
-	if err != nil {
+	if _, err := e.db.Exec(`INSERT INTO trackers (name, url, slug, is_active) VALUES (?, ?, ?, 1)`,
+		"tracker "+slug, "https://"+slug+".example", slug); err != nil {
 		e.t.Fatalf("seed tracker %s: %v", slug, err)
 	}
-	id, err := res.LastInsertId()
-	if err != nil {
-		e.t.Fatalf("tracker id: %v", err)
-	}
-	return id
+	return slug
 }
 
-func (e *authTestEnv) mustCreateKey(name string, scope domain.KeyScope) (int64, string) {
+func (e *authTestEnv) mustCreateKey(name string, scopes domain.KeyScopes) (int64, string) {
 	e.t.Helper()
-	id, key, err := e.svc.CreateKey(e.ctx, name, scope)
+	id, key, err := e.svc.CreateKey(e.ctx, name, scopes)
 	if err != nil {
-		e.t.Fatalf("CreateKey(%q, %q): %v", name, scope, err)
+		e.t.Fatalf("CreateKey(%q, %s): %v", name, scopes.String(), err)
 	}
 	return id, key
 }
 
-func (e *authTestEnv) mustUserscriptKey(trackerID int64, slug string) (int64, string) {
+func (e *authTestEnv) mustUserscriptKey(slug string) (int64, string) {
 	e.t.Helper()
-	id, key, err := e.svc.CreateUserscriptKey(e.ctx, trackerID, slug, "Firefox on Linux")
+	id, key, err := e.svc.CreateUserscriptKey(e.ctx, slug, "Firefox on Linux")
 	if err != nil {
 		e.t.Fatalf("CreateUserscriptKey(%s): %v", slug, err)
 	}
@@ -63,7 +60,7 @@ func (e *authTestEnv) keyByID(id int64) domain.APIKey {
 
 func TestAPIKeyCreateReturnsWellFormedKey(t *testing.T) {
 	e := newAuthEnv(t)
-	_, key := e.mustCreateKey("script", domain.OtherScope)
+	_, key := e.mustCreateKey("script", domain.TrackersReadScope.Scopes())
 	if !keyFormat.MatchString(key) {
 		t.Errorf("key %q isn't t2_ followed by URL-safe text", key)
 	}
@@ -73,7 +70,7 @@ func TestAPIKeyCreateKeysAreUnique(t *testing.T) {
 	e := newAuthEnv(t)
 	seen := map[string]bool{}
 	for range 5 {
-		_, key := e.mustCreateKey("script", domain.OtherScope)
+		_, key := e.mustCreateKey("script", domain.TrackersReadScope.Scopes())
 		if seen[key] {
 			t.Fatalf("key %q handed out twice", key)
 		}
@@ -84,7 +81,7 @@ func TestAPIKeyCreateKeysAreUnique(t *testing.T) {
 // Only a hash is stored. The listed prefix is the start of the key, to tell keys apart.
 func TestAPIKeyStoresHashNotPlaintext(t *testing.T) {
 	e := newAuthEnv(t)
-	id, key := e.mustCreateKey("script", domain.OtherScope)
+	id, key := e.mustCreateKey("script", domain.TrackersReadScope.Scopes())
 
 	var stored string
 	if err := e.db.QueryRow(`SELECT key_hash FROM api_keys WHERE id = ?`, id).Scan(&stored); err != nil {
@@ -102,27 +99,27 @@ func TestAPIKeyStoresHashNotPlaintext(t *testing.T) {
 
 func TestAPIKeyCreateKeepsName(t *testing.T) {
 	e := newAuthEnv(t)
-	id, _ := e.mustCreateKey("backup script", domain.OtherScope)
+	id, _ := e.mustCreateKey("backup script", domain.TrackersReadScope.Scopes())
 	if got := e.keyByID(id).Name; got != "backup script" {
 		t.Errorf("name = %q, want %q", got, "backup script")
 	}
 }
 
-// The scope asked for is the scope granted, no more.
-func TestAPIKeyCreateGrantsOnlyRequestedScope(t *testing.T) {
-	for _, scope := range []domain.KeyScope{domain.IngestScope, domain.OtherScope} {
-		t.Run(string(scope), func(t *testing.T) {
+// The scopes asked for are the scopes granted, no more.
+func TestAPIKeyCreateGrantsOnlyRequestedScopes(t *testing.T) {
+	for name, want := range map[string]domain.KeyScopes{
+		"ingest":  domain.IngestScope.Scopes(),
+		"several": {domain.TrackersReadScope: {}, domain.DataReadScope: {}},
+	} {
+		t.Run(name, func(t *testing.T) {
 			e := newAuthEnv(t)
-			_, key := e.mustCreateKey("script", scope)
-			scopes, _, err := e.svc.ValidateKey(e.ctx, key)
+			_, key := e.mustCreateKey("script", want)
+			got, _, err := e.svc.ValidateKey(e.ctx, key)
 			if err != nil {
 				t.Fatalf("ValidateKey: %v", err)
 			}
-			if len(scopes) != 1 {
-				t.Errorf("scopes = %v, want only %s", scopes.String(), scope)
-			}
-			if _, ok := scopes[scope]; !ok {
-				t.Errorf("scopes = %v, missing %s", scopes.String(), scope)
+			if !maps.Equal(got, want) {
+				t.Errorf("scopes = %v, want %v", got.String(), want.String())
 			}
 		})
 	}
@@ -130,19 +127,19 @@ func TestAPIKeyCreateGrantsOnlyRequestedScope(t *testing.T) {
 
 func TestAPIKeyCreateRejectsBadInput(t *testing.T) {
 	cases := map[string]struct {
-		name  string
-		scope domain.KeyScope
+		name   string
+		scopes domain.KeyScopes
 	}{
-		"empty name":     {"", domain.OtherScope},
-		"blank name":     {"   ", domain.OtherScope},
-		"unknown scope":  {"script", "admin"},
-		"empty scope":    {"script", ""},
-		"combined scope": {"script", domain.KeyScope(string(domain.IngestScope) + "," + string(domain.OtherScope))},
+		"empty name":    {"", domain.TrackersReadScope.Scopes()},
+		"blank name":    {"   ", domain.TrackersReadScope.Scopes()},
+		"unknown scope": {"script", domain.KeyScope("admin").Scopes()},
+		"no scopes":     {"script", domain.KeyScopes{}},
+		"nil scopes":    {"script", nil},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			e := newAuthEnv(t)
-			if _, _, err := e.svc.CreateKey(e.ctx, c.name, c.scope); !errors.Is(err, domain.ErrBadRequest) {
+			if _, _, err := e.svc.CreateKey(e.ctx, c.name, c.scopes); !errors.Is(err, domain.ErrBadRequest) {
 				t.Errorf("err = %v, want ErrBadRequest", err)
 			}
 			var n int
@@ -155,7 +152,7 @@ func TestAPIKeyCreateRejectsBadInput(t *testing.T) {
 
 func TestAPIKeyManualKeyHasNoTracker(t *testing.T) {
 	e := newAuthEnv(t)
-	_, key := e.mustCreateKey("script", domain.IngestScope)
+	_, key := e.mustCreateKey("script", domain.IngestScope.Scopes())
 	_, slug, err := e.svc.ValidateKey(e.ctx, key)
 	if err != nil {
 		t.Fatalf("ValidateKey: %v", err)
@@ -167,7 +164,7 @@ func TestAPIKeyManualKeyHasNoTracker(t *testing.T) {
 
 func TestAPIKeyUserscriptKeyIsIngestOnlyForItsTracker(t *testing.T) {
 	e := newAuthEnv(t)
-	id, key := e.mustUserscriptKey(e.seedTracker("abc"), "abc")
+	id, key := e.mustUserscriptKey(e.seedTracker("abc"))
 	if !keyFormat.MatchString(key) {
 		t.Errorf("key %q isn't t2_ followed by URL-safe text", key)
 	}
@@ -192,9 +189,9 @@ func TestAPIKeyUserscriptKeyIsIngestOnlyForItsTracker(t *testing.T) {
 // D2: each download is its own key, so revoking one device leaves the others working.
 func TestAPIKeyUserscriptKeysAreIndependent(t *testing.T) {
 	e := newAuthEnv(t)
-	trackerID := e.seedTracker("abc")
-	firstID, first := e.mustUserscriptKey(trackerID, "abc")
-	_, second := e.mustUserscriptKey(trackerID, "abc")
+	slug := e.seedTracker("abc")
+	firstID, first := e.mustUserscriptKey(slug)
+	_, second := e.mustUserscriptKey(slug)
 	if first == second {
 		t.Fatal("two downloads got the same key")
 	}
@@ -213,7 +210,7 @@ func TestAPIKeyUserscriptKeysAreIndependent(t *testing.T) {
 // Anything that isn't a live key is just bad credentials, never a server error.
 func TestAPIKeyValidateRejectsUnknownKeys(t *testing.T) {
 	e := newAuthEnv(t)
-	_, real := e.mustCreateKey("script", domain.OtherScope)
+	_, real := e.mustCreateKey("script", domain.TrackersReadScope.Scopes())
 	for name, key := range map[string]string{
 		"empty":        "",
 		"garbage":      "hello",
@@ -232,7 +229,7 @@ func TestAPIKeyValidateRejectsUnknownKeys(t *testing.T) {
 
 func TestAPIKeyValidateRecordsUse(t *testing.T) {
 	e := newAuthEnv(t)
-	id, key := e.mustCreateKey("script", domain.OtherScope)
+	id, key := e.mustCreateKey("script", domain.TrackersReadScope.Scopes())
 
 	before := time.Now().UTC().Add(-time.Second)
 	for range 3 {
@@ -251,7 +248,7 @@ func TestAPIKeyValidateRecordsUse(t *testing.T) {
 
 func TestAPIKeyRevokedKeyFailsValidation(t *testing.T) {
 	e := newAuthEnv(t)
-	id, key := e.mustCreateKey("script", domain.OtherScope)
+	id, key := e.mustCreateKey("script", domain.TrackersReadScope.Scopes())
 	if err := e.svc.DeleteKey(e.ctx, id); err != nil {
 		t.Fatalf("DeleteKey: %v", err)
 	}

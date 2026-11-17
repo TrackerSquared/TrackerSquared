@@ -19,10 +19,10 @@ func manualKey(name, hash string, scopes domain.KeyScopes) domain.APIKey {
 	return domain.APIKey{Name: name, Hash: hash, Prefix: "t2_abcd", Scopes: scopes}
 }
 
-func userscriptKey(trackerID int64, slug, hash string) domain.APIKey {
+// userscriptKey is tied to a tracker by slug; that tracker must exist.
+func userscriptKey(slug, hash string) domain.APIKey {
 	device := "Firefox on Linux"
 	return domain.APIKey{
-		TrackerID:   &trackerID,
 		Name:        slug,
 		Hash:        hash,
 		Prefix:      "t2_wxyz",
@@ -45,8 +45,11 @@ func mustCreateKey(t *testing.T, r *APIKeysRepository, key domain.APIKey) int64 
 func TestAPIKeysEveryScopeCanBeStored(t *testing.T) {
 	r := newKeyRepo(t)
 	cases := map[string]domain.KeyScopes{
-		"ingest": domain.IngestScope.Scopes(),
-		"other":  domain.OtherScope.Scopes(),
+		"several": {domain.TrackersReadScope: {}, domain.DataReadScope: {}, domain.IngestScope: {}},
+		"all":     domain.AllScopes(),
+	}
+	for scope := range domain.AllScopes() {
+		cases[string(scope)] = scope.Scopes()
 	}
 	for name, scopes := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -67,8 +70,8 @@ func TestAPIKeysEveryScopeCanBeStored(t *testing.T) {
 func TestAPIKeysCreateAndGetRoundTrip(t *testing.T) {
 	db := newTestDB(t)
 	r := NewAPIKeysRepository(db)
-	trackerID := seedTracker(t, db, "abc", true)
-	in := userscriptKey(trackerID, "abc", "hash-1")
+	seedTracker(t, db, "abc", true)
+	in := userscriptKey("abc", "hash-1")
 
 	before := time.Now().UTC().Add(-time.Second)
 	id := mustCreateKey(t, r, in)
@@ -79,9 +82,6 @@ func TestAPIKeysCreateAndGetRoundTrip(t *testing.T) {
 	}
 	if got.ID != id || got.Name != in.Name || got.Prefix != in.Prefix || got.Hash != in.Hash {
 		t.Errorf("got %+v, want id %d and the stored fields of %+v", got, id, in)
-	}
-	if got.TrackerID == nil || *got.TrackerID != trackerID {
-		t.Errorf("tracker id = %v, want %d", got.TrackerID, trackerID)
 	}
 	if got.TrackerSlug == nil || *got.TrackerSlug != "abc" {
 		t.Errorf("tracker slug = %v, want abc", got.TrackerSlug)
@@ -103,14 +103,14 @@ func TestAPIKeysCreateAndGetRoundTrip(t *testing.T) {
 // A key made by hand has no tracker.
 func TestAPIKeysManualKeyHasNoTracker(t *testing.T) {
 	r := newKeyRepo(t)
-	mustCreateKey(t, r, manualKey("script", "hash-1", domain.OtherScope.Scopes()))
+	mustCreateKey(t, r, manualKey("script", "hash-1", domain.TrackersReadScope.Scopes()))
 
 	got, err := r.GetFromHash(context.Background(), "hash-1")
 	if err != nil {
 		t.Fatalf("GetFromHash: %v", err)
 	}
-	if got.TrackerID != nil || got.TrackerSlug != nil || got.Device != nil {
-		t.Errorf("manual key = %+v, want no tracker id, slug or device", got)
+	if got.TrackerSlug != nil || got.Device != nil {
+		t.Errorf("manual key = %+v, want no tracker slug or device", got)
 	}
 }
 
@@ -123,8 +123,8 @@ func TestAPIKeysGetUnknownHashIsNotFound(t *testing.T) {
 
 func TestAPIKeysDuplicateHashIsConflict(t *testing.T) {
 	r := newKeyRepo(t)
-	mustCreateKey(t, r, manualKey("one", "hash-1", domain.OtherScope.Scopes()))
-	if _, err := r.Create(context.Background(), manualKey("two", "hash-1", domain.OtherScope.Scopes())); !errors.Is(err, domain.ErrConflict) {
+	mustCreateKey(t, r, manualKey("one", "hash-1", domain.TrackersReadScope.Scopes()))
+	if _, err := r.Create(context.Background(), manualKey("two", "hash-1", domain.TrackersReadScope.Scopes())); !errors.Is(err, domain.ErrConflict) {
 		t.Errorf("duplicate hash err = %v, want a conflict", err)
 	}
 }
@@ -132,12 +132,12 @@ func TestAPIKeysDuplicateHashIsConflict(t *testing.T) {
 func TestAPIKeysListReturnsEveryKey(t *testing.T) {
 	db := newTestDB(t)
 	r := NewAPIKeysRepository(db)
-	trackerID := seedTracker(t, db, "abc", true)
+	seedTracker(t, db, "abc", true)
 
 	want := map[int64]string{
-		mustCreateKey(t, r, manualKey("script", "hash-1", domain.OtherScope.Scopes())):    "script",
-		mustCreateKey(t, r, userscriptKey(trackerID, "abc", "hash-2")):                    "abc",
-		mustCreateKey(t, r, manualKey("ingester", "hash-3", domain.IngestScope.Scopes())): "ingester",
+		mustCreateKey(t, r, manualKey("script", "hash-1", domain.TrackersReadScope.Scopes())): "script",
+		mustCreateKey(t, r, userscriptKey("abc", "hash-2")):                                   "abc",
+		mustCreateKey(t, r, manualKey("ingester", "hash-3", domain.IngestScope.Scopes())):     "ingester",
 	}
 
 	keys, err := r.List(context.Background())
@@ -167,7 +167,7 @@ func TestAPIKeysListEmptyIsEmptySlice(t *testing.T) {
 func TestAPIKeysUpdateUsedRecordsUse(t *testing.T) {
 	r := newKeyRepo(t)
 	ctx := context.Background()
-	mustCreateKey(t, r, manualKey("script", "hash-1", domain.OtherScope.Scopes()))
+	mustCreateKey(t, r, manualKey("script", "hash-1", domain.TrackersReadScope.Scopes()))
 
 	before := time.Now().UTC().Add(-time.Second)
 	for range 2 {
@@ -192,8 +192,8 @@ func TestAPIKeysUpdateUsedRecordsUse(t *testing.T) {
 func TestAPIKeysUpdateUsedTouchesOnlyThatKey(t *testing.T) {
 	r := newKeyRepo(t)
 	ctx := context.Background()
-	mustCreateKey(t, r, manualKey("one", "hash-1", domain.OtherScope.Scopes()))
-	mustCreateKey(t, r, manualKey("two", "hash-2", domain.OtherScope.Scopes()))
+	mustCreateKey(t, r, manualKey("one", "hash-1", domain.TrackersReadScope.Scopes()))
+	mustCreateKey(t, r, manualKey("two", "hash-2", domain.TrackersReadScope.Scopes()))
 
 	if err := r.UpdateUsed(ctx, "hash-1"); err != nil {
 		t.Fatalf("UpdateUsed: %v", err)
@@ -216,8 +216,8 @@ func TestAPIKeysUpdateUsedUnknownIsNotFound(t *testing.T) {
 func TestAPIKeysDelete(t *testing.T) {
 	r := newKeyRepo(t)
 	ctx := context.Background()
-	id := mustCreateKey(t, r, manualKey("one", "hash-1", domain.OtherScope.Scopes()))
-	mustCreateKey(t, r, manualKey("two", "hash-2", domain.OtherScope.Scopes()))
+	id := mustCreateKey(t, r, manualKey("one", "hash-1", domain.TrackersReadScope.Scopes()))
+	mustCreateKey(t, r, manualKey("two", "hash-2", domain.TrackersReadScope.Scopes()))
 
 	if err := r.DeleteKey(ctx, id); err != nil {
 		t.Fatalf("DeleteKey: %v", err)
@@ -242,8 +242,8 @@ func TestAPIKeysCascadeWhenTrackerDeleted(t *testing.T) {
 	r := NewAPIKeysRepository(db)
 	ctx := context.Background()
 	trackerID := seedTracker(t, db, "abc", true)
-	mustCreateKey(t, r, userscriptKey(trackerID, "abc", "hash-1"))
-	mustCreateKey(t, r, manualKey("script", "hash-2", domain.OtherScope.Scopes()))
+	mustCreateKey(t, r, userscriptKey("abc", "hash-1"))
+	mustCreateKey(t, r, manualKey("script", "hash-2", domain.TrackersReadScope.Scopes()))
 
 	if _, err := db.Exec(`DELETE FROM trackers WHERE id = ?`, trackerID); err != nil {
 		t.Fatalf("delete tracker: %v", err)
@@ -258,7 +258,7 @@ func TestAPIKeysCascadeWhenTrackerDeleted(t *testing.T) {
 
 func TestAPIKeysRequireExistingTracker(t *testing.T) {
 	r := newKeyRepo(t)
-	if _, err := r.Create(context.Background(), userscriptKey(99, "abc", "hash-1")); err == nil {
+	if _, err := r.Create(context.Background(), userscriptKey("missing", "hash-1")); err == nil {
 		t.Error("Create for a missing tracker succeeded, want a foreign key error")
 	}
 }

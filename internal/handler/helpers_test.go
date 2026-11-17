@@ -63,8 +63,9 @@ type testEnv struct {
 	t   *testing.T
 	ctx context.Context
 	db  *sql.DB
+	// mux is the router as a signed-in user reaches it (see asSession).
 	mux http.Handler
-	// server is mux behind the auth middleware, as main.go serves it.
+	// server is the router behind the real auth middleware, as main.go serves it.
 	server   http.Handler
 	auth     *service.AuthService
 	registry *tracker.Registry
@@ -210,7 +211,7 @@ func newTestEnv(t *testing.T, opts ...envOption) *testEnv {
 		t:        t,
 		ctx:      context.Background(),
 		db:       db,
-		mux:      mux,
+		mux:      asSession(mux),
 		server:   RequireAuth(authService)(mux),
 		auth:     authService,
 		registry: registry,
@@ -235,7 +236,16 @@ func newTestEnv(t *testing.T, opts ...envOption) *testEnv {
 	}
 }
 
-// do sends a request straight to the router, skipping the auth middleware. body may be nil, a string (sent as-is, so
+// asSession stands in for the auth middleware with a valid session, so tests of
+// ordinary routes don't each sign in. The real middleware is tested in auth_test.go
+// and apiKeys_test.go.
+func asSession(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), userIDKey{}, int64(1))))
+	})
+}
+
+// do sends a request to the router as the signed-in user. body may be nil, a string (sent as-is, so
 // malformed JSON can be tested) or any value (JSON-encoded).
 func (e *testEnv) do(method, path string, body any) *httptest.ResponseRecorder {
 	e.t.Helper()

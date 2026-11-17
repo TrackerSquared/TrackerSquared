@@ -96,7 +96,7 @@ func (s *UserscriptService) getMetadata(slug string) (*domain.UserscriptMetadata
 	}, baseScript, nil
 }
 
-func (s *UserscriptService) WriteFile(ctx context.Context, w io.Writer, fileName string, queryData domain.UserscriptQuery) error {
+func (s *UserscriptService) WriteFile(ctx context.Context, w io.Writer, fileName string, queryData domain.UserscriptQuery, device string) error {
 	slug, isOk := strings.CutSuffix(fileName, ".user.js")
 	if !isOk {
 		return domain.ErrBadRequest
@@ -109,7 +109,7 @@ func (s *UserscriptService) WriteFile(ctx context.Context, w io.Writer, fileName
 
 	var key string
 	if queryData.APIKey == nil {
-		_, key, err = s.authService.CreateUserscriptKey(ctx, slug, "")
+		_, key, err = s.authService.CreateUserscriptKey(ctx, slug, device)
 		if err != nil {
 			return err
 		}
@@ -140,7 +140,7 @@ func (s *UserscriptService) WriteFile(ctx context.Context, w io.Writer, fileName
 	if apiKey.TrackerSlug == nil || *apiKey.TrackerSlug != slug {
 		return fmt.Errorf("key not valid for tracker: %w", domain.ErrBadRequest)
 	}
-	userscriptData.APIKey = *queryData.APIKey
+	userscriptData.APIKey = key
 
 	indent(&userscriptData.TrackerScript, "    ")
 

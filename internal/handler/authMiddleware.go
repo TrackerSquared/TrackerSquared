@@ -19,6 +19,10 @@ func RequireAuth(auth *service.AuthService) func(http.Handler) http.Handler {
 		handleKey := func(w http.ResponseWriter, r *http.Request, key string) {
 			scope, slug, err := auth.ValidateKey(r.Context(), key)
 			if err != nil {
+				if errors.Is(err, domain.ErrBadRequest) {
+					http.Error(w, "bad key", http.StatusBadRequest)
+					return
+				}
 				if errors.Is(err, domain.ErrInvalidCredentials) {
 					http.Error(w, http.StatusText(http.StatusUnauthorized), http.StatusUnauthorized)
 					return
@@ -58,11 +62,6 @@ func RequireAuth(auth *service.AuthService) func(http.Handler) http.Handler {
 		}
 
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if isPublic(r) {
-				next.ServeHTTP(w, r)
-				return
-			}
-
 			key := r.Header.Get("Authorization")
 			if key != "" {
 				if !strings.HasPrefix(key, "Bearer ") {
@@ -106,19 +105,4 @@ func SlugFrom(ctx context.Context) (string, bool) {
 		return "", false
 	}
 	return slug, true
-}
-
-func isPublic(r *http.Request) bool {
-	if r.URL.Path == "/api/auth/login" ||
-		(r.URL.Path == "/api/auth/users" && r.Method == http.MethodPost) ||
-		r.URL.Path == "/api/auth/status" {
-		return true
-	}
-	if strings.HasPrefix(r.URL.Path, "/userscripts") {
-		return false
-	}
-	if strings.HasPrefix(r.URL.Path, "/api/") {
-		return false
-	}
-	return true
 }

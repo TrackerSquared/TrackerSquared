@@ -204,7 +204,12 @@ func (s *AuthService) checkUserCredentials(ctx context.Context, user domain.User
 	return id, nil
 }
 
-func (s *AuthService) CreateKey(ctx context.Context, name string, scope domain.KeyScopes) (int64, string, error) {
+func (s *AuthService) CreateKey(ctx context.Context, name string, scopes []string) (int64, string, error) {
+	keyScopes, err := domain.NewKeyScopes(scopes)
+	if err != nil {
+		return 0, "", err
+	}
+
 	key, err := generateKey()
 	if err != nil {
 		return 0, "", err
@@ -217,9 +222,9 @@ func (s *AuthService) CreateKey(ctx context.Context, name string, scope domain.K
 
 	id, err := s.apiKeys.Create(ctx, domain.APIKey{
 		Name:   name,
-		Hash:   string(hash),
+		Hash:   hash,
 		Prefix: string(key[0:7]),
-		Scopes: domain.AllScopes(),
+		Scopes: keyScopes,
 	})
 
 	return id, string(key), err
@@ -228,7 +233,7 @@ func (s *AuthService) CreateKey(ctx context.Context, name string, scope domain.K
 func (s *AuthService) CreateUserscriptKey(ctx context.Context, slug, device string) (int64, string, error) {
 	key, err := generateKey()
 	if err != nil {
-		return 0, "", nil
+		return 0, "", err
 	}
 
 	hash, err := hashKey(key)
@@ -237,8 +242,8 @@ func (s *AuthService) CreateUserscriptKey(ctx context.Context, slug, device stri
 	}
 
 	id, err := s.apiKeys.Create(ctx, domain.APIKey{
-		Name:        slug + device,
-		Hash:        string(hash),
+		Name:        slug+"_userscript",
+		Hash:        hash,
 		Prefix:      string(key[0:7]),
 		Scopes:      domain.IngestScope.Scopes(),
 		TrackerSlug: &slug,
@@ -268,7 +273,7 @@ func (s *AuthService) GetKey(ctx context.Context, key string) (domain.APIKey, er
 		return domain.APIKey{}, err
 	}
 
-	apiKey, err := s.apiKeys.GetFromHash(ctx, string(hash))
+	apiKey, err := s.apiKeys.GetFromHash(ctx, hash)
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
 			return domain.APIKey{}, domain.ErrInvalidCredentials
@@ -298,14 +303,14 @@ func generateKey() (string, error) {
 	return key, nil
 }
 
-func hashKey(key string) ([]byte, error) {
+func hashKey(key string) (string, error) {
 	keyBytes := []byte(key)
 	if len(keyBytes) != 35 {
-		return nil, fmt.Errorf("api key incorrect length: %w", domain.ErrBadRequest)
+		return "", fmt.Errorf("api key incorrect length: %w", domain.ErrBadRequest)
 	}
 	hash := sha256.Sum256(keyBytes)
 
-	return hash[:], nil
+	return hex.EncodeToString(hash[:]), nil
 }
 
 func hashPassword(password string) (string, error) {

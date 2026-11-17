@@ -26,7 +26,7 @@ func newIngestEnv(t *testing.T) *ingestEnv {
 	e := newTestEnv(t)
 	tr := e.seedTracker("ing", true)
 	e.seedSource(tr.ID, domain.UserscriptSource, 3600)
-	_, key, err := e.auth.CreateUserscriptKey(e.ctx, tr.ID, tr.Slug, "test browser")
+	_, key, err := e.auth.CreateUserscriptKey(e.ctx, tr.Slug, "test browser")
 	if err != nil {
 		t.Fatalf("CreateUserscriptKey: %v", err)
 	}
@@ -147,7 +147,7 @@ func TestIngestRejectedRequestsChangeNothing(t *testing.T) {
 // A hand-made ingest key isn't tied to a tracker, so a missing tracker is not found.
 func TestIngestUnknownTrackerIsNotFound(t *testing.T) {
 	e := newIngestEnv(t)
-	_, key, err := e.auth.CreateKey(e.ctx, "ingester", domain.IngestScope)
+	_, key, err := e.auth.CreateKey(e.ctx, "ingester", domain.IngestScope.Scopes())
 	if err != nil {
 		t.Fatalf("CreateKey: %v", err)
 	}

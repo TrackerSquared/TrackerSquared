@@ -68,18 +68,10 @@ func (h *UserscriptsHandler) getUserscript(w http.ResponseWriter, r *http.Reques
 		}
 		userscriptQuery.BackoffMinutes = &parseMinutes
 	}
-	if backoffMinutes := query.Get("backoff"); backoffMinutes != "" {
-		parseMinutes, err := strconv.Atoi(backoffMinutes)
-		if err != nil || parseMinutes < 0 {
-			http.Error(w, "bad backoff time", http.StatusBadRequest)
-			return
-		}
-		userscriptQuery.BackoffMinutes = &parseMinutes
-	}
 
 	w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
-	err := h.userscriptService.WriteFile(r.Context(), w, file, userscriptQuery)
+	err := h.userscriptService.WriteFile(r.Context(), w, file, userscriptQuery, r.UserAgent())
 	if errors.Is(err, domain.ErrBadRequest) {
 		http.Error(w, "bad request", http.StatusBadRequest)
 		return

@@ -22,7 +22,7 @@ import (
 var bulkBase = time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
 
 type bulkEnv struct {
-	mux  *http.ServeMux
+	mux  http.Handler
 	db   *sql.DB
 	repo *repository.DataPointRepository
 	t1   int64
@@ -52,8 +52,8 @@ func setupBulk(t *testing.T) *bulkEnv {
 	dpSvc := service.NewDataPointService(dpRepo, trackerSvc, nil, nil, nil, nil, transactor)
 
 	mux := http.NewServeMux()
-	NewDataHandler(dpSvc, nil, nil).RegisterRoutes(mux)
-	return &bulkEnv{mux: mux, db: db, repo: dpRepo, t1: t1}
+	NewDataHandler(dpSvc, nil, nil).RegisterRoutes(&MuxWithScope{mux})
+	return &bulkEnv{mux: asSession(mux), db: db, repo: dpRepo, t1: t1}
 }
 
 func (e *bulkEnv) create(t *testing.T, ts time.Time, source domain.DataSource) {

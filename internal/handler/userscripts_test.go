@@ -93,7 +93,7 @@ func newUserscriptEnv(t *testing.T, scripts map[string]string, slugs ...string) 
 		t.Fatalf("Login: %v", err)
 	}
 	mux := http.NewServeMux()
-	NewUserscriptsHandler(service.NewUserscriptService(storage, auth, service.NewDefinitionService(registry), userscriptBaseURL)).RegisterRoutes(mux)
+	NewUserscriptsHandler(service.NewUserscriptService(storage, auth, service.NewDefinitionService(registry), userscriptBaseURL)).RegisterRoutes(&MuxWithScope{mux})
 	return &userscriptEnv{t: t, auth: auth, db: db, server: RequireAuth(auth)(mux), session: &http.Cookie{Name: "session", Value: token}}
 }
 
@@ -443,11 +443,11 @@ func TestUserscriptDownloadRejectsBadKeys(t *testing.T) {
 	e := newUserscriptEnv(t, userscriptFiles, keySlugs...)
 	ctx := context.Background()
 	abcKey := embeddedKey(t, assertFullScript(t, serve(e, http.MethodGet, "/userscripts/abc.user.js")))
-	_, fullKey, err := e.auth.CreateKey(ctx, "script", domain.OtherScope)
+	_, fullKey, err := e.auth.CreateKey(ctx, "script", domain.TrackersReadScope.Scopes())
 	if err != nil {
 		t.Fatalf("CreateKey: %v", err)
 	}
-	revokedID, revoked, err := e.auth.CreateUserscriptKey(ctx, 1, "xyz", "old laptop")
+	revokedID, revoked, err := e.auth.CreateUserscriptKey(ctx, "xyz", "old laptop")
 	if err != nil {
 		t.Fatalf("CreateUserscriptKey: %v", err)
 	}

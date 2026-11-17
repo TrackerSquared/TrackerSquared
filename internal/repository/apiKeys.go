@@ -26,7 +26,7 @@ func NewAPIKeysRepository(db *sql.DB) *APIKeysRepository {
 func (r *APIKeysRepository) Create(ctx context.Context, key domain.APIKey) (int64, error) {
 	query := `
 	INSERT INTO api_keys(name, key_hash, prefix, scope, tracker_slug, device, created_at, last_used_at)
-	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+	VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 	`
 
 	now := time.Now().UTC()

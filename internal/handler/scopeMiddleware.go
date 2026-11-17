@@ -27,11 +27,11 @@ func requireScope(scope domain.KeyScope, next http.HandlerFunc) http.HandlerFunc
 
 		keyScopes, ok := ScopeFrom(r.Context())
 		if !ok {
-			http.Error(w, http.StatusText(http.StatusUnauthorized), http.StatusUnauthorized)
+			http.Error(w, "invalid scope for key", http.StatusForbidden)
 			return
 		}
 		if _, ok := keyScopes[scope]; !ok {
-			http.Error(w, http.StatusText(http.StatusUnauthorized), http.StatusUnauthorized)
+			http.Error(w, "invalid scope for key", http.StatusForbidden)
 			return
 		}
 		next.ServeHTTP(w, r)
@@ -42,13 +42,13 @@ func requireSlug(queryVal string, next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		slug, ok := SlugFrom(r.Context())
 		if !ok {
-			http.Error(w, http.StatusText(http.StatusUnauthorized), http.StatusUnauthorized)
+			next.ServeHTTP(w, r)
 			return
 		}
 		if r.PathValue(queryVal) == slug {
 			next.ServeHTTP(w, r)
 			return
 		}
-		http.Error(w, http.StatusText(http.StatusUnauthorized), http.StatusUnauthorized)
+		http.Error(w, "invalid tracker for key", http.StatusForbidden)
 	}
 }

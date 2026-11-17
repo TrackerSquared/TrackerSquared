@@ -2,6 +2,7 @@ package domain
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -83,6 +84,10 @@ func AllScopes() KeyScopes {
 }
 
 func NewKeyScopes(scopes []string) (KeyScopes, error) {
+	if len(scopes) == 0 {
+		return nil, fmt.Errorf("must specify scope(s): %w", ErrBadRequest)
+	}
+
 	allScopes := AllScopes()
 	keyScopes := KeyScopes(make(map[KeyScope]struct{}, len(scopes)))
 	for _, s := range scopes {
@@ -105,6 +110,15 @@ func (s *KeyScopes) String() string {
 	}
 	slices.Sort(keys)
 	return strings.Join(keys, ",")
+}
+
+func (s *KeyScopes) MarshalJSON() ([]byte, error) {
+	keys := make([]string, 0, len(*s))
+	for k := range *s {
+		keys = append(keys, string(k))
+	}
+	slices.Sort(keys)
+	return json.Marshal(keys)
 }
 
 type APIKeyRepository interface {
