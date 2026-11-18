@@ -244,6 +244,7 @@ func (d *Demo) generateTrackerData(ctx context.Context, r *rand.Rand, startDate 
 	currentTime := startDate
 	now := time.Now().UTC()
 	data := getInitialDP(currentTime, tracker.Definition.Metrics)
+	rate := NewTrackerRates(r)
 	for currentTime.Before(now) {
 		dataBytes, err := json.Marshal(data)
 		if err != nil {
@@ -262,6 +263,7 @@ func (d *Demo) generateTrackerData(ctx context.Context, r *rand.Rand, startDate 
 		}
 		currentTime = currentTime.Add(interval)
 		data.Timestamp = &currentTime
+		simulateInterval(r, rate, data, interval)
 		res.Body.Close()
 	}
 	return nil
@@ -298,33 +300,88 @@ func getInitialDP(time time.Time, metrics domain.DataMetrics) handler.DataPointD
 	return dp
 }
 
-type trackerRates struct {
-	// rate at which upload increase per interval (GiB / interval)
-	uploadRate float64
-	// rate at which snatch event occurs per interval (sntaches / interval)
-	snatchRate float64
-	// rate at which bonus increase relative to seedsize (seedsize * bonusRate / interval)
-	bonusRate float64
-	// rate at which seeding changes (not including snatches)
-	seedingRate float64
-	// rate at which upload events occur
-	uploadsRate float64
-	// rate at which token events occur
-	tokenEvents float64
-	// required ratio based on downloaded
-	requiredRatio float64
+func simulateInterval(r *rand.Rand, rate *trackerRates, data handler.DataPointDTO, interval time.Duration) {
+	for range rate.uploadEventRate.Sample(r) {
+		uploadSize := randSize(r)
+		addIfPresent(data.Seedsize, units.Seedsize(uploadSize))
+		addIfPresent(data.Seeding, 1)
+		addIfPresent(data.Uploads, 1)
+		addIfPresent(data.Upload, units.ByteSize(uploadSize*int64(LogNormal{Mean: 0, SD: 1}.Sample(r)+1)))
+	}
+	for range rate.snatchEventRate.Sample(r) {
+		downloadSize := randSize(r)
+		addIfPresent(data.Download, units.ByteSize(downloadSize))
+		addIfPresent(data.Seedsize, units.Seedsize(downloadSize))
+		addIfPresent(data.Snatched, 1)
+	}
+	for range rate.snatchEventRate.Sample(r) {
+		addIfPresent(data.Tokens, 1)
+	}
+	v := Normal{Mean: 0, SD: 1}.Sample(r)
+	positiveSeeding := 1
+	if v <= 0 {
+		positiveSeeding = -1
+	}
+	for range rate.seedingEventRate.Sample(r) {
+		size := randSize(r)
+		addIfPresent(data.Seeding, positiveSeeding)
+		addIfPresent(data.Seedsize, units.Seedsize(int64(positiveSeeding)*size))
+	}
+
+	bonus := rate.bonusRate.Sample(r)
+	if data.Seedsize != nil {
+		upload := rate.uploadRate.Sample(r)
+		addIfPresent(data.Upload, units.ByteSize(float64(*data.Seedsize)*upload))
+		addIfPresent(data.BonusPoints, float64(*data.Seedsize/107374182400)*bonus)
+	} else {
+		addIfPresent(data.Upload, units.ByteSize(randSize(r)))
+		addIfPresent(data.BonusPoints, bonus)
+	}
+
+	addIfPresent(data.AvgSeedtime, units.GetDuration(interval*time.Duration(0.9+0.1*r.Float64())))
 }
 
-func (r trackerRates) normalise(interval time.Duration) trackerRates {
-	rate := interval.Hours() / 24
-	return trackerRates{
-		uploadRate:    r.uploadRate / rate,
-		snatchRate:    r.snatchRate / rate,
-		bonusRate:     r.bonusRate / rate,
-		seedingRate:   r.seedingRate / rate,
-		uploadsRate:   r.uploadRate / rate,
-		tokenEvents:   r.tokenEvents / rate,
-		requiredRatio: r.requiredRatio / rate,
+func addIfPresent[T domain.Number](dst *T, v T) {
+	if dst != nil {
+		*dst += v
+	}
+}
+
+type trackerRates struct {
+	uploadEventRate  Count
+	snatchEventRate  Count
+	tokenEventRate   Count
+	uploadRate       Amount
+	bonusRate        Amount
+	seedingEventRate Count
+}
+
+func NewTrackerRates(r *rand.Rand) *trackerRates {
+	return &trackerRates{
+		uploadEventRate: Events{
+			Mean: LogNormal{Mean: 1, SD: 1}.Sample(r),
+			SD:   LogNormal{Mean: 1, SD: 1}.Sample(r),
+		},
+		snatchEventRate: Events{
+			Mean: LogNormal{Mean: 5, SD: 3}.Sample(r),
+			SD:   LogNormal{Mean: 5, SD: 10}.Sample(r),
+		},
+		tokenEventRate: Events{
+			Mean: LogNormal{Mean: 0.5, SD: 0.1}.Sample(r),
+			SD:   LogNormal{Mean: 0.5, SD: 1}.Sample(r),
+		},
+		uploadRate: LogNormal{
+			Mean: LogNormal{Mean: 0.01, SD: 0.01}.Sample(r),
+			SD:   LogNormal{Mean: 0.1, SD: 0.25}.Sample(r),
+		},
+		bonusRate: Normal{
+			Mean: LogNormal{Mean: 1000, SD: 50}.Sample(r),
+			SD:   LogNormal{Mean: 10, SD: 1}.Sample(r),
+		},
+		seedingEventRate: Events{
+			Mean: LogNormal{Mean: 10, SD: 1}.Sample(r),
+			SD:   LogNormal{Mean: 0.1, SD: 0.1}.Sample(r),
+		},
 	}
 }
 
@@ -335,4 +392,8 @@ func randate(r *rand.Rand) time.Time {
 
 	sec := r.Int63n(delta) + min
 	return time.Unix(sec, 0)
+}
+
+func randSize(r *rand.Rand) int64 {
+	return int64(LogNormal{Mean: 10737418240, SD: 1073741824}.Sample(r))
 }

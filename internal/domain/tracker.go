@@ -97,7 +97,7 @@ type TrackerWithStats struct {
 }
 
 type Number interface {
-	int | int64 | float64 | units.ByteSize | units.Duration
+	int | int64 | float64 | units.ByteSize | units.Duration | units.Seedsize
 }
 
 func (d *DataPoint) ToStats() Stats {
