@@ -1,4 +1,4 @@
-package handler
+package app
 
 import (
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
@@ -167,11 +167,17 @@ func newWebhookReceiver(t *testing.T) *webhookReceiver {
 	return r
 }
 
-func (e *testEnv) webhooks() []webhookDTO {
+// webhook is a webhook as GET /api/settings/webhooks lists it.
+type webhook struct {
+	Name string `json:"name"`
+	URL  string `json:"url"`
+}
+
+func (e *testEnv) webhooks() []webhook {
 	e.t.Helper()
 	rec := e.do(http.MethodGet, "/api/settings/webhooks", nil)
 	assertStatus(e.t, rec, http.StatusOK)
-	return decodeJSON[[]webhookDTO](e.t, rec)
+	return decodeJSON[[]webhook](e.t, rec)
 }
 
 func TestWebhookAddListDelete(t *testing.T) {

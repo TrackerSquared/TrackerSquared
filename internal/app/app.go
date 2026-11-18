@@ -68,6 +68,8 @@ type App struct {
 
 	Auth *service.AuthService
 
+	registry  *tracker.Registry
+	notifier  *notification.Notifier
 	trackers  *service.TrackerService
 	sources   *service.SourcesService
 	jobs      *service.JobsService
@@ -75,6 +77,12 @@ type App struct {
 }
 
 func New(ctx context.Context, cfg Config) (*App, error) {
+	return newApp(ctx, cfg, nil)
+}
+
+// newApp is New with the notification sender swappable, so tests can record what
+// would have been sent. A nil sender uses the real webhook notifier.
+func newApp(ctx context.Context, cfg Config, sender domain.Shoutrrr) (*App, error) {
 	if err := cfg.validate(); err != nil {
 		return nil, err
 	}
@@ -83,7 +91,7 @@ func New(ctx context.Context, cfg Config) (*App, error) {
 	if err != nil {
 		return nil, fmt.Errorf("start database: %w", err)
 	}
-	a, err := build(ctx, cfg, db)
+	a, err := build(ctx, cfg, db, sender)
 	if err != nil {
 		db.Close()
 		return nil, err
@@ -91,7 +99,7 @@ func New(ctx context.Context, cfg Config) (*App, error) {
 	return a, nil
 }
 
-func build(ctx context.Context, cfg Config, db *sql.DB) (*App, error) {
+func build(ctx context.Context, cfg Config, db *sql.DB, sender domain.Shoutrrr) (*App, error) {
 	iconStorage, err := icons.NewIconStorage(cfg.BuiltinIconsDir, cfg.IconDir)
 	if err != nil {
 		return nil, fmt.Errorf("load icon storage: %w", err)
@@ -135,6 +143,9 @@ func build(ctx context.Context, cfg Config, db *sql.DB) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
+	if sender == nil {
+		sender = notifier
+	}
 
 	prowlarrClient := prowlarr.NewProwlarr("", "")
 	prowlarrURL, errURL := settingService.Get(ctx, "prowlarr_url")
@@ -157,7 +168,7 @@ func build(ctx context.Context, cfg Config, db *sql.DB) (*App, error) {
 	notificationBroker := service.NewNotificationBroker()
 	jobsService := service.NewJobsService(jobsRepo, cfg.MinimumSyncFrequency)
 	quiService := service.NewQuiService(quiRepo, quiClient)
-	notifService := service.NewNotificationService(notificationRepo, notifier, notificationBroker)
+	notifService := service.NewNotificationService(notificationRepo, sender, notificationBroker)
 	customMetricService := service.NewCustomMetricService(customRepo)
 	trackerService := service.NewTrackerService(trackerRepo, credRepo, defRegistry, jobsService, sourcesRepo)
 	sourcesService := service.NewSourcesService(sourcesRepo, dataPointRepo, settingService, jobsService, trackerService, cfg.MinimumSyncFrequency)
@@ -211,6 +222,8 @@ func build(ctx context.Context, cfg Config, db *sql.DB) (*App, error) {
 		db:        db,
 		handler:   router,
 		Auth:      auth,
+		registry:  defRegistry,
+		notifier:  notifier,
 		trackers:  trackerService,
 		sources:   sourcesService,
 		jobs:      jobsService,
