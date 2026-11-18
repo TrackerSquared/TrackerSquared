@@ -19,6 +19,7 @@ import (
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 	"github.com/TrackerSquared/TrackerSquared/internal/service"
 	"github.com/TrackerSquared/TrackerSquared/web"
+	"github.com/joho/godotenv"
 )
 
 func main() {
@@ -42,6 +43,10 @@ func main() {
 			return
 		}
 		resetUsername = os.Args[2]
+	}
+
+	if err := godotenv.Load(); err != nil {
+		slog.Debug("No .env found")
 	}
 
 	appConfig, err := config.New()

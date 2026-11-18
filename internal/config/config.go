@@ -2,6 +2,7 @@
 package config
 
 import (
+	"crypto/rand"
 	"encoding/hex"
 	"fmt"
 	"log/slog"
@@ -12,8 +13,6 @@ import (
 	"time"
 
 	"github.com/TrackerSquared/TrackerSquared/internal/platform/units"
-
-	"github.com/joho/godotenv"
 )
 
 type AppConfig struct {
@@ -28,10 +27,6 @@ type AppConfig struct {
 }
 
 func New() (*AppConfig, error) {
-	if err := godotenv.Load(); err != nil {
-		slog.Debug("No .env found")
-	}
-
 	appConfig := &AppConfig{
 		MinimumSyncFrequency: time.Hour,
 	}
@@ -94,6 +89,50 @@ func New() (*AppConfig, error) {
 	default:
 		return nil, fmt.Errorf("bad ALLOW_INSECURE_COOKIES value: %s", allowInsecure)
 	}
+	return appConfig, nil
+}
+
+func NewConfig() (*AppConfig, error) {
+	appConfig := &AppConfig{
+		MinimumSyncFrequency: 365 * 24 * time.Hour,
+	}
+
+	key := make([]byte, 32)
+	_, err := rand.Read(key)
+	if err != nil {
+		return nil, fmt.Errorf("failed to generate key: %w", err)
+	}
+
+	if len(key) != 32 {
+		return nil, fmt.Errorf("encryption key must decode to exactly 32 bytes")
+	}
+	appConfig.SecretKey = key
+
+	dataDir := "./demo"
+	appConfig.DataDir = dataDir
+	if err = os.MkdirAll(appConfig.DataDir, 0755); err != nil {
+		return nil, err
+	}
+	appConfig.DatabaseDir = filepath.Join(dataDir, "db")
+	if err = os.MkdirAll(appConfig.DatabaseDir, 0755); err != nil {
+		return nil, err
+	}
+	appConfig.RegistryDir = filepath.Join(dataDir, "definitions")
+	if err = os.MkdirAll(appConfig.RegistryDir, 0755); err != nil {
+		return nil, err
+	}
+	appConfig.IconDir = filepath.Join(dataDir, "icons")
+	if err = os.MkdirAll(appConfig.IconDir, 0755); err != nil {
+		return nil, err
+	}
+
+	url, err := normaliseURL("http://localhost:8080")
+	if err != nil {
+		return nil, err
+	}
+	appConfig.BaseURL = url
+
+	appConfig.AllowInsecureCookies = false
 	return appConfig, nil
 }
 
