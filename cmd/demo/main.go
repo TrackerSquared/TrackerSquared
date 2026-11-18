@@ -54,7 +54,7 @@ func main() {
 }
 
 func StartServer(ctx context.Context) {
-	demo, err := StartDemo(ctx, ":8080")
+	demo, err := StartDemo(ctx, 50005)
 	if err != nil {
 		slog.Error("failed to start demo server", "error", err)
 		panic(err)
@@ -75,7 +75,7 @@ func StartServer(ctx context.Context) {
 }
 
 func GenerateData(ctx context.Context, params generationParams) {
-	demo, err := StartDemo(ctx, "0.0.0.0:8080")
+	demo, err := StartDemo(ctx, 50005)
 	if err != nil {
 		slog.Error("failed to start demo server", "error", err)
 		return

@@ -9,8 +9,10 @@ import (
 	"fmt"
 	"log/slog"
 	"math/rand"
+	"net"
 	"net/http"
 	"slices"
+	"strconv"
 	"time"
 
 	"github.com/TrackerSquared/TrackerSquared/internal/app"
@@ -21,7 +23,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-const secret = "thisisasecret!!!"
+const secret = "thisisasecret!!!thisisasecret!!!"
 
 type Demo struct {
 	server  *http.Server
@@ -35,7 +37,7 @@ func (d *Demo) addr() string {
 	return "http://localhost:" + d.port
 }
 
-func StartDemo(ctx context.Context, port string) (*Demo, error) {
+func StartDemo(ctx context.Context, port int) (*Demo, error) {
 	appConfig, err := config.NewConfig()
 	if err != nil {
 		slog.Error("failed to load config", "error", err)
@@ -60,16 +62,21 @@ func StartDemo(ctx context.Context, port string) (*Demo, error) {
 	cop := http.NewCrossOriginProtection()
 
 	server := http.Server{
-		Addr:         ":"+port,
+		Addr:         ":" + strconv.Itoa(port),
 		Handler:      cop.Handler(trackerSquared.Handler()),
 		ReadTimeout:  10 * time.Second,
 		WriteTimeout: 10 * time.Second,
 		IdleTimeout:  120 * time.Second,
 	}
 
+	ln, err := net.Listen("tcp", server.Addr)
+	if err != nil {
+		return nil, err
+	}
+
 	go func() {
 		slog.Info("server listening", "port", port)
-		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		if err := server.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			slog.Error("failed to start http server", "error", err)
 			panic(err)
 		}
@@ -78,11 +85,12 @@ func StartDemo(ctx context.Context, port string) (*Demo, error) {
 	demo := &Demo{
 		server: &server,
 		client: &http.Client{},
-		app: trackerSquared,
-		port: port,
+		app:    trackerSquared,
+		port:   strconv.Itoa(port),
 	}
 	err = demo.setupUser(ctx)
 	if err != nil {
+		demo.shutdown(ctx)
 		return nil, err
 	}
 	return demo, nil
@@ -93,8 +101,7 @@ func (d *Demo) shutdown(ctx context.Context) error {
 		slog.Error("http server forced to shutdown", "error", err)
 		return err
 	}
-	d.app.Close()
-	return nil
+	return d.app.Close()
 }
 
 func (d *Demo) setupUser(ctx context.Context) error {
@@ -131,7 +138,7 @@ func (d *Demo) setupUser(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-	defer res.Body.Close()
+		defer res.Body.Close()
 		if res.StatusCode != http.StatusNoContent {
 			return fmt.Errorf("bad response code")
 		}
@@ -163,7 +170,6 @@ func (d *Demo) sendRequest(req *http.Request) (*http.Response, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer res.Body.Close()
 	return res, nil
 }
 
@@ -215,10 +221,10 @@ func (d *Demo) generateTrackers(ctx context.Context, num int) ([]domain.Tracker,
 		if err != nil {
 			return nil, err
 		}
-		defer res.Body.Close()
 		decoder := json.NewDecoder(res.Body)
 		tracker := domain.Tracker{}
 		err = decoder.Decode(&tracker)
+		res.Body.Close()
 		if err != nil {
 			return nil, err
 		}
