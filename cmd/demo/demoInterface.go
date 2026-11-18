@@ -21,19 +21,27 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+const secret = "thisisasecret!!!"
+
 type Demo struct {
 	server  *http.Server
 	client  *http.Client
 	session *http.Cookie
-	addr    string
+	app     *app.App
+	port    string
 }
 
-func StartDemo(ctx context.Context, addr string) (*Demo, error) {
+func (d *Demo) addr() string {
+	return "http://localhost:" + d.port
+}
+
+func StartDemo(ctx context.Context, port string) (*Demo, error) {
 	appConfig, err := config.NewConfig()
 	if err != nil {
 		slog.Error("failed to load config", "error", err)
 		return nil, err
 	}
+	appConfig.SecretKey = []byte(secret)
 
 	trackerSquared, err := app.New(ctx, app.Config{
 		AppConfig:             *appConfig,
@@ -48,17 +56,11 @@ func StartDemo(ctx context.Context, addr string) (*Demo, error) {
 		slog.Error("failed to build app", "error", err)
 		return nil, err
 	}
-	defer trackerSquared.Close()
-
-	if err := trackerSquared.Start(ctx); err != nil {
-		slog.Error("failed to start background jobs", "error", err)
-		return nil, err
-	}
 
 	cop := http.NewCrossOriginProtection()
 
 	server := http.Server{
-		Addr:         addr,
+		Addr:         ":"+port,
 		Handler:      cop.Handler(trackerSquared.Handler()),
 		ReadTimeout:  10 * time.Second,
 		WriteTimeout: 10 * time.Second,
@@ -66,8 +68,8 @@ func StartDemo(ctx context.Context, addr string) (*Demo, error) {
 	}
 
 	go func() {
-		slog.Info("server listening", "address", addr)
-		if err := server.ListenAndServe(); errors.Is(err, http.ErrServerClosed) {
+		slog.Info("server listening", "port", port)
+		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			slog.Error("failed to start http server", "error", err)
 			panic(err)
 		}
@@ -76,7 +78,8 @@ func StartDemo(ctx context.Context, addr string) (*Demo, error) {
 	demo := &Demo{
 		server: &server,
 		client: &http.Client{},
-		addr:   addr,
+		app: trackerSquared,
+		port: port,
 	}
 	err = demo.setupUser(ctx)
 	if err != nil {
@@ -90,11 +93,12 @@ func (d *Demo) shutdown(ctx context.Context) error {
 		slog.Error("http server forced to shutdown", "error", err)
 		return err
 	}
+	d.app.Close()
 	return nil
 }
 
 func (d *Demo) setupUser(ctx context.Context) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, d.addr+"/api/auth/status", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, d.addr()+"/api/auth/status", nil)
 	if err != nil {
 		return err
 	}
@@ -102,6 +106,7 @@ func (d *Demo) setupUser(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	defer res.Body.Close()
 	decoder := json.NewDecoder(res.Body)
 	status := map[string]bool{}
 	err = decoder.Decode(&status)
@@ -118,7 +123,7 @@ func (d *Demo) setupUser(ctx context.Context) error {
 		return err
 	}
 	if needsSetup {
-		req, err = http.NewRequestWithContext(ctx, http.MethodPost, d.addr+"/api/auth/users", bytes.NewReader(loginBytes))
+		req, err = http.NewRequestWithContext(ctx, http.MethodPost, d.addr()+"/api/auth/users", bytes.NewReader(loginBytes))
 		if err != nil {
 			return err
 		}
@@ -126,11 +131,12 @@ func (d *Demo) setupUser(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
+	defer res.Body.Close()
 		if res.StatusCode != http.StatusNoContent {
 			return fmt.Errorf("bad response code")
 		}
 	}
-	req, err = http.NewRequestWithContext(ctx, http.MethodPost, d.addr+"/api/auth/login", bytes.NewReader(loginBytes))
+	req, err = http.NewRequestWithContext(ctx, http.MethodPost, d.addr()+"/api/auth/login", bytes.NewReader(loginBytes))
 	if err != nil {
 		return err
 	}
@@ -138,6 +144,7 @@ func (d *Demo) setupUser(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	defer res.Body.Close()
 	cookies := res.Cookies()
 	for _, c := range cookies {
 		if c.Name == "session" {
@@ -152,15 +159,16 @@ func (d *Demo) setupUser(ctx context.Context) error {
 
 func (d *Demo) sendRequest(req *http.Request) (*http.Response, error) {
 	req.AddCookie(d.session)
-	resp, err := d.client.Do(req)
+	res, err := d.client.Do(req)
 	if err != nil {
 		return nil, err
 	}
-	return resp, nil
+	defer res.Body.Close()
+	return res, nil
 }
 
-func (d *Demo) generateTrackers(ctx context.Context, num int) ([]int64, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, d.addr+"/api/definitions", nil)
+func (d *Demo) generateTrackers(ctx context.Context, num int) ([]domain.Tracker, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, d.addr()+"/api/definitions", nil)
 	if err != nil {
 		return nil, err
 	}
@@ -168,6 +176,7 @@ func (d *Demo) generateTrackers(ctx context.Context, num int) ([]int64, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer res.Body.Close()
 
 	decoder := json.NewDecoder(res.Body)
 	defs := []domain.Definition{}
@@ -185,7 +194,7 @@ func (d *Demo) generateTrackers(ctx context.Context, num int) ([]int64, error) {
 		defs[i], defs[j] = defs[j], defs[i]
 	})
 	defs = defs[0:num]
-	trackers := make([]int64, 0, len(defs))
+	trackers := make([]domain.Tracker, 0, len(defs))
 	for _, def := range defs {
 		create := handler.CreateTrackerRequest{
 			Name:     def.Name,
@@ -198,7 +207,7 @@ func (d *Demo) generateTrackers(ctx context.Context, num int) ([]int64, error) {
 		if err != nil {
 			return nil, err
 		}
-		req, err := http.NewRequestWithContext(ctx, http.MethodPost, d.addr+"/api/trackers", bytes.NewReader(createBytes))
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, d.addr()+"/api/trackers", bytes.NewReader(createBytes))
 		if err != nil {
 			return nil, err
 		}
@@ -206,13 +215,14 @@ func (d *Demo) generateTrackers(ctx context.Context, num int) ([]int64, error) {
 		if err != nil {
 			return nil, err
 		}
+		defer res.Body.Close()
 		decoder := json.NewDecoder(res.Body)
 		tracker := domain.Tracker{}
 		err = decoder.Decode(&tracker)
 		if err != nil {
 			return nil, err
 		}
-		trackers = append(trackers, tracker.ID)
+		trackers = append(trackers, tracker)
 	}
 	return trackers, nil
 }

@@ -15,7 +15,6 @@ type generationParams struct {
 	NumTrackers int
 	NumDays     int
 	Interval    string
-	Seed        int64
 }
 
 func main() {
@@ -41,7 +40,6 @@ func main() {
 	generateCmd.Flags().IntVarP(&params.NumTrackers, "trackers", "t", 3, "number of trackers to simulate")
 	generateCmd.Flags().IntVarP(&params.NumDays, "days", "d", 31, "numbers of days to simulate")
 	generateCmd.Flags().StringVarP(&params.Interval, "interval", "i", "6h", "time between each datapoint")
-	generateCmd.Flags().Int64VarP(&params.Seed, "seed", "s", 1, "seed used for generation")
 
 	startCmd := &cobra.Command{
 		Use:   "start",
@@ -83,7 +81,10 @@ func GenerateData(ctx context.Context, params generationParams) {
 		return
 	}
 
-	demo.generateTrackers(ctx, params.NumTrackers)
+	_, err = demo.generateTrackers(ctx, params.NumTrackers)
+	if err != nil {
+		slog.Error("failed to generate trackers", "error", err)
+	}
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
