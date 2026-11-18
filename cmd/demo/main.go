@@ -2,21 +2,21 @@ package main
 
 import (
 	"context"
-	"errors"
-	"log"
 	"log/slog"
-	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
-	"github.com/TrackerSquared/TrackerSquared/internal/app"
-	"github.com/TrackerSquared/TrackerSquared/internal/config"
-	"github.com/TrackerSquared/TrackerSquared/web"
 	"github.com/spf13/cobra"
-	"golang.org/x/crypto/bcrypt"
 )
+
+type generationParams struct {
+	NumTrackers int
+	NumDays     int
+	Interval    string
+	Seed        int64
+}
 
 func main() {
 	slogHandler := slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
@@ -32,11 +32,16 @@ func main() {
 		Short: "used to generate and run demo data on a server",
 	}
 
+	params := generationParams{}
 	generateCmd := &cobra.Command{
 		Use:   "generate",
 		Short: "generates sample data",
-		Run:   func(cmd *cobra.Command, args []string) { GenerateData(ctx) },
+		Run:   func(cmd *cobra.Command, args []string) { GenerateData(ctx, params) },
 	}
+	generateCmd.Flags().IntVarP(&params.NumTrackers, "trackers", "t", 3, "number of trackers to simulate")
+	generateCmd.Flags().IntVarP(&params.NumDays, "days", "d", 31, "numbers of days to simulate")
+	generateCmd.Flags().StringVarP(&params.Interval, "interval", "i", "6h", "time between each datapoint")
+	generateCmd.Flags().Int64VarP(&params.Seed, "seed", "s", 1, "seed used for generation")
 
 	startCmd := &cobra.Command{
 		Use:   "start",
@@ -50,89 +55,41 @@ func main() {
 	}
 }
 
-func StartDemoServer(ctx context.Context, addr string) (*http.Server, error) {
-	appConfig, err := config.NewConfig()
-	if err != nil {
-		slog.Error("failed to load config", "error", err)
-		return nil, err
-	}
-
-	trackerSquared, err := app.New(ctx, app.Config{
-		AppConfig:             *appConfig,
-		BuiltinDefinitionsDir: "./definitions",
-		BuiltinIconsDir:       "./icons",
-		UserscriptsDir:        "./userscripts",
-		BcryptCost:            bcrypt.MinCost,
-		HostRateLimit:         5 * time.Second,
-		Frontend:              web.DistFS(),
-	})
-	if err != nil {
-		slog.Error("failed to build app", "error", err)
-		return nil, err
-	}
-	defer trackerSquared.Close()
-
-	if err := trackerSquared.Start(ctx); err != nil {
-		slog.Error("failed to start background jobs", "error", err)
-		return nil, err
-	}
-
-	cop := http.NewCrossOriginProtection()
-
-	server := http.Server{
-		Addr:         addr,
-		Handler:      cop.Handler(trackerSquared.Handler()),
-		ReadTimeout:  10 * time.Second,
-		WriteTimeout: 10 * time.Second,
-		IdleTimeout:  120 * time.Second,
-	}
-
-	go func() {
-		slog.Info("server listening", "address", addr)
-		if err := server.ListenAndServe(); errors.Is(err, http.ErrServerClosed) {
-			slog.Error("failed to start http server", "error", err)
-			panic(err)
-		}
-	}()
-	return &server, nil
-}
-
-func GenerateData(ctx context.Context) {
-	server, err := StartDemoServer(ctx, "0.0.0.0:8080")
+func StartServer(ctx context.Context) {
+	demo, err := StartDemo(ctx, ":8080")
 	if err != nil {
 		slog.Error("failed to start demo server", "error", err)
-		return
+		panic(err)
 	}
 
 	<-ctx.Done()
-	log.Println("Shut down signal received")
+	slog.Info("Shut down signal received")
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	if err := server.Shutdown(shutdownCtx); err != nil {
-		slog.Error("http server forced to shutdown", "error", err)
+	err = demo.shutdown(shutdownCtx)
+	if err != nil {
 		panic(err)
 	}
 
 	slog.Info("application exited")
 }
 
-func StartServer(ctx context.Context) {
-	server, err := StartDemoServer(ctx, ":8080")
+func GenerateData(ctx context.Context, params generationParams) {
+	demo, err := StartDemo(ctx, "0.0.0.0:8080")
 	if err != nil {
 		slog.Error("failed to start demo server", "error", err)
-		panic(err)
+		return
 	}
 
-	<-ctx.Done()
-	log.Println("Shut down signal received")
+	demo.generateTrackers(ctx, params.NumTrackers)
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	if err := server.Shutdown(shutdownCtx); err != nil {
-		slog.Error("http server forced to shutdown", "error", err)
+	err = demo.shutdown(shutdownCtx)
+	if err != nil {
 		panic(err)
 	}
 

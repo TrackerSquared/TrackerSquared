@@ -1,0 +1,227 @@
+package main
+
+import (
+	"bytes"
+	"cmp"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"math/rand"
+	"net/http"
+	"slices"
+	"time"
+
+	"github.com/TrackerSquared/TrackerSquared/internal/app"
+	"github.com/TrackerSquared/TrackerSquared/internal/config"
+	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+	"github.com/TrackerSquared/TrackerSquared/internal/handler"
+	"github.com/TrackerSquared/TrackerSquared/web"
+	"golang.org/x/crypto/bcrypt"
+)
+
+type Demo struct {
+	server  *http.Server
+	client  *http.Client
+	session *http.Cookie
+	addr    string
+}
+
+func StartDemo(ctx context.Context, addr string) (*Demo, error) {
+	appConfig, err := config.NewConfig()
+	if err != nil {
+		slog.Error("failed to load config", "error", err)
+		return nil, err
+	}
+
+	trackerSquared, err := app.New(ctx, app.Config{
+		AppConfig:             *appConfig,
+		BuiltinDefinitionsDir: "./definitions",
+		BuiltinIconsDir:       "./icons",
+		UserscriptsDir:        "./userscripts",
+		BcryptCost:            bcrypt.MinCost,
+		HostRateLimit:         5 * time.Second,
+		Frontend:              web.DistFS(),
+	})
+	if err != nil {
+		slog.Error("failed to build app", "error", err)
+		return nil, err
+	}
+	defer trackerSquared.Close()
+
+	if err := trackerSquared.Start(ctx); err != nil {
+		slog.Error("failed to start background jobs", "error", err)
+		return nil, err
+	}
+
+	cop := http.NewCrossOriginProtection()
+
+	server := http.Server{
+		Addr:         addr,
+		Handler:      cop.Handler(trackerSquared.Handler()),
+		ReadTimeout:  10 * time.Second,
+		WriteTimeout: 10 * time.Second,
+		IdleTimeout:  120 * time.Second,
+	}
+
+	go func() {
+		slog.Info("server listening", "address", addr)
+		if err := server.ListenAndServe(); errors.Is(err, http.ErrServerClosed) {
+			slog.Error("failed to start http server", "error", err)
+			panic(err)
+		}
+	}()
+
+	demo := &Demo{
+		server: &server,
+		client: &http.Client{},
+		addr:   addr,
+	}
+	err = demo.setupUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return demo, nil
+}
+
+func (d *Demo) shutdown(ctx context.Context) error {
+	if err := d.server.Shutdown(ctx); err != nil {
+		slog.Error("http server forced to shutdown", "error", err)
+		return err
+	}
+	return nil
+}
+
+func (d *Demo) setupUser(ctx context.Context) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, d.addr+"/api/auth/status", nil)
+	if err != nil {
+		return err
+	}
+	res, err := d.client.Do(req)
+	if err != nil {
+		return err
+	}
+	decoder := json.NewDecoder(res.Body)
+	status := map[string]bool{}
+	err = decoder.Decode(&status)
+	if err != nil {
+		return err
+	}
+	needsSetup, ok := status["setup_required"]
+	if !ok {
+		return fmt.Errorf("unknown status")
+	}
+	loginDetails := map[string]string{"username": "demo", "password": "demo"}
+	loginBytes, err := json.Marshal(loginDetails)
+	if err != nil {
+		return err
+	}
+	if needsSetup {
+		req, err = http.NewRequestWithContext(ctx, http.MethodPost, d.addr+"/api/auth/users", bytes.NewReader(loginBytes))
+		if err != nil {
+			return err
+		}
+		res, err = d.client.Do(req)
+		if err != nil {
+			return err
+		}
+		if res.StatusCode != http.StatusNoContent {
+			return fmt.Errorf("bad response code")
+		}
+	}
+	req, err = http.NewRequestWithContext(ctx, http.MethodPost, d.addr+"/api/auth/login", bytes.NewReader(loginBytes))
+	if err != nil {
+		return err
+	}
+	res, err = d.client.Do(req)
+	if err != nil {
+		return err
+	}
+	cookies := res.Cookies()
+	for _, c := range cookies {
+		if c.Name == "session" {
+			d.session = c
+		}
+	}
+	if d.session == nil {
+		return fmt.Errorf("failed to get session cookie")
+	}
+	return nil
+}
+
+func (d *Demo) sendRequest(req *http.Request) (*http.Response, error) {
+	req.AddCookie(d.session)
+	resp, err := d.client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	return resp, nil
+}
+
+func (d *Demo) generateTrackers(ctx context.Context, num int) ([]int64, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, d.addr+"/api/definitions", nil)
+	if err != nil {
+		return nil, err
+	}
+	res, err := d.sendRequest(req)
+	if err != nil {
+		return nil, err
+	}
+
+	decoder := json.NewDecoder(res.Body)
+	defs := []domain.Definition{}
+	err = decoder.Decode(&defs)
+	if err != nil {
+		return nil, err
+	}
+	if len(defs) < num {
+		return nil, fmt.Errorf("not enough trackers")
+	}
+	slices.SortFunc(defs, func(a, b domain.Definition) int {
+		return cmp.Compare(a.Name, b.Name)
+	})
+	rand.Shuffle(len(defs), func(i, j int) {
+		defs[i], defs[j] = defs[j], defs[i]
+	})
+	defs = defs[0:num]
+	trackers := make([]int64, 0, len(defs))
+	for _, def := range defs {
+		create := handler.CreateTrackerRequest{
+			Name:     def.Name,
+			URL:      def.DefaultURLs[0],
+			Slug:     def.Slug,
+			JoinDate: new(randate()),
+			IsActive: true,
+		}
+		createBytes, err := json.Marshal(create)
+		if err != nil {
+			return nil, err
+		}
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, d.addr+"/api/trackers", bytes.NewReader(createBytes))
+		if err != nil {
+			return nil, err
+		}
+		res, err := d.sendRequest(req)
+		if err != nil {
+			return nil, err
+		}
+		decoder := json.NewDecoder(res.Body)
+		tracker := domain.Tracker{}
+		err = decoder.Decode(&tracker)
+		if err != nil {
+			return nil, err
+		}
+		trackers = append(trackers, tracker.ID)
+	}
+	return trackers, nil
+}
+
+func randate() time.Time {
+	min := time.Now().Add(-time.Hour * 24 * 365).Unix()
+	max := time.Now().UTC().Unix()
+	delta := max - min
+
+	sec := rand.Int63n(delta) + min
+	return time.Unix(sec, 0)
+}
