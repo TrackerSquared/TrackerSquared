@@ -1,0 +1,150 @@
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { AnimatePresence, motion } from "motion/react";
+import { Link } from "react-router-dom";
+import { revokeApiKey } from "../../../api/apiKeys";
+import { getApiErrorMessage, isNotFoundError } from "../../../api/client";
+import { apiKeysChanged } from "../../../api/invalidation";
+import { queries } from "../../../api/queries";
+import { useNotification } from "../../../context/NotificationContext";
+import type { ApiKey } from "../../../types/apiKeys";
+import type { Tracker } from "../../../types/tracker";
+import { groupApiKeys } from "../../../utils/apiKeys";
+import { describeUserAgent } from "../../../utils/userAgent";
+import { trackerPath } from "../../../utils/trackers";
+import { Alert } from "../../ui/Alert";
+import { Button } from "../../ui/Button";
+import { PlusIcon } from "../../ui/icons";
+import { CountBadge, SectionCard, SectionEmpty, SectionSkeleton } from "../../ui/SectionCard";
+import { TrackerAvatar } from "../../ui/TrackerAvatar";
+import { ApiKeyRow } from "./ApiKeyRow";
+import { CreateKeyPanel } from "./CreateKeyPanel";
+
+const PANEL_TRANSITION = { duration: 0.3, ease: [0.16, 1, 0.3, 1] } as const;
+
+const GROUP_HEADING = "text-2xs font-bold uppercase tracking-wider text-fg-subtle";
+
+export function ApiKeysCard() {
+    const keysQuery = useQuery(queries.auth.keys());
+    // Only for names and icons; without it, groups fall back to the slug.
+    const { data: trackers } = useQuery(queries.trackers.list());
+    // Loaded up front so the create panel opens at its full height in one go,
+    // rather than opening on a placeholder and then jumping.
+    useQuery(queries.auth.keyScopes());
+    const { success, error } = useNotification();
+    const [creating, setCreating] = useState(false);
+
+    const trackerBySlug = useMemo(() => new Map<string, Tracker>((trackers ?? []).map((t) => [t.slug, t])), [trackers]);
+    const groups = useMemo(() => groupApiKeys(keysQuery.data ?? []), [keysQuery.data]);
+
+    const handleRevoke = async (key: ApiKey) => {
+        const label = key.tracker_slug ? `the ${describeUserAgent(key.device)} key` : `"${key.name}"`;
+        try {
+            await revokeApiKey(key.id);
+            success(`Revoked ${label}.`);
+            await apiKeysChanged();
+        } catch (err) {
+            if (isNotFoundError(err)) {
+                // Already gone, e.g. revoked in another tab: just catch up.
+                success("That key was already revoked.");
+                await apiKeysChanged();
+                return;
+            }
+            error(`Couldn't revoke ${label}: ${getApiErrorMessage(err)}`);
+        }
+    };
+
+    const keys = keysQuery.data ?? [];
+
+    return (
+        <SectionCard
+            title="API keys"
+            badge={keysQuery.isSuccess && <CountBadge count={keys.length} noun="key" />}
+            subtitle="Let userscripts and other tools use the API without signing in."
+            actions={
+                !creating && (
+                    <Button variant="primary" size="sm" icon={<PlusIcon />} onClick={() => setCreating(true)}>
+                        Create key
+                    </Button>
+                )
+            }
+        >
+            <div>
+                {/* Slides open and closed; the gap below it is inside, so it
+                    shrinks with the panel instead of jumping at the end. */}
+                <AnimatePresence initial={false}>
+                    {creating && (
+                        <motion.div
+                            key="create"
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: "auto", opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={PANEL_TRANSITION}
+                            className="overflow-hidden"
+                        >
+                            <div className="pb-4">
+                                <CreateKeyPanel onDone={() => setCreating(false)} />
+                            </div>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+
+                {keysQuery.isPending ? (
+                    <SectionSkeleton />
+                ) : keysQuery.isError ? (
+                    <Alert tone="error">Couldn't load API keys: {getApiErrorMessage(keysQuery.error)}</Alert>
+                ) : keys.length === 0 ? (
+                    !creating && <SectionEmpty message="No keys yet. Installing a userscript creates one for that browser; create one here for anything else." />
+                ) : (
+                    <div className="space-y-6">
+                        {groups.userscripts.length > 0 && (
+                            <div className="space-y-3">
+                                <div>
+                                    <h3 className={GROUP_HEADING}>Userscripts</h3>
+                                    <p className="text-2xs text-fg-muted mt-0.5">
+                                        Each install has its own key. Revoking one stops the script on that device until it's reinstalled.
+                                    </p>
+                                </div>
+                                {groups.userscripts.map((group) => {
+                                    const tracker = trackerBySlug.get(group.slug);
+                                    return (
+                                        <div key={group.slug}>
+                                            <div className="flex items-center gap-2 py-1">
+                                                <TrackerAvatar slug={group.slug} label={tracker?.definition?.abbr} name={tracker?.name ?? group.slug} size="2xs" />
+                                                {tracker ? (
+                                                    <Link to={trackerPath(tracker)} className="text-sm font-semibold text-fg hover:text-accent-fg truncate">
+                                                        {tracker.name}
+                                                    </Link>
+                                                ) : (
+                                                    <span className="text-sm font-semibold text-fg truncate">{group.slug}</span>
+                                                )}
+                                                <span className="text-2xs text-fg-subtle">
+                                                    {group.keys.length} {group.keys.length === 1 ? "install" : "installs"}
+                                                </span>
+                                            </div>
+                                            <ul className="-mx-2 divide-y divide-line-subtle">
+                                                {group.keys.map((key) => (
+                                                    <ApiKeyRow key={key.id} apiKey={key} onRevoke={handleRevoke} />
+                                                ))}
+                                            </ul>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
+                        {groups.other.length > 0 && (
+                            <div className="space-y-1">
+                                <h3 className={GROUP_HEADING}>{groups.userscripts.length > 0 ? "Other keys" : "Keys"}</h3>
+                                <ul className="-mx-2 divide-y divide-line-subtle">
+                                    {groups.other.map((key) => (
+                                        <ApiKeyRow key={key.id} apiKey={key} onRevoke={handleRevoke} />
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
+                    </div>
+                )}
+            </div>
+        </SectionCard>
+    );
+}

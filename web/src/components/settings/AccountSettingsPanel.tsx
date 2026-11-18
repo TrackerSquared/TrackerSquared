@@ -6,7 +6,8 @@ import { useLogout } from "../../hooks/useLogout";
 import { formatDate } from "../../utils/format";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
-import { SectionCard, SectionEmpty, SectionSkeleton } from "../ui/SectionCard";
+import { SectionCard, SectionSkeleton } from "../ui/SectionCard";
+import { ApiKeysCard } from "./apiKeys/ApiKeysCard";
 import { ChangePasswordModal } from "./ChangePasswordModal";
 import { SettingRow, SettingRows } from "./SettingRow";
 import { SettingsPanelHeader } from "./SettingsPanelHeader";
@@ -49,9 +50,7 @@ export function AccountSettingsPanel() {
                 )}
             </SectionCard>
 
-            <SectionCard title="API keys">
-                <SectionEmpty message="Keys let userscripts and other tools send data without signing in. Coming soon." />
-            </SectionCard>
+            <ApiKeysCard />
         </div>
     );
 }
