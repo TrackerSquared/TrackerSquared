@@ -34,7 +34,10 @@ func (h *UserscriptsHandler) getUserscript(w http.ResponseWriter, r *http.Reques
 	userscriptQuery := domain.UserscriptQuery{}
 
 	if apiKey := query.Get("api_key"); apiKey != "" {
-		userscriptQuery.APIKey = &apiKey
+		userscriptQuery.APIKey = apiKey
+	} else {
+		http.Error(w, "missing api key", http.StatusBadRequest)
+		return
 	}
 	if cooldownMinutes := query.Get("cooldown"); cooldownMinutes != "" {
 		parseMinutes, err := strconv.Atoi(cooldownMinutes)

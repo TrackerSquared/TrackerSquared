@@ -107,16 +107,6 @@ func (s *UserscriptService) WriteFile(ctx context.Context, w io.Writer, fileName
 		return err
 	}
 
-	var key string
-	if queryData.APIKey == nil {
-		_, key, err = s.authService.CreateUserscriptKey(ctx, slug, device)
-		if err != nil {
-			return err
-		}
-	} else {
-		key = *queryData.APIKey
-	}
-
 	if queryData.CooldownMinutes != nil {
 		userscriptData.CooldownMinutes = *queryData.CooldownMinutes
 	}
@@ -129,7 +119,7 @@ func (s *UserscriptService) WriteFile(ctx context.Context, w io.Writer, fileName
 	if queryData.BackoffMinutes != nil {
 		userscriptData.BackoffMinutes = *queryData.BackoffMinutes
 	}
-	apiKey, err := s.authService.GetKey(ctx, key)
+	apiKey, err := s.authService.GetKey(ctx, queryData.APIKey)
 	if err != nil {
 		return err
 	}
@@ -139,8 +129,7 @@ func (s *UserscriptService) WriteFile(ctx context.Context, w io.Writer, fileName
 	if apiKey.TrackerSlug == nil || *apiKey.TrackerSlug != slug {
 		return fmt.Errorf("key not valid for tracker: %w", domain.ErrInvalidCredentials)
 	}
-	userscriptData.APIKey = key
-	queryData.APIKey = &key
+	userscriptData.APIKey = queryData.APIKey
 
 	userscriptData.Queries = queryData.QueryString()
 

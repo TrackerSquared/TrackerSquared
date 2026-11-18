@@ -25,7 +25,7 @@ type UserscriptQuery struct {
 	CooldownNotifs  *int
 	RetryCount      *int
 	BackoffMinutes  *int
-	APIKey          *string
+	APIKey          string
 }
 
 func (q UserscriptQuery) QueryString() string {
@@ -42,9 +42,7 @@ func (q UserscriptQuery) QueryString() string {
 	if q.BackoffMinutes != nil {
 		vals.Set("backoff", strconv.Itoa(*q.BackoffMinutes))
 	}
-	if q.APIKey != nil {
-		vals.Set("api_key", *q.APIKey)
-	}
+	vals.Set("api_key", q.APIKey)
 
 	encoded := vals.Encode()
 	if encoded == "" {

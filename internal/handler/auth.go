@@ -43,6 +43,7 @@ func (h *AuthHandler) RegisterRoutes(mux *MuxWithScope) {
 
 	mux.HandleFuncSessionOnly("GET /api/auth/keys", h.keys)
 	mux.HandleFuncSessionOnly("POST /api/auth/keys", h.newKey)
+	mux.HandleFuncSessionOnly("POST /api/auth/keys/userscripts", h.newUserscriptKey)
 	mux.HandleFuncSessionOnly("DELETE /api/auth/keys/{id}", h.deleteKey)
 	mux.HandleFuncSessionOnly("GET /api/auth/keys/scopes", h.scopes)
 }
@@ -246,6 +247,36 @@ func (h *AuthHandler) newKey(w http.ResponseWriter, r *http.Request) {
 		Key string `json:"key"`
 	}{}
 	key.ID, key.Key, err = h.authService.CreateKey(r.Context(), keyValues.Name, keyValues.Scopes)
+	if err != nil {
+		if errors.Is(err, domain.ErrBadRequest) {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		http.Error(w, "failed to generate key", http.StatusInternalServerError)
+		return
+	}
+	sendJSON(w, http.StatusCreated, key)
+}
+
+func (h *AuthHandler) newUserscriptKey(w http.ResponseWriter, r *http.Request) {
+	var keyValues struct {
+		Slug string `json:"slug"`
+	}
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+
+	var err error
+	if err = dec.Decode(&keyValues); err != nil {
+		slog.Debug("invalid request body", "error", err)
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	key := struct {
+		ID  int64  `json:"id"`
+		Key string `json:"key"`
+	}{}
+	key.ID, key.Key, err = h.authService.CreateUserscriptKey(r.Context(), keyValues.Slug, r.UserAgent())
 	if err != nil {
 		if errors.Is(err, domain.ErrBadRequest) {
 			http.Error(w, err.Error(), http.StatusBadRequest)
