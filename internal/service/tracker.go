@@ -73,10 +73,11 @@ func (s *TrackerService) GetTrackerByID(ctx context.Context, trackerID int64) (*
 }
 
 func (s *TrackerService) AddTracker(ctx context.Context, tracker *domain.Tracker) error {
-	_, ok := s.registry.Find("", tracker.Slug)
+	def, ok := s.registry.Find("", tracker.Slug)
 	if !ok {
 		return fmt.Errorf("tracker does not have a corrosponding matching definition: %w", domain.ErrDefinitionNotFound)
 	}
+	tracker.Definition = *def
 	err := s.repo.Create(ctx, tracker)
 	if err != nil {
 		return err
