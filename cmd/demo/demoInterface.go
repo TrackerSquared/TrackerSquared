@@ -28,6 +28,7 @@ const secret = "thisisasecret!!!thisisasecret!!!"
 
 type Demo struct {
 	server  *http.Server
+	cancel  context.CancelFunc
 	client  *http.Client
 	session *http.Cookie
 	app     *app.App
@@ -83,8 +84,12 @@ func StartDemo(ctx context.Context, port int) (*Demo, error) {
 		}
 	}()
 
+	serverCtx, cancel := context.WithCancel(context.Background())
+	server.BaseContext = func(net.Listener) context.Context { return serverCtx }
+
 	demo := &Demo{
 		server: &server,
+		cancel: cancel,
 		client: &http.Client{},
 		app:    trackerSquared,
 		port:   strconv.Itoa(port),
@@ -98,6 +103,7 @@ func StartDemo(ctx context.Context, port int) (*Demo, error) {
 }
 
 func (d *Demo) shutdown(ctx context.Context) error {
+	d.cancel()
 	if err := d.server.Shutdown(ctx); err != nil {
 		slog.Error("http server forced to shutdown", "error", err)
 		return err
