@@ -3,12 +3,6 @@ package handler
 import (
 	"context"
 	"database/sql"
-	"github.com/TrackerSquared/TrackerSquared/internal/domain"
-	"github.com/TrackerSquared/TrackerSquared/internal/platform/database"
-	"github.com/TrackerSquared/TrackerSquared/internal/platform/tracker"
-	userscipts "github.com/TrackerSquared/TrackerSquared/internal/platform/userscripts"
-	"github.com/TrackerSquared/TrackerSquared/internal/repository"
-	"github.com/TrackerSquared/TrackerSquared/internal/service"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -18,6 +12,14 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+	"github.com/TrackerSquared/TrackerSquared/internal/platform/database"
+	"github.com/TrackerSquared/TrackerSquared/internal/platform/tracker"
+	userscipts "github.com/TrackerSquared/TrackerSquared/internal/platform/userscripts"
+	"github.com/TrackerSquared/TrackerSquared/internal/repository"
+	"github.com/TrackerSquared/TrackerSquared/internal/service"
+	"golang.org/x/crypto/bcrypt"
 )
 
 const userscriptBaseURL = "http://trackersquared.test"
@@ -80,6 +82,7 @@ func newUserscriptEnv(t *testing.T, scripts map[string]string, slugs ...string) 
 		repository.NewSessionsRepository(db),
 		repository.NewAPIKeysRepository(db),
 		repository.NewTransactor(db),
+		bcrypt.MinCost,
 	)
 	if err != nil {
 		t.Fatalf("NewAuthService: %v", err)

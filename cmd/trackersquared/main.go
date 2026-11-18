@@ -135,7 +135,7 @@ func main() {
 		quiClient = qui.NewQui(quiURL.Value, quiAPIKey.Value)
 	}
 
-	auth, err := service.NewAuthService(userRepo, sessionRepo, apiKeyRepo, transactor)
+	auth, err := service.NewAuthService(userRepo, sessionRepo, apiKeyRepo, transactor, 12)
 	if err != nil {
 		slog.Error("failed to start auth service", "error", err)
 		return

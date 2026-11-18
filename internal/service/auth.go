@@ -22,7 +22,7 @@ type AuthService struct {
 	sessions   domain.SessionsRepository
 	apiKeys    domain.APIKeyRepository
 	transactor domain.Transactor
-	fakeHash   string
+	bcryptCost int
 }
 
 func NewAuthService(
@@ -30,17 +30,13 @@ func NewAuthService(
 	sessions domain.SessionsRepository,
 	apiKeys domain.APIKeyRepository,
 	transactor domain.Transactor,
+	bcryptCost int,
 ) (*AuthService, error) {
-	hash, err := hashPassword(rand.Text())
-	if err != nil {
-		return nil, err
-	}
 	return &AuthService{
 		users:      users,
 		sessions:   sessions,
 		apiKeys:    apiKeys,
 		transactor: transactor,
-		fakeHash:   hash,
 	}, nil
 }
 
@@ -52,7 +48,7 @@ func (s *AuthService) CreateUser(ctx context.Context, user domain.UserWithPasswo
 	if user.Username == "" {
 		return fmt.Errorf("username cannot be blank: %w", domain.ErrBadRequest)
 	}
-	hashPass, err := hashPassword(user.Password)
+	hashPass, err := s.hashPassword(user.Password)
 	if err != nil {
 		return err
 	}
@@ -139,7 +135,7 @@ func (s *AuthService) ChangePassword(ctx context.Context, username string, oldPa
 }
 
 func (s *AuthService) SetPassword(ctx context.Context, id int64, username string, password string) error {
-	hashPass, err := hashPassword(password)
+	hashPass, err := s.hashPassword(password)
 	if err != nil {
 		return err
 	}
@@ -188,7 +184,11 @@ func (s *AuthService) checkUserCredentials(ctx context.Context, user domain.User
 	id, hash, err := s.users.GetPasswordHash(ctx, user.Username)
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
-			bcrypt.CompareHashAndPassword([]byte(s.fakeHash), []byte(user.Password))
+			hash, err := s.hashPassword(rand.Text())
+			if err != nil {
+				return 0, err
+			}
+			bcrypt.CompareHashAndPassword([]byte(hash), []byte(user.Password))
 			return 0, domain.ErrInvalidCredentials
 		}
 		return 0, err
@@ -317,7 +317,7 @@ func hashKey(key string) (string, error) {
 	return hex.EncodeToString(hash[:]), nil
 }
 
-func hashPassword(password string) (string, error) {
+func (s *AuthService) hashPassword(password string) (string, error) {
 	passBytes := []byte(password)
 	if len(passBytes) < 4 {
 		return "", fmt.Errorf("password too short: %w", domain.ErrBadRequest)
@@ -326,7 +326,7 @@ func hashPassword(password string) (string, error) {
 		return "", fmt.Errorf("password too long: %w", domain.ErrBadRequest)
 	}
 
-	pass, err := bcrypt.GenerateFromPassword(passBytes, 12)
+	pass, err := bcrypt.GenerateFromPassword(passBytes, s.bcryptCost)
 	if err != nil {
 		return "", err
 	}

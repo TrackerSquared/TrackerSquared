@@ -38,6 +38,7 @@ func newAuthEnv(t *testing.T) *authTestEnv {
 		repository.NewSessionsRepository(db),
 		repository.NewAPIKeysRepository(db),
 		repository.NewTransactor(db),
+		bcrypt.MinCost,
 	)
 	if err != nil {
 		t.Fatalf("NewAuthService: %v", err)

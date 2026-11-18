@@ -16,6 +16,7 @@ import (
 	"github.com/TrackerSquared/TrackerSquared/internal/platform/database"
 	"github.com/TrackerSquared/TrackerSquared/internal/repository"
 	"github.com/TrackerSquared/TrackerSquared/internal/service"
+	"golang.org/x/crypto/bcrypt"
 )
 
 const (
@@ -71,6 +72,7 @@ func newEmptyAuthTestEnv(t *testing.T, allowInsecure bool) *authEnv {
 		repository.NewSessionsRepository(db),
 		repository.NewAPIKeysRepository(db),
 		repository.NewTransactor(db),
+		bcrypt.MinCost,
 	)
 	if err != nil {
 		t.Fatalf("NewAuthService: %v", err)
