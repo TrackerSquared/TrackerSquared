@@ -97,3 +97,22 @@ export function matchingPreset(selected: ReadonlySet<string>, all: string[]): Sc
     }
     return null;
 }
+
+// A userscript key unused for longer than this is stale: the script was most
+// likely removed or reinstalled, which leaves the old key behind. A frontend
+// choice, not a server rule.
+export const STALE_AFTER_DAYS = 30;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Whole days since the key was last used, or made if it never has been.
+export function keyIdleDays(key: ApiKey, now: number): number {
+    return Math.floor((now - Date.parse(key.last_used ?? key.created_at)) / DAY_MS);
+}
+
+// Only userscript keys go stale. A hand-made key may be used rarely on
+// purpose, so it's never flagged or cleared automatically.
+export function isStaleUserscriptKey(key: ApiKey, now: number): boolean {
+    if (!key.tracker_slug) return false;
+    return now - Date.parse(key.last_used ?? key.created_at) > STALE_AFTER_DAYS * DAY_MS;
+}
