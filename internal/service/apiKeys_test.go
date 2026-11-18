@@ -281,3 +281,27 @@ func scopeNames(scopes domain.KeyScopes) []string {
 	}
 	return names
 }
+
+// ---- review for v0.1.4 ----
+
+// Tracker slugs are case-insensitive in the database (COLLATE NOCASE), so a key
+// made for "ABC" is accepted for tracker "abc". It must then work for that
+// tracker: the key records the tracker's own slug, or creation is refused.
+// Recording "ABC" makes a key that every later check (requireSlug on ingest,
+// the userscript download) compares case-sensitively and refuses.
+func TestAPIKeyUserscriptKeyRecordsTheTrackersSlug(t *testing.T) {
+	e := newAuthEnv(t)
+	e.seedTracker("abc")
+
+	id, _, err := e.svc.CreateUserscriptKey(e.ctx, "ABC", "Firefox on Linux")
+	if err != nil {
+		return // refusing a non-canonical slug is fine too
+	}
+	listed := e.keyByID(id)
+	if listed.TrackerSlug == nil {
+		t.Fatal("tracker_slug = nil, want the tracker's slug abc")
+	}
+	if *listed.TrackerSlug != "abc" {
+		t.Errorf("tracker_slug = %q, want the tracker's slug abc", *listed.TrackerSlug)
+	}
+}

@@ -301,7 +301,11 @@ func TestDownloadedUserscriptKeyCanIngest(t *testing.T) {
 	tr := e.seedTracker("blutopia", true)
 	e.seedSource(tr.ID, domain.UserscriptSource, 3600)
 
-	rec := e.withSession(http.MethodGet, "/userscripts/blutopia.user.js", nil)
+	rec := e.withSession(http.MethodPost, "/api/auth/keys/userscripts", map[string]string{"slug": "blutopia"})
+	assertStatus(t, rec, http.StatusCreated)
+	installKey := decodeJSON[createdKey](t, rec).Key
+
+	rec = e.doWithKey(installKey, http.MethodGet, "/userscripts/blutopia.user.js?api_key="+installKey, nil)
 	assertStatus(t, rec, http.StatusOK)
 	key := embeddedKey(t, rec.Body.String())
 

@@ -26,15 +26,18 @@ const userscriptBaseURL = "http://trackersquared.test"
 
 // userscriptServer serves userscripts from a temp dir holding the real base.user.js plus
 // the given tracker scripts, with definitions and trackers for the given slugs (default
-// url https://www.<slug>.example). It sits behind the auth middleware; requests that
-// carry no credentials of their own are sent with a signed-in session, as the app's
-// install button would. Use raw to send a request exactly as given.
+// url https://www.<slug>.example). It sits behind the auth middleware, with the auth
+// handler mounted too. A script download that carries no key of its own gets one the
+// way the app's install button does: a signed-in POST /api/auth/keys/userscripts for
+// the script's tracker, then the download with ?api_key=. Use raw to send a request
+// exactly as given.
 type userscriptEnv struct {
 	t       *testing.T
 	auth    *service.AuthService
 	db      *sql.DB
 	server  http.Handler
 	session *http.Cookie
+	slugs   []string
 }
 
 func newUserscriptEnv(t *testing.T, scripts map[string]string, slugs ...string) *userscriptEnv {
@@ -96,18 +99,71 @@ func newUserscriptEnv(t *testing.T, scripts map[string]string, slugs ...string) 
 		t.Fatalf("Login: %v", err)
 	}
 	mux := http.NewServeMux()
-	NewUserscriptsHandler(service.NewUserscriptService(storage, auth, service.NewDefinitionService(registry), userscriptBaseURL)).RegisterRoutes(&MuxWithScope{mux, RequireAuth(auth)})
-	return &userscriptEnv{t: t, auth: auth, db: db, server: mux, session: &http.Cookie{Name: "session", Value: token}}
+	scoped := &MuxWithScope{mux, RequireAuth(auth)}
+	NewUserscriptsHandler(service.NewUserscriptService(storage, auth, service.NewDefinitionService(registry), userscriptBaseURL)).RegisterRoutes(scoped)
+	NewAuthHandler(auth, true).RegisterRoutes(scoped)
+	return &userscriptEnv{t: t, auth: auth, db: db, server: mux, session: &http.Cookie{Name: "session", Value: token}, slugs: slugs}
 }
 
-// ServeHTTP signs the request in with the session unless it already has credentials.
+// ServeHTTP sends a script download with a freshly made install key, and anything
+// else with the session, unless the request already has credentials.
 func (e *userscriptEnv) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if r.Header.Get("Authorization") == "" && !strings.Contains(r.URL.RawQuery, "key=") {
-		if _, err := r.Cookie("session"); err != nil {
-			r.AddCookie(e.session)
-		}
+	if r.Header.Get("Authorization") != "" || r.URL.Query().Has("api_key") {
+		e.server.ServeHTTP(w, r)
+		return
+	}
+	if file, ok := strings.CutPrefix(r.URL.Path, "/userscripts/"); ok {
+		q := r.URL.Query()
+		q.Set("api_key", e.installKey(file))
+		r.URL.RawQuery = q.Encode()
+		e.server.ServeHTTP(w, r)
+		return
+	}
+	if _, err := r.Cookie("session"); err != nil {
+		r.AddCookie(e.session)
 	}
 	e.server.ServeHTTP(w, r)
+}
+
+// installKey makes a key for the script's tracker as the install button does. A file
+// that isn't a seeded tracker's script gets a key for the first seeded tracker, so the
+// request still gets past the middleware to be judged by the handler.
+func (e *userscriptEnv) installKey(file string) string {
+	e.t.Helper()
+	slug, _ := strings.CutSuffix(file, ".user.js")
+	if !slices.Contains(e.slugs, slug) {
+		if len(e.slugs) == 0 {
+			e.t.Fatal("no seeded tracker to make an install key for")
+		}
+		slug = e.slugs[0]
+	}
+	return e.newInstallKey(slug, "")
+}
+
+// newInstallKey is POST /api/auth/keys/userscripts as the signed-in user.
+func (e *userscriptEnv) newInstallKey(slug, userAgent string) string {
+	e.t.Helper()
+	rec := e.postInstallKey(slug, userAgent)
+	assertStatus(e.t, rec, http.StatusCreated)
+	return decodeJSON[createdKey](e.t, rec).Key
+}
+
+func (e *userscriptEnv) postInstallKey(slug, userAgent string) *httptest.ResponseRecorder {
+	e.t.Helper()
+	req := httptest.NewRequest(http.MethodPost, "/api/auth/keys/userscripts", strings.NewReader(`{"slug":"`+slug+`"}`))
+	req.Header.Set("Content-Type", "application/json")
+	if userAgent != "" {
+		req.Header.Set("User-Agent", userAgent)
+	}
+	req.AddCookie(e.session)
+	rec := httptest.NewRecorder()
+	e.server.ServeHTTP(rec, req)
+	return rec
+}
+
+// download fetches a script with the given key and no session.
+func (e *userscriptEnv) download(slug, key string) *httptest.ResponseRecorder {
+	return e.raw(http.MethodGet, "/userscripts/"+slug+".user.js?api_key="+url.QueryEscape(key))
 }
 
 // raw sends the request with no session added.
@@ -370,25 +426,25 @@ func TestShippedUserscriptsRender(t *testing.T) {
 
 var keySlugs = []string{"xyz", "abc"}
 
-// D2: a signed-in download makes a new ingest key for that tracker and embeds it.
-func TestUserscriptSessionDownloadEmbedsNewKey(t *testing.T) {
+// D2: installing makes a new ingest-only key for that tracker, recorded against the
+// browser's User-Agent, and the download embeds exactly that key.
+func TestUserscriptInstallKeyIsEmbeddedInTheDownload(t *testing.T) {
 	e := newUserscriptEnv(t, userscriptFiles, keySlugs...)
-	req := httptest.NewRequest(http.MethodGet, "/userscripts/xyz.user.js", nil)
-	req.Header.Set("User-Agent", "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0")
-	rec := httptest.NewRecorder()
-	e.ServeHTTP(rec, req)
-	body := assertFullScript(t, rec)
+	key := e.newInstallKey("xyz", "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0")
+	body := assertFullScript(t, e.download("xyz", key))
 
-	key := embeddedKey(t, body)
+	if got := embeddedKey(t, body); got != key {
+		t.Errorf("embedded key = %q, want the install key %q", got, key)
+	}
 	scopes, slug, err := e.auth.ValidateKey(context.Background(), key)
 	if err != nil {
-		t.Fatalf("embedded key doesn't validate: %v", err)
+		t.Fatalf("install key doesn't validate: %v", err)
 	}
 	if _, ok := scopes[domain.IngestScope]; !ok || len(scopes) != 1 {
-		t.Errorf("embedded key scopes = %v, want only %s", scopes.String(), domain.IngestScope)
+		t.Errorf("install key scopes = %v, want only %s", scopes.String(), domain.IngestScope)
 	}
 	if slug == nil || *slug != "xyz" {
-		t.Errorf("embedded key slug = %v, want xyz", slug)
+		t.Errorf("install key slug = %v, want xyz", slug)
 	}
 
 	keys, err := e.auth.GetKeys(context.Background())
@@ -400,16 +456,33 @@ func TestUserscriptSessionDownloadEmbedsNewKey(t *testing.T) {
 	}
 }
 
-// D2: every download is its own key, so each device can be revoked alone.
-func TestUserscriptEachDownloadGetsItsOwnKey(t *testing.T) {
+// D2: every install is its own key, so each device can be revoked alone; downloading
+// is idempotent and never makes a key.
+func TestUserscriptEachInstallGetsItsOwnKey(t *testing.T) {
 	e := newUserscriptEnv(t, userscriptFiles, keySlugs...)
-	first := embeddedKey(t, assertFullScript(t, serve(e, http.MethodGet, "/userscripts/xyz.user.js")))
-	second := embeddedKey(t, assertFullScript(t, serve(e, http.MethodGet, "/userscripts/xyz.user.js")))
+	first := e.newInstallKey("xyz", "")
+	second := e.newInstallKey("xyz", "")
 	if first == second {
-		t.Error("two downloads embedded the same key")
+		t.Error("two installs made the same key")
+	}
+	for range 2 {
+		assertFullScript(t, e.download("xyz", first))
 	}
 	if n := e.keyCount(); n != 2 {
-		t.Errorf("keys = %d, want 2", n)
+		t.Errorf("keys = %d, want 2: downloads mustn't make keys", n)
+	}
+}
+
+// A signed-in download with no key is refused: the key has to be made first.
+func TestUserscriptSessionDownloadWithoutKeyIsRefused(t *testing.T) {
+	e := newUserscriptEnv(t, userscriptFiles, keySlugs...)
+	req := httptest.NewRequest(http.MethodGet, "/userscripts/xyz.user.js", nil)
+	req.AddCookie(e.session)
+	rec := httptest.NewRecorder()
+	e.server.ServeHTTP(rec, req)
+	assertStatus(t, rec, http.StatusBadRequest)
+	if n := e.keyCount(); n != 0 {
+		t.Errorf("keys = %d, want 0", n)
 	}
 }
 
@@ -435,16 +508,28 @@ func TestUserscriptUpdateURLReusesKey(t *testing.T) {
 }
 
 // A key belongs to a tracker the user has added. With a definition but no tracker
-// there's nothing for the script to send data to.
-func TestUserscriptDownloadForTrackerNotAddedIsNotFound(t *testing.T) {
+// there's nothing for the script to send data to, so the tracker isn't found (89e88b8).
+func TestUserscriptInstallKeyForTrackerNotAddedIsNotFound(t *testing.T) {
 	e := newUserscriptEnv(t, userscriptFiles, keySlugs...)
 	if _, err := e.db.Exec(`DELETE FROM trackers WHERE slug = 'xyz'`); err != nil {
 		t.Fatalf("delete tracker: %v", err)
 	}
-	assertStatus(t, serve(e, http.MethodGet, "/userscripts/xyz.user.js"), http.StatusNotFound)
+	assertStatus(t, e.postInstallKey("xyz", ""), http.StatusNotFound)
 	if n := e.keyCount(); n != 0 {
 		t.Errorf("keys = %d, want 0", n)
 	}
+}
+
+// Slugs are case-insensitive, so an install key asked for as "XYZ" belongs to tracker
+// xyz and must download xyz's script. Either that, or the request is refused.
+func TestUserscriptInstallKeyIgnoresSlugCase(t *testing.T) {
+	e := newUserscriptEnv(t, userscriptFiles, keySlugs...)
+	rec := e.postInstallKey("XYZ", "")
+	if rec.Code != http.StatusCreated {
+		return // refusing a non-canonical slug is fine too
+	}
+	key := decodeJSON[createdKey](t, rec).Key
+	assertFullScript(t, e.download("xyz", key))
 }
 
 func TestUserscriptDownloadNeedsCredentials(t *testing.T) {

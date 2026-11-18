@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Changed
+- **Breaking:** userscripts now require an API key and all must be reinstalled
+
 ### Added
 - Authentication system
     - User & login, routes are now protected

@@ -37,6 +37,7 @@ func NewAuthService(
 		sessions:   sessions,
 		apiKeys:    apiKeys,
 		transactor: transactor,
+		bcryptCost: bcryptCost,
 	}, nil
 }
 

@@ -454,3 +454,38 @@ func TestAuthLoginUnknownUserTakesComparableTime(t *testing.T) {
 		t.Errorf("unknown-user login took %v vs %v for a real user; a bcrypt compare is being skipped", unknown, known)
 	}
 }
+
+// ---- review for v0.1.4 ----
+
+// The cost passed to NewAuthService is the cost passwords are hashed with. main
+// passes 12; tests pass MinCost so they run quickly.
+func TestAuthHashesWithConfiguredBcryptCost(t *testing.T) {
+	e := newAuthEnvWithUser(t)
+
+	var stored string
+	if err := e.db.QueryRow(`SELECT password_hash FROM users`).Scan(&stored); err != nil {
+		t.Fatalf("read hash: %v", err)
+	}
+	cost, err := bcrypt.Cost([]byte(stored))
+	if err != nil {
+		t.Fatalf("bcrypt.Cost: %v", err)
+	}
+	if cost != bcrypt.MinCost {
+		t.Errorf("hash cost = %d, want the configured %d", cost, bcrypt.MinCost)
+	}
+}
+
+// A changed password is hashed with the configured cost too.
+func TestAuthChangePasswordUsesConfiguredBcryptCost(t *testing.T) {
+	e := newAuthEnvWithUser(t)
+	if err := e.changePassword(testPass, "a brand new password"); err != nil {
+		t.Fatalf("ChangePassword: %v", err)
+	}
+	var stored string
+	if err := e.db.QueryRow(`SELECT password_hash FROM users`).Scan(&stored); err != nil {
+		t.Fatalf("read hash: %v", err)
+	}
+	if cost, _ := bcrypt.Cost([]byte(stored)); cost != bcrypt.MinCost {
+		t.Errorf("hash cost = %d, want the configured %d", cost, bcrypt.MinCost)
+	}
+}

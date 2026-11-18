@@ -264,7 +264,7 @@ func main() {
 
 	go func() {
 		log.Printf("Server listening on %s", port)
-		if err := server.ListenAndServe(); err != nil && errors.Is(err, http.ErrServerClosed) {
+		if err := server.ListenAndServe(); err == nil && errors.Is(err, http.ErrServerClosed) {
 			log.Fatalf("HTTP Server failure: %v", err)
 		}
 	}()
@@ -290,6 +290,10 @@ func resetPassword(ctx context.Context, auth *service.AuthService, username stri
 			return
 		}
 		slog.Error("failed to get user", "username", username, "error", err)
+		return
+	}
+	if user.Username != username {
+		slog.Error("incorrect username", "username", username)
 		return
 	}
 	newPassword := rand.Text()

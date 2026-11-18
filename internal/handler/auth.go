@@ -279,7 +279,7 @@ func (h *AuthHandler) newUserscriptKey(w http.ResponseWriter, r *http.Request) {
 	key.ID, key.Key, err = h.authService.CreateUserscriptKey(r.Context(), keyValues.Slug, r.UserAgent())
 	if err != nil {
 		if errors.Is(err, domain.ErrTrackerNotFound) {
-			http.Error(w, "tracker not found", http.StatusBadRequest)
+			http.Error(w, "tracker not found", http.StatusNotFound)
 			return
 		}
 		if errors.Is(err, domain.ErrBadRequest) {
