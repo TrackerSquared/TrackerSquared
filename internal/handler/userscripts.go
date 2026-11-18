@@ -72,13 +72,23 @@ func (h *UserscriptsHandler) getUserscript(w http.ResponseWriter, r *http.Reques
 	w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
 	err := h.userscriptService.WriteFile(r.Context(), w, file, userscriptQuery, r.UserAgent())
-	if errors.Is(err, domain.ErrBadRequest) {
-		http.Error(w, "bad request", http.StatusBadRequest)
-		return
-	} else if errors.Is(err, domain.ErrNotFound) {
-		http.Error(w, "no file found", http.StatusNotFound)
-		return
-	} else if err != nil {
+	if err != nil {
+		if errors.Is(err, domain.ErrBadRequest) {
+			http.Error(w, "bad request", http.StatusBadRequest)
+			return
+		}
+		if errors.Is(err, domain.ErrTrackerNotFound) {
+			http.Error(w, "tracker not found", http.StatusNotFound)
+			return
+		}
+		if errors.Is(err, domain.ErrNotFound) {
+			http.Error(w, "no file found", http.StatusNotFound)
+			return
+		}
+		if errors.Is(err, domain.ErrInvalidCredentials) {
+			http.Error(w, "invalid api key", http.StatusForbidden)
+			return
+		}
 		http.Error(w, "failed to get file", http.StatusInternalServerError)
 		return
 	}

@@ -431,6 +431,19 @@ func TestUserscriptUpdateURLReusesKey(t *testing.T) {
 	}
 }
 
+// A key belongs to a tracker the user has added. With a definition but no tracker
+// there's nothing for the script to send data to.
+func TestUserscriptDownloadForTrackerNotAddedIsNotFound(t *testing.T) {
+	e := newUserscriptEnv(t, userscriptFiles, keySlugs...)
+	if _, err := e.db.Exec(`DELETE FROM trackers WHERE slug = 'xyz'`); err != nil {
+		t.Fatalf("delete tracker: %v", err)
+	}
+	assertStatus(t, serve(e, http.MethodGet, "/userscripts/xyz.user.js"), http.StatusNotFound)
+	if n := e.keyCount(); n != 0 {
+		t.Errorf("keys = %d, want 0", n)
+	}
+}
+
 func TestUserscriptDownloadNeedsCredentials(t *testing.T) {
 	e := newUserscriptEnv(t, userscriptFiles, keySlugs...)
 	assertStatus(t, e.raw(http.MethodGet, "/userscripts/xyz.user.js"), http.StatusUnauthorized)

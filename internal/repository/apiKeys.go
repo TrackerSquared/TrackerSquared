@@ -43,6 +43,9 @@ func (r *APIKeysRepository) Create(ctx context.Context, key domain.APIKey) (int6
 	)
 	if err != nil {
 		if sqliteErr, ok := errors.AsType[*sqlite.Error](err); ok {
+			if sqliteErr.Code() == sqlite3.SQLITE_CONSTRAINT_FOREIGNKEY {
+				return 0, fmt.Errorf("%w: %w", domain.ErrTrackerNotFound, err)
+			}
 			if sqliteErr.Code() == sqlite3.SQLITE_CONSTRAINT_UNIQUE {
 				return 0, fmt.Errorf("%w: %w", domain.ErrConstraintConflict, err)
 			}

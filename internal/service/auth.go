@@ -249,7 +249,7 @@ func (s *AuthService) CreateUserscriptKey(ctx context.Context, slug, device stri
 	id, err := s.apiKeys.Create(ctx, domain.APIKey{
 		Name:        slug + "_userscript",
 		Hash:        hash,
-		Prefix:      string(key[0:7]),
+		Prefix:      string(key[0:10]),
 		Scopes:      domain.IngestScope.Scopes(),
 		TrackerSlug: &slug,
 		Device:      &device,
