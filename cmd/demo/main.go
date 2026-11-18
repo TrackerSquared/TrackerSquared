@@ -75,6 +75,7 @@ func StartServer(ctx context.Context) {
 }
 
 func GenerateData(ctx context.Context, params generationParams) {
+	os.RemoveAll("./demo")
 	demo, err := StartDemo(ctx, 50005)
 	if err != nil {
 		slog.Error("failed to start demo server", "error", err)

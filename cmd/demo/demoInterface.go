@@ -38,7 +38,7 @@ func (d *Demo) addr() string {
 }
 
 func StartDemo(ctx context.Context, port int) (*Demo, error) {
-	appConfig, err := config.NewConfig()
+	appConfig, err := config.NewDemoConfig()
 	if err != nil {
 		slog.Error("failed to load config", "error", err)
 		return nil, err

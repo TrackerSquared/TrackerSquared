@@ -92,7 +92,7 @@ func New() (*AppConfig, error) {
 	return appConfig, nil
 }
 
-func NewConfig() (*AppConfig, error) {
+func NewDemoConfig() (*AppConfig, error) {
 	appConfig := &AppConfig{
 		MinimumSyncFrequency: 365 * 24 * time.Hour,
 	}
