@@ -236,6 +236,9 @@ func (s *AuthService) CreateKey(ctx context.Context, name string, scopes []strin
 }
 
 func (s *AuthService) CreateUserscriptKey(ctx context.Context, slug, device string) (int64, string, error) {
+	if slug == "" {
+		return 0, "", fmt.Errorf("slug cannot be empty: %w", domain.ErrBadRequest)
+	}
 	key, err := generateKey()
 	if err != nil {
 		return 0, "", err

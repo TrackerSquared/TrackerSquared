@@ -74,7 +74,7 @@ func (h *UserscriptsHandler) getUserscript(w http.ResponseWriter, r *http.Reques
 
 	w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
-	err := h.userscriptService.WriteFile(r.Context(), w, file, userscriptQuery, r.UserAgent())
+	err := h.userscriptService.WriteFile(r.Context(), w, file, userscriptQuery)
 	if err != nil {
 		if errors.Is(err, domain.ErrBadRequest) {
 			http.Error(w, "bad request", http.StatusBadRequest)

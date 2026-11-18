@@ -96,7 +96,7 @@ func (s *UserscriptService) getMetadata(slug string) (*domain.UserscriptMetadata
 	}, baseScript, nil
 }
 
-func (s *UserscriptService) WriteFile(ctx context.Context, w io.Writer, fileName string, queryData domain.UserscriptQuery, device string) error {
+func (s *UserscriptService) WriteFile(ctx context.Context, w io.Writer, fileName string, queryData domain.UserscriptQuery) error {
 	slug, isOk := strings.CutSuffix(fileName, ".user.js")
 	if !isOk {
 		return domain.ErrBadRequest
