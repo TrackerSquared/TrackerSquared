@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"log/slog"
+	"math/rand"
 	"os"
 	"os/signal"
 	"syscall"
@@ -16,6 +17,7 @@ type generationParams struct {
 	NumTrackers int
 	NumDays     int
 	Interval    string
+	Seed        int64
 }
 
 func main() {
@@ -41,6 +43,7 @@ func main() {
 	generateCmd.Flags().IntVarP(&params.NumTrackers, "trackers", "t", 3, "number of trackers to simulate")
 	generateCmd.Flags().IntVarP(&params.NumDays, "days", "d", 31, "numbers of days to simulate")
 	generateCmd.Flags().StringVarP(&params.Interval, "interval", "i", "6h", "time between each datapoint")
+	generateCmd.Flags().Int64VarP(&params.Seed, "seed", "s", 1, "seed for generation")
 
 	startCmd := &cobra.Command{
 		Use:   "start",
@@ -92,7 +95,10 @@ func GenerateData(ctx context.Context, params generationParams) {
 		return
 	}
 
-	trackers, err := demo.generateTrackers(ctx, params.NumTrackers)
+	r := rand.New(rand.NewSource(params.Seed))
+	r.Seed(params.Seed)
+
+	trackers, err := demo.generateTrackers(ctx, r, params.NumTrackers)
 	if err != nil {
 		slog.Error("failed to generate trackers", "error", err)
 	}
@@ -105,9 +111,8 @@ func GenerateData(ctx context.Context, params generationParams) {
 		if startDate.Before(*t.JoinDate) {
 			startDate = *t.JoinDate
 		}
-		demo.generateTrackerData(ctx, startDate, interval, t)
+		demo.generateTrackerData(ctx, r, startDate, interval, t)
 	}
-
 
 	slog.Info("application exited")
 }

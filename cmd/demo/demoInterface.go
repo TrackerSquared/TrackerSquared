@@ -174,7 +174,7 @@ func (d *Demo) sendRequest(req *http.Request) (*http.Response, error) {
 	return res, nil
 }
 
-func (d *Demo) generateTrackers(ctx context.Context, num int) ([]domain.Tracker, error) {
+func (d *Demo) generateTrackers(ctx context.Context, r *rand.Rand, num int) ([]domain.Tracker, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, d.addr()+"/api/definitions", nil)
 	if err != nil {
 		return nil, err
@@ -197,7 +197,7 @@ func (d *Demo) generateTrackers(ctx context.Context, num int) ([]domain.Tracker,
 	slices.SortFunc(defs, func(a, b domain.Definition) int {
 		return cmp.Compare(a.Name, b.Name)
 	})
-	rand.Shuffle(len(defs), func(i, j int) {
+	r.Shuffle(len(defs), func(i, j int) {
 		defs[i], defs[j] = defs[j], defs[i]
 	})
 	defs = defs[0:num]
@@ -207,7 +207,7 @@ func (d *Demo) generateTrackers(ctx context.Context, num int) ([]domain.Tracker,
 			Name:     def.Name,
 			URL:      def.DefaultURLs[0],
 			Slug:     def.Slug,
-			JoinDate: new(randate()),
+			JoinDate: new(randate(r)),
 			IsActive: true,
 		}
 		createBytes, err := json.Marshal(create)
@@ -234,7 +234,7 @@ func (d *Demo) generateTrackers(ctx context.Context, num int) ([]domain.Tracker,
 	return trackers, nil
 }
 
-func (d *Demo) generateTrackerData(ctx context.Context, startDate time.Time, interval time.Duration, tracker domain.Tracker) error {
+func (d *Demo) generateTrackerData(ctx context.Context, r *rand.Rand, startDate time.Time, interval time.Duration, tracker domain.Tracker) error {
 	currentTime := startDate
 	now := time.Now().UTC()
 	data := getInitialDP(currentTime, tracker.Definition.Metrics)
@@ -266,15 +266,15 @@ func getInitialDP(time time.Time, metrics domain.DataMetrics) handler.DataPointD
 	for _, m := range metrics {
 		switch m {
 		case domain.UploadMetric:
-			dp.Upload = new(units.ByteSize(10737418240))
+			dp.Upload = new(units.ByteSize(0))
 		case domain.DownloadMetric:
-			dp.Download = new(units.ByteSize(1073741824))
+			dp.Download = new(units.ByteSize(0))
 		case domain.BonusPointsMetric:
-			dp.BonusPoints = new(1000.0)
+			dp.BonusPoints = new(0.0)
 		case domain.SeedingMetric:
-			dp.Seeding = new(1)
+			dp.Seeding = new(0)
 		case domain.SeedsizeMetric:
-			dp.Seedsize = new(units.Seedsize(10737418240))
+			dp.Seedsize = new(units.Seedsize(0))
 		case domain.UploadsMetric:
 			dp.Uploads = new(0)
 		case domain.SnatchedMetric:
@@ -292,11 +292,41 @@ func getInitialDP(time time.Time, metrics domain.DataMetrics) handler.DataPointD
 	return dp
 }
 
-func randate() time.Time {
+type trackerRates struct {
+	// rate at which upload increase per interval (GiB / interval)
+	uploadRate float64
+	// rate at which snatch event occurs per interval (sntaches / interval)
+	snatchRate float64
+	// rate at which bonus increase relative to seedsize (seedsize * bonusRate / interval)
+	bonusRate float64
+	// rate at which seeding changes (not including snatches)
+	seedingRate float64
+	// rate at which upload events occur
+	uploadsRate float64
+	// rate at which token events occur
+	tokenEvents float64
+	// required ratio based on downloaded
+	requiredRatio float64
+}
+
+func (r trackerRates) normalise(interval time.Duration) trackerRates {
+	rate := interval.Hours() / 24
+	return trackerRates{
+		uploadRate:    r.uploadRate / rate,
+		snatchRate:    r.snatchRate / rate,
+		bonusRate:     r.bonusRate / rate,
+		seedingRate:   r.seedingRate / rate,
+		uploadsRate:   r.uploadRate / rate,
+		tokenEvents:   r.tokenEvents / rate,
+		requiredRatio: r.requiredRatio / rate,
+	}
+}
+
+func randate(r *rand.Rand) time.Time {
 	min := time.Now().Add(-time.Hour * 24 * 365).Unix()
 	max := time.Now().UTC().Unix()
 	delta := max - min
 
-	sec := rand.Int63n(delta) + min
+	sec := r.Int63n(delta) + min
 	return time.Unix(sec, 0)
 }
