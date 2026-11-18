@@ -19,6 +19,7 @@ import (
 	"github.com/TrackerSquared/TrackerSquared/internal/config"
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 	"github.com/TrackerSquared/TrackerSquared/internal/handler"
+	"github.com/TrackerSquared/TrackerSquared/internal/platform/units"
 	"github.com/TrackerSquared/TrackerSquared/web"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -231,6 +232,64 @@ func (d *Demo) generateTrackers(ctx context.Context, num int) ([]domain.Tracker,
 		trackers = append(trackers, tracker)
 	}
 	return trackers, nil
+}
+
+func (d *Demo) generateTrackerData(ctx context.Context, startDate time.Time, interval time.Duration, tracker domain.Tracker) error {
+	currentTime := startDate
+	now := time.Now().UTC()
+	data := getInitialDP(currentTime, tracker.Definition.Metrics)
+	for currentTime.Before(now) {
+		dataBytes, err := json.Marshal(data)
+		if err != nil {
+			return err
+		}
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, d.addr()+"/api/trackers/"+tracker.Slug+"/data", bytes.NewReader(dataBytes))
+		if err != nil {
+			return err
+		}
+		res, err := d.sendRequest(req)
+		if err != nil {
+			return err
+		}
+		if res.StatusCode != 204 {
+			slog.Warn("datapoint rejected", "status code", res.StatusCode)
+		}
+		currentTime = currentTime.Add(interval)
+		data.Timestamp = &currentTime
+		res.Body.Close()
+	}
+	return nil
+}
+
+func getInitialDP(time time.Time, metrics domain.DataMetrics) handler.DataPointDTO {
+	dp := handler.DataPointDTO{DataSource: domain.APISource, Timestamp: &time}
+	for _, m := range metrics {
+		switch m {
+		case domain.UploadMetric:
+			dp.Upload = new(units.ByteSize(10737418240))
+		case domain.DownloadMetric:
+			dp.Download = new(units.ByteSize(1073741824))
+		case domain.BonusPointsMetric:
+			dp.BonusPoints = new(1000.0)
+		case domain.SeedingMetric:
+			dp.Seeding = new(1)
+		case domain.SeedsizeMetric:
+			dp.Seedsize = new(units.Seedsize(10737418240))
+		case domain.UploadsMetric:
+			dp.Uploads = new(0)
+		case domain.SnatchedMetric:
+			dp.Snatched = new(0)
+		case domain.TokensMetric:
+			dp.Tokens = new(0)
+		case domain.RequiredRatioMetric:
+			dp.RequiredRatio = new(0.0)
+		case domain.AvgSeedtime:
+			dp.AvgSeedtime = new(units.Duration(0))
+		default:
+			slog.Info("unknown metric", "metric", m)
+		}
+	}
+	return dp
 }
 
 func randate() time.Time {

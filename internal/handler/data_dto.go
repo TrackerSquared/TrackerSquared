@@ -8,6 +8,7 @@ import (
 
 type DataPointDTO struct {
 	DataSource    domain.DataSource `json:"source"`
+	Timestamp     *time.Time        `json:"timestamp"`
 	Upload        *units.ByteSize   `json:"upload"`
 	Download      *units.ByteSize   `json:"download"`
 	BonusPoints   *float64          `json:"bonus_points"`
@@ -21,8 +22,11 @@ type DataPointDTO struct {
 }
 
 func (d DataPointDTO) ToDataPoint() domain.DataPoint {
+	if d.Timestamp == nil {
+		d.Timestamp = new(time.Now().UTC())
+	}
 	return domain.DataPoint{
-		Timestamp:     time.Now().UTC(),
+		Timestamp:     *d.Timestamp,
 		Upload:        (*int64)(d.Upload),
 		Download:      (*int64)(d.Download),
 		BonusPoints:   d.BonusPoints,

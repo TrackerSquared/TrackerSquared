@@ -8,6 +8,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/TrackerSquared/TrackerSquared/internal/platform/units"
 	"github.com/spf13/cobra"
 )
 
@@ -81,19 +82,32 @@ func GenerateData(ctx context.Context, params generationParams) {
 		slog.Error("failed to start demo server", "error", err)
 		return
 	}
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	defer demo.shutdown(shutdownCtx)
 
-	_, err = demo.generateTrackers(ctx, params.NumTrackers)
+	interval, err := units.ParseDuration(params.Interval)
+	if err != nil {
+		slog.Error("failed to convert interval", "error", err)
+		return
+	}
+
+	trackers, err := demo.generateTrackers(ctx, params.NumTrackers)
 	if err != nil {
 		slog.Error("failed to generate trackers", "error", err)
 	}
 
-	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-
-	err = demo.shutdown(shutdownCtx)
-	if err != nil {
-		panic(err)
+	for _, t := range trackers {
+		if t.JoinDate == nil {
+			slog.Error("tracker has no join date", "tracker", t.Name)
+		}
+		startDate := time.Now().UTC().Add(-time.Hour * 24 * time.Duration(params.NumDays))
+		if startDate.Before(*t.JoinDate) {
+			startDate = *t.JoinDate
+		}
+		demo.generateTrackerData(ctx, startDate, interval, t)
 	}
+
 
 	slog.Info("application exited")
 }
