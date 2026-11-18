@@ -2,7 +2,8 @@ import { queries } from "../../api/queries";
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useUserscripts } from "../../hooks/useUserscripts";
-import { getUserscriptDownloadUrl, type UserscriptUrlParams } from "../../api/userscripts";
+import type { UserscriptUrlParams } from "../../api/userscripts";
+import { useUserscriptInstall } from "../../hooks/useUserscriptInstall";
 import { useQuery } from "@tanstack/react-query";
 import type { Tracker } from "../../types/tracker";
 import { TrackerAvatar } from "../ui/TrackerAvatar";
@@ -16,7 +17,6 @@ import {
     loadUserscriptOverrides,
     saveUserscriptOverrides,
     userscriptKey,
-    USERSCRIPT_SKIP_MODAL_KEY,
     type UserscriptValues,
 } from "../../utils/userscriptParams";
 import { USERSCRIPT_FIELDS } from "./userscripts/userscriptFields";
@@ -108,7 +108,6 @@ export function UserscriptsSettingsPanel() {
 
     const [filterMode, setFilterMode] = useUrlState("filter", FILTER_PARAM, "configured");
     const [searchQuery, setSearchQuery] = useUrlState("q", stringParam, "");
-    const [modalTarget, setModalTarget] = useState<{ slug: string; name: string; params: UserscriptUrlParams } | null>(null);
 
     const [showGuide, setShowGuide] = useState<boolean>(() => {
         try {
@@ -201,6 +200,7 @@ export function UserscriptsSettingsPanel() {
         const { cooldown, notifs, retries, backoff } = getEffectiveParams(slug);
         return { cooldown, notifs, retries, backoff };
     };
+    const userscript = useUserscriptInstall({ paramsFor: urlParams });
 
     // Apply active filter mode & search query
     const displayedScripts = useMemo(() => {
@@ -218,28 +218,10 @@ export function UserscriptsSettingsPanel() {
         );
     }, [filterMode, configuredScripts, needsAttentionScripts, scripts, searchQuery]);
 
-    const handleInstallClick = (slug: string, name: string) => {
-        const params = urlParams(slug);
-        try {
-            const skipModal = localStorage.getItem(USERSCRIPT_SKIP_MODAL_KEY) === "true";
-            if (skipModal) {
-                window.location.assign(getUserscriptDownloadUrl(slug, params));
-                return;
-            }
-        } catch {
-            // Ignore storage read errors
-        }
-        setModalTarget({ slug, name, params });
-    };
-
-    const handleCopyUrl = (slug: string) => {
-        const url = `${window.location.origin}${getUserscriptDownloadUrl(slug, urlParams(slug))}`;
-        navigator.clipboard.writeText(url).then(() => {
-            setCopiedSlug(slug);
-            setTimeout(() => setCopiedSlug(null), 2000);
-        }).catch((err) => {
-            console.error("Failed to copy URL to clipboard", err);
-        });
+    const handleCopyUrl = async (slug: string) => {
+        if (!(await userscript.copyUrl(slug))) return;
+        setCopiedSlug(slug);
+        setTimeout(() => setCopiedSlug(null), 2000);
     };
 
     const isLoading = isScriptsLoading || isTrackersLoading;
@@ -280,6 +262,13 @@ export function UserscriptsSettingsPanel() {
                         </li>
                         <li>Install the script for each tracker below. It sends your stats when you visit the site, at most once per sync gap.</li>
                         <li>The status shows whether this browser has the latest version. Other browsers aren't checked.</li>
+                        <li>
+                            Each install creates a key for that browser, so it can send data without signing in. You can see or revoke keys in{" "}
+                            <Link to="/settings?tab=account" className="font-semibold text-accent-fg hover:underline">
+                                Settings → Account
+                            </Link>
+                            .
+                        </li>
                     </ol>
                 </Card>
             </Collapse>
@@ -365,7 +354,10 @@ export function UserscriptsSettingsPanel() {
                             const isUpToDate = isInstalled && installed.version === script.version;
                             const isExpanded = expandedTracker === slugKey;
                             const effectiveParams = getEffectiveParams(script.slug);
-                            const install = () => handleInstallClick(script.slug, script.name);
+                            const install = () => userscript.install(script.slug, script.name);
+                            // Keys belong to a tracker, so there's nothing to install until it's added.
+                            const noTracker = tracker ? undefined : "Add this tracker first";
+                            const busy = userscript.busySlug === script.slug;
 
                             return (
                                 <li key={script.slug}>
@@ -392,7 +384,11 @@ export function UserscriptsSettingsPanel() {
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-2 ml-auto">
-                                            {isUpToDate ? (
+                                            {!tracker ? (
+                                                <StatusChip tone="neutral" title="Add this tracker first to install its script">
+                                                    No tracker
+                                                </StatusChip>
+                                            ) : isUpToDate ? (
                                                 <StatusChip tone="ok">Installed</StatusChip>
                                             ) : isInstalled ? (
                                                 <StatusChip tone="warn" title={`This browser has v${installed.version}`}>
@@ -410,7 +406,15 @@ export function UserscriptsSettingsPanel() {
                                                 className={isExpanded ? "text-fg bg-muted" : ""}
                                                 icon={<CogIcon />}
                                             />
-                                            <Button size="sm" variant={isUpToDate ? "secondary" : "primary"} onClick={install} className="w-24">
+                                            <Button
+                                                size="sm"
+                                                variant={isUpToDate ? "secondary" : "primary"}
+                                                onClick={install}
+                                                disabled={!tracker}
+                                                busy={busy}
+                                                title={noTracker}
+                                                className="w-24"
+                                            >
                                                 {isUpToDate ? "Reinstall" : isInstalled ? "Update" : "Install"}
                                             </Button>
                                         </div>
@@ -444,15 +448,26 @@ export function UserscriptsSettingsPanel() {
                                                 })}
                                             </SettingRows>
                                             <div className="flex flex-wrap items-center justify-end gap-2">
+                                                <p className="mr-auto text-2xs text-fg-subtle">
+                                                    {tracker
+                                                        ? "A copied link contains a live key: anyone with it can send data for this tracker."
+                                                        : "Add this tracker first to install its script."}
+                                                </p>
                                                 {effectiveParams.isCustom && (
                                                     <Button size="sm" variant="ghost" onClick={() => resetTrackerOverride(script.slug)}>
                                                         Reset to defaults
                                                     </Button>
                                                 )}
-                                                <Button size="sm" onClick={() => handleCopyUrl(script.slug)} icon={copiedSlug === script.slug ? <CheckIcon /> : undefined}>
+                                                <Button
+                                                    size="sm"
+                                                    onClick={() => handleCopyUrl(script.slug)}
+                                                    disabled={!tracker}
+                                                    busy={busy}
+                                                    icon={copiedSlug === script.slug ? <CheckIcon /> : undefined}
+                                                >
                                                     {copiedSlug === script.slug ? "Copied" : "Copy install link"}
                                                 </Button>
-                                                <Button size="sm" variant="primary" onClick={install}>
+                                                <Button size="sm" variant="primary" onClick={install} disabled={!tracker} busy={busy}>
                                                     Install with these settings
                                                 </Button>
                                             </div>
@@ -465,13 +480,7 @@ export function UserscriptsSettingsPanel() {
                 )}
             </SectionCard>
 
-            <UserscriptDrawer
-                isOpen={!!modalTarget}
-                onClose={() => setModalTarget(null)}
-                trackerName={modalTarget?.name ?? ""}
-                slug={modalTarget?.slug}
-                params={modalTarget?.params}
-            />
+            <UserscriptDrawer {...userscript.drawerProps} />
         </div>
     );
 }

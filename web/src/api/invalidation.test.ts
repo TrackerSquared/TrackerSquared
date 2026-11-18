@@ -39,6 +39,8 @@ const KEYS: Record<string, QueryKey> = {
     prowlarrIndexers: k.prowlarr.allIndexers(),
     quiStatus: k.qui.status(),
     pathways: k.pathways.status(),
+    apiKeys: k.auth.keys(),
+    keyScopes: k.auth.keyScopes(),
 };
 
 function stale(): string[] {
@@ -95,7 +97,7 @@ describe("invalidation", () => {
         assert.equal(queryClient.getQueryState(KEYS.t10Stats)?.isInvalidated, false);
         assert.deepEqual(
             stale(),
-            sorted(["trackersList", "withStats", "datapoints", "datapointsCount", "fleet", "analyticsSources", "analyticsTrends", "targets", "groupEvents"]),
+            sorted(["trackersList", "withStats", "datapoints", "datapointsCount", "fleet", "analyticsSources", "analyticsTrends", "targets", "groupEvents", "apiKeys"]),
         );
     });
 
@@ -186,6 +188,11 @@ describe("invalidation", () => {
     it("trackerQuiChanged refreshes that tracker's qui settings only", async () => {
         await invalidation.trackerQuiChanged(1);
         assert.deepEqual(stale(), ["t1Qui"]);
+    });
+
+    it("apiKeysChanged refreshes the key list but not the scope list", async () => {
+        await invalidation.apiKeysChanged();
+        assert.deepEqual(stale(), ["apiKeys"]);
     });
 });
 

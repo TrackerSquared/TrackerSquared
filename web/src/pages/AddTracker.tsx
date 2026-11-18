@@ -340,7 +340,8 @@ export function AddTracker() {
                                 <Button
                                     variant="primary"
                                     className="shrink-0"
-                                    onClick={() => window.location.assign(userscript.installUrl(tracker.slug))}
+                                    onClick={() => userscript.go(tracker.slug)}
+                                    busy={userscript.busySlug === tracker.slug}
                                 >
                                     Install userscript
                                 </Button>

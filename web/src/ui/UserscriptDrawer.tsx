@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Drawer } from "../components/common/Drawer";
 import { DRAWER_BODY_CLASS, DRAWER_FOOTER_CLASS } from "../components/common/drawerStyles";
-import { getUserscriptDownloadUrl, type UserscriptUrlParams } from "../api/userscripts";
+import { Link } from "react-router-dom";
 import { USERSCRIPT_SKIP_MODAL_KEY } from "../utils/userscriptParams";
 import { Button } from "../components/ui/Button";
 import { Alert } from "../components/ui/Alert"
@@ -12,7 +12,10 @@ interface UserscriptDrawerProps {
     onClose: () => void;
     trackerName: string;
     slug?: string;
-    params?: UserscriptUrlParams;
+    // Makes this install's key and starts the download; resolves true once it's on its way.
+    onInstall: () => Promise<boolean>;
+    // A key is being made.
+    busy?: boolean;
 }
 
 const CODE_ICON = (
@@ -39,11 +42,12 @@ export function UserscriptDrawer(props: UserscriptDrawerProps) {
     );
 }
 
-function UserscriptContent({ onClose, slug, params }: UserscriptDrawerProps) {
+function UserscriptContent({ onClose, onInstall, busy }: UserscriptDrawerProps) {
     const [dontShowAgain, setDontShowAgain] = useState(false);
 
-    const handleOpen = () => {
-        if (!slug) return;
+    // Stays open if the key couldn't be made, so the user can try again.
+    const handleOpen = async () => {
+        if (!(await onInstall())) return;
         if (dontShowAgain) {
             try {
                 localStorage.setItem(USERSCRIPT_SKIP_MODAL_KEY, "true");
@@ -51,7 +55,6 @@ function UserscriptContent({ onClose, slug, params }: UserscriptDrawerProps) {
                 // Ignore storage errors
             }
         }
-        window.location.assign(getUserscriptDownloadUrl(slug, params));
         onClose();
     };
 
@@ -72,6 +75,14 @@ function UserscriptContent({ onClose, slug, params }: UserscriptDrawerProps) {
                             <li>Once installed, the script runs in the background when you browse the tracker site and automatically syncs your stats to Tracker Squared.</li>
                         </ol>
                     </div>
+
+                    <p className="leading-relaxed text-fg-muted">
+                        Installing creates a key for this browser. You can see or revoke it in{" "}
+                        <Link to="/settings?tab=account" onClick={onClose} className="font-semibold text-accent-fg hover:underline">
+                            Settings → Account
+                        </Link>
+                        .
+                    </p>
 
                     <div className="pt-2">
                         <label className="inline-flex items-center gap-2 cursor-pointer select-none text-xs text-fg-muted">
@@ -96,6 +107,7 @@ function UserscriptContent({ onClose, slug, params }: UserscriptDrawerProps) {
                     <Button
                         variant="primary"
                         onClick={handleOpen}
+                        busy={busy}
                     >
                         Install
                     </Button>

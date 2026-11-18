@@ -39,6 +39,11 @@ describe("shouldPersist", () => {
         assert.equal(shouldPersist(k.auth.status()), false);
     });
 
+    it("never saves API key details", () => {
+        assert.equal(shouldPersist(k.auth.keys()), false);
+        assert.equal(shouldPersist(k.auth.keyScopes()), false);
+    });
+
     it("leaves out large lists", () => {
         assert.equal(shouldPersist(k.tracker.data(1, "1M")), false);
         assert.equal(shouldPersist(k.datapoints.list({ limit: 50 })), false);

@@ -788,7 +788,16 @@ export function DefinitionsSettingsPanel() {
                                         {selectedDefSlug}
                                     </span>
                                 )}
-                                {selectedDefSlug && hasUserscript(selectedDefSlug) && (
+                                {/* Install makes a key tied to the tracker, so it needs one. */}
+                                {selectedDefSlug && hasUserscript(selectedDefSlug) && !inUseSlugs.has(selectedDefSlug) && (
+                                    <span
+                                        title="Add this tracker first to install its script"
+                                        className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold text-fg-muted bg-muted border border-line"
+                                    >
+                                        Userscript Available
+                                    </span>
+                                )}
+                                {selectedDefSlug && hasUserscript(selectedDefSlug) && inUseSlugs.has(selectedDefSlug) && (
                                     <button
                                         type="button"
                                         onClick={() => handleOpenUserscript(selectedDefSlug, formName || selectedDefSlug)}

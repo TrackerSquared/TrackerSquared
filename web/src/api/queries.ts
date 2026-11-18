@@ -18,6 +18,7 @@ import { getJobs } from "./jobs";
 import { getUserscripts } from "./userscripts";
 import { getVersion } from "./system";
 import { getAuthStatus, getMe } from "./auth";
+import { listApiKeys, listKeyScopes } from "./apiKeys";
 import { getJoinable, getPathwaysStatus, getPathwayTracker, getPathwayTrackers, getRoutesTo } from "./pathways";
 import { presetRangeStart } from "../utils/ranges";
 import { trackerChartWindow } from "../utils/trackerChart";
@@ -183,6 +184,10 @@ export const queries = {
         status: () => queryOptions({ queryKey: queryKeys.auth.status(), queryFn: () => getAuthStatus(), staleTime: 0 }),
         // Only changes on login, which starts from an empty cache anyway.
         me: () => queryOptions({ queryKey: queryKeys.auth.me(), queryFn: () => getMe(), staleTime: Infinity }),
+        // Last-used times move whenever a script syncs, so always ask again.
+        keys: () => queryOptions({ queryKey: queryKeys.auth.keys(), queryFn: () => listApiKeys(), staleTime: 0 }),
+        // Fixed by the server build.
+        keyScopes: () => queryOptions({ queryKey: queryKeys.auth.keyScopes(), queryFn: () => listKeyScopes(), staleTime: Infinity }),
     },
 
     prowlarr: {

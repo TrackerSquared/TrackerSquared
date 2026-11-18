@@ -59,11 +59,15 @@ export function trackerChanged(id: number): Promise<void> {
     );
 }
 
-/** A tracker was deleted: forget what was cached for it and refresh the fleet. */
+/**
+ * A tracker was deleted: forget what was cached for it and refresh the fleet.
+ * The server deletes its userscript keys with it, so the key list moves too.
+ */
 export function trackerDeleted(id: number): Promise<void> {
     queryClient.removeQueries({ queryKey: queryKeys.tracker.one(id) });
     return all(
         key(queryKeys.trackers.all),
+        apiKeysChanged(),
         key(queryKeys.datapoints.all),
         key(queryKeys.analytics.all),
         key(queryKeys.targets.all),
@@ -137,6 +141,11 @@ export function prowlarrSettingsChanged(): Promise<void> {
 /** The qui connection changed, so everything read through it may have too. */
 export function quiSettingsChanged(): Promise<void> {
     return all(key(queryKeys.qui.all), trackerQueries(["qui"], "all"));
+}
+
+/** A key was created or revoked, including one made by a userscript install. */
+export function apiKeysChanged(): Promise<void> {
+    return key(queryKeys.auth.keys());
 }
 
 export function trackerQuiChanged(id: number): Promise<void> {

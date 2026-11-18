@@ -1,4 +1,4 @@
-import apiClient from "./client";
+import apiClient from "./client.ts";
 
 export interface UserscriptMetadata {
     name: string;
@@ -41,8 +41,10 @@ export interface UserscriptUrlParams {
     backoff?: number;
 }
 
-export function getUserscriptDownloadUrl(slug: string, params?: UserscriptUrlParams): string {
-    const query = new URLSearchParams();
+// The download link for one install. The key is required: the server embeds
+// it in the script and in its update URL, so updates keep using it.
+export function getUserscriptDownloadUrl(slug: string, apiKey: string, params?: UserscriptUrlParams): string {
+    const query = new URLSearchParams({ api_key: apiKey });
     if (params?.cooldown !== undefined && params.cooldown >= 0) {
         query.set("cooldown", params.cooldown.toString());
     }
@@ -55,7 +57,5 @@ export function getUserscriptDownloadUrl(slug: string, params?: UserscriptUrlPar
     if (params?.backoff !== undefined && params.backoff >= 0) {
         query.set("backoff", params.backoff.toString());
     }
-    const qs = query.toString();
-    const base = `/userscripts/${encodeURIComponent(slug)}.user.js`;
-    return qs ? `${base}?${qs}` : base;
+    return `/userscripts/${encodeURIComponent(slug)}.user.js?${query.toString()}`;
 }
