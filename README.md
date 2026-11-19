@@ -105,6 +105,10 @@ services:
 docker compose up -d
 ```
 
+**5. Setup account:**
+
+This is a single-user application and the first time you access the site you will be required to setup a username and password. It is recommended that you setup these details immediately.
+
 ### Environment Variables
 
 | Variable                 | Required | Default  | Notes                                                       |
@@ -131,6 +135,13 @@ Tracker credentials are stored and encrypted at rest with the `SECRET_KEY`.
 - Do not expose this service to the internet
 - Only set `ALLOW_INSECURE_COOKIES` on a network you trust
 - Each userscript has a unique API Key scoped for data ingestion
+
+### Password Reset
+
+If you forget your password, you can reset it manually by running:
+```sh
+docker exec trackersquared /trackersquared reset-password <username>
+```
 
 ## Usage
 
