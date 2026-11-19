@@ -38,7 +38,7 @@ func (h *automationHandler) RegisterRoutes(mux *MuxWithScope) {
 
 	mux.HandleFunc("POST /api/automations/{id}/trackers", domain.AutomationWriteScope, h.addTrackerLink)
 	mux.HandleFunc("PUT /api/automations/{id}/trackers", domain.AutomationWriteScope, h.replaceAutomationsTrackers)
-	mux.HandleFunc("DELETE /api/automations/{a_id}/trackers/{id}", domain.AutomationWriteScope, h.deleteTrackerLink)
+	mux.HandleFunc("DELETE /api/automations/{id}/trackers/{slug}", domain.AutomationWriteScope, h.deleteTrackerLink)
 
 	mux.HandleFunc("GET /api/trackers/{slug}/automations", domain.AutomationReadScope, h.getTrackerAutomations)
 	mux.HandleFunc("DELETE /api/trackers/{slug}/automations/{id}", domain.AutomationWriteScope, h.deleteTrackerLink)

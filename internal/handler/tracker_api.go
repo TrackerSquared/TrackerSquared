@@ -87,7 +87,7 @@ func (h *trackerHandler) addTracker(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if errors.Is(err, domain.ErrConflict) {
-			http.Error(w, "a tracker with this ID already exists", http.StatusConflict)
+			http.Error(w, "a tracker with this slug already exists", http.StatusConflict)
 			return
 		}
 		if errors.Is(err, domain.ErrDefinitionNotFound) {

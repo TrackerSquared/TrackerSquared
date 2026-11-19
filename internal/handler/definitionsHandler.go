@@ -81,6 +81,10 @@ func (h *definitionsHandler) addDefinition(w http.ResponseWriter, r *http.Reques
 			http.Error(w, "bad definition", http.StatusBadRequest)
 			return
 		}
+		if errors.Is(err, domain.ErrConflict) {
+			http.Error(w, "definition exists with same URLs", http.StatusConflict)
+			return
+		}
 		http.Error(w, "failed to add definition", http.StatusInternalServerError)
 		return
 	}

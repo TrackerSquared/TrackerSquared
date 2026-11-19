@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 
@@ -60,6 +61,19 @@ func (r *Registry) getFileName(def *domain.Definition) (string, error) {
 }
 
 func (r *Registry) Add(def *domain.Definition) error {
+	r.mu.RLock()
+	for _, d := range r.bySlug {
+		if d.Slug == def.Slug {
+			continue
+		}
+		for _, u := range d.DefaultURLs {
+			if slices.Contains(def.DefaultURLs, u) {
+				return fmt.Errorf("definition already exists with that URL: %w", domain.ErrConflict)
+			}
+		}
+	}
+	r.mu.RUnlock()
+	
 	defMarshalled, err := yaml.Marshal(def)
 	if err != nil {
 		return err
