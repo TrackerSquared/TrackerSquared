@@ -133,10 +133,10 @@ func (d *Demo) generateAutomations(ctx context.Context, r *rand.Rand, trackers [
 	count := min(3+r.Intn(3), len(templates))
 
 	for _, t := range templates[:count] {
-		var eligible []int64
+		var eligible []string
 		for _, tr := range trackers {
 			if reportsAll(tr, t.needs) {
-				eligible = append(eligible, tr.ID)
+				eligible = append(eligible, tr.Slug)
 			}
 		}
 		if len(eligible) == 0 {
@@ -161,14 +161,14 @@ func reportsAll(tr domain.Tracker, needs []domain.DataMetric) bool {
 	return true
 }
 
-func (d *Demo) createAutomation(ctx context.Context, t automationTemplate, trackerIDs []int64, enabled bool) error {
+func (d *Demo) createAutomation(ctx context.Context, t automationTemplate, trackerSlugs []string, enabled bool) error {
 	body := struct {
 		Name            string          `json:"name"`
 		IsEnabled       bool            `json:"is_enabled"`
 		CooldownSeconds int             `json:"cooldown_seconds"`
 		Trigger         domain.Trigger  `json:"trigger"`
 		Actions         []domain.Action `json:"actions"`
-		TrackerIDs      []int64         `json:"tracker_ids"`
+		TrackerSlugs    []string        `json:"tracker_slugs"`
 	}{
 		Name:            t.name,
 		IsEnabled:       enabled,
@@ -183,7 +183,7 @@ func (d *Demo) createAutomation(ctx context.Context, t automationTemplate, track
 				"message": t.message,
 			},
 		}},
-		TrackerIDs: trackerIDs,
+		TrackerSlugs: trackerSlugs,
 	}
 	b, err := json.Marshal(body)
 	if err != nil {

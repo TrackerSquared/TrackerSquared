@@ -39,13 +39,13 @@ func (h *GroupsHandler) RegisterRoutes(mux *MuxWithScope) {
 
 func (h *GroupsHandler) getTrackerGroupEvents(w http.ResponseWriter, r *http.Request) {
 	slug := r.PathValue("slug")
-	tID, err := h.trackerFinder.GetID(r.Context(), slug)
+	trackerSlug, err := existingSlug(r.Context(), h.trackerFinder, slug)
 	if err != nil {
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return
 	}
 
-	events, err := h.groupRepo.ListTrackerEvents(r.Context(), tID)
+	events, err := h.groupRepo.ListTrackerEvents(r.Context(), trackerSlug)
 	if err != nil {
 		http.Error(w, "failed to list events", http.StatusInternalServerError)
 		return

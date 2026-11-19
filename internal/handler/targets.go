@@ -33,9 +33,9 @@ func (h *TargetsHandler) RegisterRoutes(mux *MuxWithScope) {
 	mux.HandleFunc("GET /api/trackers/{slug}/targets", domain.TargetsReadScope, h.getTrackerTargets)
 	mux.HandleFunc("POST /api/trackers/{slug}/targets", domain.TargetsWriteScope, h.addTarget)
 
-	mux.HandleFunc("GET /api/targets/{tID}", domain.TargetsReadScope, h.getTarget)
-	mux.HandleFunc("PUT /api/targets/{tID}", domain.TargetsWriteScope, h.updateTarget)
-	mux.HandleFunc("DELETE /api/targets/{tID}", domain.TargetsWriteScope, h.deleteTarget)
+	mux.HandleFunc("GET /api/targets/{trackerSlug}", domain.TargetsReadScope, h.getTarget)
+	mux.HandleFunc("PUT /api/targets/{trackerSlug}", domain.TargetsWriteScope, h.updateTarget)
+	mux.HandleFunc("DELETE /api/targets/{trackerSlug}", domain.TargetsWriteScope, h.deleteTarget)
 }
 
 func (h *TargetsHandler) getTargets(w http.ResponseWriter, r *http.Request) {
@@ -53,13 +53,13 @@ func (h *TargetsHandler) getTargets(w http.ResponseWriter, r *http.Request) {
 
 func (h *TargetsHandler) getTrackerTargets(w http.ResponseWriter, r *http.Request) {
 	slug := r.PathValue("slug")
-	trackerID, err := h.trackerFinder.GetID(r.Context(), slug)
+	trackerSlug, err := existingSlug(r.Context(), h.trackerFinder, slug)
 	if err != nil {
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return
 	}
 
-	targets, err := h.targetsService.GetTrackerTargets(r.Context(), trackerID)
+	targets, err := h.targetsService.GetTrackerTargets(r.Context(), trackerSlug)
 	if err != nil {
 		http.Error(w, "failed to get tracker targets", http.StatusInternalServerError)
 		return
@@ -69,7 +69,7 @@ func (h *TargetsHandler) getTrackerTargets(w http.ResponseWriter, r *http.Reques
 
 func (h *TargetsHandler) addTarget(w http.ResponseWriter, r *http.Request) {
 	slug := r.PathValue("slug")
-	_, err := h.trackerFinder.GetID(r.Context(), slug)
+	_, err := existingSlug(r.Context(), h.trackerFinder, slug)
 	if err != nil {
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return
@@ -85,7 +85,7 @@ func (h *TargetsHandler) addTarget(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if target.TrackerSlug != "" && target.TrackerSlug != slug {
-		http.Error(w, "tracker id does not match", http.StatusBadRequest)
+		http.Error(w, "tracker slug does not match", http.StatusBadRequest)
 		return
 	}
 	target.TrackerSlug = slug
@@ -121,7 +121,7 @@ func (h *TargetsHandler) addTarget(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *TargetsHandler) getTarget(w http.ResponseWriter, r *http.Request) {
-	targetID := r.PathValue("tID")
+	targetID := r.PathValue("trackerSlug")
 	id, err := strconv.ParseInt(targetID, 10, 64)
 	if err != nil {
 		http.Error(w, "bad target id", http.StatusBadRequest)
@@ -141,7 +141,7 @@ func (h *TargetsHandler) getTarget(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *TargetsHandler) updateTarget(w http.ResponseWriter, r *http.Request) {
-	targetID := r.PathValue("tID")
+	targetID := r.PathValue("trackerSlug")
 	id, err := strconv.ParseInt(targetID, 10, 64)
 	if err != nil {
 		http.Error(w, "bad target id", http.StatusBadRequest)
@@ -198,7 +198,7 @@ func (h *TargetsHandler) updateTarget(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *TargetsHandler) deleteTarget(w http.ResponseWriter, r *http.Request) {
-	targetID := r.PathValue("tID")
+	targetID := r.PathValue("trackerSlug")
 	id, err := strconv.ParseInt(targetID, 10, 64)
 	if err != nil {
 		http.Error(w, "bad target id", http.StatusBadRequest)

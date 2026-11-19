@@ -268,7 +268,7 @@ func (a *App) Start(ctx context.Context) error {
 	}
 	for _, t := range trackers {
 		if !t.IsActive {
-			delete(allSources, t.ID)
+			delete(allSources, t.Slug)
 		}
 	}
 	a.jobs.SetupSyncJobs(ctx, allSources)

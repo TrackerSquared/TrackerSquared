@@ -67,12 +67,7 @@ func (h *automationHandler) addAutomation(w http.ResponseWriter, r *http.Request
 	}
 
 	if len(automationDTO.TrackerSlugs) == 0 {
-		http.Error(w, "empty tracker ids", http.StatusBadRequest)
-		return
-	}
-	trackerIDs, err := h.trackerFinder.GetIDsFromSlugs(r.Context(), automationDTO.TrackerSlugs)
-	if err != nil {
-		http.Error(w, "unknown slug", http.StatusNotFound)
+		http.Error(w, "tracker slugs cannot be empty", http.StatusBadRequest)
 		return
 	}
 
@@ -88,10 +83,10 @@ func (h *automationHandler) addAutomation(w http.ResponseWriter, r *http.Request
 		}
 	}
 
-	err = h.automationService.AddAutomation(r.Context(), &automation, trackerIDs)
+	err = h.automationService.AddAutomation(r.Context(), &automation, automationDTO.TrackerSlugs)
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
-			http.Error(w, "couldn't find automation", http.StatusBadRequest)
+			http.Error(w, "unknown tracker slug", http.StatusBadRequest)
 			return
 		}
 		http.Error(w, "failed to add automation", http.StatusInternalServerError)
@@ -187,13 +182,13 @@ func (h *automationHandler) testAutomation(w http.ResponseWriter, r *http.Reques
 }
 
 func (h *automationHandler) getTrackerAutomations(w http.ResponseWriter, r *http.Request) {
-	trackerID, err := h.trackerFinder.GetID(r.Context(), r.PathValue("slug"))
+	trackerSlug, err := existingSlug(r.Context(), h.trackerFinder, r.PathValue("slug"))
 	if err != nil {
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return
 	}
 
-	automations, err := h.automationService.GetTrackerAutomations(r.Context(), trackerID)
+	automations, err := h.automationService.GetTrackerAutomations(r.Context(), trackerSlug)
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
 			http.Error(w, "not found", http.StatusNotFound)
@@ -221,12 +216,8 @@ func (h *automationHandler) addTrackerLink(w http.ResponseWriter, r *http.Reques
 		http.Error(w, "tracker slugs cannot be empty", http.StatusBadRequest)
 		return
 	}
-	trackerIDs, err := h.trackerFinder.GetIDsFromSlugs(r.Context(), automationDTO.TrackerSlugs)
+	err := h.automationService.AddTrackersLink(r.Context(), automationID, payload.TrackerSlugs)
 	if err != nil {
-		http.Error(w, "unknown slug", http.StatusNotFound)
-		return
-	}
-	err := h.automationService.AddTrackersLink(r.Context(), automationID, payload.TrTrackerSlugs	if err != nil {
 		if errors.Is(err, domain.ErrAutomationNotFound) {
 			http.Error(w, "couldn't find automation", http.StatusNotFound)
 			return
@@ -248,7 +239,7 @@ func (h *automationHandler) addTrackerLink(w http.ResponseWriter, r *http.Reques
 func (h *automationHandler) replaceAutomationsTrackers(w http.ResponseWriter, r *http.Request) {
 	automationID := r.PathValue("id")
 	var payload struct {
-		TrackerIDs []int64 `json:"tracker_ids"`
+		TrackerSlugs []string `json:"tracker_slugs"`
 	}
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
@@ -257,7 +248,7 @@ func (h *automationHandler) replaceAutomationsTrackers(w http.ResponseWriter, r 
 		http.Error(w, "invalid request body", http.StatusBadRequest)
 		return
 	}
-	err := h.automationService.ReplaceAutomationLinks(r.Context(), automationID, payload.TrackerIDs)
+	err := h.automationService.ReplaceAutomationLinks(r.Context(), automationID, payload.TrackerSlugs)
 	if err != nil {
 		if errors.Is(err, domain.ErrAutomationNotFound) {
 			http.Error(w, "couldn't find automation", http.StatusNotFound)
@@ -278,14 +269,14 @@ func (h *automationHandler) replaceAutomationsTrackers(w http.ResponseWriter, r 
 }
 
 func (h *automationHandler) deleteTrackerLink(w http.ResponseWriter, r *http.Request) {
-	trackerID, err := h.trackerFinder.GetID(r.Context(), r.PathValue("slug"))
+	trackerSlug, err := existingSlug(r.Context(), h.trackerFinder, r.PathValue("slug"))
 	if err != nil {
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return
 	}
 
 	automationID := r.PathValue("id")
-	err = h.automationService.DeleteLink(r.Context(), automationID, trackerID)
+	err = h.automationService.DeleteLink(r.Context(), automationID, trackerSlug)
 	if err != nil {
 		if errors.Is(err, domain.ErrAutomationNotFound) {
 			http.Error(w, "couldn't find automation", http.StatusNotFound)

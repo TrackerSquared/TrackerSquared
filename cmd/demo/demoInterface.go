@@ -264,15 +264,15 @@ func (d *Demo) generateTargets(ctx context.Context, trackers []domain.Tracker) e
 		var target domain.Target
 		if len(groups) != 0 {
 			target = domain.Target{
-				TrackerSlug:  t.ID,
-				TargetType: domain.UnlockTarget,
-				TargetRef:  string(domain.InviteForumsUnlock),
+				TrackerSlug: t.Slug,
+				TargetType:  domain.UnlockTarget,
+				TargetRef:   string(domain.InviteForumsUnlock),
 			}
 		} else {
 			target = domain.Target{
-				TrackerSlug:  t.ID,
-				TargetType: domain.UserGroupTarget,
-				TargetRef:  t.Definition.UserGroups[len(t.Definition.UserGroups)-1].Name,
+				TrackerSlug: t.Slug,
+				TargetType:  domain.UserGroupTarget,
+				TargetRef:   t.Definition.UserGroups[len(t.Definition.UserGroups)-1].Name,
 			}
 		}
 		targetBytes, err := json.Marshal(target)

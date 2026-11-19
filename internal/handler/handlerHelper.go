@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"fmt"
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 	"github.com/TrackerSquared/TrackerSquared/internal/platform/units"
@@ -65,4 +66,11 @@ func getFilterTimesFromQuery(query url.Values) (*domain.DataPointFilter, error) 
 	}
 	filter.From = filter.To.Add(-duration)
 	return &filter, nil
+}
+
+func existingSlug(ctx context.Context, trackers domain.TrackerFinder, slug string) (string, error) {
+	if _, err := trackers.GetTracker(ctx, slug); err != nil {
+		return "", err
+	}
+	return slug, nil
 }

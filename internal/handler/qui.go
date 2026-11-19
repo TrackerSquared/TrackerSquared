@@ -56,12 +56,12 @@ func (h *quiHandler) getTrackerConfigurations(w http.ResponseWriter, r *http.Req
 
 func (h *quiHandler) getTrackerQui(w http.ResponseWriter, r *http.Request) {
 	slug := r.PathValue("slug")
-	tID, err := h.trackerFinder.GetID(r.Context(), slug)
+	trackerSlug, err := existingSlug(r.Context(), h.trackerFinder, slug)
 	if err != nil {
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return
 	}
-	quiTracker, err := h.quiService.GetTrackerQui(r.Context(), tID)
+	quiTracker, err := h.quiService.GetTrackerQui(r.Context(), trackerSlug)
 	if errors.Is(err, domain.ErrNotConfigured) {
 		http.Error(w, "qui tracker not found", http.StatusNotFound)
 		return
@@ -75,7 +75,7 @@ func (h *quiHandler) getTrackerQui(w http.ResponseWriter, r *http.Request) {
 
 func (h *quiHandler) addTrackerQui(w http.ResponseWriter, r *http.Request) {
 	slug := r.PathValue("slug")
-	trackerID, err := h.trackerFinder.GetID(r.Context(), slug)
+	trackerSlug, err := existingSlug(r.Context(), h.trackerFinder, slug)
 	if err != nil {
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return
@@ -91,7 +91,7 @@ func (h *quiHandler) addTrackerQui(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if payload.TrackerSlug != "" && payload.TrackerSlug != slug {
-		http.Error(w, "query tracker id and body do not match", http.StatusBadRequest)
+		http.Error(w, "query tracker slug and body do not match", http.StatusBadRequest)
 		return
 	}
 	if len(payload.TrackerUrls) == 0 {
@@ -109,7 +109,7 @@ func (h *quiHandler) addTrackerQui(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	err = h.quiService.AddTrackerQui(r.Context(), trackerID, payload)
+	err = h.quiService.AddTrackerQui(r.Context(), trackerSlug, payload)
 	if err != nil {
 		if errors.Is(err, domain.ErrConflict) {
 			http.Error(w, "qui tracker already exists for tracker", http.StatusConflict)
@@ -124,7 +124,7 @@ func (h *quiHandler) addTrackerQui(w http.ResponseWriter, r *http.Request) {
 
 func (h *quiHandler) putTrackerQui(w http.ResponseWriter, r *http.Request) {
 	slug := r.PathValue("slug")
-	tID, err := h.trackerFinder.GetID(r.Context(), slug)
+	trackerSlug, err := existingSlug(r.Context(), h.trackerFinder, slug)
 	if err != nil {
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return
@@ -139,8 +139,8 @@ func (h *quiHandler) putTrackerQui(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if payload.TrackerSlug != 0 && payload.TrackerSlug != tID {
-		http.Error(w, "query tracker id and body do not match", http.StatusBadRequest)
+	if payload.TrackerSlug != "" && payload.TrackerSlug != trackerSlug {
+		http.Error(w, "query tracker slug and body do not match", http.StatusBadRequest)
 		return
 	}
 	if len(payload.TrackerUrls) == 0 {
@@ -158,7 +158,7 @@ func (h *quiHandler) putTrackerQui(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	err = h.quiService.PutTrackerQui(r.Context(), tID, payload)
+	err = h.quiService.PutTrackerQui(r.Context(), trackerSlug, payload)
 	if err != nil {
 		if errors.Is(err, domain.ErrConflict) {
 			http.Error(w, "qui tracker already exists for tracker", http.StatusConflict)
@@ -173,7 +173,7 @@ func (h *quiHandler) putTrackerQui(w http.ResponseWriter, r *http.Request) {
 
 func (h *quiHandler) removeTrackerQui(w http.ResponseWriter, r *http.Request) {
 	slug := r.PathValue("slug")
-	tID, err := h.trackerFinder.GetID(r.Context(), slug)
+	trackerSlug, err := existingSlug(r.Context(), h.trackerFinder, slug)
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
 			http.Error(w, "tracker not found", http.StatusNotFound)
@@ -182,7 +182,7 @@ func (h *quiHandler) removeTrackerQui(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return
 	}
-	err = h.quiService.RemoveTrackerQui(r.Context(), tID)
+	err = h.quiService.RemoveTrackerQui(r.Context(), trackerSlug)
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
 			http.Error(w, "link not found", http.StatusNotFound)

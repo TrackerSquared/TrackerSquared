@@ -32,13 +32,13 @@ func (h *CredentialsHandler) RegisterRoutes(mux *MuxWithScope) {
 
 func (h *CredentialsHandler) getCredentials(w http.ResponseWriter, r *http.Request) {
 	slug := r.PathValue("slug")
-	tID, err := h.trackerFinder.GetID(r.Context(), slug)
+	trackerSlug, err := existingSlug(r.Context(), h.trackerFinder, slug)
 	if err != nil {
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return
 	}
 
-	credentials, err := h.credentialsService.GetCredentialsByID(r.Context(), tID)
+	credentials, err := h.credentialsService.GetCredentials(r.Context(), trackerSlug)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusNotFound)
 		return
@@ -72,7 +72,7 @@ func (h *CredentialsHandler) updateCredentials(w http.ResponseWriter, r *http.Re
 
 	credParams := credsReq.toParams()
 
-	err = h.credentialsService.UpdateCredentials(r.Context(), tracker.ID, credParams)
+	err = h.credentialsService.UpdateCredentials(r.Context(), tracker.Slug, credParams)
 	if err != nil {
 		slog.Warn("error with updating credentials", "tracker_slug", slug, "error", err)
 		if errors.Is(err, domain.ErrNotFound) {
@@ -126,7 +126,7 @@ func (h *CredentialsHandler) testCredentials(w http.ResponseWriter, r *http.Requ
 
 	credParams := credsReq.toParams()
 
-	err = h.credentialsService.TestCredentials(r.Context(), tracker.ID, credParams)
+	err = h.credentialsService.TestCredentials(r.Context(), tracker.Slug, credParams)
 	if err != nil {
 		slog.Warn("error with testing credentials", "tracker_slug", slug, "error", err)
 		if errors.Is(err, domain.ErrNotFound) {

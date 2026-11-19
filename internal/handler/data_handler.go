@@ -109,12 +109,11 @@ func (h *DataHandler) parseFilter(w http.ResponseWriter, r *http.Request) (*doma
 	}
 
 	if trackerSlug := query.Get("tracker_slug"); trackerSlug != "" {
-		trackerID, err := h.trackerFinder.GetID(r.Context(), trackerSlug)
-		if err != nil {
+		if _, err := existingSlug(r.Context(), h.trackerFinder, trackerSlug); err != nil {
 			http.Error(w, "invalid tracker slug", http.StatusBadRequest)
 			return nil, err
 		}
-		filter.TrackerID = &trackerID
+		filter.TrackerSlug = &trackerSlug
 	}
 
 	if contains := query.Get("contains"); contains != "" {
@@ -139,7 +138,7 @@ func (h *DataHandler) parseFilter(w http.ResponseWriter, r *http.Request) (*doma
 }
 
 func (h *DataHandler) getTrackerDataPoints(w http.ResponseWriter, r *http.Request) {
-	trackerID, err := h.trackerFinder.GetID(r.Context(), r.PathValue("slug"))
+	trackerSlug, err := existingSlug(r.Context(), h.trackerFinder, r.PathValue("slug"))
 	if err != nil {
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return
@@ -150,8 +149,8 @@ func (h *DataHandler) getTrackerDataPoints(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	if filter.TrackerID != nil && *filter.TrackerID != trackerID {
-		http.Error(w, "tracker ID does not match", http.StatusBadRequest)
+	if filter.TrackerSlug != nil && *filter.TrackerSlug != trackerSlug {
+		http.Error(w, "tracker slug does not match", http.StatusBadRequest)
 		return
 	}
 
@@ -168,7 +167,7 @@ func (h *DataHandler) getTrackerDataPoints(w http.ResponseWriter, r *http.Reques
 			return
 		}
 
-		dp, err := h.dataPointService.GetDataPoint(r.Context(), trackerID, timestamp, filter.DataSource)
+		dp, err := h.dataPointService.GetDataPoint(r.Context(), trackerSlug, timestamp, filter.DataSource)
 		if err != nil {
 			if errors.Is(err, domain.ErrNotFound) {
 				http.Error(w, "could not find item", http.StatusNotFound)
@@ -181,7 +180,7 @@ func (h *DataHandler) getTrackerDataPoints(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	dataPoints, err := h.dataPointService.ListTrackerDataPoints(r.Context(), trackerID, *filter)
+	dataPoints, err := h.dataPointService.ListTrackerDataPoints(r.Context(), trackerSlug, *filter)
 	if err != nil {
 		http.Error(w, "failed to list datapoints", http.StatusInternalServerError)
 		return
@@ -219,7 +218,7 @@ func (h *DataHandler) addTrackerDataPoint(w http.ResponseWriter, r *http.Request
 
 	dp := dataPointDTO.ToDataPoint()
 
-	err = h.dataPointService.AddDataPointToTrackerID(r.Context(), &dp, tracker.ID)
+	err = h.dataPointService.AddDataPointToTracker(r.Context(), &dp, tracker.Slug)
 	if err != nil {
 		slog.Debug("error adding datapoint", "error", err)
 		if errors.Is(err, domain.ErrConflict) {
@@ -352,7 +351,7 @@ func (h *DataHandler) getDataPoints(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *DataHandler) updateDataPoint(w http.ResponseWriter, r *http.Request) {
-	tID, err := h.trackerFinder.GetID(r.Context(), r.PathValue("slug"))
+	trackerSlug, err := existingSlug(r.Context(), h.trackerFinder, r.PathValue("slug"))
 	if err != nil {
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return
@@ -384,15 +383,15 @@ func (h *DataHandler) updateDataPoint(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid request body", http.StatusBadRequest)
 		return
 	}
-	if (dataPoint.TrackerID != 0 && tID != dataPoint.TrackerID) ||
+	if (dataPoint.TrackerSlug != "" && trackerSlug != dataPoint.TrackerSlug) ||
 		(!dataPoint.Timestamp.IsZero() && !timestamp.Equal(dataPoint.Timestamp)) ||
 		(dataPoint.DataSource != "" && source != dataPoint.DataSource) {
-		slog.Info("query and data do not match", "tracker_id_query", tID, "tracker_id_data", dataPoint.TrackerID, "timestamp_query", timestamp.Format(time.DateTime), "timestamp_data", dataPoint.Timestamp.Format(time.DateTime), "source_query", source, "source_data", dataPoint.DataSource)
+		slog.Info("query and data do not match", "tracker_slug_query", trackerSlug, "tracker_slug_data", dataPoint.TrackerSlug, "timestamp_query", timestamp.Format(time.DateTime), "timestamp_data", dataPoint.Timestamp.Format(time.DateTime), "source_query", source, "source_data", dataPoint.DataSource)
 		http.Error(w, "query and data do not match", http.StatusBadRequest)
 		return
 	}
 
-	err = h.dataPointService.UpdateDataPoint(r.Context(), &dataPoint, tID, timestamp, source)
+	err = h.dataPointService.UpdateDataPoint(r.Context(), &dataPoint, trackerSlug, timestamp, source)
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
 			http.Error(w, "could not find item", http.StatusNotFound)

@@ -123,7 +123,7 @@ func (h *trackerHandler) getTracker(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	trackerStats, err := h.dataPointService.ListStats(r.Context(), tracker.ID, *filter)
+	trackerStats, err := h.dataPointService.ListStats(r.Context(), tracker.Slug, *filter)
 	if err != nil {
 		http.Error(w, "couldnt list trackers with stats", http.StatusInternalServerError)
 		return

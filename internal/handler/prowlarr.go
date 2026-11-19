@@ -67,12 +67,12 @@ func (h *prowlarrHandler) getIndexers(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *prowlarrHandler) getTrackerIndexers(w http.ResponseWriter, r *http.Request) {
-	trackerID, err := h.trackerFinder.GetID(r.Context(), r.PathValue("slug"))
+	trackerSlug, err := existingSlug(r.Context(), h.trackerFinder, r.PathValue("slug"))
 	if err != nil {
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return
 	}
-	trackerIndexers, err := h.prowlarrService.GetTrackerIndexers(r.Context(), trackerID)
+	trackerIndexers, err := h.prowlarrService.GetTrackerIndexers(r.Context(), trackerSlug)
 	if err != nil {
 		http.Error(w, "failed to get trackers", http.StatusInternalServerError)
 		return
@@ -96,7 +96,7 @@ func (h *prowlarrHandler) getTrackerIndexers(w http.ResponseWriter, r *http.Requ
 }
 
 func (h *prowlarrHandler) addTrackerIndexers(w http.ResponseWriter, r *http.Request) {
-	trackerID, err := h.trackerFinder.GetID(r.Context(), r.PathValue("slug"))
+	trackerSlug, err := existingSlug(r.Context(), h.trackerFinder, r.PathValue("slug"))
 	if err != nil {
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return
@@ -113,7 +113,7 @@ func (h *prowlarrHandler) addTrackerIndexers(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	err = h.prowlarrService.AddTracker(r.Context(), trackerID, payload.ProwlarrIDs)
+	err = h.prowlarrService.AddTracker(r.Context(), trackerSlug, payload.ProwlarrIDs)
 	if err != nil {
 		if errors.Is(err, domain.ErrConflict) {
 			http.Error(w, "prowlarr id already exists for tracker", http.StatusConflict)
@@ -127,7 +127,7 @@ func (h *prowlarrHandler) addTrackerIndexers(w http.ResponseWriter, r *http.Requ
 }
 
 func (h *prowlarrHandler) putTrackerIndexers(w http.ResponseWriter, r *http.Request) {
-	trackerID, err := h.trackerFinder.GetID(r.Context(), r.PathValue("slug"))
+	trackerSlug, err := existingSlug(r.Context(), h.trackerFinder, r.PathValue("slug"))
 	if err != nil {
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return
@@ -144,7 +144,7 @@ func (h *prowlarrHandler) putTrackerIndexers(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	err = h.prowlarrService.PutTracker(r.Context(), trackerID, payload.ProwlarrIDs)
+	err = h.prowlarrService.PutTracker(r.Context(), trackerSlug, payload.ProwlarrIDs)
 	if err != nil {
 		if errors.Is(err, domain.ErrConflict) {
 			http.Error(w, "prowlarr id already exists for tracker", http.StatusConflict)
@@ -158,7 +158,7 @@ func (h *prowlarrHandler) putTrackerIndexers(w http.ResponseWriter, r *http.Requ
 }
 
 func (h *prowlarrHandler) removeTracker(w http.ResponseWriter, r *http.Request) {
-	trackerID, err := h.trackerFinder.GetID(r.Context(), r.PathValue("slug"))
+	trackerSlug, err := existingSlug(r.Context(), h.trackerFinder, r.PathValue("slug"))
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
 			http.Error(w, "tracker not found", http.StatusNotFound)
@@ -167,7 +167,7 @@ func (h *prowlarrHandler) removeTracker(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return
 	}
-	err = h.prowlarrService.RemoveTracker(r.Context(), trackerID)
+	err = h.prowlarrService.RemoveTracker(r.Context(), trackerSlug)
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
 			http.Error(w, "link not found", http.StatusNotFound)

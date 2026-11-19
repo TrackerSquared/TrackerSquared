@@ -3,11 +3,11 @@ package handler
 import "github.com/TrackerSquared/TrackerSquared/internal/domain"
 
 type credentialsResponse struct {
-	TrackerID int64  `json:"tracker_id"`
-	Username  string `json:"username"`
-	Password  string `json:"password"`
-	APIKey    string `json:"api_key"`
-	Cookies   string `json:"cookies"`
+	TrackerSlug string `json:"tracker_slug"`
+	Username    string `json:"username"`
+	Password    string `json:"password"`
+	APIKey      string `json:"api_key"`
+	Cookies     string `json:"cookies"`
 }
 
 func maskSecret(s string) string {
@@ -22,11 +22,11 @@ func maskSecret(s string) string {
 
 func toCredentialsResponse(c *domain.Credentials) credentialsResponse {
 	return credentialsResponse{
-		TrackerID: c.TrackerID,
-		Username:  c.Username,
-		Password:  maskSecret(c.Password),
-		APIKey:    maskSecret(c.APIKey),
-		Cookies:   maskSecret(c.Cookies),
+		TrackerSlug: c.TrackerSlug,
+		Username:    c.Username,
+		Password:    maskSecret(c.Password),
+		APIKey:      maskSecret(c.APIKey),
+		Cookies:     maskSecret(c.Cookies),
 	}
 }
 

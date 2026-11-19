@@ -8,7 +8,6 @@ import (
 	"github.com/TrackerSquared/TrackerSquared/internal/service"
 	"log/slog"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -42,12 +41,12 @@ func (h *SourcesHandler) RegisterRoutes(mux *MuxWithScope) {
 }
 
 func (h *SourcesHandler) getSources(w http.ResponseWriter, r *http.Request) {
-	trackerID, err := h.trackers.GetID(r.Context(), r.PathValue("slug"))
+	trackerSlug, err := existingSlug(r.Context(), h.trackers, r.PathValue("slug"))
 	if err != nil {
 		http.Error(w, "tracker not found", http.StatusNotFound)
 		return
 	}
-	sources, err := h.sourcesService.ListTrackerSources(r.Context(), trackerID)
+	sources, err := h.sourcesService.ListTrackerSources(r.Context(), trackerSlug)
 	if err != nil {
 		http.Error(w, "failed to get tracker sources", http.StatusInternalServerError)
 		return
@@ -61,7 +60,7 @@ func (h *SourcesHandler) enableSource(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "bad source", http.StatusBadRequest)
 		return
 	}
-	trackerID, err := h.trackers.GetID(r.Context(), r.PathValue("slug"))
+	trackerSlug, err := existingSlug(r.Context(), h.trackers, r.PathValue("slug"))
 	if err != nil {
 		http.Error(w, "tracker not found", http.StatusNotFound)
 		return
@@ -84,7 +83,7 @@ func (h *SourcesHandler) enableSource(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = h.sourcesService.EnableSource(r.Context(), trackerID, source, frequency.Frequency)
+	err = h.sourcesService.EnableSource(r.Context(), trackerSlug, source, frequency.Frequency)
 	if errors.Is(err, domain.ErrConflict) {
 		http.Error(w, "source already enabled", http.StatusConflict)
 		return
@@ -102,7 +101,7 @@ func (h *SourcesHandler) updateSourceFrequency(w http.ResponseWriter, r *http.Re
 		http.Error(w, "bad source", http.StatusBadRequest)
 		return
 	}
-	trackerID, err := h.trackers.GetID(r.Context(), r.PathValue("slug"))
+	trackerSlug, err := existingSlug(r.Context(), h.trackers, r.PathValue("slug"))
 	if err != nil {
 		http.Error(w, "tracker not found", http.StatusNotFound)
 		return
@@ -125,7 +124,7 @@ func (h *SourcesHandler) updateSourceFrequency(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	err = h.sourcesService.Update(r.Context(), trackerID, source, frequency.Frequency)
+	err = h.sourcesService.Update(r.Context(), trackerSlug, source, frequency.Frequency)
 	if errors.Is(err, domain.ErrNotFound) {
 		http.Error(w, "source doesnt exist!", http.StatusNotFound)
 		return
@@ -143,13 +142,13 @@ func (h *SourcesHandler) disableSource(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "bad source", http.StatusBadRequest)
 		return
 	}
-	trackerID, err := h.trackers.GetID(r.Context(), r.PathValue("slug"))
+	trackerSlug, err := existingSlug(r.Context(), h.trackers, r.PathValue("slug"))
 	if err != nil {
 		http.Error(w, "tracker not found", http.StatusNotFound)
 		return
 	}
 
-	err = h.sourcesService.DisableSource(r.Context(), trackerID, source)
+	err = h.sourcesService.DisableSource(r.Context(), trackerSlug, source)
 	if err != nil {
 		http.Error(w, "failed to disable source", http.StatusInternalServerError)
 		return
@@ -158,7 +157,7 @@ func (h *SourcesHandler) disableSource(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *SourcesHandler) syncSource(w http.ResponseWriter, r *http.Request) {
-	trackerID, err := h.trackers.GetID(r.Context(), r.PathValue("slug"))
+	trackerSlug, err := existingSlug(r.Context(), h.trackers, r.PathValue("slug"))
 	if err != nil {
 		http.Error(w, "tracker not found", http.StatusNotFound)
 		return
@@ -171,9 +170,9 @@ func (h *SourcesHandler) syncSource(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = h.syncService.SyncTrackerStatsByID(r.Context(), trackerID, source)
+	err = h.syncService.SyncTrackerStats(r.Context(), trackerSlug, source)
 	if err != nil {
-		slog.Warn("error with syncing to tracker", "tracker_id", trackerID, "source", source, "error", err)
+		slog.Warn("error with syncing to tracker", "tracker_slug", trackerSlug, "source", source, "error", err)
 		if errors.Is(err, domain.ErrNotFound) {
 			http.Error(w, "not found", http.StatusNotFound)
 			return
@@ -213,22 +212,14 @@ func (h *SourcesHandler) syncSource(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *SourcesHandler) syncAllSources(w http.ResponseWriter, r *http.Request) {
-	idsStr := r.URL.Query().Get("ids")
-	var ids []int64
-	if idsStr != "" {
-		for s := range strings.SplitSeq(idsStr, ",") {
-			v, err := strconv.ParseInt(s, 10, 64)
-			if err != nil {
-				http.Error(w, "bad id", http.StatusBadRequest)
-				return
-			}
-			ids = append(ids, v)
-		}
+	var slugs []string
+	if slugsStr := r.URL.Query().Get("slugs"); slugsStr != "" {
+		slugs = strings.Split(slugsStr, ",")
 	}
-	trackers, err := h.trackers.ListByIDs(r.Context(), ids)
+	trackers, err := h.trackers.ListBySlugs(r.Context(), slugs)
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
-			http.Error(w, "unknown tracker id", http.StatusNotFound)
+			http.Error(w, "unknown tracker slug", http.StatusNotFound)
 			return
 		}
 
