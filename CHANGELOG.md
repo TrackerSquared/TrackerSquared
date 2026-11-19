@@ -2,9 +2,6 @@
 
 ## [Unreleased]
 
-### Changed
-- **Breaking:** userscripts now require an API key and all must be reinstalled
-
 ### Added
 - Authentication system
     - User & login, routes are now protected
@@ -13,6 +10,10 @@
 - Added new logo
 - Group Event History on dashboard opens the drawer rather than taking the user to the tracker
 - Refresh button back on tracker detail page
+- Demo system which generates fake data
+
+### Changed
+- **Breaking:** userscripts now require an API key and all must be reinstalled
 
 ### Fixed
 - Sync status widget updated to sort by longest source and display text correctly

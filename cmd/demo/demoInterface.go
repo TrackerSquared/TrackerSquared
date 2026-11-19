@@ -270,9 +270,9 @@ func (d *Demo) generateTargets(ctx context.Context, trackers []domain.Tracker) e
 			}
 		} else {
 			target = domain.Target{
-				TrackerID: t.ID,
+				TrackerID:  t.ID,
 				TargetType: domain.UserGroupTarget,
-				TargetRef: t.Definition.UserGroups[len(t.Definition.UserGroups)-1].Name,
+				TargetRef:  t.Definition.UserGroups[len(t.Definition.UserGroups)-1].Name,
 			}
 		}
 		targetBytes, err := json.Marshal(target)
@@ -411,7 +411,7 @@ func simulateInterval(r *rand.Rand, rate *trackerRates, data *domain.TrackerData
 	if data.Seedsize != nil {
 		upload := rate.uploadRate.Sample(r)
 		addIfPresent(data.Upload, units.ByteSize(float64(*data.Seedsize)*upload))
-		addIfPresent(data.BonusPoints, (float64(*data.Seedsize)/107374182400)*bonus)
+		addIfPresent(data.BonusPoints, (float64(*data.Seedsize)/1099511627776)*bonus)
 	} else {
 		addIfPresent(data.Upload, units.ByteSize(randSize(r)))
 		addIfPresent(data.BonusPoints, bonus)
@@ -439,28 +439,28 @@ func NewTrackerRates(r *rand.Rand, interval time.Duration, bonus float64) *track
 	ir := interval.Hours() / 24
 	return &trackerRates{
 		uploadEventRate: Events{
-			Mean: LogNormal{Mean: 1, SD: 1}.Sample(r) / ir,
-			SD:   LogNormal{Mean: 1, SD: 0.2}.Sample(r) / ir,
+			Mean: LogNormal{Mean: 1, SD: 1}.Sample(r) * ir,
+			SD:   LogNormal{Mean: 1, SD: 0.2}.Sample(r) * ir,
 		},
 		snatchEventRate: Events{
-			Mean: LogNormal{Mean: 5, SD: 3}.Sample(r) / ir,
-			SD:   LogNormal{Mean: 5, SD: 10}.Sample(r) / ir,
+			Mean: LogNormal{Mean: 1, SD: 0.1}.Sample(r) * ir,
+			SD:   LogNormal{Mean: 0.5, SD: 0.1}.Sample(r) * ir,
 		},
 		tokenEventRate: Events{
-			Mean: LogNormal{Mean: 0.5, SD: 0.1}.Sample(r) / ir,
-			SD:   LogNormal{Mean: 0.5, SD: 1}.Sample(r) / ir,
+			Mean: LogNormal{Mean: 0.5, SD: 0.1}.Sample(r) * ir,
+			SD:   LogNormal{Mean: 0.5, SD: 1}.Sample(r) * ir,
 		},
 		uploadRate: LogNormal{
-			Mean: LogNormal{Mean: 0.01, SD: 0.01}.Sample(r) / ir,
-			SD:   LogNormal{Mean: 0.01, SD: 0.01}.Sample(r) / ir,
+			Mean: LogNormal{Mean: 0.03, SD: 0.02}.Sample(r) * ir,
+			SD:   LogNormal{Mean: 0.01, SD: 0.01}.Sample(r) * ir,
 		},
 		bonusRate: Normal{
-			Mean: LogNormal{Mean: bonus, SD: bonus * 0.1}.Sample(r) / ir,
-			SD:   LogNormal{Mean: bonus * 0.01, SD: bonus * 0.01}.Sample(r) / ir,
+			Mean: LogNormal{Mean: bonus, SD: bonus * 0.1}.Sample(r) * ir,
+			SD:   LogNormal{Mean: bonus * 0.01, SD: bonus * 0.01}.Sample(r) * ir,
 		},
 		seedingEventRate: Events{
-			Mean: LogNormal{Mean: 10, SD: 1}.Sample(r) / ir,
-			SD:   LogNormal{Mean: 0.1, SD: 0.1}.Sample(r) / ir,
+			Mean: LogNormal{Mean: 5, SD: 1}.Sample(r) * ir,
+			SD:   LogNormal{Mean: 2, SD: 1}.Sample(r) * ir,
 		},
 	}
 }
