@@ -261,7 +261,22 @@ func (d *Demo) generateTrackerData(ctx context.Context, r *rand.Rand, startDate 
 	currentTime := startDate
 	now := time.Now().UTC()
 	data := getInitialDP(currentTime, tracker.Definition.Metrics)
-	rate := NewTrackerRates(r, interval)
+	bonus := 1000.0
+	if b := tracker.Definition.BonusConversion; b != nil {
+		if b.Tokens != nil {
+			t := b.Tokens.GetBestTier()
+			if t != nil {
+				bonus = float64(t.Points) / (float64(t.Value) / 1.0)
+			}
+		}
+		if b.Upload != nil {
+			t := b.Upload.GetBestTier()
+			if t != nil {
+				bonus = float64(t.Points) / (float64(t.Value) / 1073741824.0)
+			}
+		}
+	}
+	rate := NewTrackerRates(r, interval, bonus)
 	for currentTime.Before(now) {
 		ingested := handler.IngestedData{
 			Status:      handler.IngestedSuccess,
@@ -382,7 +397,7 @@ type trackerRates struct {
 	seedingEventRate Count
 }
 
-func NewTrackerRates(r *rand.Rand, interval time.Duration) *trackerRates {
+func NewTrackerRates(r *rand.Rand, interval time.Duration, bonus float64) *trackerRates {
 	ir := interval.Hours() / 24
 	return &trackerRates{
 		uploadEventRate: Events{
@@ -402,8 +417,8 @@ func NewTrackerRates(r *rand.Rand, interval time.Duration) *trackerRates {
 			SD:   LogNormal{Mean: 0.01, SD: 0.01}.Sample(r) / ir,
 		},
 		bonusRate: Normal{
-			Mean: LogNormal{Mean: 1000, SD: 50}.Sample(r) / ir,
-			SD:   LogNormal{Mean: 10, SD: 1}.Sample(r) / ir,
+			Mean: LogNormal{Mean: bonus, SD: bonus * 0.1}.Sample(r) / ir,
+			SD:   LogNormal{Mean: bonus * 0.01, SD: bonus * 0.01}.Sample(r) / ir,
 		},
 		seedingEventRate: Events{
 			Mean: LogNormal{Mean: 10, SD: 1}.Sample(r) / ir,

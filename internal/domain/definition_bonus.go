@@ -11,14 +11,34 @@ type Limits struct {
 }
 
 type Tier struct {
-	Points int64           `json:"points" yaml:"points"`
-	Value  *units.ByteSize `json:"value" yaml:"value"`
+	Points int64          `json:"points" yaml:"points"`
+	Value  units.ByteSize `json:"value" yaml:"value"`
 }
 
 type Conversion struct {
 	Note   *string `json:"note,omitempty" yaml:"note,omitempty"`
 	Limits *Limits `json:"limits,omitempty" yaml:"limits,omitempty"`
 	Tiers  []Tier  `json:"tiers,omitempty" yaml:"tiers,omitempty"`
+}
+
+func (c *Conversion) GetBestTier() *Tier {
+	if c == nil {
+		return nil
+	}
+	if len(c.Tiers) == 0 {
+		return nil
+	}
+	var best *Tier
+	for _, t := range c.Tiers {
+		if best == nil {
+			best = &t
+			continue
+		}
+		if float64(best.Points)/float64(best.Value) > float64(t.Points)/float64(t.Value) {
+			best = &t
+		}
+	}
+	return best
 }
 
 type BonusConversion struct {
