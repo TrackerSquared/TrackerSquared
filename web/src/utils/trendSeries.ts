@@ -141,7 +141,7 @@ function merge(known: Known, p: Partial<Stats>): Known {
 export interface TrendOptions {
     combineBonusAndBuffer: boolean;
     // Each tracker's bonus-to-upload conversion, for "buffer" when combined.
-    targets?: Map<number, BonusConversionTarget>;
+    targets?: Map<string, BonusConversionTarget>;
 }
 
 // One tracker's value of a metric from what's known of it, or null.
@@ -185,22 +185,22 @@ export interface TrendBucket {
     // the trackers' changes, spread ones included, so a tracker's first
     // appearance isn't a spike.
     fleetChange: number | null;
-    trackers: Map<number, TrendTrackerValue>;
+    trackers: Map<string, TrendTrackerValue>;
     // Trackers whose value in the fleet figure is carried from an earlier bucket.
-    carried: number[];
+    carried: string[];
     // Trackers whose change in this bucket is spread from a later reading.
-    estimated: number[];
+    estimated: string[];
 }
 
 export interface TrendSeries {
     buckets: TrendBucket[];
     // Requested trackers with no value for the metric anywhere in the range.
-    notReporting: number[];
+    notReporting: string[];
     // How many buckets each tracker reported this metric in, of buckets.length.
-    coverage: Map<number, number>;
+    coverage: Map<string, number>;
 }
 
-function aggregate(values: { id: number; known: Known; value: number }[], how: FleetAggregate): number | null {
+function aggregate(values: { id: string; known: Known; value: number }[], how: FleetAggregate): number | null {
     if (values.length === 0) return null;
     switch (how) {
         case "sum":
@@ -237,60 +237,60 @@ function nextBucket(start: number, resolution: TrendResolution): number {
 // tracker's values when the range began, so the first change is real.
 export function buildTrendSeries(
     points: TrackerDataPoint[],
-    trackerIds: number[],
+    trackerSlugs: string[],
     metric: TrendMetricKey,
     resolution: TrendResolution,
-    baseline: Map<number, Partial<Stats>>,
+    baseline: Map<string, Partial<Stats>>,
     { combineBonusAndBuffer, targets = new Map() }: TrendOptions
 ): TrendSeries {
-    const wanted = new Set(trackerIds);
+    const wanted = new Set(trackerSlugs);
     const def = TREND_METRICS[metric];
     const fields = SOURCE_FIELDS[metric];
-    const valueOf = (id: number, known: Known) => trackerValue(known, metric, targets.get(id), combineBonusAndBuffer);
+    const valueOf = (id: string, known: Known) => trackerValue(known, metric, targets.get(id), combineBonusAndBuffer);
     // Changes in a total can be shared out over time; a ratio or an
     // average can't, so those keep the change where it was seen.
     const spread = def.fleet === "sum";
 
-    const state = new Map<number, Known>();
+    const state = new Map<string, Known>();
     for (const [id, b] of baseline) if (wanted.has(id)) state.set(id, merge(EMPTY, b));
 
     const grouped = new Map<number, TrackerDataPoint[]>();
     for (const p of [...points].sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime())) {
-        if (!wanted.has(p.tracker_id)) continue;
+        if (!wanted.has(p.tracker_slug)) continue;
         const key = bucketStart(p.timestamp.getTime(), resolution);
         const list = grouped.get(key);
         if (list) list.push(p);
         else grouped.set(key, [p]);
     }
-    const coverage = new Map(trackerIds.map((id) => [id, 0]));
-    if (grouped.size === 0) return { buckets: [], notReporting: [...trackerIds], coverage };
+    const coverage = new Map(trackerSlugs.map((id) => [id, 0]));
+    if (grouped.size === 0) return { buckets: [], notReporting: [...trackerSlugs], coverage };
 
     const starts = [...grouped.keys()];
     const first = Math.min(...starts);
     const last = Math.max(...starts);
 
-    const seen = new Set<number>();
+    const seen = new Set<string>();
     for (const [id, known] of state) if (valueOf(id, known) != null) seen.add(id);
     // Index of the bucket each tracker last reported in; -1 is the baseline.
-    const lastReport = new Map<number, number>();
+    const lastReport = new Map<string, number>();
     for (const id of state.keys()) lastReport.set(id, -1);
 
     const buckets: TrendBucket[] = [];
 
     for (let timestamp = first, i = 0; timestamp <= last; timestamp = nextBucket(timestamp, resolution), i++) {
         const before = new Map(state);
-        const reported = new Set<number>();
+        const reported = new Set<string>();
         for (const p of grouped.get(timestamp) ?? []) {
-            state.set(p.tracker_id, merge(state.get(p.tracker_id) ?? EMPTY, p));
-            if (fields.some((f) => p[f] != null)) reported.add(p.tracker_id);
+            state.set(p.tracker_slug, merge(state.get(p.tracker_slug) ?? EMPTY, p));
+            if (fields.some((f) => p[f] != null)) reported.add(p.tracker_slug);
         }
 
-        const trackers = new Map<number, TrendTrackerValue>();
-        const current: { id: number; known: Known; value: number }[] = [];
-        const previous: { id: number; known: Known; value: number }[] = [];
-        const carried: number[] = [];
+        const trackers = new Map<string, TrendTrackerValue>();
+        const current: { id: string; known: Known; value: number }[] = [];
+        const previous: { id: string; known: Known; value: number }[] = [];
+        const carried: string[] = [];
 
-        for (const id of trackerIds) {
+        for (const id of trackerSlugs) {
             const known = state.get(id);
             const now = known ? valueOf(id, known) : null;
             const prevKnown = before.get(id);
@@ -345,5 +345,5 @@ export function buildTrendSeries(
         }
     }
 
-    return { buckets, notReporting: trackerIds.filter((id) => !seen.has(id)), coverage };
+    return { buckets, notReporting: trackerSlugs.filter((id) => !seen.has(id)), coverage };
 }

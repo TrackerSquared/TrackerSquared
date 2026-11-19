@@ -20,7 +20,7 @@ interface LinkTrackersDrawerProps {
     /** Mode 1: Edit trackers linked to this automation */
     automation?: Automation | null
     /** Mode 2: Link existing automations to this tracker */
-    trackerId?: number
+    trackerSlug?: string
     trackerName?: string
 }
 
@@ -29,10 +29,10 @@ const LINK_ICON = (
 )
 
 // Two modes: choose the trackers an automation applies to (pass `automation`),
-// or the automations watching a tracker (pass `trackerId`). The drawer stays
+// or the automations watching a tracker (pass `trackerSlug`). The drawer stays
 // mounted so it can slide out; the content only mounts while open.
 export function LinkTrackersDrawer(props: LinkTrackersDrawerProps) {
-    const { isOpen, onClose, automation, trackerId, trackerName } = props
+    const { isOpen, onClose, automation, trackerSlug, trackerName } = props
     const isModeTrackers = Boolean(automation)
     return (
         <Drawer
@@ -43,7 +43,7 @@ export function LinkTrackersDrawer(props: LinkTrackersDrawerProps) {
             description={
                 isModeTrackers
                     ? `Trackers that "${automation?.name}" applies to`
-                    : `Automations watching ${trackerName || `tracker #${trackerId}`}`
+                    : `Automations watching ${trackerName || trackerSlug}`
             }
             icon={LINK_ICON}
         >
@@ -56,19 +56,18 @@ function LinkTrackersContent({
     onClose,
     onSuccess,
     automation,
-    trackerId,
+    trackerSlug,
 }: LinkTrackersDrawerProps) {
     const trackersQuery = useQuery(queries.trackers.list())
     // Only needed when linking automations to a tracker.
-    const automationsQuery = useQuery({ ...queries.automations.list(), enabled: !automation && trackerId != null })
+    const automationsQuery = useQuery({ ...queries.automations.list(), enabled: !automation && trackerSlug != null })
     const allTrackers = useMemo(() => trackersQuery.data ?? [], [trackersQuery.data])
     const allAutomations = useMemo(() => automationsQuery.data ?? [], [automationsQuery.data])
-    const [selectedIds, setSelectedIds] = useState<Set<number>>(() => {
-        if (automation) {
-            return new Set(automation.trackers?.map((t) => t.tracker_id) || [])
-        }
-        return new Set()
-    })
+    // Mode 1 picks trackers (by slug), mode 2 picks automations (by id).
+    const [selectedSlugs, setSelectedSlugs] = useState<Set<string>>(
+        () => new Set(automation?.trackers?.map((t) => t.tracker_slug) ?? [])
+    )
+    const [selectedAutomationIds, setSelectedAutomationIds] = useState<Set<number>>(() => new Set())
     const isLoading = trackersQuery.isLoading || automationsQuery.isLoading
     const [isSaving, setIsSaving] = useState(false)
     const [error, setError] = useState<string | null>(null)
@@ -80,22 +79,22 @@ function LinkTrackersContent({
     // Linking automations to a tracker starts from the ones already linked,
     // once they're in.
     const [preselected, setPreselected] = useState(false)
-    if (!preselected && !automation && trackerId != null && automationsQuery.data) {
+    if (!preselected && !automation && trackerSlug != null && automationsQuery.data) {
         setPreselected(true)
-        setSelectedIds(new Set(
+        setSelectedAutomationIds(new Set(
             automationsQuery.data
-                .filter((a) => a.trackers?.some((t) => t.tracker_id === trackerId))
+                .filter((a) => a.trackers?.some((t) => t.tracker_slug === trackerSlug))
                 .map((a) => a.id)
         ))
     }
 
-    const toggleId = (id: number) => {
-        setSelectedIds((prev) => {
+    const toggle = <T,>(set: (update: (prev: Set<T>) => Set<T>) => void, value: T) => {
+        set((prev) => {
             const next = new Set(prev)
-            if (next.has(id)) {
-                next.delete(id)
+            if (next.has(value)) {
+                next.delete(value)
             } else {
-                next.add(id)
+                next.add(value)
             }
             return next
         })
@@ -107,26 +106,26 @@ function LinkTrackersContent({
         try {
             if (automation) {
                 // Mode 1
-                await replaceAutomationTrackers(automation.id, Array.from(selectedIds))
-            } else if (trackerId != null) {
+                await replaceAutomationTrackers(automation.id, Array.from(selectedSlugs))
+            } else if (trackerSlug != null) {
                 // Mode 2: Link newly selected automations, unlink deselected automations
                 const initiallyLinked = new Set(
                     allAutomations
-                        .filter((a) => a.trackers?.some((t) => t.tracker_id === trackerId))
+                        .filter((a) => a.trackers?.some((t) => t.tracker_slug === trackerSlug))
                         .map((a) => a.id)
                 )
 
                 // Link newly checked
-                for (const autoId of selectedIds) {
+                for (const autoId of selectedAutomationIds) {
                     if (!initiallyLinked.has(autoId)) {
-                        await linkTrackersToAutomation(autoId, [trackerId])
+                        await linkTrackersToAutomation(autoId, [trackerSlug])
                     }
                 }
 
                 // Unlink unchecked
                 for (const autoId of initiallyLinked) {
-                    if (!selectedIds.has(autoId)) {
-                        await unlinkTrackerFromAutomation(autoId, trackerId)
+                    if (!selectedAutomationIds.has(autoId)) {
+                        await unlinkTrackerFromAutomation(autoId, trackerSlug)
                     }
                 }
             }
@@ -174,10 +173,10 @@ function LinkTrackersContent({
                         allTrackers
                             .filter((t) => t.name.toLowerCase().includes(search.toLowerCase()))
                             .map((tracker) => {
-                                const isSelected = selectedIds.has(tracker.id)
+                                const isSelected = selectedSlugs.has(tracker.slug)
                                 return (
                                     <label
-                                        key={tracker.id}
+                                        key={tracker.slug}
                                         className={`flex items-center gap-3 p-3 rounded-xl border transition-all cursor-pointer select-none ${
                                             isSelected
                                                 ? "bg-accent-soft/70 border-accent-line text-fg shadow-2xs"
@@ -187,7 +186,7 @@ function LinkTrackersContent({
                                         <input
                                             type="checkbox"
                                             checked={isSelected}
-                                            onChange={() => toggleId(tracker.id)}
+                                            onChange={() => toggle(setSelectedSlugs, tracker.slug)}
                                             className="rounded border-line-emphasis text-accent-fg focus:ring-focus h-4 w-4"
                                         />
                                         <span className="w-7 h-7 rounded-lg bg-accent-soft text-accent-strong flex items-center justify-center text-xs font-bold">
@@ -204,7 +203,7 @@ function LinkTrackersContent({
                         allAutomations
                             .filter((a) => a.name.toLowerCase().includes(search.toLowerCase()))
                             .map((auto) => {
-                                const isSelected = selectedIds.has(auto.id)
+                                const isSelected = selectedAutomationIds.has(auto.id)
                                 return (
                                     <label
                                         key={auto.id}
@@ -217,7 +216,7 @@ function LinkTrackersContent({
                                         <input
                                             type="checkbox"
                                             checked={isSelected}
-                                            onChange={() => toggleId(auto.id)}
+                                            onChange={() => toggle(setSelectedAutomationIds, auto.id)}
                                             className="rounded border-line-emphasis text-accent-fg focus:ring-focus h-4 w-4"
                                         />
                                         <div className="flex-1 min-w-0">
@@ -246,7 +245,7 @@ function LinkTrackersContent({
                 {/* Footer */}
                 <div className="flex items-center justify-between px-6 py-4 border-t border-line-subtle bg-well shrink-0">
                     <span className="text-xs font-semibold text-fg-muted">
-                        {selectedIds.size} selected
+                        {automation ? selectedSlugs.size : selectedAutomationIds.size} selected
                     </span>
 
                     <div className="flex items-center gap-2">

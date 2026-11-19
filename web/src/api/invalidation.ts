@@ -14,20 +14,20 @@ import { queryKeys, type TrackerQueryKind } from "./queryKeys.ts";
  */
 
 /** Which trackers a change touched: some, or every one of them. */
-export type TrackerIds = Iterable<number> | "all";
+export type TrackerSlugs = Iterable<string> | "all";
 
 function key(queryKey: QueryKey): Promise<void> {
     return queryClient.invalidateQueries({ queryKey });
 }
 
 // Per-tracker queries of the given kinds, for the given trackers.
-function trackerQueries(kinds: readonly TrackerQueryKind[], trackerIds: TrackerIds): Promise<void> {
-    const ids = trackerIds === "all" ? null : new Set(trackerIds);
+function trackerQueries(kinds: readonly TrackerQueryKind[], trackerSlugs: TrackerSlugs): Promise<void> {
+    const ids = trackerSlugs === "all" ? null : new Set(trackerSlugs);
     return queryClient.invalidateQueries({
-        predicate: ({ queryKey: [root, id, kind] }) =>
+        predicate: ({ queryKey: [root, slug, kind] }) =>
             root === "tracker" &&
             kinds.includes(kind as TrackerQueryKind) &&
-            (ids === null || ids.has(id as number)),
+            (ids === null || ids.has(slug as string)),
     });
 }
 
@@ -49,10 +49,10 @@ export function trackerAdded(): Promise<void> {
 }
 
 /** A tracker's own settings changed: everything about it, and fleet views that show it. */
-export function trackerChanged(id: number): Promise<void> {
+export function trackerChanged(slug: string): Promise<void> {
     return all(
         key(queryKeys.trackers.all),
-        key(queryKeys.tracker.one(id)),
+        key(queryKeys.tracker.one(slug)),
         key(queryKeys.targets.all),
         key(queryKeys.groupEvents.all),
         key(queryKeys.analytics.all),
@@ -63,8 +63,8 @@ export function trackerChanged(id: number): Promise<void> {
  * A tracker was deleted: forget what was cached for it and refresh the fleet.
  * The server deletes its userscript keys with it, so the key list moves too.
  */
-export function trackerDeleted(id: number): Promise<void> {
-    queryClient.removeQueries({ queryKey: queryKeys.tracker.one(id) });
+export function trackerDeleted(slug: string): Promise<void> {
+    queryClient.removeQueries({ queryKey: queryKeys.tracker.one(slug) });
     return all(
         key(queryKeys.trackers.all),
         apiKeysChanged(),
@@ -76,9 +76,9 @@ export function trackerDeleted(id: number): Promise<void> {
 }
 
 /** Data points were added, edited or removed, and everything computed from them moved. */
-export function dataPointsChanged(trackerIds: TrackerIds): Promise<void> {
+export function dataPointsChanged(trackerSlugs: TrackerSlugs): Promise<void> {
     return all(
-        trackerQueries(DATA_KINDS, trackerIds),
+        trackerQueries(DATA_KINDS, trackerSlugs),
         key(queryKeys.trackers.withStatsAll),
         key(queryKeys.datapoints.all),
         key(queryKeys.analytics.all),
@@ -88,22 +88,22 @@ export function dataPointsChanged(trackerIds: TrackerIds): Promise<void> {
 }
 
 /** A tracker's sources were enabled, disabled or rescheduled. */
-export function sourcesChanged(trackerIds: TrackerIds): Promise<void> {
-    return all(trackerQueries(["sources", "stats"], trackerIds), key(queryKeys.trackers.all));
+export function sourcesChanged(trackerSlugs: TrackerSlugs): Promise<void> {
+    return all(trackerQueries(["sources", "stats"], trackerSlugs), key(queryKeys.trackers.all));
 }
 
 /** Sources were synced: new data points, and new last-sync times. */
-export function sourcesSynced(trackerIds: TrackerIds): Promise<void> {
-    return all(sourcesChanged(trackerIds), dataPointsChanged(trackerIds));
+export function sourcesSynced(trackerSlugs: TrackerSlugs): Promise<void> {
+    return all(sourcesChanged(trackerSlugs), dataPointsChanged(trackerSlugs));
 }
 
 /** A tracker action ran on the server, which can change the tracker and its data. */
-export function trackerActionRan(id: number): Promise<void> {
-    return all(trackerChanged(id), dataPointsChanged([id]));
+export function trackerActionRan(slug: string): Promise<void> {
+    return all(trackerChanged(slug), dataPointsChanged([slug]));
 }
 
-export function credentialsChanged(id: number): Promise<void> {
-    return key(queryKeys.tracker.credentials(id));
+export function credentialsChanged(slug: string): Promise<void> {
+    return key(queryKeys.tracker.credentials(slug));
 }
 
 /** Automations, or which trackers they're linked to, changed. */
@@ -120,8 +120,8 @@ export function webhooksChanged(): Promise<void> {
     return key(queryKeys.webhooks.all);
 }
 
-export function targetsChanged(trackerIds: TrackerIds): Promise<void> {
-    return all(key(queryKeys.targets.all), trackerQueries(["targets"], trackerIds));
+export function targetsChanged(trackerSlugs: TrackerSlugs): Promise<void> {
+    return all(key(queryKeys.targets.all), trackerQueries(["targets"], trackerSlugs));
 }
 
 export function groupEventsChanged(): Promise<void> {
@@ -148,6 +148,6 @@ export function apiKeysChanged(): Promise<void> {
     return key(queryKeys.auth.keys());
 }
 
-export function trackerQuiChanged(id: number): Promise<void> {
-    return key(queryKeys.tracker.qui(id));
+export function trackerQuiChanged(slug: string): Promise<void> {
+    return key(queryKeys.tracker.qui(slug));
 }

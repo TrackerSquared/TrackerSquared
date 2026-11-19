@@ -64,9 +64,9 @@ function OptionCard({ option }: { option: UnlockOption }) {
 
 // Set as target / Targeted, and a link to the tracker's progression.
 function UnlockActions({ detail, links, hasOptions }: { detail: PathwayTrackerDetail; links: PathwayLinks; hasOptions: boolean }) {
-    const trackerId = links.trackerIds.get(detail.name);
+    const trackerSlug = links.trackerSlugs.get(detail.name);
     const slug = links.trackerSlugs.get(detail.name);
-    const { targets, setTarget } = useTrackerProgression(trackerId);
+    const { targets, setTarget } = useTrackerProgression(trackerSlug);
     const [isSaving, setIsSaving] = useState(false);
     const [error, setError] = useState<unknown>(null);
     const isTargeted = targets.some((t) => t.target_type === "unlock" && t.target_ref === INVITE_FORUMS);
@@ -88,7 +88,7 @@ function UnlockActions({ detail, links, hasOptions }: { detail: PathwayTrackerDe
             {error != null && <ErrorBanner message={`Couldn't set the target: ${getApiErrorMessage(error)}`} />}
             <div className="flex flex-wrap items-center gap-3">
                 {hasOptions &&
-                    trackerId != null &&
+                    trackerSlug != null &&
                     (isTargeted ? (
                         <Link to="/targets" className={buttonClass("secondary")}>
                             <CheckIcon className="w-3.5 h-3.5 text-success-fg" strokeWidth={3} />

@@ -55,8 +55,8 @@ export async function listDataPoints(
     addFieldParams(queryParams, params);
 
     const endpoint =
-      params.tracker_id !== undefined && params.tracker_id !== 0
-        ? `/trackers/${params.tracker_id}/data`
+      params.tracker_slug
+        ? `/trackers/${params.tracker_slug}/data`
         : `/data`;
 
     const { data } = await api.get<TrackerDataPointDTO[]>(endpoint, {
@@ -77,8 +77,8 @@ export async function getDataPointsCount(
 ): Promise<number> {
   try {
     const queryParams: Record<string, string | number> = {};
-    if (params.tracker_id !== undefined && params.tracker_id !== 0) {
-      queryParams.tracker_id = params.tracker_id;
+    if (params.tracker_slug) {
+      queryParams.tracker_slug = params.tracker_slug;
     }
     if (params.from !== undefined) {
       queryParams.from =
@@ -103,56 +103,56 @@ export async function getDataPointsCount(
 }
 
 export async function getSingleDataPoint(
-  trackerId: number,
+  trackerSlug: string,
   timestamp: Date | string,
   source: DataSource
 ): Promise<TrackerDataPoint> {
   try {
     const iso = toIsoString(timestamp);
     const { data } = await api.get<TrackerDataPointDTO>(
-      `/trackers/${trackerId}/data`,
+      `/trackers/${trackerSlug}/data`,
       {
         params: { timestamp: iso, source },
       }
     );
     return parseTrackerData(data);
   } catch (error) {
-    console.error(`Failed to get datapoint for tracker ${trackerId}`, error);
+    console.error(`Failed to get datapoint for tracker ${trackerSlug}`, error);
     throw error;
   }
 }
 
 export async function updateDataPoint(
-  trackerId: number,
+  trackerSlug: string,
   timestamp: Date | string,
   source: DataSource,
   data: UpdateDataPointInput
 ): Promise<void> {
   try {
     const iso = toIsoString(timestamp);
-    await api.put(`/trackers/${trackerId}/data`, data, {
+    await api.put(`/trackers/${trackerSlug}/data`, data, {
       params: { timestamp: iso, source },
     });
-    dataPointsChanged([trackerId]);
+    dataPointsChanged([trackerSlug]);
   } catch (error) {
-    console.error(`Failed to update datapoint for tracker ${trackerId}`, error);
+    console.error(`Failed to update datapoint for tracker ${trackerSlug}`, error);
     throw error;
   }
 }
 
 export async function deleteDataPoint(
-  trackerId: number,
+  trackerSlug: string,
   timestamp: Date | string,
   source: DataSource
 ): Promise<void> {
   try {
     const iso = toIsoString(timestamp);
-    await api.delete(`/trackers/${trackerId}/data`, {
+    await api.delete(`/trackers/${trackerSlug}/data`, {
       params: { timestamp: iso, source },
     });
-    dataPointsChanged([trackerId]);
+    dataPointsChanged([trackerSlug]);
   } catch (error) {
-    console.error(`Failed to delete datapoint for tracker ${trackerId}`, error);
+    console.error(`Failed to delete datapoint for tracker ${trackerSlug}`, error);
     throw error;
   }
 }
@@ -181,7 +181,7 @@ export class BulkDataError extends Error {
 }
 
 interface FailedPointDTO {
-  tracker_id: number;
+  tracker_slug: string;
   timestamp: string;
   source: DataSource;
 }
@@ -205,19 +205,19 @@ export async function bulkUpdateDataPoints(
     const { data } = await api.post<BulkDataResponse>("/data/bulk", {
       ...request,
       points: points.map((p) => ({
-        tracker_id: p.tracker_id,
+        tracker_slug: p.tracker_slug,
         timestamp: p.timestamp.toISOString(),
         source: p.source,
       })),
     });
-    if (invalidate) dataPointsChanged(points.map((p) => p.tracker_id));
+    if (invalidate) dataPointsChanged(points.map((p) => p.tracker_slug));
     return data.count;
   } catch (error) {
     if (!isAxiosError(error)) throw error;
     const body = error.response?.data as { failed_point?: FailedPointDTO } | undefined;
     const failed = body?.failed_point;
     // A 404 means the list on screen is out of date, so reload it.
-    if (error.response?.status === 404) dataPointsChanged(points.map((p) => p.tracker_id));
+    if (error.response?.status === 404) dataPointsChanged(points.map((p) => p.tracker_slug));
     throw new BulkDataError(
       error.message,
       error.response?.status,

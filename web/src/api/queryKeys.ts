@@ -10,7 +10,7 @@ import { joinableFiltersToParams, routeFiltersToParams } from "../utils/pathwayF
  * Keys are arrays that run from general to specific, so invalidating a prefix
  * reaches everything under it: `queryKeys.trackers.all` covers the tracker list
  * and every trackers-with-stats range. Anything that belongs to one tracker
- * lives under `["tracker", id, kind, ...]`, so it can be invalidated per tracker,
+ * lives under `["tracker", slug, kind, ...]`, so it can be invalidated per tracker,
  * per kind, or both (see invalidation.ts).
  *
  * Keys name what was asked for, never the time it was asked: a range is keyed
@@ -20,7 +20,7 @@ import { joinableFiltersToParams, routeFiltersToParams } from "../utils/pathwayF
 type Bound = Date | string | undefined;
 const iso = (d: Bound) => (d instanceof Date ? d.toISOString() : d ?? "");
 
-/** The kinds of query kept under `["tracker", id, kind]`. */
+/** The kinds of query kept under `["tracker", slug, kind]`. */
 export type TrackerQueryKind =
     | "stats"
     | "data"
@@ -34,7 +34,7 @@ export type TrackerQueryKind =
     | "credentials"
     | "prowlarr_indexers";
 
-const trackerKey = <K extends TrackerQueryKind>(id: number, kind: K) => ["tracker", id, kind] as const;
+const trackerKey = <K extends TrackerQueryKind>(slug: string, kind: K) => ["tracker", slug, kind] as const;
 
 export interface StatsRange {
     range?: QueryRange;
@@ -50,26 +50,23 @@ export const queryKeys = {
         withStatsAll: ["trackers", "with_stats"] as const,
         withStats: ({ range = "1w", from, to }: StatsRange = {}) =>
             ["trackers", "with_stats", normalizeQueryRange(range), iso(from), iso(to)] as const,
-        // A tracker looked up by slug, for a tracker page whose id isn't known yet.
-        bySlug: (slug: string, range: QueryRange) =>
-            ["trackers", "by_slug", slug.trim().toLowerCase(), normalizeQueryRange(range)] as const,
     },
 
     tracker: {
         all: ["tracker"] as const,
-        one: (id: number) => ["tracker", id] as const,
-        stats: (id: number, range: QueryRange) => [...trackerKey(id, "stats"), normalizeQueryRange(range)] as const,
-        data: (id: number, range: QueryRange, resolution: Resolution = "auto") =>
-            [...trackerKey(id, "data"), trackerChartRange(range), resolution] as const,
-        sources: (id: number) => trackerKey(id, "sources"),
-        actions: (id: number) => trackerKey(id, "actions"),
-        automations: (id: number) => trackerKey(id, "automations"),
-        progression: (id: number) => trackerKey(id, "progression"),
-        groupEvents: (id: number) => trackerKey(id, "group_events"),
-        targets: (id: number) => trackerKey(id, "targets"),
-        qui: (id: number) => trackerKey(id, "qui"),
-        credentials: (id: number) => trackerKey(id, "credentials"),
-        prowlarrIndexers: (id: number) => trackerKey(id, "prowlarr_indexers"),
+        one: (slug: string) => ["tracker", slug] as const,
+        stats: (slug: string, range: QueryRange) => [...trackerKey(slug, "stats"), normalizeQueryRange(range)] as const,
+        data: (slug: string, range: QueryRange, resolution: Resolution = "auto") =>
+            [...trackerKey(slug, "data"), trackerChartRange(range), resolution] as const,
+        sources: (slug: string) => trackerKey(slug, "sources"),
+        actions: (slug: string) => trackerKey(slug, "actions"),
+        automations: (slug: string) => trackerKey(slug, "automations"),
+        progression: (slug: string) => trackerKey(slug, "progression"),
+        groupEvents: (slug: string) => trackerKey(slug, "group_events"),
+        targets: (slug: string) => trackerKey(slug, "targets"),
+        qui: (slug: string) => trackerKey(slug, "qui"),
+        credentials: (slug: string) => trackerKey(slug, "credentials"),
+        prowlarrIndexers: (slug: string) => trackerKey(slug, "prowlarr_indexers"),
     },
 
     automations: {

@@ -188,7 +188,7 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
                             : "1.00 (Default)";
 
                         return (
-                            <Fragment key={s.tracker.id}>
+                            <Fragment key={s.tracker.slug}>
                             {index === highlighted.length && (
                                 <div className="md:col-span-2 flex items-center gap-3 pt-2 text-3xs font-semibold uppercase tracking-wider text-fg-subtle">
                                     <span>Other trackers</span>

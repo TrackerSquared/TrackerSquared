@@ -24,7 +24,7 @@ export interface TargetRowProps {
   tracker?: Tracker;
   trackerStats?: TrackerStats | null;
   unitSystem?: UnitSystemOption;
-  onDelete: (targetId: number, trackerId: number) => void;
+  onDelete: (targetId: number, trackerSlug: string) => void;
   isDeleting?: boolean;
   // Linked to directly (?target=<id>): starts open and scrolls into view.
   focused?: boolean;
@@ -68,7 +68,7 @@ export function TargetRow({
     return formatTargetTitle(target, tracker);
   }, [target, tracker]);
 
-  const trackerName = tracker?.name || `Tracker #${target.tracker_id}`;
+  const trackerName = tracker?.name || target.tracker_slug;
 
   return (
     <div
@@ -247,7 +247,7 @@ export function TargetRow({
             icon={<TrashIcon />}
             onClick={(e) => {
               e.stopPropagation();
-              onDelete(target.id, target.tracker_id);
+              onDelete(target.id, target.tracker_slug);
             }}
             disabled={isDeleting}
             title="Remove target"

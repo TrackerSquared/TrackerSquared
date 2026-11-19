@@ -60,7 +60,7 @@ export function UserGroupProgressionSection({
     targets,
     setTarget,
     removeTarget,
-  } = useTrackerProgression(tracker.id);
+  } = useTrackerProgression(tracker.slug);
 
   // Fallback to definition user groups if progression API hasn't resolved
   const groups = useMemo(() => {

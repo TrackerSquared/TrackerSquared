@@ -6,9 +6,9 @@ export type TimelineEventType = "join" | "promotion" | "demotion" | "initial" | 
 
 export interface TimelineEvent {
     id: string;
-    trackerId: number;
+    trackerSlug: string;
     // Undefined when the event's tracker isn't loaded, so there's no page to link to.
-    trackerSlug?: string;
+    linkSlug?: string;
     trackerName: string;
     trackerAbbr: string;
     type: TimelineEventType;
@@ -34,7 +34,6 @@ export type TimelineCategoryFilter = "all" | "promotions" | "demotions" | "miles
 export type AnalyticsPresetRange = "24h" | "7d" | "1M" | "all" | "custom";
 
 export interface PortfolioShareItem {
-    trackerId: number;
     name: string;
     abbr: string;
     slug: string;
@@ -47,7 +46,6 @@ export interface PortfolioShareItem {
 
 // An active tracker with no value for the chosen share metric.
 export interface PortfolioUnreportedTracker {
-    trackerId: number;
     name: string;
     abbr: string;
     slug: string;

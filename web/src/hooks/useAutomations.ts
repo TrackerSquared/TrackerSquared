@@ -65,11 +65,11 @@ export function useAutomations() {
         }
     }
 
-    const runTest = async (id: number, trackerId?: number): Promise<{ success: boolean; message?: string }> => {
+    const runTest = async (id: number, trackerSlug?: string): Promise<{ success: boolean; message?: string }> => {
         const actionKey = `test-${id}`
         setRunningActionId(actionKey)
         try {
-            await testAutomation(id, trackerId)
+            await testAutomation(id, trackerSlug)
             return { success: true }
         } catch (err) {
             const msg = err instanceof Error ? err.message : "Test execution failed"

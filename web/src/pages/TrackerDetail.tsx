@@ -1,6 +1,5 @@
 import { usePreviousDataDim } from "../hooks/usePreviousDataDim"
 import { refreshAll } from "../api/invalidation"
-import { queries } from "../api/queries"
 import { useState, useMemo, useEffect, useRef } from "react"
 import { useParams, useSearchParams, useNavigate } from "react-router-dom"
 import {
@@ -51,7 +50,7 @@ import { BonusPointsSection } from "../components/tracker/BonusPointsSection"
 import { UserGroupProgressionSection } from "../components/tracker/UserGroupProgressionSection"
 import { calculateEffectiveBuffer } from "../utils/bonusConversion"
 import type { DataPointSource, QueryRange, Stats, TrackerStats } from "../types/tracker"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQueryClient } from "@tanstack/react-query"
 import { useMediaQuery } from "../hooks/useMediaQuery"
 import { cachedTrackerBySlug, type CachedTracker } from "../api/trackerCache"
 import { prefetchTrackerSections } from "../api/queries"
@@ -176,10 +175,9 @@ function ChartPlaceholder({ children, loading = false }: { children: React.React
 
 const EMPTY_STATS: Stats = { upload: null, download: null, bonus_points: null, seeding: null }
 
-function emptyTrackerStats(trackerId: number): TrackerStats {
+function emptyTrackerStats(): TrackerStats {
     const epoch = new Date(0)
     return {
-        tracker_id: trackerId,
         start: epoch,
         end: epoch,
         current: EMPTY_STATS,
@@ -250,28 +248,12 @@ function formatMetricTitle(key: string): string {
         .replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
-// /trackers/:slug. Works out the tracker's id, then shows the tracker by id
-// (the rest of the API is id-based). The id usually comes from the cache, as
-// the dashboard or tracker list has had this tracker already. Otherwise one
-// request fetches the tracker and its stats by slug, and the page goes on from
-// there, so there's never a trip for the whole tracker list first.
+// /trackers/:slug. The slug is the tracker's identifier, so the page asks for
+// it directly. When the dashboard or tracker list has had this tracker
+// already, the skeleton is drawn from that while the page's own request runs.
 export function TrackerDetail() {
     const { slug = "" } = useParams<{ slug: string }>()
-    const { settings } = useSettings()
-    const [range] = useUrlState("range", trackerRangeParam, rangeFromSetting(settings.defaultDashboardRange || "1w"))
-    const queryClient = useQueryClient()
-    const cached = cachedTrackerBySlug(queryClient, slug)
-    const bySlug = useQuery({ ...queries.tracker.statsBySlug(slug, range), enabled: !cached })
-    const id = cached?.tracker.id ?? bySlug.data?.tracker.id
-    // Names the page after the tracker, for Back links on pages opened from here.
-    usePageTitle(cached?.tracker.name ?? bySlug.data?.tracker.name)
-
-    if (id == null) {
-        if (isNotFoundError(bySlug.error)) return <NotTrackingPage slug={slug} />
-        if (bySlug.error) return <TrackerLoadError message={bySlug.error.message} onRetry={() => bySlug.refetch()} />
-        return <TrackerDetailSkeleton />
-    }
-    return <TrackerDetailView id={id} slug={slug} />
+    return <TrackerDetailView slug={slug} />
 }
 
 // The most additional metric cards one row holds at the current screen width.
@@ -283,7 +265,7 @@ function useMetricsPerRow(): number {
     return xl ? 5 : lg ? 4 : md ? 3 : sm ? 2 : 1
 }
 
-function TrackerDetailView({ id, slug }: { id: number; slug: string }) {
+function TrackerDetailView({ slug }: { slug: string }) {
     const queryClient = useQueryClient()
     const { settings } = useSettings()
     const metricsPerRow = useMetricsPerRow()
@@ -295,15 +277,17 @@ function TrackerDetailView({ id, slug }: { id: number; slug: string }) {
     const activeTab = searchParams.get("tab")
     const progressionSectionRef = useRef<HTMLDivElement>(null)
 
-    const { tracker, stats: loadedStats, customMetrics, sources, isLoading, isShowingPreviousRange, error, refetch } = useTracker(id, range)
+    const { tracker, stats: loadedStats, customMetrics, sources, isLoading, isShowingPreviousRange, error, refetch } = useTracker(slug, range)
+    // Names the page after the tracker, for Back links on pages opened from here.
+    usePageTitle(tracker?.name)
     // A tracker with no data points yet has no stats. Reading from an all-null
     // stats object keeps every metric showing "—" without null checks everywhere.
     const hasData = loadedStats !== null
-    const stats = loadedStats ?? emptyTrackerStats(id)
+    const stats = loadedStats ?? emptyTrackerStats()
 
     // The sections below mount once the tracker has loaded; start their
     // requests now, alongside the tracker's own.
-    useEffect(() => prefetchTrackerSections(queryClient, id), [queryClient, id])
+    useEffect(() => prefetchTrackerSections(queryClient, slug), [queryClient, slug])
 
     useEffect(() => {
         if (activeTab === "progression" && !isLoading && tracker) {
@@ -355,7 +339,7 @@ function TrackerDetailView({ id, slug }: { id: number; slug: string }) {
         isShowingPreviousRange: isChartShowingPreviousRange,
         error: chartError,
         refetch: refetchChart,
-    } = useTrackerData(id, range)
+    } = useTrackerData(slug, range)
     // A new range keeps the last one's figures and chart up, faded, until it lands.
     const statsDim = usePreviousDataDim(isShowingPreviousRange)
     const chartDim = usePreviousDataDim(isChartShowingPreviousRange)
@@ -374,7 +358,7 @@ function TrackerDetailView({ id, slug }: { id: number; slug: string }) {
 
     // Syncing reloads everything on the page once it finishes.
     const { canSync, isSyncing: isSyncingSources, feedback: sourceSyncFeedback, sync: syncSources } =
-        useSourceSync(id, sources, () => void handleRefresh())
+        useSourceSync(slug, sources, () => void handleRefresh())
 
     const handleRangeChange = (newRange: QueryRange) => {
         setRange(newRange)
@@ -384,10 +368,9 @@ function TrackerDetailView({ id, slug }: { id: number; slug: string }) {
         // Downsampled chart points are "aggregated", which the datapoints page
         // can't look up directly, so only real sources are passed along.
         const pointSource = isDataSource(point.source) ? `&point_source=${point.source}` : ""
-        navigate(`/datapoints?tracker_id=${id}&timestamp=${encodeURIComponent(point.timestamp.toISOString())}${pointSource}`)
+        navigate(`/datapoints?tracker=${slug}&timestamp=${encodeURIComponent(point.timestamp.toISOString())}${pointSource}`)
     }
 
-    // The id came from the cache, but the tracker has since been removed.
     if (isNotFoundError(error)) {
         return <NotTrackingPage slug={slug} />
     }
@@ -928,27 +911,27 @@ function TrackerDetailView({ id, slug }: { id: number; slug: string }) {
 
             {/* Tracker Automations */}
             <TrackerAutomationsSection
-                trackerId={tracker.id}
+                trackerSlug={tracker.slug}
                 trackerName={tracker.name}
             />
 
             {/* Tracker Actions */}
             <TrackerActionsSection
-                trackerId={tracker.id}
+                trackerSlug={tracker.slug}
                 trackerName={tracker.name}
                 isActive={tracker.is_active}
             />
 
             {/* Prowlarr Indexers */}
             <TrackerProwlarrSection
-                trackerId={tracker.id}
+                trackerSlug={tracker.slug}
                 trackerName={tracker.name}
                 trackerUrl={tracker.url}
             />
 
             {/* qui Client Stats */}
             <TrackerQuiSection
-                trackerId={tracker.id}
+                trackerSlug={tracker.slug}
                 trackerName={tracker.name}
                 trackerUrl={tracker.url}
                 onSourceChange={() => refetch()}

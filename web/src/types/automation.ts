@@ -110,7 +110,7 @@ export type Action = AutomationAction
 
 
 export interface TrackerAutomationLink {
-    tracker_id: number
+    tracker_slug: string
     automation_id: number
     last_triggered: string // ISO string or empty
 }
@@ -131,7 +131,7 @@ export interface CreateAutomationInput {
     cooldown_seconds: number
     trigger: Trigger
     actions: AutomationAction[]
-    tracker_ids?: number[]
+    tracker_slugs?: string[]
 }
 
 export interface UpdateAutomationInput {

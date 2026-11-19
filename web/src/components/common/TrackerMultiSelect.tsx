@@ -3,8 +3,9 @@ import { TrackerAvatar } from "../ui/TrackerAvatar"
 import { MultiSelectList } from "./MultiSelectList"
 
 interface TrackerMultiSelectProps {
-    value: number[]
-    onChange: (value: number[]) => void
+    // Tracker slugs.
+    value: string[]
+    onChange: (value: string[]) => void
     trackers: Tracker[]
     placeholder?: string
     emptyMessage?: string
@@ -24,15 +25,15 @@ export function TrackerMultiSelect({
     const options = [...trackers]
         .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }))
         .map((t) => ({
-            value: String(t.id),
+            value: t.slug,
             label: t.name,
             icon: <TrackerAvatar slug={t.slug} label={t.definition?.abbr} name={t.name} size="2xs" variant="blue" />,
         }))
 
     return (
         <MultiSelectList
-            value={value.map(String)}
-            onChange={(v) => onChange(v.map((id) => parseInt(id, 10)))}
+            value={value}
+            onChange={onChange}
             options={options}
             placeholder={placeholder}
             allAddedLabel="All trackers added"

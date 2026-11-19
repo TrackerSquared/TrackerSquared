@@ -25,37 +25,37 @@ export async function getAllIndexers(): Promise<ProwlarrIndexer[]> {
     }
 }
 
-export async function getTrackerIndexers(trackerId: number): Promise<ProwlarrIndexer[]> {
+export async function getTrackerIndexers(trackerSlug: string): Promise<ProwlarrIndexer[]> {
     try {
-        const { data } = await api.get<ProwlarrIndexer[]>(`/trackers/${trackerId}/prowlarr`)
+        const { data } = await api.get<ProwlarrIndexer[]>(`/trackers/${trackerSlug}/prowlarr`)
         return Array.isArray(data) ? data : [];
     } catch (err) {
         if (isAxiosError(err) && err.response?.status === 404) {
             return []
         }
-        console.error(`Failed to fetch indexers for tracker ${trackerId}`, err)
+        console.error(`Failed to fetch indexers for tracker ${trackerSlug}`, err)
         throw err
     }
 }
 
-export async function saveTrackerIndexers(trackerId: number, prowlarrIds: number[]): Promise<void> {
+export async function saveTrackerIndexers(trackerSlug: string, prowlarrIds: number[]): Promise<void> {
     try {
-        await api.put(`/trackers/${trackerId}/prowlarr`, {
+        await api.put(`/trackers/${trackerSlug}/prowlarr`, {
             prowlarr_ids: prowlarrIds,
         })
         prowlarrIndexersChanged();
     } catch (err) {
-        console.error(`Failed to save indexers for tracker ${trackerId}`, err)
+        console.error(`Failed to save indexers for tracker ${trackerSlug}`, err)
         throw err
     }
 }
 
-export async function unlinkTrackerIndexers(trackerId: number): Promise<void> {
+export async function unlinkTrackerIndexers(trackerSlug: string): Promise<void> {
     try {
-        await api.delete(`/trackers/${trackerId}/prowlarr`)
+        await api.delete(`/trackers/${trackerSlug}/prowlarr`)
         prowlarrIndexersChanged();
     } catch (err) {
-        console.error(`Failed to unlink indexers for tracker ${trackerId}`, err)
+        console.error(`Failed to unlink indexers for tracker ${trackerSlug}`, err)
         throw err
     }
 }
@@ -82,12 +82,12 @@ export async function setIndexerActive(indexerId: number, active: boolean): Prom
     return res;
 }
 
-export async function setTrackerIndexersActive(trackerId: number, active: boolean): Promise<void> {
+export async function setTrackerIndexersActive(trackerSlug: string, active: boolean): Promise<void> {
     const res = await executeProwlarrAction({
         action_type: "prowlarr",
         action_target: "set_tracker_active",
         action_payload: {
-            tracker_id: String(trackerId),
+            tracker_slug: String(trackerSlug),
             set_active: String(active),
         },
     });

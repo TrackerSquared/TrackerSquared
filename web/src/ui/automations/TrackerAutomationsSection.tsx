@@ -26,18 +26,18 @@ const UNLINK_ICON = (
 )
 
 interface TrackerAutomationsSectionProps {
-    trackerId: number
+    trackerSlug: string
     trackerName?: string
 }
 
-export function TrackerAutomationsSection({ trackerId, trackerName }: TrackerAutomationsSectionProps) {
+export function TrackerAutomationsSection({ trackerSlug, trackerName }: TrackerAutomationsSectionProps) {
     const {
         automations,
         isLoading,
         error,
         refetch,
         unlink,
-    } = useTrackerAutomations(trackerId)
+    } = useTrackerAutomations(trackerSlug)
     const sorted = useMemo(() => [...automations].sort((a, b) => a.name.localeCompare(b.name)), [automations])
     const toast = useToast()
 
@@ -109,7 +109,7 @@ export function TrackerAutomationsSection({ trackerId, trackerName }: TrackerAut
                                 <AutomationRow
                                     key={auto.id}
                                     automation={auto}
-                                    trackerId={trackerId}
+                                    trackerSlug={trackerSlug}
                                     onOpen={(a) => setEditingAutomation(a)}
                                     trailing={
                                         <ConfirmIconButton
@@ -132,7 +132,7 @@ export function TrackerAutomationsSection({ trackerId, trackerName }: TrackerAut
             <AutomationDrawer
                 isOpen={isCreateModalOpen}
                 onClose={() => setIsCreateModalOpen(false)}
-                defaultTrackerId={trackerId}
+                defaultTrackerSlug={trackerSlug}
                 lockTrackerSelection={true}
                 onSuccess={() => {
                     refetch()
@@ -145,7 +145,7 @@ export function TrackerAutomationsSection({ trackerId, trackerName }: TrackerAut
                 isOpen={editingAutomation !== null}
                 automation={editingAutomation}
                 onClose={() => setEditingAutomation(null)}
-                defaultTrackerId={trackerId}
+                defaultTrackerSlug={trackerSlug}
                 lockTrackerSelection={true}
                 onSuccess={() => {
                     refetch()
@@ -158,7 +158,7 @@ export function TrackerAutomationsSection({ trackerId, trackerName }: TrackerAut
             <LinkTrackersDrawer
                 isOpen={isLinkModalOpen}
                 onClose={() => setIsLinkModalOpen(false)}
-                trackerId={trackerId}
+                trackerSlug={trackerSlug}
                 trackerName={trackerName}
                 onSuccess={() => {
                     refetch()

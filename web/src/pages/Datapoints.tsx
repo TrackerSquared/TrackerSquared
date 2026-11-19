@@ -43,7 +43,7 @@ function parseFieldList(raw: string | null): StandardMetricKey[] {
 }
 
 interface UrlFilters {
-  trackerId: number;
+  trackerSlug: string;
   page: number;
   limit: number;
   source: DataSource | "all";
@@ -60,9 +60,8 @@ export function Datapoints() {
   const updateSearch = useUpdateSearch();
 
   // Derived state from URL search params (single source of truth for browser history)
-  const selectedTrackerId = searchParams.get("tracker_id")
-    ? parseInt(searchParams.get("tracker_id")!, 10)
-    : 0;
+  // The tracker filter, by slug; empty for every tracker.
+  const selectedTrackerSlug = searchParams.get("tracker") ?? "";
   const sourceParam = searchParams.get("source");
   const selectedSource: DataSource | "all" = isDataSource(sourceParam) ? sourceParam : "all";
   // A deep link can name the exact point's source. It's separate from the
@@ -88,8 +87,8 @@ export function Datapoints() {
   } = useQuery(queries.trackers.list());
 
   const trackerMap = useMemo(() => {
-    const map = new Map<number, Tracker>();
-    trackers.forEach((t) => map.set(t.id, t));
+    const map = new Map<string, Tracker>();
+    trackers.forEach((t) => map.set(t.slug, t));
     return map;
   }, [trackers]);
 
@@ -98,22 +97,22 @@ export function Datapoints() {
     () => ({
       limit: pageSize,
       offset,
-      tracker_id: selectedTrackerId !== 0 ? selectedTrackerId : undefined,
+      tracker_slug: selectedTrackerSlug || undefined,
       source: selectedSource !== "all" ? selectedSource : undefined,
       contains: containsFields.length ? containsFields : undefined,
       missing: missingFields.length ? missingFields : undefined,
     }),
-    [pageSize, offset, selectedTrackerId, selectedSource, containsFields, missingFields]
+    [pageSize, offset, selectedTrackerSlug, selectedSource, containsFields, missingFields]
   );
 
   const countParams = useMemo(
     () => ({
-      tracker_id: selectedTrackerId !== 0 ? selectedTrackerId : undefined,
+      tracker_slug: selectedTrackerSlug || undefined,
       source: selectedSource !== "all" ? selectedSource : undefined,
       contains: containsFields.length ? containsFields : undefined,
       missing: missingFields.length ? missingFields : undefined,
     }),
-    [selectedTrackerId, selectedSource, containsFields, missingFields]
+    [selectedTrackerSlug, selectedSource, containsFields, missingFields]
   );
 
   const {
@@ -205,7 +204,7 @@ export function Datapoints() {
 
   const describePoint = useCallback(
     (point: DataPointKey) =>
-      `${trackerMap.get(point.tracker_id)?.name ?? `Tracker #${point.tracker_id}`} at ${formatDate(point.timestamp, true)}`,
+      `${trackerMap.get(point.tracker_slug)?.name ?? point.tracker_slug} at ${formatDate(point.timestamp, true)}`,
     [trackerMap]
   );
   // Whether a row belongs under the current filters. The tracker filter is
@@ -252,7 +251,7 @@ export function Datapoints() {
   const syncUrlParams = useCallback(
     (changes: Partial<UrlFilters>, preserveTimestamp = false) => {
       const next: UrlFilters = {
-        trackerId: selectedTrackerId,
+        trackerSlug: selectedTrackerSlug,
         page,
         limit: pageSize,
         source: selectedSource,
@@ -267,7 +266,7 @@ export function Datapoints() {
             if (isDefault) params.delete(name);
             else params.set(name, value);
           };
-          setOrDelete("tracker_id", String(next.trackerId), next.trackerId <= 0);
+          setOrDelete("tracker", next.trackerSlug, next.trackerSlug === "");
           setOrDelete("source", next.source, next.source === "all");
           setOrDelete("contains", next.contains.join(","), next.contains.length === 0);
           setOrDelete("missing", next.missing.join(","), next.missing.length === 0);
@@ -282,7 +281,7 @@ export function Datapoints() {
         "replace"
       );
     },
-    [updateSearch, selectedTrackerId, page, pageSize, selectedSource, containsFields, missingFields]
+    [updateSearch, selectedTrackerSlug, page, pageSize, selectedSource, containsFields, missingFields]
   );
 
   // After deleting rows, the page you were on may no longer exist.
@@ -294,14 +293,14 @@ export function Datapoints() {
 
   // 3. Handle Deep-Linked Datapoint (Direct Access to correct page and row)
   useEffect(() => {
-    if (!urlTimestamp || !selectedTrackerId) {
+    if (!urlTimestamp || !selectedTrackerSlug) {
       handledDeepLinkRef.current = null;
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setFocusedKey(null);
       return;
     }
 
-    const linkKey = `${selectedTrackerId}_${urlPointSource ?? ""}_${urlTimestamp}`;
+    const linkKey = `${selectedTrackerSlug}_${urlPointSource ?? ""}_${urlTimestamp}`;
     const targetDate = new Date(urlTimestamp);
     if (isNaN(targetDate.getTime())) return;
 
@@ -324,7 +323,7 @@ export function Datapoints() {
     // the link names its source, since the server needs it to find one point.
     const showSinglePoint = () => {
       if (!urlPointSource) return;
-      getSingleDataPoint(selectedTrackerId, urlTimestamp, urlPointSource)
+      getSingleDataPoint(selectedTrackerSlug, urlTimestamp, urlPointSource)
         .then((point) => {
           setDatapoints((prev) => {
             const list = prev ?? [];
@@ -353,7 +352,7 @@ export function Datapoints() {
     // when the link names one, the source.
     const found = datapoints.find(
       (dp) =>
-        dp.tracker_id === selectedTrackerId &&
+        dp.tracker_slug === selectedTrackerSlug &&
         (!urlPointSource || dp.source === urlPointSource) &&
         Math.abs(dp.timestamp.getTime() - targetDate.getTime()) < 1500
     );
@@ -395,7 +394,7 @@ export function Datapoints() {
     }
   }, [
     urlTimestamp,
-    selectedTrackerId,
+    selectedTrackerSlug,
     datapoints,
     isPointsPending,
     page,
@@ -414,7 +413,7 @@ export function Datapoints() {
   };
 
   const handleClearFilters = () =>
-    handleFilterChange({ trackerId: 0, source: "all", contains: [], missing: [] });
+    handleFilterChange({ trackerSlug: "", source: "all", contains: [], missing: [] });
 
   const handlePageChange = (newPage: number) => {
     setExpandedKey(null);
@@ -432,7 +431,7 @@ export function Datapoints() {
     updated: UpdateDataPointInput
   ) => {
     if (datapoint.source === "aggregated") return;
-    await updateDataPoint(datapoint.tracker_id, datapoint.timestamp, datapoint.source, updated);
+    await updateDataPoint(datapoint.tracker_slug, datapoint.timestamp, datapoint.source, updated);
 
     // Update state locally
     setDatapoints((prev) =>
@@ -458,7 +457,7 @@ export function Datapoints() {
 
     try {
       await deleteDataPoint(
-        deletingDatapoint.tracker_id,
+        deletingDatapoint.tracker_slug,
         deletingDatapoint.timestamp,
         deletingDatapoint.source
       );
@@ -511,8 +510,8 @@ export function Datapoints() {
       {/* Toolbar Controls */}
       <DatapointsToolbar
         trackers={trackers}
-        selectedTrackerId={selectedTrackerId}
-        onTrackerChange={(trackerId) => handleFilterChange({ trackerId })}
+        selectedTrackerSlug={selectedTrackerSlug}
+        onTrackerChange={(trackerSlug) => handleFilterChange({ trackerSlug })}
         selectedSource={selectedSource}
         onSourceChange={(source) => handleFilterChange({ source })}
         containsFields={containsFields}
@@ -548,7 +547,7 @@ export function Datapoints() {
           onSaveDatapoint={handleSaveDatapoint}
           onDeleteDatapoint={setDeletingDatapoint}
           onResetFilter={
-            selectedTrackerId !== 0 ||
+            selectedTrackerSlug !== "" ||
             selectedSource !== "all" ||
             containsFields.length > 0 ||
             missingFields.length > 0
@@ -585,7 +584,7 @@ export function Datapoints() {
         <DeleteDatapointDialog
           isOpen={true}
           datapoint={deletingDatapoint}
-          tracker={trackerMap.get(deletingDatapoint.tracker_id)}
+          tracker={trackerMap.get(deletingDatapoint.tracker_slug)}
           isDeleting={isDeleting}
           onConfirm={handleConfirmDelete}
           onCancel={() => setDeletingDatapoint(null)}

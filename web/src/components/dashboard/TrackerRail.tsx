@@ -124,7 +124,7 @@ function TrackerStrip({ entries }: { entries: Entry[] }) {
           className="flex w-fit overflow-hidden divide-x divide-line-subtle"
         >
           {entries.slice(0, strip.shown).map((entry) => (
-            <StripCell key={entry.tracker.id} entry={entry} cellPx={strip.cellPx} />
+            <StripCell key={entry.tracker.slug} entry={entry} cellPx={strip.cellPx} />
           ))}
         </Card>
       )}
@@ -176,7 +176,7 @@ export function TrackerRail({ trackersWithStats, loading, range, size, options }
               // Columns are 8px apart: 4px each side.
               <ul className="grid h-full gap-2 px-1" style={{ gridTemplateRows: `repeat(${grid.rows}, minmax(0, 1fr))` }}>
                 {column.map((entry, i) => (
-                  <li key={`${entry.tracker.id}:${i}`} className="min-h-0">
+                  <li key={`${entry.tracker.slug}:${i}`} className="min-h-0">
                     {card(entry)}
                   </li>
                 ))}
@@ -195,7 +195,7 @@ export function TrackerRail({ trackersWithStats, loading, range, size, options }
           }}
         >
           {entries.map((entry) => (
-            <li key={entry.tracker.id} className="min-h-0">
+            <li key={entry.tracker.slug} className="min-h-0">
               {card(entry)}
             </li>
           ))}
@@ -245,7 +245,7 @@ export function RailOptionsEditor({ options, onChange, trackersWithStats }: Widg
       </p>
       <PriorityList
         items={entries.map(({ tracker, label, health }) => ({
-          key: tracker.id,
+          key: tracker.slug,
           label: (
             <span className="flex items-center gap-2.5">
               <AvatarWithDot tracker={tracker} health={health} />

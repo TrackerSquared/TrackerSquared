@@ -20,7 +20,6 @@ function row(previous: Partial<Stats>, current: Partial<Stats>, tiers?: { points
   }
   return {
     tracker: {
-      id: 1,
       name: "T",
       url: "",
       slug: "t",
@@ -29,7 +28,7 @@ function row(previous: Partial<Stats>, current: Partial<Stats>, tiers?: { points
       last_sync: new Date(0),
       definition: tiers ? ({ bonus_conversion: { upload: { tiers } } } as never) : undefined,
     },
-    stats: { tracker_id: 1, start: new Date(0), end: new Date(0), previous: prev, current: cur, delta },
+    stats: { start: new Date(0), end: new Date(0), previous: prev, current: cur, delta },
     sources: [],
   };
 }

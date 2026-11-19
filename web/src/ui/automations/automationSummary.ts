@@ -13,12 +13,12 @@ export function groupActions(actions: AutomationAction[] | undefined): ActionGro
 }
 
 // The newest run across the automation's trackers, or on just one tracker
-// when trackerId is given, or null if it has never run there. Links that have
+// when trackerSlug is given, or null if it has never run there. Links that have
 // never run carry Go's zero time ("0001-01-01…").
-export function lastRun(automation: Automation, trackerId?: number): Date | null {
+export function lastRun(automation: Automation, trackerSlug?: string): Date | null {
   let latest: Date | null = null;
   for (const link of automation.trackers ?? []) {
-    if (trackerId != null && link.tracker_id !== trackerId) continue;
+    if (trackerSlug != null && link.tracker_slug !== trackerSlug) continue;
     if (!link.last_triggered || link.last_triggered.startsWith("0001-01-01")) continue;
     const at = new Date(link.last_triggered);
     if (isNaN(at.getTime())) continue;
@@ -34,7 +34,7 @@ export function splitIds(raw: string | undefined): string[] {
 
 export type ProwlarrScope = "triggering_tracker" | "specific_trackers" | "specific_indexers";
 
-// Which trackers or indexers a Prowlarr action works on. A tracker_ids key,
+// Which trackers or indexers a Prowlarr action works on. A tracker_slugs key,
 // even an empty one, means specific trackers were chosen, so removing the
 // last one doesn't quietly switch the action to the triggering tracker.
 export function prowlarrScope(action: AutomationAction): ProwlarrScope {
@@ -42,7 +42,7 @@ export function prowlarrScope(action: AutomationAction): ProwlarrScope {
     return "specific_indexers";
   }
   const payload = action.action_payload ?? {};
-  if ("tracker_ids" in payload || payload.tracker_id) return "specific_trackers";
+  if ("tracker_slugs" in payload || payload.tracker_slug) return "specific_trackers";
   return "triggering_tracker";
 }
 
@@ -54,7 +54,7 @@ export function actionProblem(actions: AutomationAction[]): string | null {
     const payload = action.action_payload ?? {};
     if (action.action_type === "prowlarr") {
       const scope = prowlarrScope(action);
-      if (scope === "specific_trackers" && splitIds(payload.tracker_ids ?? payload.tracker_id).length === 0) {
+      if (scope === "specific_trackers" && splitIds(payload.tracker_slugs ?? payload.tracker_slug).length === 0) {
         return `Action ${n}: add at least one tracker.`;
       }
       if (scope === "specific_indexers" && splitIds(payload.indexer_ids ?? payload.tracker_prowlarr_id).length === 0) {

@@ -18,9 +18,9 @@ export function parseSource(dto: SourceDTO): Source {
     }
 }
 
-export async function getSources(trackerId: number): Promise<Source[]> {
+export async function getSources(trackerSlug: string): Promise<Source[]> {
     try {
-        const { data } = await api.get<SourceDTO[] | null>(`/trackers/${trackerId}/sources`)
+        const { data } = await api.get<SourceDTO[] | null>(`/trackers/${trackerSlug}/sources`)
         return (data ?? []).map(parseSource);
     } catch (error) {
         console.error("failed to fetch sources", error)
@@ -28,45 +28,45 @@ export async function getSources(trackerId: number): Promise<Source[]> {
     }
 }
 
-export async function enableSource(trackerId: number, source: DataSource, frequencySeconds: number): Promise<void> {
+export async function enableSource(trackerSlug: string, source: DataSource, frequencySeconds: number): Promise<void> {
     try {
-        await api.post(`/trackers/${trackerId}/sources/${source}`, { frequency_seconds: frequencySeconds })
-        sourcesChanged([trackerId]);
+        await api.post(`/trackers/${trackerSlug}/sources/${source}`, { frequency_seconds: frequencySeconds })
+        sourcesChanged([trackerSlug]);
     } catch (error) {
         console.error("failed to enable source", error)
         throw error
     }
 }
 
-export async function updateSourceFrequency(trackerId: number, source: DataSource, frequencySeconds: number): Promise<void> {
+export async function updateSourceFrequency(trackerSlug: string, source: DataSource, frequencySeconds: number): Promise<void> {
     try {
-        await api.put(`/trackers/${trackerId}/sources/${source}`, { frequency_seconds: frequencySeconds })
-        sourcesChanged([trackerId]);
+        await api.put(`/trackers/${trackerSlug}/sources/${source}`, { frequency_seconds: frequencySeconds })
+        sourcesChanged([trackerSlug]);
     } catch (error) {
         console.error("failed to update source frequency", error)
         throw error
     }
 }
 
-export async function disableSource(trackerId: number, source: DataSource): Promise<void> {
+export async function disableSource(trackerSlug: string, source: DataSource): Promise<void> {
     try {
-        await api.delete(`/trackers/${trackerId}/sources/${source}`)
-        sourcesChanged([trackerId]);
+        await api.delete(`/trackers/${trackerSlug}/sources/${source}`)
+        sourcesChanged([trackerSlug]);
     } catch (error) {
         console.error("failed to disable source", error)
         throw error
     }
 }
 
-export async function syncSource(trackerId: number, source: DataSource): Promise<void> {
+export async function syncSource(trackerSlug: string, source: DataSource): Promise<void> {
     try {
-        await api.post(`/trackers/${trackerId}/sources/${source}/sync`, null, { timeout: SYNC_TIMEOUT_MS })
+        await api.post(`/trackers/${trackerSlug}/sources/${source}/sync`, null, { timeout: SYNC_TIMEOUT_MS })
     } catch (error) {
         console.error(`failed to sync ${source} source`, error)
         throw error
     } finally {
         // Even a failed sync may have stored partial data or changed status.
-        sourcesSynced([trackerId]);
+        sourcesSynced([trackerSlug]);
     }
 }
 
@@ -99,12 +99,12 @@ export interface SourceSyncResult {
 // Syncs each enabled server-pulled source of one tracker, one after another, so
 // the same tracker is never hit by two syncs at once. Never throws; callers get
 // a result per source to report.
-export async function syncTrackerSources(trackerId: number, sources: Source[]): Promise<SourceSyncResult[]> {
+export async function syncTrackerSources(trackerSlug: string, sources: Source[]): Promise<SourceSyncResult[]> {
     const results: SourceSyncResult[] = [];
     for (const { source } of sources) {
         if (!SERVER_SYNCED_SOURCES.includes(source)) continue;
         try {
-            await syncSource(trackerId, source);
+            await syncSource(trackerSlug, source);
             results.push({ source, ok: true });
         } catch (error) {
             results.push({ source, ok: false, error });
@@ -120,7 +120,7 @@ export function hasServerSyncedSource(sources: Source[]): boolean {
 export type BulkSyncStatus = "ok" | "error" | "skipped"
 
 export interface BulkSyncResult {
-    tracker_id: number;
+    tracker_slug: string;
     source?: DataSource; // omitted when the whole tracker was skipped
     status: BulkSyncStatus;
     error?: string;
@@ -141,17 +141,17 @@ function parseSseMessage(raw: string): { event: string; data: string } {
 // Syncs many trackers at once through POST /trackers/sync, which streams one
 // result per tracker/source as Server-Sent Events. EventSource can't be used: it
 // only does GET and reconnects on its own, which would start a second sync.
-// Leave trackerIds empty to sync every tracker.
+// Leave trackerSlugs empty to sync every tracker.
 //
 // Resolves with completed: true once the server sends its "done" event, or
 // false if the stream ended without it. Aborting the signal only stops
 // listening; the sync keeps running on the server.
 export async function syncTrackers(
-    trackerIds: number[],
+    trackerSlugs: string[],
     onResult: (result: BulkSyncResult) => void,
     signal?: AbortSignal
 ): Promise<{ completed: boolean }> {
-    const params = trackerIds.length ? `?ids=${trackerIds.join(",")}` : "";
+    const params = trackerSlugs.length ? `?ids=${trackerSlugs.join(",")}` : "";
     const response = await fetch(`/api/trackers/sync${params}`, { method: "POST", signal });
     // Raw fetch skips the axios interceptor, so report an ended session here.
     if (response.status === 401) signalUnauthorized();

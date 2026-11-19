@@ -30,8 +30,8 @@ function sourceItem(sources: Source[], name: Source["source"], label: string): {
 export function SummaryStep({ tracker, details, definition, sources, hasCredentials, includesApi, includesUserscript, onEdit }: SummaryStepProps) {
     // Shared with the integration components that edit these, so changes made
     // there show here.
-    const qui = useTrackerQui(tracker.id);
-    const indexersQuery = useQuery(queries.tracker.prowlarrIndexers(tracker.id));
+    const qui = useTrackerQui(tracker.slug);
+    const indexersQuery = useQuery(queries.tracker.prowlarrIndexers(tracker.slug));
     const quiDomains = qui.isLoading ? null : qui.quiTracker?.tracker_urls?.length ?? 0;
     const indexerCount = indexersQuery.data?.length ?? null;
 

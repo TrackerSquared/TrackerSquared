@@ -50,8 +50,8 @@ function CooldownChip({ firing, now }: { firing: Firing; now: number }) {
 // again.
 function FiringLine({ firing, tracker, now }: { firing: Firing; tracker?: Tracker; now: number }) {
   const { settings } = useSettings();
-  const { automation, trackerId, at } = firing;
-  const name = tracker ? trackerLabel(tracker) : `Tracker #${trackerId}`;
+  const { automation, trackerSlug, at } = firing;
+  const name = tracker ? trackerLabel(tracker) : trackerSlug;
   const body = (
     <>
       <TrackerAvatar slug={tracker?.slug} name={tracker?.name} label={tracker?.definition?.abbr} size="xs" />
@@ -89,10 +89,10 @@ export function AutomationsWidget({ trackersWithStats, loading, size }: WidgetPr
   // Ticks so cooldowns count down while the page is open.
   const now = useNow(60_000);
   const stats = useMemo(() => automationStats(data ?? [], firings, now), [data, firings, now]);
-  const trackers = useMemo(() => new Map(trackersWithStats.map(({ tracker }) => [tracker.id, tracker])), [trackersWithStats]);
+  const trackers = useMemo(() => new Map(trackersWithStats.map(({ tracker }) => [tracker.slug, tracker])), [trackersWithStats]);
 
   const latest = firings[0];
-  const latestTracker = latest && trackers.get(latest.trackerId);
+  const latestTracker = latest && trackers.get(latest.trackerSlug);
   const figures: Stat[] = [
     { key: "lastDay", label: "Fired today", value: stats.firedLastDay, detail: "in the last 24h" },
     ...(latest
@@ -134,7 +134,7 @@ export function AutomationsWidget({ trackersWithStats, loading, size }: WidgetPr
           items={firings}
           h={size.h}
           render={(firing) => (
-            <FiringLine firing={firing} tracker={trackers.get(firing.trackerId)} now={now} />
+            <FiringLine firing={firing} tracker={trackers.get(firing.trackerSlug)} now={now} />
           )}
         />
       )}

@@ -75,7 +75,7 @@ export type GroupEventType = "initial" | "promotion" | "demotion";
 
 export interface GroupEvent {
     id: number;
-    tracker_id: number;
+    tracker_slug: string;
     from_group?: string | null;
     to_group: string;
     event_type: GroupEventType;
@@ -98,7 +98,7 @@ export type TargetType = "user_group" | "milestone" | "unlock" | "metric";
 
 export interface Target {
     id: number;
-    tracker_id: number;
+    tracker_slug: string;
     target_type: TargetType;
     target_ref: string;
     operator?: string;
@@ -123,10 +123,10 @@ export interface CreateTargetInput {
 // Tracker
 
 export interface Tracker {
-    id: number;
     name: string;
     url: string;
-    // Unique, lowercase, URL-safe handle; always the slug of the tracker's definition.
+    // The tracker's identifier everywhere: unique, lowercase, URL-safe and permanent.
+    // Always the slug of the tracker's definition.
     slug: string;
     platform?: string;
     join_date: Date | null;
@@ -255,7 +255,7 @@ export interface Stats {
 }
 
 export interface TrackerDataPoint extends Stats {
-    tracker_id: number;
+    tracker_slug: string;
     timestamp: Date;
     source: DataPointSource;
 }
@@ -263,7 +263,6 @@ export interface TrackerDataPoint extends Stats {
 export type TrackerDataPointDTO = ToDTO<TrackerDataPoint>
 
 export interface TrackerStats {
-    tracker_id: number;
     duration?: number;
     range?: string;
     start: Date;
@@ -307,7 +306,7 @@ export type SourceDTO = Omit<Source, "last_sync"> & { last_sync?: string }
 // Credentials
 
 export interface Credentials {
-    tracker_id: number;
+    tracker_slug: string;
     username?: string
     password?: string
     api_key?: string
@@ -340,7 +339,7 @@ export interface UpdateTrackerInput {
     is_active?: boolean;
 }
 
-export type UpdateCredentialsInput = Omit<Credentials, "tracker_id">
+export type UpdateCredentialsInput = Omit<Credentials, "tracker_slug">
 
 export type CredentialTestFailureReason = "rejected" | "invalid" | "unreachable" | "not_found" | "error"
 

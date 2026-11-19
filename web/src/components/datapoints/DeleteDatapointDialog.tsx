@@ -25,7 +25,7 @@ export function DeleteDatapointDialog({
 
   if (!isOpen || !datapoint) return null;
 
-  const trackerName = tracker?.name || `Tracker #${datapoint.tracker_id}`;
+  const trackerName = tracker?.name || datapoint.tracker_slug;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay backdrop-blur-xs">

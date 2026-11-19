@@ -4,22 +4,22 @@ import type { Target, TargetType } from "../types/tracker";
 import { queries } from "../api/queries";
 import { createTrackerTarget, deleteTarget } from "../api/progression";
 
-export function useTrackerProgression(trackerId: number | null | undefined) {
-  const isValid = trackerId != null && Number.isFinite(trackerId);
-  // Disabled without a tracker, so the id in the key is never fetched.
-  const id = trackerId ?? NaN;
+export function useTrackerProgression(trackerSlug: string | null | undefined) {
+  const isValid = !!trackerSlug;
+  // Disabled without a tracker, so the empty slug in the key is never fetched.
+  const slug = trackerSlug ?? "";
   const queryClient = useQueryClient();
-  const progressionQuery = useQuery({ ...queries.tracker.progression(id), enabled: isValid });
-  const eventsQuery = useQuery({ ...queries.tracker.groupEvents(id), enabled: isValid });
-  const targetsQuery = useQuery({ ...queries.tracker.targets(id), enabled: isValid });
+  const progressionQuery = useQuery({ ...queries.tracker.progression(slug), enabled: isValid });
+  const eventsQuery = useQuery({ ...queries.tracker.groupEvents(slug), enabled: isValid });
+  const targetsQuery = useQuery({ ...queries.tracker.targets(slug), enabled: isValid });
 
   const progression = useMemo(() => progressionQuery.data ?? [], [progressionQuery.data]);
   const events = useMemo(() => eventsQuery.data ?? [], [eventsQuery.data]);
   const targets = useMemo(() => targetsQuery.data ?? [], [targetsQuery.data]);
   const setTargets = useCallback(
     (update: (prev: Target[] | undefined) => Target[]) =>
-      queryClient.setQueryData(queries.tracker.targets(id).queryKey, update),
-    [queryClient, id]
+      queryClient.setQueryData(queries.tracker.targets(slug).queryKey, update),
+    [queryClient, slug]
   );
   const all = [progressionQuery, eventsQuery, targetsQuery];
   const isLoading = all.some((q) => q.isLoading);
@@ -35,9 +35,9 @@ export function useTrackerProgression(trackerId: number | null | undefined) {
 
   const handleSetTarget = useCallback(
     async (targetRef: string, targetType: TargetType = "user_group"): Promise<Target | null> => {
-      if (!trackerId) return null;
+      if (!trackerSlug) return null;
       try {
-        const newTarget = await createTrackerTarget(trackerId, {
+        const newTarget = await createTrackerTarget(trackerSlug, {
           target_type: targetType,
           target_ref: targetRef,
         });
@@ -48,21 +48,21 @@ export function useTrackerProgression(trackerId: number | null | undefined) {
         throw err;
       }
     },
-    [trackerId, setTargets]
+    [trackerSlug, setTargets]
   );
 
   const handleRemoveTarget = useCallback(
     async (targetId: number): Promise<void> => {
-      if (!trackerId) return;
+      if (!trackerSlug) return;
       try {
-        await deleteTarget(trackerId, targetId);
+        await deleteTarget(trackerSlug, targetId);
         setTargets((prev = []) => prev.filter((t) => t.id !== targetId));
       } catch (err) {
         console.error("Failed to remove target:", err);
         throw err;
       }
     },
-    [trackerId, setTargets]
+    [trackerSlug, setTargets]
   );
 
   return {

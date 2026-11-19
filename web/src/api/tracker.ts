@@ -84,9 +84,9 @@ export async function getTrackersWithStats({
     }
 }
 
-export async function getTracker(id: number): Promise<Tracker> {
+export async function getTracker(slug: string): Promise<Tracker> {
     try {
-        const { data } = await api.get<TrackerDTO>(`/trackers/${id}`);
+        const { data } = await api.get<TrackerDTO>(`/trackers/${slug}`);
         return parseTracker(data);
     } catch (error) {
         console.error("failed to fetch tracker", error);
@@ -94,7 +94,7 @@ export async function getTracker(id: number): Promise<Tracker> {
     }
 }
 
-// Takes the tracker's id or its slug: the server resolves either.
+// Takes the tracker's slug or its slug: the server resolves either.
 export async function getTrackerWithStats(
     idOrSlug: number | string,
     { range = "1w" }: { range?: QueryRange } = {}
@@ -112,7 +112,7 @@ export async function getTrackerWithStats(
 }
 
 export async function getTrackerData(
-    id: number,
+    slug: string,
     params: Partial<GetDataRequest>
 ): Promise<TrackerDataPoint[]> {
     const queryParams = {
@@ -122,7 +122,7 @@ export async function getTrackerData(
         source: params.source,
     };
     try {
-        const { data } = await api.get<TrackerDataPointDTO[]>(`/trackers/${id}/data`, { params: queryParams });
+        const { data } = await api.get<TrackerDataPointDTO[]>(`/trackers/${slug}/data`, { params: queryParams });
         if (!data || !Array.isArray(data)) {
             return [];
         }
@@ -155,7 +155,7 @@ export async function addTracker(trackerRequest: CreateTrackerInput): Promise<Tr
     }
 }
 
-export async function updateTracker(id: number, trackerRequest: UpdateTrackerInput): Promise<void> {
+export async function updateTracker(slug: string, trackerRequest: UpdateTrackerInput): Promise<void> {
     try {
         // The server rejects unknown fields, so copy only the ones it accepts
         // rather than spreading whatever object the caller passed in.
@@ -168,18 +168,18 @@ export async function updateTracker(id: number, trackerRequest: UpdateTrackerInp
                 ? trackerRequest.join_date.toISOString()
                 : trackerRequest.join_date,
         }
-        await api.patch(`/trackers/${id}`, payload)
-        trackerChanged(id);
+        await api.patch(`/trackers/${slug}`, payload)
+        trackerChanged(slug);
     } catch (error) {
         console.error("failed to update tracker", error)
         throw error
     }
 }
 
-export async function deleteTracker(id: number): Promise<void> {
+export async function deleteTracker(slug: string): Promise<void> {
     try {
-        await api.delete(`/trackers/${id}`)
-        trackerDeleted(id);
+        await api.delete(`/trackers/${slug}`)
+        trackerDeleted(slug);
     } catch (error) {
         console.error("failed to delete tracker", error)
         throw error
@@ -219,9 +219,9 @@ function credentialFailure(error: unknown): CredentialTestResult {
 // Tests credentials against the live tracker. Fields left out are filled from
 // the stored credentials. Expected failures come back as a result rather than
 // being thrown, so the UI can show a specific message for each reason.
-export async function testCredentials(id: number, credentials: UpdateCredentialsInput = {}): Promise<CredentialTestResult> {
+export async function testCredentials(slug: string, credentials: UpdateCredentialsInput = {}): Promise<CredentialTestResult> {
     try {
-        await api.post(`/trackers/${id}/credentials/test`, credentials)
+        await api.post(`/trackers/${slug}/credentials/test`, credentials)
         return { ok: true }
     } catch (error) {
         return credentialFailure(error)
@@ -229,9 +229,9 @@ export async function testCredentials(id: number, credentials: UpdateCredentials
 }
 
 // Only masked values come back. Null when nothing has been saved yet (404).
-export async function getCredentials(id: number): Promise<Credentials | null> {
+export async function getCredentials(slug: string): Promise<Credentials | null> {
     try {
-        const { data } = await api.get<Credentials>(`/trackers/${id}/credentials`)
+        const { data } = await api.get<Credentials>(`/trackers/${slug}/credentials`)
         return data
     } catch (error) {
         if (isAxiosError(error) && error.response?.status === 404) return null
@@ -242,19 +242,19 @@ export async function getCredentials(id: number): Promise<Credentials | null> {
 
 // Saving runs the same live test on the server first, so it fails the same ways
 // testCredentials does and returns the same result shape.
-export async function updateCredentials(id: number, credentialsRequest: UpdateCredentialsInput): Promise<CredentialTestResult> {
+export async function updateCredentials(slug: string, credentialsRequest: UpdateCredentialsInput): Promise<CredentialTestResult> {
     try {
-        await api.patch(`/trackers/${id}/credentials`, credentialsRequest)
-        credentialsChanged(id);
+        await api.patch(`/trackers/${slug}/credentials`, credentialsRequest)
+        credentialsChanged(slug);
         return { ok: true }
     } catch (error) {
         return credentialFailure(error)
     }
 }
 
-export async function getTrackerActions(id: number): Promise<TrackerAction[]> {
+export async function getTrackerActions(slug: string): Promise<TrackerAction[]> {
     try {
-        const { data } = await api.get<TrackerAction[] | null>(`/trackers/${id}/actions`)
+        const { data } = await api.get<TrackerAction[] | null>(`/trackers/${slug}/actions`)
         const actions = Array.isArray(data) ? data : []
         return actions;
     } catch (error) {
@@ -266,16 +266,16 @@ export async function getTrackerActions(id: number): Promise<TrackerAction[]> {
     }
 }
 
-export async function performTrackerAction(id: number, actionId: string): Promise<void> {
+export async function performTrackerAction(slug: string, actionId: string): Promise<void> {
     try {
         await api.post("/actions/execute", {
             action_type: "tracker",
             action_target: actionId,
             action_payload: {
-                tracker_id: String(id),
+                tracker_slug: String(slug),
             },
         })
-        trackerActionRan(id);
+        trackerActionRan(slug);
     } catch (error) {
         console.error("failed to perform tracker action", error)
         throw error

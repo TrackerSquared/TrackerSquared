@@ -21,7 +21,7 @@ interface GroupEventHistoryDrawerProps {
   onEventUpdated: () => Promise<void> | void;
   // When set, each opening filters to this tracker (and every event type), so
   // a click on one tracker's change shows that tracker's history.
-  trackerId?: number;
+  trackerSlug?: string;
 }
 
 export const GroupEventHistoryDrawer: FC<GroupEventHistoryDrawerProps> = ({
@@ -30,30 +30,31 @@ export const GroupEventHistoryDrawer: FC<GroupEventHistoryDrawerProps> = ({
   events,
   trackers,
   onEventUpdated,
-  trackerId,
+  trackerSlug,
 }) => {
-  const [selectedTrackerId, setSelectedTrackerId] = useState<number | "all">("all");
+  // The tracker to show, by slug; empty for every tracker (never a valid slug).
+  const [selectedTrackerSlug, setSelectedTrackerSlug] = useState("");
   const [selectedType, setSelectedType] = useState<GroupEventType | "all">("all");
   const [editingEventId, setEditingEventId] = useState<number | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Applies trackerId as the drawer opens. Set during render rather than in an
+  // Applies trackerSlug as the drawer opens. Set during render rather than in an
   // effect, so the first frame already shows the filtered list.
   const [wasOpen, setWasOpen] = useState(isOpen);
   if (isOpen !== wasOpen) {
     setWasOpen(isOpen);
-    if (isOpen && trackerId !== undefined) {
-      setSelectedTrackerId(trackerId);
+    if (isOpen && trackerSlug !== undefined) {
+      setSelectedTrackerSlug(trackerSlug);
       setSelectedType("all");
       setEditingEventId(null);
     }
   }
 
-  // Lookup tracker map by id
+  // Lookup tracker map by slug
   const trackerMap = useMemo(() => {
-    const map = new Map<number, { tracker: Tracker }>();
-    trackers.forEach((tracker) => map.set(tracker.id, { tracker }));
+    const map = new Map<string, { tracker: Tracker }>();
+    trackers.forEach((tracker) => map.set(tracker.slug, { tracker }));
     return map;
   }, [trackers]);
   const colors = useMemo(() => trackerColors(trackers), [trackers]);
@@ -62,8 +63,8 @@ export const GroupEventHistoryDrawer: FC<GroupEventHistoryDrawerProps> = ({
   const filteredEvents = useMemo(() => {
     let list = [...events];
 
-    if (selectedTrackerId !== "all") {
-      list = list.filter((ev) => ev.tracker_id === selectedTrackerId);
+    if (selectedTrackerSlug !== "") {
+      list = list.filter((ev) => ev.tracker_slug === selectedTrackerSlug);
     }
 
     if (selectedType !== "all") {
@@ -73,7 +74,7 @@ export const GroupEventHistoryDrawer: FC<GroupEventHistoryDrawerProps> = ({
     return list.sort(
       (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
     );
-  }, [events, selectedTrackerId, selectedType]);
+  }, [events, selectedTrackerSlug, selectedType]);
 
   // Save handler for inline edit form
   const handleSaveEdit = async (updated: UpdateGroupEventInput) => {
@@ -115,7 +116,7 @@ export const GroupEventHistoryDrawer: FC<GroupEventHistoryDrawerProps> = ({
   ];
 
 
-  const isFiltered = selectedTrackerId !== "all" || selectedType !== "all";
+  const isFiltered = selectedTrackerSlug !== "" || selectedType !== "all";
 
   return (
     <Drawer
@@ -145,21 +146,21 @@ export const GroupEventHistoryDrawer: FC<GroupEventHistoryDrawerProps> = ({
       <div className="px-5 py-3 border-b border-line-subtle bg-surface flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <TrackerSelect
-            value={selectedTrackerId}
-            onChange={(v) => setSelectedTrackerId(v === "all" ? "all" : Number(v))}
+            value={selectedTrackerSlug}
+            onChange={(v) => setSelectedTrackerSlug(String(v))}
             items={trackers.map((t) => {
-              const count = events.filter((e) => e.tracker_id === t.id).length;
+              const count = events.filter((e) => e.tracker_slug === t.slug).length;
               return {
-                value: t.id,
+                value: t.slug,
                 name: t.name,
                 slug: t.slug,
                 label: t.definition?.abbr,
                 meta: count,
               };
             })}
-            allOption={{ value: "all", label: `All Trackers (${events.length})` }}
+            allOption={{ value: "", label: `All Trackers (${events.length})` }}
             heading="Filter by tracker"
-            highlighted={selectedTrackerId !== "all"}
+            highlighted={selectedTrackerSlug !== ""}
             className="min-w-44"
           />
 
@@ -182,7 +183,7 @@ export const GroupEventHistoryDrawer: FC<GroupEventHistoryDrawerProps> = ({
             variant="ghost"
             size="sm"
             onClick={() => {
-              setSelectedTrackerId("all");
+              setSelectedTrackerSlug("");
               setSelectedType("all");
             }}
           >
@@ -206,10 +207,10 @@ export const GroupEventHistoryDrawer: FC<GroupEventHistoryDrawerProps> = ({
           </div>
         ) : (
           filteredEvents.map((ev) => {
-            const trackerInfo = trackerMap.get(ev.tracker_id);
-            const trackerName = trackerInfo?.tracker.name || `Tracker #${ev.tracker_id}`;
+            const trackerInfo = trackerMap.get(ev.tracker_slug);
+            const trackerName = trackerInfo?.tracker.name || ev.tracker_slug;
             const trackerAbbr = trackerInfo ? trackerLabel(trackerInfo.tracker) : trackerName;
-            const color = colors.get(ev.tracker_id) ?? "var(--fg-muted)";
+            const color = colors.get(ev.tracker_slug) ?? "var(--fg-muted)";
             const badge = getEventBadgeInfo(ev.event_type);
             const isEditing = editingEventId === ev.id;
             const eventDate = new Date(ev.timestamp);

@@ -46,7 +46,7 @@ export function TrackerWarningsList({ entries, linkTrackers, onNavigate, showNam
           Boolean(tracker.url) && problems.some((p) => p.source === "userscript" && p.status === "stale");
         return (
           <li
-            key={tracker.id}
+            key={tracker.slug}
             className={`flex items-start gap-2.5 px-3.5 py-2.5 ${
               linkTrackers ? "hover:bg-muted transition-colors" : ""
             }`}

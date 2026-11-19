@@ -8,8 +8,9 @@ import { Card } from "../ui/Card";
 
 interface DatapointsToolbarProps {
   trackers: Tracker[];
-  selectedTrackerId: number;
-  onTrackerChange: (trackerId: number) => void;
+  // Empty for every tracker.
+  selectedTrackerSlug: string;
+  onTrackerChange: (trackerSlug: string) => void;
   selectedSource?: DataSource | "all";
   onSourceChange?: (source: DataSource | "all") => void;
   containsFields: StandardMetricKey[];
@@ -24,7 +25,7 @@ interface DatapointsToolbarProps {
 
 export function DatapointsToolbar({
   trackers,
-  selectedTrackerId,
+  selectedTrackerSlug,
   onTrackerChange,
   selectedSource = "all",
   onSourceChange,
@@ -38,7 +39,7 @@ export function DatapointsToolbar({
   isLoading,
 }: DatapointsToolbarProps) {
   const hasActiveFilters =
-    selectedTrackerId !== 0 ||
+    selectedTrackerSlug !== "" ||
     selectedSource !== "all" ||
     containsFields.length > 0 ||
     missingFields.length > 0;
@@ -57,11 +58,11 @@ export function DatapointsToolbar({
           </label>
           <TrackerSelect
             id="tracker-filter"
-            value={selectedTrackerId}
-            onChange={(v) => onTrackerChange(parseInt(v, 10) || 0)}
-            items={trackers.map((t) => ({ value: t.id, name: t.name, slug: t.slug, label: t.definition?.abbr }))}
-            allOption={{ value: 0, label: `All Trackers (${trackers.length})` }}
-            highlighted={selectedTrackerId !== 0}
+            value={selectedTrackerSlug}
+            onChange={(v) => onTrackerChange(String(v))}
+            items={trackers.map((t) => ({ value: t.slug, name: t.name, slug: t.slug, label: t.definition?.abbr }))}
+            allOption={{ value: "", label: `All Trackers (${trackers.length})` }}
+            highlighted={selectedTrackerSlug !== ""}
             className="min-w-48"
           />
         </div>

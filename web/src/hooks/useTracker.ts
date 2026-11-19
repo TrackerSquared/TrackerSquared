@@ -17,15 +17,15 @@ export interface UseTrackerResult {
 }
 
 // The tracker, its stats and its sources now come from one request
-// (GET /trackers/{id}?include_stats=true), so this hook runs a single query.
-export const useTracker = (id: number, queryRange: QueryRange = "1w"): UseTrackerResult => {
+// (GET /trackers/{slug}?include_stats=true), so this hook runs a single query.
+export const useTracker = (slug: string, queryRange: QueryRange = "1w"): UseTrackerResult => {
     const queryClient = useQueryClient()
     // This tracker's row from a list of every tracker's stats for the same
     // range: the same shape as its own request, so coming from the dashboard
     // paints the page at once.
     const listRow = queryClient
         .getQueryData(queries.trackers.withStats({ range: queryRange }).queryKey)
-        ?.find((row) => row.tracker.id === id)
+        ?.find((row) => row.tracker.slug === slug)
     const {
         data,
         isLoading,
@@ -34,12 +34,12 @@ export const useTracker = (id: number, queryRange: QueryRange = "1w"): UseTracke
         error,
         refetch: refetchQuery,
     } = useQuery({
-        ...queries.tracker.stats(id, queryRange),
-        enabled: !isNaN(id) && id > 0,
+        ...queries.tracker.stats(slug, queryRange),
+        enabled: slug !== "",
         // Until this tracker's own request lands, show what's already known:
         // its list row, else its data for the last range shown.
         placeholderData: (previous: TrackerWithStats | undefined) =>
-            listRow ?? (previous?.tracker.id === id ? previous : undefined),
+            listRow ?? (previous?.tracker.slug === slug ? previous : undefined),
     })
 
     const refetch = useCallback(async () => {

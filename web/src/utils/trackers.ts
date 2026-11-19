@@ -14,14 +14,12 @@ export function trackerPath(tracker: Pick<Tracker, "slug">): string {
     return `/trackers/${encodeURIComponent(tracker.slug)}`;
 }
 
-// Finds a tracker by slug. Slugs are lowercase, but lookups ignore case like
-// the backend does, so a hand-typed /trackers/HD-Torrents still resolves.
+// Finds a tracker by slug. Slugs are compared exactly, as the backend does, so
+// /trackers/HD-Torrents is not the tracker hd-torrents.
 export function findTrackerBySlug<T extends Pick<Tracker, "slug">>(
     trackers: readonly T[] | null | undefined,
     slug: string | null | undefined
 ): T | undefined {
     if (!trackers || !slug) return undefined;
-    const target = slug.trim().toLowerCase();
-    if (!target) return undefined;
-    return trackers.find((t) => t.slug.toLowerCase() === target);
+    return trackers.find((t) => t.slug === slug);
 }

@@ -147,7 +147,7 @@ export function DatapointRowDrawer({
           <span className="w-2.5 h-2.5 rounded-full bg-accent shadow-xs shrink-0" />
           <h3 className="text-xs sm:text-sm font-bold text-fg tracking-tight truncate">
             Datapoint Details:{" "}
-            {tracker?.name || `Tracker #${datapoint.tracker_id}`}
+            {tracker?.name || datapoint.tracker_slug}
           </h3>
           <span className="text-fg-subtle text-xs shrink-0">•</span>
           <span className="text-xs text-fg-muted font-medium whitespace-nowrap shrink-0">

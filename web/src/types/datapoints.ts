@@ -3,7 +3,7 @@ import type { DataSource, StandardMetricKey, Tracker, TrackerDataPoint } from ".
 export interface DataPointFilterParams {
   limit?: number;
   offset?: number;
-  tracker_id?: number;
+  tracker_slug?: string;
   from?: Date | string;
   to?: Date | string;
   resolution?: string;
@@ -17,7 +17,7 @@ export interface DataPointFilterParams {
 
 // What the server needs to find one datapoint.
 export interface DataPointKey {
-  tracker_id: number;
+  tracker_slug: string;
   timestamp: Date;
   source: DataSource;
 }

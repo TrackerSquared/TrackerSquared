@@ -63,8 +63,8 @@ const METRIC_PARAM = oneOfParam<TrendMetricKey>(Object.keys(TREND_METRICS) as Tr
 const VIEW_PARAM = oneOfParam<ViewMode>(["fleet", "compare"]);
 const DATA_PARAM = oneOfParam<DataMode>(["change", "total"]);
 const HIDDEN_KEY = storageKey("analytics", "trends_hidden_trackers");
-const NO_IDS: number[] = [];
-const parseIds = (v: unknown) => (Array.isArray(v) && v.every((id) => Number.isInteger(id)) ? (v as number[]) : undefined);
+const NO_SLUGS: string[] = [];
+const parseSlugs = (v: unknown) => (Array.isArray(v) && v.every((slug) => typeof slug === "string") ? (v as string[]) : undefined);
 
 const VIEW_OPTIONS = [
     { value: "fleet" as const, label: "Fleet", title: "All trackers added together" },
@@ -128,8 +128,8 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
     const [view, setView] = useUrlState("view", VIEW_PARAM, "fleet");
     const [dataMode, setDataMode] = useUrlState("data", DATA_PARAM, "change");
     // Hidden lines are a view preference, like a chart's line toggles.
-    const [hiddenIds, setHiddenIds] = useStoredState(HIDDEN_KEY, NO_IDS, parseIds);
-    const hidden = useMemo(() => new Set(hiddenIds), [hiddenIds]);
+    const [hiddenSlugs, setHiddenSlugs] = useStoredState(HIDDEN_KEY, NO_SLUGS, parseSlugs);
+    const hidden = useMemo(() => new Set(hiddenSlugs), [hiddenSlugs]);
     const [comparePrev, setComparePrev] = useUrlState("prev", boolParam, false);
 
     // Raw Buffer is only a separate figure when bonus is combined into Buffer.
@@ -151,7 +151,7 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
 
     const activeTrackers = useMemo(() => trackersWithStats.filter((t) => t.tracker.is_active), [trackersWithStats]);
     const colorOf = useMemo(() => trackerColors(trackersWithStats.map((t) => t.tracker)), [trackersWithStats]);
-    const visible = activeTrackers.filter((t) => !hidden.has(t.tracker.id));
+    const visible = activeTrackers.filter((t) => !hidden.has(t.tracker.slug));
 
     // The range being charted. Presets end now; Current has no start.
     const resolution = trendResolution(range, customFrom, customTo);
@@ -175,21 +175,21 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
     const chartKey = `${metric}|${view}|${dataMode}|${shownRange}`;
 
     const targets = useMemo(() => {
-        const map = new Map<number, BonusConversionTarget>();
+        const map = new Map<string, BonusConversionTarget>();
         for (const { tracker } of activeTrackers) {
             const target = tracker.definition?.bonus_conversion?.upload;
-            if (target) map.set(tracker.id, target);
+            if (target) map.set(tracker.slug, target);
         }
         return map;
     }, [activeTrackers]);
-    const trackerIds = useMemo(() => activeTrackers.map((t) => t.tracker.id), [activeTrackers]);
+    const trackerSlugs = useMemo(() => activeTrackers.map((t) => t.tracker.slug), [activeTrackers]);
 
     const series = useMemo(() => {
-        const baseline = new Map<number, Partial<Stats>>();
+        const baseline = new Map<string, Partial<Stats>>();
         // Current has no start, so there's nothing before the first point.
-        if (range !== "all") for (const { tracker, stats } of activeTrackers) if (stats) baseline.set(tracker.id, stats.previous);
-        return buildTrendSeries(points ?? [], trackerIds, metric, resolution, baseline, { combineBonusAndBuffer: combined, targets });
-    }, [points, activeTrackers, trackerIds, metric, resolution, range, combined, targets]);
+        if (range !== "all") for (const { tracker, stats } of activeTrackers) if (stats) baseline.set(tracker.slug, stats.previous);
+        return buildTrendSeries(points ?? [], trackerSlugs, metric, resolution, baseline, { combineBonusAndBuffer: combined, targets });
+    }, [points, activeTrackers, trackerSlugs, metric, resolution, range, combined, targets]);
 
     // The same length of time just before this range, for the fleet view's
     // comparison line. Current has no length, so it has none.
@@ -203,9 +203,9 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
     });
     const prevByBucket = useMemo(() => {
         if (!showPrev || !prevQuery.data) return null;
-        const prev = buildTrendSeries(prevQuery.data, trackerIds, metric, resolution, new Map(), { combineBonusAndBuffer: combined, targets });
+        const prev = buildTrendSeries(prevQuery.data, trackerSlugs, metric, resolution, new Map(), { combineBonusAndBuffer: combined, targets });
         return new Map(prev.buckets.map((b) => [b.timestamp, b]));
-    }, [showPrev, prevQuery.data, trackerIds, metric, resolution, combined, targets]);
+    }, [showPrev, prevQuery.data, trackerSlugs, metric, resolution, combined, targets]);
 
     const rows: Row[] = useMemo(
         () =>
@@ -227,7 +227,7 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
 
     const fmt = (v: number | null | undefined, signed = isChange) => (v == null ? "—" : formatUnitValue(def.unit, v, units, signed));
     const tick = (v: number) => formatUnitTick(def.unit, v, units);
-    const nameOf = (id: number) => activeTrackers.find((t) => t.tracker.id === id)?.tracker.name ?? `#${id}`;
+    const nameOf = (id: string) => activeTrackers.find((t) => t.tracker.slug === id)?.tracker.name ?? `#${id}`;
 
     // Summary of the fleet figure over the range.
     const summary = useMemo(() => {
@@ -248,15 +248,15 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
     const stackable = def.fleet === "sum";
     // Biggest contributor over the range at the bottom of every bar.
     const stackOrder = useMemo(() => {
-        const total = (id: number) => series.buckets.reduce((s, b) => s + (b.trackers.get(id)?.change ?? 0), 0);
-        return [...visible].sort((a, b) => total(b.tracker.id) - total(a.tracker.id));
+        const total = (id: string) => series.buckets.reduce((s, b) => s + (b.trackers.get(id)?.change ?? 0), 0);
+        return [...visible].sort((a, b) => total(b.tracker.slug) - total(a.tracker.slug));
     }, [visible, series]);
     const bucketCount = series.buckets.length;
     // Under half the intervals counts as sparse: its line is mostly bridged.
-    const isSparse = (id: number) => bucketCount > 0 && (series.coverage.get(id) ?? 0) / bucketCount < 0.5;
+    const isSparse = (id: string) => bucketCount > 0 && (series.coverage.get(id) ?? 0) / bucketCount < 0.5;
 
-    const toggleTracker = (id: number) =>
-        setHiddenIds((prev) => {
+    const toggleTracker = (id: string) =>
+        setHiddenSlugs((prev) => {
             if (prev.includes(id)) return prev.filter((x) => x !== id);
             // Keep at least one line on the chart.
             return activeTrackers.length - prev.length > 1 ? [...prev, id] : prev;
@@ -345,7 +345,7 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                 const row = payload[0].payload as Row;
                 const key = isChange ? "c" : "v";
                 const entries = visible
-                    .map(({ tracker }) => ({ tracker, value: row[`${key}${tracker.id}`], estimated: isChange && row[`e${tracker.id}`] === 1 }))
+                    .map(({ tracker }) => ({ tracker, value: row[`${key}${tracker.slug}`], estimated: isChange && row[`e${tracker.slug}`] === 1 }))
                     .sort((a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity));
                 const stackedTotal = entries.reduce((sum, e) => sum + (e.value ?? 0), 0);
                 return (
@@ -353,9 +353,9 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                         <div className="space-y-1 max-h-56 overflow-y-auto">
                             {entries.map(({ tracker, value, estimated }) => (
                                 <ChartTooltipRow
-                                    key={tracker.id}
+                                    key={tracker.slug}
                                     label={estimated ? `${trackerLabel(tracker)} (estimated)` : trackerLabel(tracker)}
-                                    color={colorOf.get(tracker.id)}
+                                    color={colorOf.get(tracker.slug)}
                                     value={value == null ? <span className="font-normal text-fg-muted">no data</span> : fmt(value)}
                                 />
                             ))}
@@ -380,11 +380,11 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                 {yAxis}
                 {compareTooltip}
                 {stackOrder.map(({ tracker }) => {
-                    const color = colorOf.get(tracker.id)!;
+                    const color = colorOf.get(tracker.slug)!;
                     return (
-                        <Bar key={tracker.id} dataKey={`c${tracker.id}`} stackId="trackers" fill={color} maxBarSize={28} isAnimationActive={false}>
+                        <Bar key={tracker.slug} dataKey={`c${tracker.slug}`} stackId="trackers" fill={color} maxBarSize={28} isAnimationActive={false}>
                             {rows.map((r) => (
-                                <Cell key={r.t} fill={color} fillOpacity={r[`e${tracker.id}`] === 1 ? 0.4 : 1} />
+                                <Cell key={r.t} fill={color} fillOpacity={r[`e${tracker.slug}`] === 1 ? 0.4 : 1} />
                             ))}
                         </Bar>
                     );
@@ -403,11 +403,11 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                 {yAxis}
                 {compareTooltip}
                 {visible.map(({ tracker }) => {
-                    const key = `${isChange ? "c" : "v"}${tracker.id}`;
-                    const color = colorOf.get(tracker.id)!;
+                    const key = `${isChange ? "c" : "v"}${tracker.slug}`;
+                    const color = colorOf.get(tracker.slug)!;
                     return [
                         <Line
-                            key={`${tracker.id}-bridge`}
+                            key={`${tracker.slug}-bridge`}
                             type="linear"
                             dataKey={key}
                             stroke={color}
@@ -422,7 +422,7 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                             isAnimationActive={false}
                         />,
                         <Line
-                            key={tracker.id}
+                            key={tracker.slug}
                             type="linear"
                             dataKey={key}
                             name={trackerLabel(tracker)}
@@ -479,12 +479,12 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
     // One small card per tracker that reported: latest reading, change over
     // the range and its shape.
     const trackerCards = activeTrackers
-        .filter(({ tracker }) => !series.notReporting.includes(tracker.id))
+        .filter(({ tracker }) => !series.notReporting.includes(tracker.slug))
         .map(({ tracker }) => {
             let latest: number | null = null;
             let change = 0;
             const spark = series.buckets.map((b) => {
-                const v = b.trackers.get(tracker.id);
+                const v = b.trackers.get(tracker.slug);
                 if (v?.value != null) latest = v.value;
                 change += v?.change ?? 0;
                 return { t: b.timestamp, v: v?.value ?? null };
@@ -554,14 +554,14 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                     <Collapsible show={view === "compare"} pad="pb-4">
                         <div className="flex flex-wrap items-center gap-1.5">
                             {activeTrackers.map(({ tracker }) => {
-                                const shown = !hidden.has(tracker.id);
+                                const shown = !hidden.has(tracker.slug);
                                 return (
                                     <button
-                                        key={tracker.id}
+                                        key={tracker.slug}
                                         type="button"
                                         aria-pressed={shown}
-                                        title={`${shown ? "Hide" : "Show"} ${tracker.name}. Reported in ${series.coverage.get(tracker.id) ?? 0} of ${bucketCount} intervals${isSparse(tracker.id) ? ", so its line is mostly estimated" : ""}`}
-                                        onClick={() => toggleTracker(tracker.id)}
+                                        title={`${shown ? "Hide" : "Show"} ${tracker.name}. Reported in ${series.coverage.get(tracker.slug) ?? 0} of ${bucketCount} intervals${isSparse(tracker.slug) ? ", so its line is mostly estimated" : ""}`}
+                                        onClick={() => toggleTracker(tracker.slug)}
                                         className={`${CHIP_CLASS} inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                                             shown
                                                 ? "bg-raised text-fg-secondary ring-line-strong"
@@ -571,9 +571,9 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                                         <span
                                             className="w-2 h-2 rounded-full shrink-0 border-2"
                                             style={{
-                                                borderColor: shown ? colorOf.get(tracker.id) : "var(--fg-subtle)",
+                                                borderColor: shown ? colorOf.get(tracker.slug) : "var(--fg-subtle)",
                                                 // A hollow dot marks a tracker that reports in under half the intervals.
-                                                backgroundColor: isSparse(tracker.id) ? "transparent" : shown ? colorOf.get(tracker.id) : "var(--fg-subtle)",
+                                                backgroundColor: isSparse(tracker.slug) ? "transparent" : shown ? colorOf.get(tracker.slug) : "var(--fg-subtle)",
                                             }}
                                         />
                                         {trackerLabel(tracker)}
@@ -583,7 +583,7 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                             {hidden.size > 0 && (
                                 <button
                                     type="button"
-                                    onClick={() => setHiddenIds(NO_IDS)}
+                                    onClick={() => setHiddenSlugs(NO_SLUGS)}
                                     className="text-2xs font-semibold text-accent-fg hover:underline cursor-pointer ml-1"
                                 >
                                     Show all
@@ -639,7 +639,7 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                         <AnimatePresence initial={false} mode="popLayout">
                             {trackerCards.map(({ tracker, latest, change, spark }) => (
                                 <motion.div
-                                    key={tracker.id}
+                                    key={tracker.slug}
                                     layout
                                     initial={{ opacity: 0 }}
                                     animate={{ opacity: 1 }}
@@ -653,10 +653,10 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                                         <div className="flex items-center gap-2 min-w-0">
                                             <TrackerAvatar slug={tracker.slug} label={tracker.definition?.abbr} name={tracker.name} size="xs" />
                                             <span className="text-xs font-bold text-fg truncate">{tracker.name}</span>
-                                            {isSparse(tracker.id) && (
+                                            {isSparse(tracker.slug) && (
                                                 <span
                                                     className="ml-auto text-3xs text-fg-subtle shrink-0"
-                                                    title={`Reported in ${series.coverage.get(tracker.id) ?? 0} of ${bucketCount} intervals`}
+                                                    title={`Reported in ${series.coverage.get(tracker.slug) ?? 0} of ${bucketCount} intervals`}
                                                 >
                                                     sparse
                                                 </span>
@@ -672,7 +672,7 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                                                 {fmt(change, true)}
                                             </span>
                                         </div>
-                                        <Sparkline data={spark} color={colorOf.get(tracker.id)!} />
+                                        <Sparkline data={spark} color={colorOf.get(tracker.slug)!} />
                                     </Link>
                                 </motion.div>
                             ))}

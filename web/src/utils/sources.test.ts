@@ -127,8 +127,8 @@ describe("source utilities", () => {
     describe("datapointKey", () => {
         it("tells apart points from different sources at the same time", () => {
             const timestamp = new Date("2026-01-01T00:00:00Z");
-            const a = datapointKey({ tracker_id: 1, timestamp, source: "api" });
-            const b = datapointKey({ tracker_id: 1, timestamp, source: "qui" });
+            const a = datapointKey({ tracker_slug: "t1", timestamp, source: "api" });
+            const b = datapointKey({ tracker_slug: "t1", timestamp, source: "qui" });
             assert.notEqual(a, b);
         });
     });

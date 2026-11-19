@@ -32,40 +32,40 @@ function parseTargetProgression(dto: TargetProgressionDTO): TargetProgression {
 }
 
 export async function getTrackerProgression(
-  trackerId: number
+  trackerSlug: string
 ): Promise<GroupProgression[]> {
   try {
-    const { data } = await api.get<GroupProgression[]>(`/trackers/${trackerId}/progression`);
+    const { data } = await api.get<GroupProgression[]>(`/trackers/${trackerSlug}/progression`);
     if (!data || !Array.isArray(data)) return [];
     return data;
   } catch (error) {
-    console.error(`Failed to fetch progression for tracker ${trackerId}`, error);
+    console.error(`Failed to fetch progression for tracker ${trackerSlug}`, error);
     throw error;
   }
 }
 
 export async function getTrackerGroupEvents(
-  trackerId: number
+  trackerSlug: string
 ): Promise<GroupEvent[]> {
   try {
-    const { data } = await api.get<GroupEventDTO[]>(`/trackers/${trackerId}/group-events`);
+    const { data } = await api.get<GroupEventDTO[]>(`/trackers/${trackerSlug}/group-events`);
     if (!data || !Array.isArray(data)) return [];
     return data.map(parseGroupEvent);
   } catch (error) {
-    console.error(`Failed to fetch group events for tracker ${trackerId}`, error);
+    console.error(`Failed to fetch group events for tracker ${trackerSlug}`, error);
     throw error;
   }
 }
 
 export async function getTrackerTargets(
-  trackerId: number
+  trackerSlug: string
 ): Promise<Target[]> {
   try {
-    const { data } = await api.get<TargetDTO[]>(`/trackers/${trackerId}/targets`);
+    const { data } = await api.get<TargetDTO[]>(`/trackers/${trackerSlug}/targets`);
     if (!data || !Array.isArray(data)) return [];
     return data.map(parseTarget);
   } catch (error) {
-    console.error(`Failed to fetch targets for tracker ${trackerId}`, error);
+    console.error(`Failed to fetch targets for tracker ${trackerSlug}`, error);
     throw error;
   }
 }
@@ -83,22 +83,22 @@ export async function getAllTargets(
 }
 
 export async function createTrackerTarget(
-  trackerId: number,
+  trackerSlug: string,
   target: CreateTargetInput
 ): Promise<Target> {
-  const { data } = await api.post<TargetDTO>(`/trackers/${trackerId}/targets`, target);
-  targetsChanged([trackerId]);
+  const { data } = await api.post<TargetDTO>(`/trackers/${trackerSlug}/targets`, target);
+  targetsChanged([trackerSlug]);
   return parseTarget(data);
 }
 
-export async function deleteTarget(trackerId: number, targetId: number): Promise<void> {
+export async function deleteTarget(trackerSlug: string, targetId: number): Promise<void> {
   await api.delete(`/targets/${targetId}`);
-  targetsChanged([trackerId]);
+  targetsChanged([trackerSlug]);
 }
 
-export async function deleteTargetById(targetId: number, trackerId?: number): Promise<void> {
+export async function deleteTargetById(targetId: number, trackerSlug?: string): Promise<void> {
   await api.delete(`/targets/${targetId}`);
-  targetsChanged(trackerId != null ? [trackerId] : "all");
+  targetsChanged(trackerSlug != null ? [trackerSlug] : "all");
 }
 
 // Deletes run independently, so some can succeed while others fail. The cache
@@ -134,7 +134,7 @@ export async function getAllGroupEvents(
 }
 
 export interface UpdateGroupEventInput {
-  tracker_id?: number;
+  tracker_slug?: string;
   from_group?: string | null;
   to_group: string;
   event_type: GroupEventType;
@@ -147,7 +147,7 @@ export async function updateGroupEvent(
 ): Promise<void> {
   const payload = {
     id,
-    tracker_id: event.tracker_id || 0,
+    tracker_slug: event.tracker_slug || 0,
     from_group: event.from_group !== undefined ? event.from_group : null,
     to_group: event.to_group,
     event_type: event.event_type,

@@ -31,13 +31,13 @@ export function isDataSource(value: string | null | undefined): value is DataSou
 
 // Data points are unique per (tracker, timestamp, source), so all three are
 // needed to identify a row.
-export function datapointKey(dp: { tracker_id: number; timestamp: Date; source: DataPointSource }): string {
-    return `${dp.tracker_id}_${dp.source}_${dp.timestamp.getTime()}`;
+export function datapointKey(dp: { tracker_slug: string; timestamp: Date; source: DataPointSource }): string {
+    return `${dp.tracker_slug}_${dp.source}_${dp.timestamp.getTime()}`;
 }
 
 export function isSameDatapoint(
-    a: { tracker_id: number; timestamp: Date; source: DataPointSource },
-    b: { tracker_id: number; timestamp: Date; source: DataPointSource }
+    a: { tracker_slug: string; timestamp: Date; source: DataPointSource },
+    b: { tracker_slug: string; timestamp: Date; source: DataPointSource }
 ): boolean {
     return datapointKey(a) === datapointKey(b);
 }

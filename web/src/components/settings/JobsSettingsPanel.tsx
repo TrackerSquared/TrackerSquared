@@ -43,7 +43,7 @@ export function JobsSettingsPanel() {
     const { data: trackers } = useQuery(queries.trackers.list());
     const { data: automations } = useQuery(queries.automations.list());
 
-    const trackersById = useMemo(() => new Map((trackers ?? []).map((t) => [String(t.id), t])), [trackers]);
+    const trackersBySlug = useMemo(() => new Map((trackers ?? []).map((t) => [t.slug, t])), [trackers]);
     const automationsById = useMemo(() => new Map((automations ?? []).map((a) => [String(a.id), a])), [automations]);
 
     // Soonest first; jobs that have never been scheduled go last.
@@ -77,14 +77,14 @@ export function JobsSettingsPanel() {
     const subject = (job: Job): ReactNode => {
         const payload = job.payload ?? {};
         if (job.category === "tracker_sync") {
-            const tracker = trackersById.get(payload.tracker_id);
+            const tracker = trackersBySlug.get(payload.tracker_slug);
             const source = isDataSource(payload.source) ? SOURCE_LABELS[payload.source] : payload.source;
             return (
                 <>
                     {tracker ? (
                         <Link to={trackerPath(tracker)} className={linkClass}>{tracker.name}</Link>
                     ) : (
-                        `Tracker #${payload.tracker_id}`
+                        payload.tracker_slug
                     )}
                     {source && ` · ${source}`}
                 </>

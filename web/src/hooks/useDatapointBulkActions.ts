@@ -64,7 +64,7 @@ export function useDatapointBulkActions({
             const rows = [...selected.values()].filter(isEditable);
             if (rows.length === 0) return false;
             const keys = new Set(rows.map(datapointKey));
-            const trackerIds = rows.map((r) => r.tracker_id);
+            const trackerSlugs = rows.map((r) => r.tracker_slug);
 
             setPendingKeys(keys);
             setFailedKey(null);
@@ -101,7 +101,7 @@ export function useDatapointBulkActions({
                     setSlide(true);
                     setDatapoints((prev) => (prev ?? []).filter((dp) => !leavingKeys.has(datapointKey(dp))));
                     setLeavingKeys(NONE);
-                    dataPointsChanged(trackerIds);
+                    dataPointsChanged(trackerSlugs);
                     later(SLIDE_MS, () => setSlide(false));
                 };
                 if (leavingKeys.size > 0) later(FADE_MS, finish);

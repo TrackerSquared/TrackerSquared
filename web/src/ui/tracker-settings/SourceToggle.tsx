@@ -48,7 +48,7 @@ function SourceIcon({ name, enabled }: { name: DataSource; enabled: boolean }) {
 }
 
 interface SourceToggleProps {
-    trackerId: number;
+    trackerSlug: string;
     name: DataSource;
     // Null when the source isn't enabled.
     source: Source | null;
@@ -61,7 +61,7 @@ interface SourceToggleProps {
 
 // One source: enable switch, then its frequency when enabled.
 export function SourceToggle({
-    trackerId,
+    trackerSlug,
     name,
     source,
     onChanged,
@@ -97,12 +97,12 @@ export function SourceToggle({
 
     const handleToggle = () =>
         run("toggle", () =>
-            enabled ? disableSource(trackerId, name) : enableSource(trackerId, name, DEFAULT_FREQUENCY_SECONDS)
+            enabled ? disableSource(trackerSlug, name) : enableSource(trackerSlug, name, DEFAULT_FREQUENCY_SECONDS)
         );
 
     const handleSaveFrequency = () => {
         if (draftFrequency == null) return;
-        return run("frequency", () => updateSourceFrequency(trackerId, name, draftFrequency), "Frequency saved.");
+        return run("frequency", () => updateSourceFrequency(trackerSlug, name, draftFrequency), "Frequency saved.");
     };
 
     return (
@@ -170,7 +170,7 @@ export function SourceToggle({
 
                         {canSyncNow && isPolled && (
                             <Button
-                                onClick={() => run("sync", () => syncSource(trackerId, name), "Synced.")}
+                                onClick={() => run("sync", () => syncSource(trackerSlug, name), "Synced.")}
                                 disabled={busy !== null}
                             >
                                 {busy === "sync" ? "Syncing..." : "Sync now"}

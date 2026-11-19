@@ -20,7 +20,7 @@ import { trackerLabel, trackerPath } from "../../utils/trackers";
 import { rangeLabel as formatRangeLabel } from "../../utils/ranges";
 import { nextSort } from "../../utils/tableSort";
 import { useUrlState } from "../../hooks/useUrlState";
-import { intParam, oneOfParam, storageKey, stringParam } from "../../utils/viewState";
+import { oneOfParam, storageKey, stringParam } from "../../utils/viewState";
 import { SearchIcon } from "../ui/icons";
 import { SectionCard } from "../ui/SectionCard";
 import { inputClass } from "../ui/formStyles";
@@ -51,7 +51,7 @@ const SORT_PARAM = oneOfParam<SortField>([
     "seedsize", "seeding", "bonus_points", "tokens", "last_sync",
 ]);
 const DIR_PARAM = oneOfParam(["asc", "desc"]);
-const TRACKER_PARAM = intParam({ min: 1 });
+const TRACKER_PARAM = stringParam;
 const SORT_KEY = storageKey("analytics", "comparative_sort");
 const DIR_KEY = storageKey("analytics", "comparative_dir");
 
@@ -172,8 +172,8 @@ export function ComparativeLeaderboardTab({ trackersWithStats, range = "1w" }: C
     const activeTrackers = useMemo(() => trackersWithStats.filter((t) => t.tracker.is_active), [trackersWithStats]);
 
     // The pair being compared is in the URL, so a link shows the same match-up.
-    const [trackerAId, setTrackerAId] = useUrlState("a", TRACKER_PARAM, activeTrackers[0]?.tracker.id ?? 0);
-    const [trackerBId, setTrackerBId] = useUrlState("b", TRACKER_PARAM, activeTrackers[1]?.tracker.id ?? 0);
+    const [trackerASlug, setTrackerASlug] = useUrlState("a", TRACKER_PARAM, activeTrackers[0]?.tracker.slug ?? "");
+    const [trackerBSlug, setTrackerBSlug] = useUrlState("b", TRACKER_PARAM, activeTrackers[1]?.tracker.slug ?? "");
 
     const handleSort = (field: SortField) => {
         const next = nextSort({ field: sortField, direction: sortDirection }, field, ["name"]);
@@ -340,15 +340,15 @@ export function ComparativeLeaderboardTab({ trackersWithStats, range = "1w" }: C
 
     // Head to head, falling back to the first two trackers while the pair
     // in the URL is missing or the same tracker twice.
-    const resolvedTrackerAId = trackerAId && activeTrackers.some((t) => t.tracker.id === trackerAId)
-        ? trackerAId
-        : (activeTrackers[0]?.tracker.id ?? 0);
-    const resolvedTrackerBId = trackerBId && activeTrackers.some((t) => t.tracker.id === trackerBId && t.tracker.id !== resolvedTrackerAId)
-        ? trackerBId
-        : (activeTrackers.find((t) => t.tracker.id !== resolvedTrackerAId)?.tracker.id ?? 0);
+    const resolvedTrackerASlug = trackerASlug && activeTrackers.some((t) => t.tracker.slug === trackerASlug)
+        ? trackerASlug
+        : (activeTrackers[0]?.tracker.slug ?? "");
+    const resolvedTrackerBSlug = trackerBSlug && activeTrackers.some((t) => t.tracker.slug === trackerBSlug && t.tracker.slug !== resolvedTrackerASlug)
+        ? trackerBSlug
+        : (activeTrackers.find((t) => t.tracker.slug !== resolvedTrackerASlug)?.tracker.slug ?? "");
 
-    const trackerA = activeTrackers.find((t) => t.tracker.id === resolvedTrackerAId);
-    const trackerB = activeTrackers.find((t) => t.tracker.id === resolvedTrackerBId);
+    const trackerA = activeTrackers.find((t) => t.tracker.slug === resolvedTrackerASlug);
+    const trackerB = activeTrackers.find((t) => t.tracker.slug === resolvedTrackerBSlug);
 
     // Every row compares latest values except "Upload over range", which only
     // means something with a range selected.
@@ -369,13 +369,13 @@ export function ComparativeLeaderboardTab({ trackersWithStats, range = "1w" }: C
         return score;
     }, [duelResults]);
 
-    const selectItems = (disabledId: number) =>
+    const selectItems = (disabledSlug: string) =>
         activeTrackers.map(({ tracker }) => ({
-            value: tracker.id,
+            value: tracker.slug,
             name: tracker.name,
             slug: tracker.slug,
             label: tracker.definition?.abbr,
-            disabled: tracker.id === disabledId,
+            disabled: tracker.slug === disabledSlug,
         }));
 
     return (
@@ -439,7 +439,7 @@ export function ComparativeLeaderboardTab({ trackersWithStats, range = "1w" }: C
                                     const { tracker } = r.tws;
                                     const label = trackerLabel(tracker);
                                     return (
-                                        <tr key={tracker.id} className="hover:bg-muted transition-colors">
+                                        <tr key={tracker.slug} className="hover:bg-muted transition-colors">
                                             <td className="py-3.5 pl-6 sm:pl-7 pr-3">
                                                 <Link to={trackerPath(tracker)} className="group flex items-center gap-2.5 min-w-0">
                                                     <TrackerAvatar
@@ -497,9 +497,9 @@ export function ComparativeLeaderboardTab({ trackersWithStats, range = "1w" }: C
                             <div className="p-3.5 rounded-xl bg-accent-soft/50 border border-accent-line space-y-2">
                                 <span className="text-xs font-bold text-accent-strong block">Tracker A</span>
                                 <TrackerSelect
-                                    value={resolvedTrackerAId}
-                                    onChange={(v) => setTrackerAId(Number(v))}
-                                    items={selectItems(resolvedTrackerBId)}
+                                    value={resolvedTrackerASlug}
+                                    onChange={(v) => setTrackerASlug(String(v))}
+                                    items={selectItems(resolvedTrackerBSlug)}
                                     className="w-full"
                                     aria-label="Tracker A"
                                 />
@@ -507,9 +507,9 @@ export function ComparativeLeaderboardTab({ trackersWithStats, range = "1w" }: C
                             <div className="p-3.5 rounded-xl tone-viz-12 bg-tone-soft/50 border border-tone-line space-y-2">
                                 <span className="text-xs font-bold text-tone-fg block">Tracker B</span>
                                 <TrackerSelect
-                                    value={resolvedTrackerBId}
-                                    onChange={(v) => setTrackerBId(Number(v))}
-                                    items={selectItems(resolvedTrackerAId)}
+                                    value={resolvedTrackerBSlug}
+                                    onChange={(v) => setTrackerBSlug(String(v))}
+                                    items={selectItems(resolvedTrackerASlug)}
                                     className="w-full"
                                     aria-label="Tracker B"
                                 />

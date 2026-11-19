@@ -53,7 +53,7 @@ function ConfiguredBadge({ masked }: { masked?: string }) {
 // Test and save a tracker's credentials. Used by the add wizard and the edit drawer.
 export function CredentialsForm({ tracker, onSaved, onSavedSecretChange, hideActions = false, ref }: CredentialsFormProps) {
     // Only masked values come back; null when nothing has been saved yet.
-    const credentialsQuery = useQuery(queries.tracker.credentials(tracker.id));
+    const credentialsQuery = useQuery(queries.tracker.credentials(tracker.slug));
     const existing = credentialsQuery.data ?? null;
     const isLoading = credentialsQuery.isLoading;
     const [formData, setFormData] = useState<FormState>(EMPTY_FORM);
@@ -96,7 +96,7 @@ export function CredentialsForm({ tracker, onSaved, onSavedSecretChange, hideAct
         setFeedback(result.ok ? { kind: "success", message: successMessage } : { kind: "error", message: result.message });
     };
 
-    const test = () => testCredentials(tracker.id, buildPayload());
+    const test = () => testCredentials(tracker.slug, buildPayload());
 
     // The wizard's own Test button shows the result inside the form.
     const handleTest = async () => {
@@ -112,7 +112,7 @@ export function CredentialsForm({ tracker, onSaved, onSavedSecretChange, hideAct
         if (Object.keys(payload).length === 0) return true;
 
         setIsSaving(true);
-        const result = await updateCredentials(tracker.id, payload);
+        const result = await updateCredentials(tracker.slug, payload);
         setIsSaving(false);
         showResult(result, "Credentials tested and saved.");
         if (!result.ok) return false;

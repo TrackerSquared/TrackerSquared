@@ -50,8 +50,8 @@ function parseErrorMessage(err: unknown): string {
     return "Failed to execute action. Please try again."
 }
 
-export const useTrackerActions = (trackerId: number): UseTrackerActionsResult => {
-    const query = useQuery({ ...queries.tracker.actions(trackerId), enabled: !Number.isNaN(trackerId) })
+export const useTrackerActions = (trackerSlug: string): UseTrackerActionsResult => {
+    const query = useQuery({ ...queries.tracker.actions(trackerSlug), enabled: trackerSlug !== "" })
     const actions = useMemo(() => query.data ?? [], [query.data])
     const [runningActionId, setRunningActionId] = useState<string | null>(null)
     const [feedback, setFeedback] = useState<Record<string, ActionFeedback>>({})
@@ -78,7 +78,7 @@ export const useTrackerActions = (trackerId: number): UseTrackerActionsResult =>
         clearFeedback(actionId)
 
         try {
-            await performTrackerAction(trackerId, actionId)
+            await performTrackerAction(trackerSlug, actionId)
             const message = "Action completed successfully!"
             setFeedback((prev) => ({
                 ...prev,
@@ -101,7 +101,7 @@ export const useTrackerActions = (trackerId: number): UseTrackerActionsResult =>
         } finally {
             setRunningActionId(null)
         }
-    }, [trackerId, runningActionId, clearFeedback])
+    }, [trackerSlug, runningActionId, clearFeedback])
 
     return {
         actions,

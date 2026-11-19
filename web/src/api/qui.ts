@@ -56,35 +56,35 @@ export async function testQuiCredentials(creds?: QuiCredentials): Promise<void> 
     }
 }
 
-export async function getTrackerQui(trackerId: number): Promise<QuiTracker | null> {
+export async function getTrackerQui(trackerSlug: string): Promise<QuiTracker | null> {
     try {
-        const { data } = await api.get<QuiTracker>(`/trackers/${trackerId}/qui`)
+        const { data } = await api.get<QuiTracker>(`/trackers/${trackerSlug}/qui`)
         return data
     } catch (err: unknown) {
         if (isAxiosError(err) && err.response?.status === 404) {
             return null
         }
-        console.error(`Failed to fetch qui settings for tracker ${trackerId}`, err)
+        console.error(`Failed to fetch qui settings for tracker ${trackerSlug}`, err)
         throw err
     }
 }
 
-export async function saveTrackerQui(trackerId: number, quiTracker: QuiTracker): Promise<void> {
+export async function saveTrackerQui(trackerSlug: string, quiTracker: QuiTracker): Promise<void> {
     try {
-        await api.put(`/trackers/${trackerId}/qui`, quiTracker)
-        trackerQuiChanged(trackerId);
+        await api.put(`/trackers/${trackerSlug}/qui`, quiTracker)
+        trackerQuiChanged(trackerSlug);
     } catch (err) {
-        console.error(`Failed to save qui settings for tracker ${trackerId}`, err)
+        console.error(`Failed to save qui settings for tracker ${trackerSlug}`, err)
         throw err
     }
 }
 
-export async function deleteTrackerQui(trackerId: number): Promise<void> {
+export async function deleteTrackerQui(trackerSlug: string): Promise<void> {
     try {
-        await api.delete(`/trackers/${trackerId}/qui`)
-        trackerQuiChanged(trackerId);
+        await api.delete(`/trackers/${trackerSlug}/qui`)
+        trackerQuiChanged(trackerSlug);
     } catch (err) {
-        console.error(`Failed to delete qui settings for tracker ${trackerId}`, err)
+        console.error(`Failed to delete qui settings for tracker ${trackerSlug}`, err)
         throw err
     }
 }

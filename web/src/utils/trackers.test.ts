@@ -22,16 +22,17 @@ describe("trackerPath", () => {
 
 describe("findTrackerBySlug", () => {
     const trackers = [
-        { id: 1, slug: "hd-torrents" },
-        { id: 2, slug: "hdtime" },
+        { slug: "hd-torrents", name: "HD-Torrents" },
+        { slug: "hdtime", name: "HDTime" },
     ];
 
     it("finds the tracker with that slug", () => {
-        assert.equal(findTrackerBySlug(trackers, "hdtime")?.id, 2);
+        assert.equal(findTrackerBySlug(trackers, "hdtime")?.name, "HDTime");
     });
 
-    it("ignores case and surrounding space, like the backend", () => {
-        assert.equal(findTrackerBySlug(trackers, " HD-Torrents ")?.id, 1);
+    it("compares slugs exactly, like the backend", () => {
+        assert.equal(findTrackerBySlug(trackers, "HD-Torrents"), undefined);
+        assert.equal(findTrackerBySlug(trackers, " hd-torrents "), undefined);
     });
 
     it("returns nothing for an unknown, empty or missing slug or list", () => {

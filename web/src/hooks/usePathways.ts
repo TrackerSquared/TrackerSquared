@@ -77,12 +77,10 @@ export function usePathwayLinks() {
         // Not in the dataset: nothing will look it up, so it can be skipped.
         const datasetName = (name: string | undefined) => findByName(name)?.name;
         const trackerSlugs = new Map<string, string>();
-        const trackerIds = new Map<string, number>();
         for (const t of trackers ?? []) {
             const name = datasetName(t.definition?.name);
             if (name && !trackerSlugs.has(name)) {
                 trackerSlugs.set(name, t.slug);
-                trackerIds.set(name, t.id);
             }
         }
         const definitionSlugs = new Map<string, string>();
@@ -90,7 +88,7 @@ export function usePathwayLinks() {
             const name = datasetName(d.name);
             if (name && !definitionSlugs.has(name)) definitionSlugs.set(name, d.slug);
         }
-        return { trackerSlugs, trackerIds, definitionSlugs };
+        return { trackerSlugs, definitionSlugs };
     }, [trackers, definitions, findByName]);
 }
 

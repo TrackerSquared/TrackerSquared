@@ -17,7 +17,7 @@ export interface UseBulkSyncResult {
     results: BulkSyncResult[]
     // Pass no IDs to sync every tracker. Resolves with a summary, or null if a
     // run was already in progress or the request itself failed.
-    run: (trackerIds?: number[]) => Promise<BulkSyncSummary | null>
+    run: (trackerSlugs?: string[]) => Promise<BulkSyncSummary | null>
 }
 
 // Drives POST /trackers/sync and collects its streamed results. Leaving the
@@ -29,7 +29,7 @@ export function useBulkSync(): UseBulkSyncResult {
 
     useEffect(() => () => abortRef.current?.abort(), [])
 
-    const run = useCallback(async (trackerIds: number[] = []) => {
+    const run = useCallback(async (trackerSlugs: string[] = []) => {
         if (abortRef.current) return null
         const controller = new AbortController()
         abortRef.current = controller
@@ -39,7 +39,7 @@ export function useBulkSync(): UseBulkSyncResult {
         const received: BulkSyncResult[] = []
         try {
             const { completed } = await syncTrackers(
-                trackerIds,
+                trackerSlugs,
                 (result) => {
                     received.push(result)
                     setResults((prev) => [...prev, result])
@@ -69,7 +69,7 @@ export function useBulkSync(): UseBulkSyncResult {
 // One-line summary of a finished run, plus one line per failure for a tooltip.
 export function describeBulkSync(
     summary: BulkSyncSummary | null,
-    trackerName: (id: number) => string
+    trackerName: (slug: string) => string
 ): { message: string; details: string } {
     if (!summary) return { message: "Sync failed", details: "" }
     if (summary.ok + summary.failed === 0) {
@@ -79,7 +79,7 @@ export function describeBulkSync(
     if (summary.failed > 0) parts.push(`${summary.failed} failed`)
     if (!summary.completed) parts.push("connection lost, check back shortly")
     const details = summary.failures
-        .map((f) => `${trackerName(f.tracker_id)}${f.source ? ` (${SOURCE_LABELS[f.source]})` : ""}: ${f.error ?? "failed"}`)
+        .map((f) => `${trackerName(f.tracker_slug)}${f.source ? ` (${SOURCE_LABELS[f.source]})` : ""}: ${f.error ?? "failed"}`)
         .join("\n")
     return { message: parts.join(" · "), details }
 }

@@ -108,11 +108,11 @@ export function Targets() {
     }
   }, [refetchTargets, refetchTrackers]);
 
-  // Lookup tracker and stats by ID
+  // Lookup tracker and stats by slug
   const trackersMap = useMemo(() => {
-    const map = new Map<number, TrackerWithStats>();
+    const map = new Map<string, TrackerWithStats>();
     for (const tws of trackersWithStats) {
-      map.set(tws.tracker.id, tws);
+      map.set(tws.tracker.slug, tws);
     }
     return map;
   }, [trackersWithStats]);
@@ -125,17 +125,17 @@ export function Targets() {
   const targetProgressMap = useMemo(() => {
     const map = new Map<number, ComputedTargetProgress>();
     for (const t of targets) {
-      const tws = trackersMap.get(t.tracker_id);
+      const tws = trackersMap.get(t.tracker_slug);
       map.set(t.id, computeTargetProgress(t, tws?.tracker, tws?.stats, settings.unitSystem));
     }
     return map;
   }, [targets, trackersMap, settings.unitSystem]);
 
   // Handle single target deletion
-  const handleDeleteTarget = async (targetId: number, trackerId: number) => {
+  const handleDeleteTarget = async (targetId: number, trackerSlug: string) => {
     setDeletingId(targetId);
     try {
-      await deleteTargetById(targetId, trackerId);
+      await deleteTargetById(targetId, trackerSlug);
       setTargets((prev) => (prev ?? []).filter((t) => t.id !== targetId));
     } catch (err) {
       console.error("Failed to delete target", err);
@@ -215,7 +215,7 @@ export function Targets() {
         // Search filter
         if (searchQuery.trim()) {
           const q = searchQuery.toLowerCase();
-          const trk = trackersMap.get(t.tracker_id)?.tracker;
+          const trk = trackersMap.get(t.tracker_slug)?.tracker;
           const matchTarget = t.target_ref.toLowerCase().includes(q);
           const matchTracker = trk?.name.toLowerCase().includes(q) || (trk ? trackerLabel(trk).toLowerCase().includes(q) : false);
           if (!matchTarget && !matchTracker) return false;
@@ -223,7 +223,7 @@ export function Targets() {
 
         // Tracker filter
         if (selectedTrackerFilter !== "all") {
-          if (String(t.tracker_id) !== selectedTrackerFilter) return false;
+          if (String(t.tracker_slug) !== selectedTrackerFilter) return false;
         }
 
         // Target type filter
@@ -234,8 +234,8 @@ export function Targets() {
         return true;
       })
       .sort((a, b) => {
-        const trkA = trackersMap.get(a.tracker_id)?.tracker?.name || "";
-        const trkB = trackersMap.get(b.tracker_id)?.tracker?.name || "";
+        const trkA = trackersMap.get(a.tracker_slug)?.tracker?.name || "";
+        const trkB = trackersMap.get(b.tracker_slug)?.tracker?.name || "";
 
         switch (sortBy) {
           case "progress_desc": {
@@ -342,13 +342,13 @@ export function Targets() {
           </span>
           <div className="text-base font-black text-fg truncate mt-1">
             {closestGoal
-              ? formatTargetTitle(closestGoal, trackersMap.get(closestGoal.tracker_id)?.tracker)
+              ? formatTargetTitle(closestGoal, trackersMap.get(closestGoal.tracker_slug)?.tracker)
               : "—"}
           </div>
           <p className="text-2xs text-fg-subtle truncate">
             {closestGoal ? (
               <>
-                <span>{trackersMap.get(closestGoal.tracker_id)?.tracker.name || "Tracker"}</span>
+                <span>{trackersMap.get(closestGoal.tracker_slug)?.tracker.name || "Tracker"}</span>
                 <span className="mx-1">·</span>
                 {targetProgressMap.get(closestGoal.id)?.etaText ? (
                   targetProgressMap.get(closestGoal.id)?.forecastType === "waiting" ? (
@@ -468,7 +468,7 @@ export function Targets() {
             <TrackerSelect
               value={selectedTrackerFilter}
               onChange={handleTrackerFilterChange}
-              items={rawTrackersList.map((trk) => ({ value: trk.id, name: trk.name, slug: trk.slug, label: trk.definition?.abbr }))}
+              items={rawTrackersList.map((trk) => ({ value: trk.slug, name: trk.name, slug: trk.slug, label: trk.definition?.abbr }))}
               allOption={{ value: "all", label: `All Trackers (${rawTrackersList.length})` }}
               highlighted={selectedTrackerFilter !== "all"}
               size="toolbar"
@@ -569,7 +569,7 @@ export function Targets() {
         /* Target Rows Stack */
         <div className="space-y-2.5">
           {displayedTargets.map((target) => {
-            const tws = trackersMap.get(target.tracker_id);
+            const tws = trackersMap.get(target.tracker_slug);
             return (
               <TargetRow
                 key={target.id}

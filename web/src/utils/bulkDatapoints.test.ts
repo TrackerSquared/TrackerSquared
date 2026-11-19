@@ -6,7 +6,7 @@ import type { TrackerDataPoint } from "../types/tracker";
 
 function point(overrides: Partial<TrackerDataPoint> = {}): TrackerDataPoint {
   return {
-    tracker_id: 1,
+    tracker_slug: "t1",
     timestamp: new Date("2026-10-01T12:00:00Z"),
     source: "api",
     upload: null,
@@ -38,7 +38,7 @@ describe("bulk datapoint helpers", () => {
     it("groups rows from one tracker at the same time", () => {
       const a = point({ source: "api" });
       const b = point({ source: "qui" });
-      const otherTracker = point({ tracker_id: 2 });
+      const otherTracker = point({ tracker_slug: "t2" });
       const otherTime = point({ timestamp: new Date("2026-10-01T12:00:01Z") });
       assert.deepEqual(sourceClashes([a, b, otherTracker, otherTime]), [[a, b]]);
     });
@@ -46,8 +46,8 @@ describe("bulk datapoint helpers", () => {
 
   describe("countByTracker", () => {
     it("counts rows per tracker", () => {
-      const counts = countByTracker([point(), point({ source: "qui" }), point({ tracker_id: 2 })]);
-      assert.deepEqual([...counts], [[1, 2], [2, 1]]);
+      const counts = countByTracker([point(), point({ source: "qui" }), point({ tracker_slug: "t2" })]);
+      assert.deepEqual([...counts], [["t1", 2], ["t2", 1]]);
     });
   });
 

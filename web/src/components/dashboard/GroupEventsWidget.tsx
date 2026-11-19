@@ -52,7 +52,7 @@ function ChangeLine({
   onOpen: () => void;
 }) {
   const { settings } = useSettings();
-  const name = tracker ? trackerLabel(tracker) : `Tracker #${event.tracker_id}`;
+  const name = tracker ? trackerLabel(tracker) : event.tracker_slug;
   const when = (
     <span title={getTimestampTooltip(event.timestamp, settings.timeFormat)}>{formatTimestamp(event.timestamp, settings.timeFormat)}</span>
   );
@@ -106,15 +106,15 @@ function ChangeLine({
 export function GroupEventsWidget({ trackersWithStats, loading, size }: WidgetProps) {
   const { data, isLoading, error, refetch } = useQuery(queries.groupEvents.list());
   const trackerList = useMemo(() => trackersWithStats.map(({ tracker }) => tracker), [trackersWithStats]);
-  const trackers = useMemo(() => new Map(trackerList.map((tracker) => [tracker.id, tracker])), [trackerList]);
+  const trackers = useMemo(() => new Map(trackerList.map((tracker) => [tracker.slug, tracker])), [trackerList]);
   // The tracker whose history the drawer shows, or null while it's closed.
-  const [historyFor, setHistoryFor] = useState<number | null>(null);
-  const openHistory = (trackerId: number) => setHistoryFor(trackerId);
+  const [historyFor, setHistoryFor] = useState<string | null>(null);
+  const openHistory = (trackerSlug: string) => setHistoryFor(trackerSlug);
   const changes = useMemo(() => groupChanges(data ?? []), [data]);
   const stats = useMemo(() => groupStats(data ?? [], new Set(trackers.keys())), [data, trackers]);
-  const labelOf = (id: number) => {
+  const labelOf = (id: string) => {
     const t = trackers.get(id);
-    return t ? trackerLabel(t) : `Tracker #${id}`;
+    return t ? trackerLabel(t) : id;
   };
 
   const latest = stats.latest?.event;
@@ -126,9 +126,9 @@ export function GroupEventsWidget({ trackersWithStats, loading, size }: WidgetPr
             key: "latest",
             label: "Latest",
             value: latest.to_group,
-            detail: `${labelOf(latest.tracker_id)} · ${latest.event_type === "promotion" ? "promoted" : "demoted"}`,
+            detail: `${labelOf(latest.tracker_slug)} · ${latest.event_type === "promotion" ? "promoted" : "demoted"}`,
             tone: latest.event_type === "promotion" ? ("good" as const) : ("bad" as const),
-            onClick: () => openHistory(latest.tracker_id),
+            onClick: () => openHistory(latest.tracker_slug),
           },
         ]
       : []),
@@ -140,8 +140,8 @@ export function GroupEventsWidget({ trackersWithStats, loading, size }: WidgetPr
             key: "longest",
             label: "Longest in group",
             value: compactAge(longest.ms),
-            detail: `${labelOf(longest.trackerId)} · ${longest.group}`,
-            onClick: () => openHistory(longest.trackerId),
+            detail: `${labelOf(longest.trackerSlug)} · ${longest.group}`,
+            onClick: () => openHistory(longest.trackerSlug),
           },
         ]
       : []),
@@ -171,9 +171,9 @@ export function GroupEventsWidget({ trackersWithStats, loading, size }: WidgetPr
           render={(change) => (
             <ChangeLine
               change={change}
-              tracker={trackers.get(change.event.tracker_id)}
+              tracker={trackers.get(change.event.tracker_slug)}
               wide={atLeast(size, { w: 7 })}
-              onOpen={() => openHistory(change.event.tracker_id)}
+              onOpen={() => openHistory(change.event.tracker_slug)}
             />
           )}
         />
@@ -184,7 +184,7 @@ export function GroupEventsWidget({ trackersWithStats, loading, size }: WidgetPr
         onClose={() => setHistoryFor(null)}
         events={data ?? []}
         trackers={trackerList}
-        trackerId={historyFor ?? undefined}
+        trackerSlug={historyFor ?? undefined}
         onEventUpdated={async () => {
           await refetch();
         }}

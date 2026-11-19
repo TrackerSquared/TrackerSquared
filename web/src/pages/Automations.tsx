@@ -42,7 +42,8 @@ export function Automations() {
     const [searchQuery, setSearchQuery] = useUrlState("q", stringParam, "")
     const [filterStatus, setFilterStatus] = useUrlState("status", STATUS_PARAM, "all")
     const [filterType, setFilterType] = useUrlState("type", TYPE_PARAM, "all")
-    const [filterTrackerId, setFilterTrackerId] = useUrlState("tracker", stringParam, "all")
+    // The tracker filter, by slug; empty for every tracker (never a valid slug).
+    const [filterTrackerSlug, setFilterTrackerSlug] = useUrlState("tracker", stringParam, "")
 
     // ?automation=<id> opens that automation's editor, so a link (e.g. from
     // the dashboard) opens it and Back closes it.
@@ -56,9 +57,9 @@ export function Automations() {
     const toast = useToast()
 
     const trackersMap = useMemo(() => {
-        const map = new Map<number, typeof trackers[0]>()
+        const map = new Map<string, typeof trackers[0]>()
         for (const t of trackers) {
-            map.set(t.id, t)
+            map.set(t.slug, t)
         }
         return map
     }, [trackers])
@@ -81,9 +82,8 @@ export function Automations() {
             if (filterType === "conditional" && isAutoRepeating) return false
 
             // Tracker filter
-            if (filterTrackerId !== "all") {
-                const targetId = parseInt(filterTrackerId, 10)
-                const isLinked = auto.trackers?.some((t) => t.tracker_id === targetId)
+            if (filterTrackerSlug !== "") {
+                const isLinked = auto.trackers?.some((t) => t.tracker_slug === filterTrackerSlug)
                 if (!isLinked) return false
             }
 
@@ -92,7 +92,7 @@ export function Automations() {
                 const q = searchQuery.toLowerCase()
                 const nameMatch = auto.name.toLowerCase().includes(q)
                 const trackerMatch = auto.trackers?.some((t) => {
-                    const trk = trackersMap.get(t.tracker_id)
+                    const trk = trackersMap.get(t.tracker_slug)
                     return (
                         trk?.name.toLowerCase().includes(q) ||
                         (trk ? trackerLabel(trk).toLowerCase().includes(q) : false)
@@ -103,9 +103,9 @@ export function Automations() {
 
             return true
         }).sort((a, b) => a.name.localeCompare(b.name))
-    }, [automations, filterStatus, filterType, filterTrackerId, searchQuery, trackersMap])
+    }, [automations, filterStatus, filterType, filterTrackerSlug, searchQuery, trackersMap])
 
-    const isFiltered = Boolean(searchQuery) || filterStatus !== "all" || filterType !== "all" || filterTrackerId !== "all"
+    const isFiltered = Boolean(searchQuery) || filterStatus !== "all" || filterType !== "all" || filterTrackerSlug !== ""
 
     const handleDelete = async (auto: Automation) => {
         const result = await removeAutomation(auto.id)
@@ -226,13 +226,13 @@ export function Automations() {
                         size="toolbar"
                     />
                     <TrackerSelect
-                        value={filterTrackerId}
-                        onChange={(v) => setFilterTrackerId(v)}
+                        value={filterTrackerSlug}
+                        onChange={(v) => setFilterTrackerSlug(v)}
                         prefix="Tracker:"
                         heading="Filter by tracker"
-                        items={trackers.map((t) => ({ value: t.id, name: t.name, slug: t.slug, label: t.definition?.abbr }))}
-                        allOption={{ value: "all", label: "All" }}
-                        highlighted={filterTrackerId !== "all"}
+                        items={trackers.map((t) => ({ value: t.slug, name: t.name, slug: t.slug, label: t.definition?.abbr }))}
+                        allOption={{ value: "", label: "All" }}
+                        highlighted={filterTrackerSlug !== ""}
                         size="toolbar"
                         className="max-w-56"
                     />

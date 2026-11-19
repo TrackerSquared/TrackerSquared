@@ -6,7 +6,7 @@ export interface QuiCredentials {
 }
 
 export interface QuiTracker {
-    tracker_id: number
+    tracker_slug: string
     tracker_urls: string[]
     sync_metrics: QuiSyncMetric[]
 }

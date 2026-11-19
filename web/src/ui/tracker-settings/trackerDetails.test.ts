@@ -24,21 +24,21 @@ describe("usedDefinitionSlugs", () => {
     const definitions = [{ slug: "redacted" }, { slug: "orpheus" }, { slug: "anthelion" }];
 
     it("lists definitions that already have a tracker", () => {
-        const trackers = [{ id: 1, slug: "redacted" }, { id: 2, slug: "anthelion" }];
+        const trackers = [{ slug: "redacted" }, { slug: "anthelion" }];
         assert.deepEqual(usedDefinitionSlugs(definitions, trackers), ["redacted", "anthelion"]);
     });
 
-    it("matches slugs ignoring case, like the backend's lookups", () => {
-        assert.deepEqual(usedDefinitionSlugs(definitions, [{ id: 1, slug: "Redacted" }]), ["redacted"]);
+    it("matches slugs exactly, like the backend", () => {
+        assert.deepEqual(usedDefinitionSlugs(definitions, [{ slug: "Redacted" }]), []);
     });
 
     it("keeps the excepted tracker's own definition available", () => {
-        const trackers = [{ id: 1, slug: "redacted" }, { id: 2, slug: "orpheus" }];
-        assert.deepEqual(usedDefinitionSlugs(definitions, trackers, 1), ["orpheus"]);
+        const trackers = [{ slug: "redacted" }, { slug: "orpheus" }];
+        assert.deepEqual(usedDefinitionSlugs(definitions, trackers, "redacted"), ["orpheus"]);
     });
 
     it("ignores trackers whose definition no longer exists", () => {
-        assert.deepEqual(usedDefinitionSlugs(definitions, [{ id: 1, slug: "deleted" }]), []);
+        assert.deepEqual(usedDefinitionSlugs(definitions, [{ slug: "deleted" }]), []);
     });
 });
 
@@ -52,7 +52,7 @@ describe("tracker details", () => {
     });
 
     it("reads an existing tracker's slug as its definition", () => {
-        const tracker = { id: 1, name: "HDT", url: "https://hd-torrents.org", slug: "hd-torrents", join_date: null, is_active: true, last_sync: new Date() } as Tracker;
+        const tracker = { name: "HDT", url: "https://hd-torrents.org", slug: "hd-torrents", join_date: null, is_active: true, last_sync: new Date() } as Tracker;
         assert.equal(detailsFromTracker(tracker).definitionSlug, "hd-torrents");
     });
 

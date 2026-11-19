@@ -13,7 +13,7 @@ export interface UseTrackerDataResult {
 }
 
 export const useTrackerData = (
-    id: number,
+    slug: string,
     range: QueryRange,
     resolution: Resolution = "auto"
 ): UseTrackerDataResult => {
@@ -24,12 +24,12 @@ export const useTrackerData = (
         error,
         refetch: queryRefetch,
     } = useQuery({
-        ...queries.tracker.data(id, range, resolution),
-        enabled: !isNaN(id) && id > 0,
+        ...queries.tracker.data(slug, range, resolution),
+        enabled: slug !== "",
         // A new range keeps this tracker's last chart up until it lands. Another
         // tracker's chart is never shown.
         placeholderData: (previous, previousQuery) =>
-            previousQuery?.queryKey[1] === id ? previous : undefined,
+            previousQuery?.queryKey[1] === slug ? previous : undefined,
     })
 
     const refetch = useCallback(async () => {

@@ -1,7 +1,7 @@
 import { queries } from "../../../api/queries";
 import { useState, useMemo, useCallback, type FC } from "react";
 import { useUrlState } from "../../../hooks/useUrlState";
-import { intParam, oneOfParam } from "../../../utils/viewState";
+import { oneOfParam, stringParam } from "../../../utils/viewState";
 import { motion } from "motion/react";
 import type { TrackerWithStats } from "../../../types/tracker";
 import type {
@@ -27,16 +27,15 @@ interface ProgressionTimelineTabProps {
   trackersWithStats: TrackerWithStats[];
 }
 
-const TRACKER_PARAM = intParam({ min: 1 });
+const TRACKER_PARAM = stringParam;
 const CATEGORY_PARAM = oneOfParam<TimelineCategoryFilter>(["all", "promotions", "demotions", "milestones", "joins"]);
 
 export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
   trackersWithStats,
 }) => {
   // Filters
-  const [trackerParam, setTrackerParam] = useUrlState("tracker", TRACKER_PARAM, 0);
-  const selectedTrackerId: number | "all" = trackerParam || "all";
-  const setSelectedTrackerId = (id: number | "all") => setTrackerParam(id === "all" ? 0 : id);
+  // The tracker to show, by slug; empty for every tracker (never a valid slug).
+  const [selectedTrackerSlug, setSelectedTrackerSlug] = useUrlState("tracker", TRACKER_PARAM, "");
   const [selectedCategory, setSelectedCategory] = useUrlState("category", CATEGORY_PARAM, "all");
   const [isHistoryDrawerOpen, setIsHistoryDrawerOpen] = useState(false);
 
@@ -63,8 +62,8 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
 
   // Quick tracker map lookup
   const trackerMap = useMemo(() => {
-    const map = new Map<number, { tracker: TrackerWithStats["tracker"] }>();
-    trackersWithStats.forEach((tws) => map.set(tws.tracker.id, { tracker: tws.tracker }));
+    const map = new Map<string, { tracker: TrackerWithStats["tracker"] }>();
+    trackersWithStats.forEach((tws) => map.set(tws.tracker.slug, { tracker: tws.tracker }));
     return map;
   }, [trackersWithStats]);
   // The same tracker colours as the other Analytics tabs.
@@ -144,16 +143,16 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
         const joinTime = new Date(tracker.join_date);
         if (!isNaN(joinTime.getTime())) {
           list.push({
-            id: `join-${tracker.id}`,
-            trackerId: tracker.id,
+            id: `join-${tracker.slug}`,
             trackerSlug: tracker.slug,
+            linkSlug: tracker.slug,
             trackerName: tracker.name,
             trackerAbbr: trackerLabel(tracker),
             type: "join",
             timestamp: joinTime,
             title: `Joined ${tracker.name}`,
             subtitle: tracker.platform ? `Platform: ${tracker.platform}` : "Tracker account created",
-            color: colors.get(tracker.id) ?? "var(--fg-muted)",
+            color: colors.get(tracker.slug) ?? "var(--fg-muted)",
           });
         }
       }
@@ -163,10 +162,10 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
     groupEvents.forEach((ev) => {
       if (ev.event_type === "initial") return;
 
-      const trackerInfo = trackerMap.get(ev.tracker_id);
-      const trackerName = trackerInfo?.tracker.name || `Tracker #${ev.tracker_id}`;
+      const trackerInfo = trackerMap.get(ev.tracker_slug);
+      const trackerName = trackerInfo?.tracker.name || ev.tracker_slug;
       const trackerAbbr = trackerInfo ? trackerLabel(trackerInfo.tracker) : trackerName;
-      const color = colors.get(ev.tracker_id) ?? "var(--fg-muted)";
+      const color = colors.get(ev.tracker_slug) ?? "var(--fg-muted)";
 
       // Look up target user group in tracker definition for perks/tier
       const targetGroupDef = trackerInfo?.tracker.definition?.user_groups?.find(
@@ -185,8 +184,8 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
       list.push({
         id: `ge-${ev.id}`,
         rawEventId: ev.id,
-        trackerId: ev.tracker_id,
-        trackerSlug: trackerInfo?.tracker.slug,
+        trackerSlug: ev.tracker_slug,
+        linkSlug: trackerInfo?.tracker.slug,
         trackerName,
         trackerAbbr,
         type: eventType,
@@ -208,10 +207,10 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
       if (target.is_completed && target.achieved_at) {
         const achievedTime = new Date(target.achieved_at);
         if (!isNaN(achievedTime.getTime())) {
-          const trackerInfo = trackerMap.get(target.tracker_id);
-          const trackerName = trackerInfo?.tracker.name || `Tracker #${target.tracker_id}`;
+          const trackerInfo = trackerMap.get(target.tracker_slug);
+          const trackerName = trackerInfo?.tracker.name || target.tracker_slug;
           const trackerAbbr = trackerInfo ? trackerLabel(trackerInfo.tracker) : trackerName;
-          const color = colors.get(target.tracker_id) ?? "var(--fg-muted)";
+          const color = colors.get(target.tracker_slug) ?? "var(--fg-muted)";
 
           // If milestone target, find perks in definition
           const milestoneDef = trackerInfo?.tracker.definition?.milestones?.find(
@@ -222,8 +221,8 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
 
           list.push({
             id: `target-${target.id}`,
-            trackerId: target.tracker_id,
-            trackerSlug: trackerInfo?.tracker.slug,
+            trackerSlug: target.tracker_slug,
+            linkSlug: trackerInfo?.tracker.slug,
             trackerName,
             trackerAbbr,
             type: "milestone",
@@ -259,7 +258,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
     let joins = 0;
 
     allTimelineEvents.forEach((ev) => {
-      if (selectedTrackerId !== "all" && ev.trackerId !== selectedTrackerId) {
+      if (selectedTrackerSlug !== "" && ev.trackerSlug !== selectedTrackerSlug) {
         return;
       }
       all++;
@@ -270,13 +269,13 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
     });
 
     return { all, promotions, demotions, milestones, joins };
-  }, [allTimelineEvents, selectedTrackerId]);
+  }, [allTimelineEvents, selectedTrackerSlug]);
 
   // Tracker-specific event counts for tracker filter pills
   const trackerEventCounts = useMemo(() => {
-    const map: Record<number, number> = {};
+    const map: Record<string, number> = {};
     allTimelineEvents.forEach((ev) => {
-      map[ev.trackerId] = (map[ev.trackerId] || 0) + 1;
+      map[ev.trackerSlug] = (map[ev.trackerSlug] || 0) + 1;
     });
     return map;
   }, [allTimelineEvents]);
@@ -285,8 +284,8 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
   // thins out a crowded timeline. A type card only highlights its events
   // and dims the rest, so the cards stay where they are.
   const filteredEvents = useMemo(
-    () => allTimelineEvents.filter((ev) => selectedTrackerId === "all" || ev.trackerId === selectedTrackerId),
-    [allTimelineEvents, selectedTrackerId]
+    () => allTimelineEvents.filter((ev) => selectedTrackerSlug === "" || ev.trackerSlug === selectedTrackerSlug),
+    [allTimelineEvents, selectedTrackerSlug]
   );
   const matchesCategory = useCallback(
     (ev: TimelineEvent) => {
@@ -306,7 +305,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
     [selectedCategory]
   );
   const toggleCategory = (c: TimelineCategoryFilter) => setSelectedCategory(selectedCategory === c ? "all" : c);
-  const isFiltered = selectedTrackerId !== "all" || selectedCategory !== "all";
+  const isFiltered = selectedTrackerSlug !== "" || selectedCategory !== "all";
 
   const timelineSubtitle = useMemo(() => {
     const sMonth = startDate.toLocaleString(undefined, { month: "short", year: "numeric" });
@@ -356,17 +355,17 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
         actions={
           <>
             <TrackerSelect
-              value={selectedTrackerId === "all" ? 0 : selectedTrackerId}
-              onChange={(v) => setSelectedTrackerId(Number(v) || "all")}
-              allOption={{ value: 0, label: "All trackers" }}
+              value={selectedTrackerSlug}
+              onChange={(v) => setSelectedTrackerSlug(String(v))}
+              allOption={{ value: "", label: "All trackers" }}
               items={trackers.map((t) => ({
-                value: t.id,
+                value: t.slug,
                 name: t.name,
                 slug: t.slug,
                 label: t.definition?.abbr,
-                meta: trackerEventCounts[t.id] || 0,
+                meta: trackerEventCounts[t.slug] || 0,
               }))}
-              highlighted={selectedTrackerId !== "all"}
+              highlighted={selectedTrackerSlug !== ""}
               size="sm"
               aria-label="Filter by tracker"
             />
@@ -375,7 +374,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
                 variant="ghost"
                 size="sm"
                 onClick={() => {
-                  setSelectedTrackerId("all");
+                  setSelectedTrackerSlug("");
                   setSelectedCategory("all");
                 }}
               >
@@ -410,18 +409,18 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
               No progression events recorded yet
             </h3>
             <p className="text-xs text-fg-muted leading-relaxed">
-              {selectedTrackerId !== "all"
+              {selectedTrackerSlug !== ""
                 ? "This tracker has no events yet. Clear the filter to see every tracker."
                 : "Promotions, demotions, target achievements, and tracker join dates will automatically plot along the continuous timeline as your trackers progress."}
             </p>
           </div>
 
-          {selectedTrackerId !== "all" && (
+          {selectedTrackerSlug !== "" && (
             <div className="flex items-center justify-center gap-2 pt-2">
               <Button
                 size="sm"
                 onClick={() => {
-                  setSelectedTrackerId("all");
+                  setSelectedTrackerSlug("");
                   setSelectedCategory("all");
                 }}
               >

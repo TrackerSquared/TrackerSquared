@@ -12,7 +12,7 @@ export function isEditable(dp: TrackerDataPoint): dp is TrackerDataPoint & { sou
 }
 
 export function toDataPointKey(dp: TrackerDataPoint & { source: DataSource }): DataPointKey {
-  return { tracker_id: dp.tracker_id, timestamp: dp.timestamp, source: dp.source };
+  return { tracker_slug: dp.tracker_slug, timestamp: dp.timestamp, source: dp.source };
 }
 
 // The rows that clearing `fields` would leave with no values at all. The
@@ -27,15 +27,15 @@ export function rowsEmptiedByClear(rows: TrackerDataPoint[], fields: StandardMet
 export function sourceClashes(rows: TrackerDataPoint[]): TrackerDataPoint[][] {
   const groups = new Map<string, TrackerDataPoint[]>();
   for (const dp of rows) {
-    const key = `${dp.tracker_id}_${dp.timestamp.getTime()}`;
+    const key = `${dp.tracker_slug}_${dp.timestamp.getTime()}`;
     groups.set(key, [...(groups.get(key) ?? []), dp]);
   }
   return [...groups.values()].filter((group) => group.length > 1);
 }
 
-export function countByTracker(rows: TrackerDataPoint[]): Map<number, number> {
-  const counts = new Map<number, number>();
-  for (const dp of rows) counts.set(dp.tracker_id, (counts.get(dp.tracker_id) ?? 0) + 1);
+export function countByTracker(rows: TrackerDataPoint[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const dp of rows) counts.set(dp.tracker_slug, (counts.get(dp.tracker_slug) ?? 0) + 1);
   return counts;
 }
 

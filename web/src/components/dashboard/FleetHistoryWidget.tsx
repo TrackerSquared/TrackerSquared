@@ -123,12 +123,12 @@ export function FleetHistoryWidget({ trackersWithStats, loading, range, size, op
   // Each tracker's values when the range began, from the same stats the rest
   // of the dashboard uses, so the change here matches the summary.
   const { baseline, targets } = useMemo(() => {
-    const baseline = new Map<number, Partial<Stats>>();
-    const targets = new Map<number, BonusConversionTarget>();
+    const baseline = new Map<string, Partial<Stats>>();
+    const targets = new Map<string, BonusConversionTarget>();
     for (const { tracker, stats } of trackersWithStats) {
-      if (stats) baseline.set(tracker.id, stats.previous);
+      if (stats) baseline.set(tracker.slug, stats.previous);
       const target = tracker.definition?.bonus_conversion?.upload;
-      if (target) targets.set(tracker.id, target);
+      if (target) targets.set(tracker.slug, target);
     }
     return { baseline, targets };
   }, [trackersWithStats]);

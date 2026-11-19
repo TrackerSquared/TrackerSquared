@@ -18,7 +18,7 @@ interface DatapointsBatchBarProps {
   matchingCount: number | null;
   onSelectAllMatching?: () => void;
   isSelectingAll: boolean;
-  trackerMap: Map<number, Tracker>;
+  trackerMap: Map<string, Tracker>;
   isRunning: boolean;
   onRun: (action: BulkDataAction) => Promise<boolean>;
   onClear: () => void;
@@ -205,7 +205,7 @@ interface BulkConfirmDialogProps {
   isOpen: boolean;
   action: BulkDataAction | null;
   rows: TrackerDataPoint[];
-  trackerMap: Map<number, Tracker>;
+  trackerMap: Map<string, Tracker>;
   busy: boolean;
   onConfirm: () => void;
   onCancel: () => void;
@@ -218,10 +218,10 @@ function BulkConfirmDialog({ isOpen, action, rows, trackerMap, busy, onConfirm, 
 
   const breakdown = (
     <div className="p-3 bg-well border border-line-strong rounded-xl text-xs space-y-1.5">
-      {shownTrackers.map(([trackerId, n]) => (
-        <div key={trackerId} className="flex justify-between">
+      {shownTrackers.map(([trackerSlug, n]) => (
+        <div key={trackerSlug} className="flex justify-between">
           <span className="text-fg-muted font-medium">
-            {trackerMap.get(trackerId)?.name ?? `Tracker #${trackerId}`}
+            {trackerMap.get(trackerSlug)?.name ?? trackerSlug}
           </span>
           <span className="text-fg font-semibold tabular-nums">{n.toLocaleString()}</span>
         </div>

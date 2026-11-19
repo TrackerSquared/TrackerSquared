@@ -11,12 +11,12 @@ import { RefreshButton } from "../../components/common/RefreshButton"
 import { ErrorBanner } from "../../components/ui/ErrorBanner"
 
 interface TrackerProwlarrSectionProps {
-    trackerId: number
+    trackerSlug: string
     trackerName?: string
     trackerUrl?: string
 }
 
-export function TrackerProwlarrSection({ trackerId, trackerName, trackerUrl }: TrackerProwlarrSectionProps) {
+export function TrackerProwlarrSection({ trackerSlug, trackerName, trackerUrl }: TrackerProwlarrSectionProps) {
     const {
         indexers,
         syncProfiles,
@@ -30,7 +30,7 @@ export function TrackerProwlarrSection({ trackerId, trackerName, trackerUrl }: T
         linkIndexers,
         unlinkIndexer,
         refetch,
-    } = useTrackerProwlarr(trackerId)
+    } = useTrackerProwlarr(trackerSlug)
     const toast = useToast()
 
     const [isLinkModalOpen, setIsLinkModalOpen] = useState(false)

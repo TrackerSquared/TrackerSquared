@@ -18,7 +18,7 @@ export interface NotificationAction {
 
 export interface NotificationItem {
   id: number;
-  tracker_id?: number;
+  tracker_slug?: string;
   type: NotificationType;
   title: string;
   message: string;

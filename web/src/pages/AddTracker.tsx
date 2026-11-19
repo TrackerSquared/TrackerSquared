@@ -99,14 +99,14 @@ export function AddTracker() {
     const [error, setError] = useState<string | null>(null)
 
     // Refs rather than state so the unmount cleanup sees the latest values.
-    const createdIdRef = useRef<number | null>(null)
+    const createdSlugRef = useRef<string | null>(null)
     const finishedRef = useRef(false)
 
     // Start from the first definition once they've loaded.
     // Each tracker type can only be added once, so ones you already have are left
     // out. The tracker this wizard created is exempt, so Back still shows its type.
     const { data: existingTrackers } = useQuery(queries.trackers.list())
-    const excludedDefinitionSlugs = usedDefinitionSlugs(definitions, existingTrackers ?? [], tracker?.id)
+    const excludedDefinitionSlugs = usedDefinitionSlugs(definitions, existingTrackers ?? [], tracker?.slug)
     const availableDefinitions = definitions
         .filter((d) => !excludedDefinitionSlugs.includes(d.slug))
         .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }))
@@ -145,8 +145,8 @@ export function AddTracker() {
     // Creation only happens on Next, so StrictMode's mount/unmount in dev is harmless.
     useEffect(() => {
         return () => {
-            if (createdIdRef.current !== null && !finishedRef.current) {
-                deleteTracker(createdIdRef.current).catch((err) => console.error("Failed to discard tracker", err))
+            if (createdSlugRef.current !== null && !finishedRef.current) {
+                deleteTracker(createdSlugRef.current).catch((err) => console.error("Failed to discard tracker", err))
             }
         }
     }, [])
@@ -162,7 +162,7 @@ export function AddTracker() {
             : { qui: quiConfigured, prowlarr: prowlarrConfigured }
 
     // Enabling or disabling a source clears these, so the switches reload on their own.
-    const sourcesQuery = useTrackerSources(tracker?.id ?? NaN)
+    const sourcesQuery = useTrackerSources(tracker?.slug ?? "")
     const sources = useMemo(() => sourcesQuery.data ?? [], [sourcesQuery.data])
     const refetchSources = sourcesQuery.refetch
     const refreshSources = useCallback(async () => {
@@ -183,13 +183,13 @@ export function AddTracker() {
             return false
         }
         if (tracker) {
-            await updateTracker(tracker.id, toUpdateInput(details, false))
-            setTracker(await getTracker(tracker.id))
+            await updateTracker(tracker.slug, toUpdateInput(details, false))
+            setTracker(await getTracker(tracker.slug))
         } else {
             const created = await addTracker(toCreateInput(details, false))
-            createdIdRef.current = created.id
+            createdSlugRef.current = created.slug
             // Re-read so the tracker carries its definition for the later steps.
-            setTracker(await getTracker(created.id))
+            setTracker(await getTracker(created.slug))
         }
         return true
     }
@@ -208,9 +208,9 @@ export function AddTracker() {
     }
 
     const handleCancel = async () => {
-        const id = createdIdRef.current
+        const id = createdSlugRef.current
         // Cleared first so the unmount cleanup doesn't delete it a second time.
-        createdIdRef.current = null
+        createdSlugRef.current = null
         if (id !== null) {
             setBusy(true)
             await deleteTracker(id).catch((err) => console.error("Failed to discard tracker", err))
@@ -226,9 +226,9 @@ export function AddTracker() {
         finishedRef.current = true
         try {
             // The tracker stays inactive during setup; finishing always enables it.
-            await updateTracker(tracker.id, { is_active: true })
+            await updateTracker(tracker.slug, { is_active: true })
             // The server only syncs active trackers, so this has to come after.
-            if (syncOnFinish) await syncTrackerSources(tracker.id, sources)
+            if (syncOnFinish) await syncTrackerSources(tracker.slug, sources)
             // Opened from the welcome wizard: go back to its list of trackers
             // to add the next one. Otherwise open the new tracker, replacing
             // the wizard so Back on it returns to wherever "Add Tracker" was
@@ -276,11 +276,11 @@ export function AddTracker() {
                             <p className={HELP_CLASS}>{text.description}</p>
                         </div>
                         {tracker && step === "api" && (
-                            <SourceSwitch trackerId={tracker.id} name="api" label="API sync" source={sourceOf("api")} onChanged={refreshSources} />
+                            <SourceSwitch trackerSlug={tracker.slug} name="api" label="API sync" source={sourceOf("api")} onChanged={refreshSources} />
                         )}
                         {tracker && step === "userscript" && (
                             <SourceSwitch
-                                trackerId={tracker.id}
+                                trackerSlug={tracker.slug}
                                 name="userscript"
                                 label="Userscript sync"
                                 source={sourceOf("userscript")}
@@ -363,14 +363,14 @@ export function AddTracker() {
                             )}
                             {integrations?.qui !== false && (
                                 <TrackerQuiSection
-                                    trackerId={tracker.id}
+                                    trackerSlug={tracker.slug}
                                     trackerName={tracker.name}
                                     trackerUrl={tracker.url}
                                     onSourceChange={refreshSources}
                                 />
                             )}
                             {integrations?.prowlarr !== false && (
-                                <TrackerProwlarrSection trackerId={tracker.id} trackerName={tracker.name} trackerUrl={tracker.url} />
+                                <TrackerProwlarrSection trackerSlug={tracker.slug} trackerName={tracker.name} trackerUrl={tracker.url} />
                             )}
                         </div>
                     )}
@@ -382,7 +382,7 @@ export function AddTracker() {
                                 .map((name) => (
                                     <SourceToggle
                                         key={name}
-                                        trackerId={tracker.id}
+                                        trackerSlug={tracker.slug}
                                         name={name}
                                         source={sourceOf(name)}
                                         onChanged={refreshSources}

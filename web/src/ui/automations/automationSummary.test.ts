@@ -17,7 +17,7 @@ function automation(lastTriggered: string[]): Automation {
     cooldown_seconds: 0,
     trigger: { operator: "TRUE" },
     actions: [],
-    trackers: lastTriggered.map((t, i) => ({ tracker_id: i + 1, automation_id: 1, last_triggered: t })),
+    trackers: lastTriggered.map((t, i) => ({ tracker_slug: `t${i + 1}`, automation_id: 1, last_triggered: t })),
   };
 }
 
@@ -51,11 +51,11 @@ describe("lastRun", () => {
   });
 
   it("looks only at the given tracker", () => {
-    // Trackers 1, 2 and 3 in order.
+    // Trackers t1, t2 and t3 in order.
     const auto = automation(["2026-01-01T00:00:00Z", "2026-03-01T00:00:00Z", "0001-01-01T00:00:00Z"]);
-    assert.equal(lastRun(auto, 1)?.toISOString(), "2026-01-01T00:00:00.000Z");
-    assert.equal(lastRun(auto, 3), null);
-    assert.equal(lastRun(auto, 99), null);
+    assert.equal(lastRun(auto, "t1")?.toISOString(), "2026-01-01T00:00:00.000Z");
+    assert.equal(lastRun(auto, "t3"), null);
+    assert.equal(lastRun(auto, "missing"), null);
   });
 });
 
@@ -71,11 +71,11 @@ describe("prowlarrScope", () => {
   });
 
   it("stays on specific trackers when the last one is removed", () => {
-    assert.equal(prowlarrScope(prowlarr("set_tracker_active", { tracker_ids: "", tracker_id: "" })), "specific_trackers");
+    assert.equal(prowlarrScope(prowlarr("set_tracker_active", { tracker_slugs: "", tracker_slug: "" })), "specific_trackers");
   });
 
   it("reads a saved single tracker as specific trackers", () => {
-    assert.equal(prowlarrScope(prowlarr("set_tracker_active", { tracker_id: "4" })), "specific_trackers");
+    assert.equal(prowlarrScope(prowlarr("set_tracker_active", { tracker_slug: "t4" })), "specific_trackers");
   });
 
   it("is specific indexers for indexer targets", () => {
@@ -88,16 +88,16 @@ describe("actionProblem", () => {
     assert.equal(
       actionProblem([
         prowlarr("set_tracker_active", { set_active: "false" }),
-        prowlarr("set_tracker_active", { tracker_ids: "1,2", tracker_id: "1" }),
+        prowlarr("set_tracker_active", { tracker_slugs: "t1,t2", tracker_slug: "t1" }),
         prowlarr("set_indexer_active", { indexer_ids: "5", tracker_prowlarr_id: "5" }),
-        { action_type: "tracker", action_target: "claim", action_payload: { tracker_id: "1" } },
+        { action_type: "tracker", action_target: "claim", action_payload: { tracker_slug: "t1" } },
       ]),
       null
     );
   });
 
   it("rejects specific trackers with none added", () => {
-    assert.equal(actionProblem([prowlarr("set_tracker_active", { tracker_ids: "", tracker_id: "" })]), "Action 1: add at least one tracker.");
+    assert.equal(actionProblem([prowlarr("set_tracker_active", { tracker_slugs: "", tracker_slug: "" })]), "Action 1: add at least one tracker.");
   });
 
   it("rejects specific indexers with none added", () => {
@@ -106,7 +106,7 @@ describe("actionProblem", () => {
 
   it("rejects a tracker action with no action chosen", () => {
     assert.equal(
-      actionProblem([{ action_type: "tracker", action_target: "", action_payload: { tracker_id: "1" } }]),
+      actionProblem([{ action_type: "tracker", action_target: "", action_payload: { tracker_slug: "t1" } }]),
       "Action 1: choose a tracker action."
     );
   });

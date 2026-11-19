@@ -8,7 +8,7 @@ import { Switch } from "../../components/common/Switch";
 const DEFAULT_FREQUENCY_SECONDS = 3600;
 
 interface SourceSwitchProps {
-    trackerId: number;
+    trackerSlug: string;
     name: DataSource;
     // Shown beside the switch. Without it the switch stands alone, with the
     // same text as a tooltip.
@@ -20,7 +20,7 @@ interface SourceSwitchProps {
 }
 
 // An on/off switch for one source, enabling it at the default frequency.
-export function SourceSwitch({ trackerId, name, label, source, onChanged, size = "md" }: SourceSwitchProps) {
+export function SourceSwitch({ trackerSlug, name, label, source, onChanged, size = "md" }: SourceSwitchProps) {
     const [busy, setBusy] = useState(false);
     const enabled = source !== null;
     const description = `${label ?? `${SOURCE_LABELS[name]} sync`}: ${enabled ? "on" : "off"}`;
@@ -28,8 +28,8 @@ export function SourceSwitch({ trackerId, name, label, source, onChanged, size =
     const toggle = async () => {
         setBusy(true);
         try {
-            if (enabled) await disableSource(trackerId, name);
-            else await enableSource(trackerId, name, DEFAULT_FREQUENCY_SECONDS);
+            if (enabled) await disableSource(trackerSlug, name);
+            else await enableSource(trackerSlug, name, DEFAULT_FREQUENCY_SECONDS);
         } catch (err) {
             console.error(`Failed to ${enabled ? "disable" : "enable"} ${name}`, err);
         } finally {

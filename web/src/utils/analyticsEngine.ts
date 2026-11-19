@@ -54,7 +54,7 @@ export function calculatePortfolioShares(
     const items: PortfolioShareItem[] = [];
     const unreportedTrackers: PortfolioUnreportedTracker[] = [];
     const unreported = (tracker: TrackerWithStats["tracker"]) =>
-        unreportedTrackers.push({ trackerId: tracker.id, name: tracker.name, abbr: trackerLabel(tracker), slug: tracker.slug });
+        unreportedTrackers.push({ name: tracker.name, abbr: trackerLabel(tracker), slug: tracker.slug });
 
     let total = 0;
 
@@ -127,14 +127,13 @@ export function calculatePortfolioShares(
 
         total += shareVal;
         items.push({
-            trackerId: tracker.id,
             name: tracker.name,
             abbr: trackerLabel(tracker),
             slug: tracker.slug,
             value: displayVal,
             percentage: 0,
             formattedValue: "",
-            color: colors.get(tracker.id)!,
+            color: colors.get(tracker.slug)!,
         });
     });
 

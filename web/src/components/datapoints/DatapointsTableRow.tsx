@@ -62,7 +62,7 @@ export const DatapointsTableRow = memo(function DatapointsTableRow({
   onDelete,
 }: DatapointsTableRowProps) {
   const { settings } = useSettings();
-  const trackerName = tracker?.name || `Tracker #${datapoint.tracker_id}`;
+  const trackerName = tracker?.name || datapoint.tracker_slug;
 
   // Build clean, cohesive neutral badge list for all non-null captured metrics
   const badges: MetricBadge[] = [];

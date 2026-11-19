@@ -13,7 +13,7 @@ const ACTION_ICON = (
 )
 
 interface TrackerActionsSectionProps {
-    trackerId: number
+    trackerSlug: string
     trackerName?: string
     isActive?: boolean
 }
@@ -21,7 +21,7 @@ interface TrackerActionsSectionProps {
 type ActionButtonStatus = "idle" | "success" | "error"
 
 export function TrackerActionsSection({
-    trackerId,
+    trackerSlug,
     isActive = true,
 }: TrackerActionsSectionProps) {
     const {
@@ -29,7 +29,7 @@ export function TrackerActionsSection({
         isLoading,
         runningActionId,
         executeAction,
-    } = useTrackerActions(trackerId)
+    } = useTrackerActions(trackerSlug)
     const toast = useToast()
 
     const [confirmingActionId, setConfirmingActionId] = useState<string | null>(null)

@@ -14,7 +14,7 @@ import { ErrorBanner } from "../../components/ui/ErrorBanner";
 import { Alert } from "../../components/ui/Alert";
 
 interface TrackerQuiSectionProps {
-    trackerId: number;
+    trackerSlug: string;
     trackerName?: string;
     trackerUrl?: string;
     // Called after the qui sync switch changes, so the page can refresh.
@@ -28,7 +28,7 @@ const METRIC_LABELS: Record<QuiSyncMetric, { label: string; desc: string }> = {
     download: { label: "Download Traffic", desc: "Client downloaded bytes" },
 };
 
-export function TrackerQuiSection({ trackerId, trackerName, trackerUrl, onSourceChange }: TrackerQuiSectionProps) {
+export function TrackerQuiSection({ trackerSlug, trackerName, trackerUrl, onSourceChange }: TrackerQuiSectionProps) {
     const {
         quiTracker,
         isLoading,
@@ -36,13 +36,13 @@ export function TrackerQuiSection({ trackerId, trackerName, trackerUrl, onSource
         saveQui,
         unlinkQui,
         refetch,
-    } = useTrackerQui(trackerId);
+    } = useTrackerQui(trackerSlug);
     const toast = useToast();
 
     const [isLinkModalOpen, setIsLinkModalOpen] = useState(false);
 
     // The qui sync source, switched on and off from this widget's header.
-    const sourcesQuery = useTrackerSources(trackerId);
+    const sourcesQuery = useTrackerSources(trackerSlug);
     const quiSource = sourcesQuery.data?.find((s) => s.source === "qui") ?? null;
 
     const handleSave = async (data: { tracker_urls: string[]; sync_metrics: QuiSyncMetric[] }) => {
@@ -78,7 +78,7 @@ export function TrackerQuiSection({ trackerId, trackerName, trackerUrl, onSource
                     isLinked && (
                         <>
                             <SourceSwitch
-                                trackerId={trackerId}
+                                trackerSlug={trackerSlug}
                                 name="qui"
                                 source={quiSource}
                                 size="sm"

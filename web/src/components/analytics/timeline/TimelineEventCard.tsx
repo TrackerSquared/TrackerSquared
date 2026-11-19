@@ -354,9 +354,9 @@ export const TimelineEventCard: FC<TimelineEventCardProps> = ({
 
             {/* Footer */}
             <div className="pt-2 border-t border-line-subtle flex items-center justify-between gap-2">
-              {event.trackerSlug ? (
+              {event.linkSlug ? (
                 <Link
-                  to={`${trackerPath({ slug: event.trackerSlug })}?tab=progression`}
+                  to={`${trackerPath({ slug: event.linkSlug })}?tab=progression`}
                   className="text-3xs font-semibold text-accent-fg hover:text-accent-strong inline-flex items-center gap-1 hover:underline"
                 >
                   <span>Career Details</span>

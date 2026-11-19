@@ -5,10 +5,8 @@ import type { Stats, TrackerWithStats } from "../../types/tracker";
 
 const EMPTY: Stats = { upload: null, download: null, bonus_points: null, seeding: null };
 
-let nextId = 1;
 function tws(name: string, previous: Partial<Stats> | null, current: Partial<Stats> = {}): TrackerWithStats {
-  const id = nextId++;
-  const tracker = { id, name, url: "", slug: name.toLowerCase(), join_date: null, is_active: true, last_sync: new Date(0) };
+  const tracker = { name, url: "", slug: name.toLowerCase(), join_date: null, is_active: true, last_sync: new Date(0) };
   if (!previous) return { tracker, stats: null, sources: [] };
   const prev = { ...EMPTY, ...previous };
   const cur = { ...EMPTY, ...current };
@@ -17,7 +15,6 @@ function tws(name: string, previous: Partial<Stats> | null, current: Partial<Sta
   return {
     tracker,
     stats: {
-      tracker_id: id,
       start: new Date(0),
       end: new Date(0),
       previous: prev,

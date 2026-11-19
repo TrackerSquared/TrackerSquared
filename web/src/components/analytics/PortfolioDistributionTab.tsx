@@ -145,7 +145,7 @@ export function PortfolioDistributionTab({ trackersWithStats, range }: Portfolio
                                     >
                                         {pieItems.map((entry) => (
                                             <Cell
-                                                key={entry.trackerId}
+                                                key={entry.slug}
                                                 fill={entry.color}
                                                 className="cursor-pointer outline-none"
                                                 onClick={() => navigate(trackerPath(entry))}
@@ -190,7 +190,7 @@ export function PortfolioDistributionTab({ trackersWithStats, range }: Portfolio
                     <div className="space-y-3">
                         {shareData.items.map((item) => (
                             <Link
-                                key={item.trackerId}
+                                key={item.slug}
                                 to={trackerPath(item)}
                                 className="block p-3 rounded-xl bg-well border border-line-subtle hover:border-accent-line transition-all space-y-2"
                             >
@@ -217,7 +217,7 @@ export function PortfolioDistributionTab({ trackersWithStats, range }: Portfolio
 
                         {shareData.unreportedTrackers.map((t) => (
                             <Link
-                                key={t.trackerId}
+                                key={t.slug}
                                 to={trackerPath(t)}
                                 title={`${t.name} does not report ${option.label.toLowerCase()}`}
                                 className="block p-3 rounded-xl border border-dashed border-line opacity-60 hover:opacity-100 transition-all space-y-2"

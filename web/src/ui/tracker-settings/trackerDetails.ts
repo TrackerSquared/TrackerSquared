@@ -70,15 +70,13 @@ export function toUpdateInput(value: TrackerDetailsValue, includeActive: boolean
 
 // Definitions already used by a tracker, so a picker can leave them out: a
 // tracker's slug is its definition's slug, so each can only be added once.
-// `exceptTrackerId` keeps the definition of the tracker being edited (or set
+// `exceptTrackerSlug` keeps the definition of the tracker being edited (or set
 // up) selectable.
 export function usedDefinitionSlugs(
     definitions: Pick<Definition, "slug">[],
-    trackers: Pick<Tracker, "id" | "slug">[],
-    exceptTrackerId?: number
+    trackers: Pick<Tracker, "slug">[],
+    exceptTrackerSlug?: string
 ): string[] {
-    const used = new Set(
-        trackers.filter((t) => t.id !== exceptTrackerId).map((t) => t.slug.toLowerCase())
-    );
-    return definitions.filter((d) => used.has(d.slug.toLowerCase())).map((d) => d.slug);
+    const used = new Set(trackers.map((t) => t.slug).filter((slug) => slug !== exceptTrackerSlug));
+    return definitions.filter((d) => used.has(d.slug)).map((d) => d.slug);
 }

@@ -29,8 +29,8 @@ interface ActionPipelineBuilderProps {
     actions: AutomationAction[]
     onChange: (actions: AutomationAction[]) => void
     availableTrackers: Tracker[]
-    defaultTrackerId?: number
-    onTrackerActionSelectedTrackerChange?: (trackerId: number | null) => void
+    defaultTrackerSlug?: string
+    onTrackerActionSelectedTrackerChange?: (trackerSlug: string | null) => void
 }
 
 const DEFAULT_ACTION: AutomationAction = {
@@ -43,7 +43,7 @@ export function ActionPipelineBuilder({
     actions,
     onChange,
     availableTrackers,
-    defaultTrackerId,
+    defaultTrackerSlug,
     onTrackerActionSelectedTrackerChange,
 }: ActionPipelineBuilderProps) {
     // Only fill the Prowlarr pickers, so the builder still works without them.
@@ -93,7 +93,7 @@ export function ActionPipelineBuilder({
                             allIndexers={allIndexers}
                             syncProfiles={syncProfiles}
                             availableTrackers={availableTrackers}
-                            defaultTrackerId={defaultTrackerId}
+                            defaultTrackerSlug={defaultTrackerSlug}
                             onChange={(u) => handleUpdateAction(index, u)}
                             onDelete={() => handleDeleteAction(index)}
                             onTrackerSelected={(tId) => onTrackerActionSelectedTrackerChange?.(tId)}
@@ -124,10 +124,10 @@ interface ActionRowProps {
     allIndexers: ProwlarrIndexer[]
     syncProfiles: ProwlarrSyncProfile[]
     availableTrackers: Tracker[]
-    defaultTrackerId?: number
+    defaultTrackerSlug?: string
     onChange: (updated: AutomationAction) => void
     onDelete: () => void
-    onTrackerSelected: (trackerId: number) => void
+    onTrackerSelected: (trackerSlug: string) => void
 }
 
 function ActionRow({
@@ -136,7 +136,7 @@ function ActionRow({
     allIndexers,
     syncProfiles,
     availableTrackers,
-    defaultTrackerId,
+    defaultTrackerSlug,
     onChange,
     onDelete,
     onTrackerSelected,
@@ -160,14 +160,14 @@ function ActionRow({
                 action_payload: { set_active: "false" },
             })
         } else if (newType === "tracker") {
-            const initialTrackerId = defaultTrackerId || (availableTrackers[0]?.id ?? 0)
+            const initialTrackerSlug = defaultTrackerSlug || (availableTrackers[0]?.slug ?? "")
             onChange({
                 action_type: "tracker",
                 action_target: "",
-                action_payload: { tracker_id: String(initialTrackerId) },
+                action_payload: { tracker_slug: initialTrackerSlug },
             })
-            if (initialTrackerId) {
-                onTrackerSelected(initialTrackerId)
+            if (initialTrackerSlug) {
+                onTrackerSelected(initialTrackerSlug)
             }
         }
     }
@@ -282,7 +282,7 @@ function ActionRow({
                 <NativeTrackerActionConfig
                     action={action}
                     availableTrackers={availableTrackers}
-                    defaultTrackerId={defaultTrackerId}
+                    defaultTrackerSlug={defaultTrackerSlug}
                     onChange={onChange}
                     onTrackerSelected={onTrackerSelected}
                 />
@@ -324,7 +324,7 @@ function ProwlarrActionConfig({
             onChange({
                 action_type: "prowlarr",
                 action_target: "set_tracker_active",
-                action_payload: { tracker_id: "", tracker_ids: "", set_active: payload.set_active || "false" },
+                action_payload: { tracker_slug: "", tracker_slugs: "", set_active: payload.set_active || "false" },
             })
         } else {
             onChange({
@@ -338,7 +338,7 @@ function ProwlarrActionConfig({
     const setPayload = (changes: Record<string, string>) =>
         onChange({ ...action, action_payload: { ...payload, ...changes } })
 
-    const selectedTrackers = "tracker_ids" in payload ? splitIds(payload.tracker_ids) : splitIds(payload.tracker_id)
+    const selectedTrackers = "tracker_slugs" in payload ? splitIds(payload.tracker_slugs) : splitIds(payload.tracker_slug)
     const selectedIndexers = "indexer_ids" in payload ? splitIds(payload.indexer_ids) : splitIds(payload.tracker_prowlarr_id)
 
     const activeSelect = (
@@ -411,8 +411,8 @@ function ProwlarrActionConfig({
                 <div>
                     <label className={FIELD_LABEL}>Trackers</label>
                     <TrackerMultiSelect
-                        value={selectedTrackers.map((id) => parseInt(id, 10))}
-                        onChange={(ids) => setPayload({ tracker_ids: ids.join(","), tracker_id: ids[0] != null ? String(ids[0]) : "" })}
+                        value={selectedTrackers}
+                        onChange={(slugs) => setPayload({ tracker_slugs: slugs.join(","), tracker_slug: slugs[0] ?? "" })}
                         trackers={availableTrackers}
                         emptyMessage="Add the trackers whose Prowlarr indexers this changes."
                         aria-label="Add a tracker"
@@ -470,30 +470,30 @@ function ProwlarrActionConfig({
 interface NativeTrackerActionConfigProps {
     action: AutomationAction
     availableTrackers: Tracker[]
-    defaultTrackerId?: number
+    defaultTrackerSlug?: string
     onChange: (updated: AutomationAction) => void
-    onTrackerSelected: (trackerId: number) => void
+    onTrackerSelected: (trackerSlug: string) => void
 }
 
 function NativeTrackerActionConfig({
     action,
     availableTrackers,
-    defaultTrackerId,
+    defaultTrackerSlug,
     onChange,
     onTrackerSelected,
 }: NativeTrackerActionConfigProps) {
-    const selectedTrackerIdNum = parseInt(action.action_payload?.tracker_id || "", 10) || defaultTrackerId || availableTrackers[0]?.id || 0
+    const selectedTrackerSlug = action.action_payload?.tracker_slug || defaultTrackerSlug || availableTrackers[0]?.slug || ""
 
-    const { actions: trackerActions, isLoading: isLoadingActions, error: trackerError } = useTrackerActions(selectedTrackerIdNum)
+    const { actions: trackerActions, isLoading: isLoadingActions, error: trackerError } = useTrackerActions(selectedTrackerSlug)
 
-    const handleTrackerChange = (newTrackerId: number) => {
-        onTrackerSelected(newTrackerId)
+    const handleTrackerChange = (newTrackerSlug: string) => {
+        onTrackerSelected(newTrackerSlug)
         onChange({
             ...action,
             action_target: "",
             action_payload: {
                 ...action.action_payload,
-                tracker_id: String(newTrackerId),
+                tracker_slug: newTrackerSlug,
                 action_name: "",
             },
         })
@@ -506,28 +506,28 @@ function NativeTrackerActionConfig({
             action_target: actionId,
             action_payload: {
                 ...action.action_payload,
-                tracker_id: String(selectedTrackerIdNum),
+                tracker_slug: selectedTrackerSlug,
                 action_name: found?.name || actionId,
             },
         })
     }
 
-    const fixedTracker = defaultTrackerId ? availableTrackers.find((t) => t.id === defaultTrackerId) : undefined
+    const fixedTracker = defaultTrackerSlug ? availableTrackers.find((t) => t.slug === defaultTrackerSlug) : undefined
 
     return (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div>
                 <label className={FIELD_LABEL}>Tracker</label>
-                {defaultTrackerId ? (
+                {defaultTrackerSlug ? (
                     <div className={`${inputClass("sm")} w-full flex items-center gap-2`}>
                         <TrackerAvatar slug={fixedTracker?.slug} label={fixedTracker?.definition?.abbr} name={fixedTracker?.name} size="2xs" variant="blue" />
-                        <span className="truncate">{fixedTracker?.name || `Tracker #${defaultTrackerId}`}</span>
+                        <span className="truncate">{fixedTracker?.name || defaultTrackerSlug}</span>
                     </div>
                 ) : (
                     <TrackerSelect
-                        value={selectedTrackerIdNum}
-                        onChange={(v) => handleTrackerChange(parseInt(v, 10))}
-                        items={availableTrackers.map((t) => ({ value: t.id, name: t.name, slug: t.slug, label: t.definition?.abbr }))}
+                        value={selectedTrackerSlug}
+                        onChange={(v) => handleTrackerChange(String(v))}
+                        items={availableTrackers.map((t) => ({ value: t.slug, name: t.name, slug: t.slug, label: t.definition?.abbr }))}
                         searchable={availableTrackers.length > 6}
                         className="w-full"
                         aria-label="Tracker"

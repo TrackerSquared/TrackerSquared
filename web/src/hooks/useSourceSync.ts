@@ -16,7 +16,7 @@ const FEEDBACK_MS = 3000
 
 // Syncs one tracker's enabled api/qui sources one after another and summarises
 // the outcome. Used by the dashboard card, list item and trackers table row.
-export function useSourceSync(trackerId: number, sources: Source[], onSynced?: () => void): UseSourceSyncResult {
+export function useSourceSync(trackerSlug: string, sources: Source[], onSynced?: () => void): UseSourceSyncResult {
     const [isSyncing, setIsSyncing] = useState(false)
     const [feedback, setFeedback] = useState<string | null>(null)
     const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -31,7 +31,7 @@ export function useSourceSync(trackerId: number, sources: Source[], onSynced?: (
         if (isSyncing || !canSync) return
         setIsSyncing(true)
         setFeedback(null)
-        const results = await syncTrackerSources(trackerId, sources)
+        const results = await syncTrackerSources(trackerSlug, sources)
         const failures = results.filter((r) => !r.ok)
         setFeedback(
             failures.length === 0
@@ -43,7 +43,7 @@ export function useSourceSync(trackerId: number, sources: Source[], onSynced?: (
         setIsSyncing(false)
         // Refresh even after a partial failure: the sources that worked stored new data.
         if (failures.length < results.length) onSynced?.()
-    }, [trackerId, sources, isSyncing, canSync, onSynced])
+    }, [trackerSlug, sources, isSyncing, canSync, onSynced])
 
     return { canSync, isSyncing, feedback, sync }
 }

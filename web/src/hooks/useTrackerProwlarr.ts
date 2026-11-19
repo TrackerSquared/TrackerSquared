@@ -25,17 +25,17 @@ export interface UseTrackerProwlarrResult {
     refetch: () => void
 }
 
-export function useTrackerProwlarr(trackerId: number): UseTrackerProwlarrResult {
-    const enabled = !Number.isNaN(trackerId)
+export function useTrackerProwlarr(trackerSlug: string): UseTrackerProwlarrResult {
+    const enabled = trackerSlug !== ""
     const queryClient = useQueryClient()
-    const indexersQuery = useQuery({ ...queries.tracker.prowlarrIndexers(trackerId), enabled })
+    const indexersQuery = useQuery({ ...queries.tracker.prowlarrIndexers(trackerSlug), enabled })
     const profilesQuery = useQuery({ ...queries.prowlarr.syncProfiles(), enabled })
     const indexers = useMemo(() => indexersQuery.data ?? [], [indexersQuery.data])
     const syncProfiles = useMemo(() => profilesQuery.data ?? [], [profilesQuery.data])
     const setIndexers = useCallback(
         (update: ProwlarrIndexer[] | ((prev: ProwlarrIndexer[] | undefined) => ProwlarrIndexer[])) =>
-            queryClient.setQueryData(queries.tracker.prowlarrIndexers(trackerId).queryKey, update),
-        [queryClient, trackerId]
+            queryClient.setQueryData(queries.tracker.prowlarrIndexers(trackerSlug).queryKey, update),
+        [queryClient, trackerSlug]
     )
     const [runningActionId, setRunningActionId] = useState<string | null>(null)
 
@@ -124,7 +124,7 @@ export function useTrackerProwlarr(trackerId: number): UseTrackerProwlarrResult 
             setIndexers((prev = []) => prev.map((idx) => ({ ...idx, enable: active })))
 
             try {
-                await setTrackerIndexersActive(trackerId, active)
+                await setTrackerIndexersActive(trackerSlug, active)
                 return { success: true }
             } catch (err) {
                 // Revert
@@ -135,7 +135,7 @@ export function useTrackerProwlarr(trackerId: number): UseTrackerProwlarrResult 
                 setRunningActionId(null)
             }
         },
-        [trackerId, indexers, setIndexers]
+        [trackerSlug, indexers, setIndexers]
     )
 
     const linkIndexers = useCallback(
@@ -144,7 +144,7 @@ export function useTrackerProwlarr(trackerId: number): UseTrackerProwlarrResult 
             setRunningActionId(actionId)
 
             try {
-                await saveTrackerIndexers(trackerId, prowlarrIds)
+                await saveTrackerIndexers(trackerSlug, prowlarrIds)
                 // Saving cleared the cached list; wait for it to reload.
                 await refetchIndexers()
                 return { success: true }
@@ -155,7 +155,7 @@ export function useTrackerProwlarr(trackerId: number): UseTrackerProwlarrResult 
                 setRunningActionId(null)
             }
         },
-        [trackerId, refetchIndexers]
+        [trackerSlug, refetchIndexers]
     )
 
     const unlinkIndexer = useCallback(
@@ -167,10 +167,10 @@ export function useTrackerProwlarr(trackerId: number): UseTrackerProwlarrResult 
 
             try {
                 if (remainingIds.length === 0) {
-                    await unlinkTrackerIndexers(trackerId)
+                    await unlinkTrackerIndexers(trackerSlug)
                     setIndexers([])
                 } else {
-                    await saveTrackerIndexers(trackerId, remainingIds)
+                    await saveTrackerIndexers(trackerSlug, remainingIds)
                     await refetchIndexers()
                 }
                 return { success: true }
@@ -181,7 +181,7 @@ export function useTrackerProwlarr(trackerId: number): UseTrackerProwlarrResult 
                 setRunningActionId(null)
             }
         },
-        [trackerId, indexers, refetchIndexers, setIndexers]
+        [trackerSlug, indexers, refetchIndexers, setIndexers]
     )
 
     return {

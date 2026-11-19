@@ -112,7 +112,7 @@ export const GroupEventEditForm: FC<GroupEventEditFormProps> = ({
     if (isNaN(parsedDate.getTime())) return;
 
     await onSave({
-      tracker_id: event.tracker_id,
+      tracker_slug: event.tracker_slug,
       from_group: fromGroup.trim() ? fromGroup.trim() : null,
       to_group: toGroup.trim(),
       event_type: eventType,

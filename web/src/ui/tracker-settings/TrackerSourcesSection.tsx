@@ -14,7 +14,7 @@ interface TrackerSourcesSectionProps {
 
 // Enable and frequency controls for each source, for the edit drawer.
 export function TrackerSourcesSection({ tracker, onSaved }: TrackerSourcesSectionProps) {
-    const sourcesQuery = useTrackerSources(tracker.id);
+    const sourcesQuery = useTrackerSources(tracker.slug);
     const sources = sourcesQuery.data;
     const loadError = sourcesQuery.error ? getApiErrorMessage(sourcesQuery.error, "Failed to load sources.") : null;
     const { hasUserscript, isLoading: scriptsLoading } = useUserscripts();
@@ -52,7 +52,7 @@ export function TrackerSourcesSection({ tracker, onSaved }: TrackerSourcesSectio
                 return (
                     <SourceToggle
                         key={name}
-                        trackerId={tracker.id}
+                        trackerSlug={tracker.slug}
                         name={name}
                         source={source}
                         canSyncNow={tracker.is_active}

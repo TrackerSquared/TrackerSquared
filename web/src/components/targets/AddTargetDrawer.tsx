@@ -51,7 +51,7 @@ function AddTargetForm({
   existingTargets,
   onTargetCreated,
 }: AddTargetDrawerProps) {
-  const [selectedTrackerId, setSelectedTrackerId] = useState<number | null>(null);
+  const [selectedTrackerSlug, setSelectedTrackerSlug] = useState<string | null>(null);
   const [targetType, setTargetType] = useState<"user_group" | "milestone" | "unlock">("user_group");
   const [selectedRef, setSelectedRef] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -59,21 +59,21 @@ function AddTargetForm({
 
   // Start on the first tracker alphabetically, matching the picker's order.
   useEffect(() => {
-    if (trackers.length > 0 && selectedTrackerId == null) {
+    if (trackers.length > 0 && selectedTrackerSlug == null) {
       const first = [...trackers].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }))[0];
-      setSelectedTrackerId(first.id);
+      setSelectedTrackerSlug(first.slug);
     }
-  }, [trackers, selectedTrackerId]);
+  }, [trackers, selectedTrackerSlug]);
 
   // Reset selectedRef when tracker or type changes
   useEffect(() => {
     setSelectedRef("");
     setError(null);
-  }, [selectedTrackerId, targetType]);
+  }, [selectedTrackerSlug, targetType]);
 
   const selectedTracker = useMemo(() => {
-    return trackers.find((t) => t.id === selectedTrackerId) || null;
-  }, [trackers, selectedTrackerId]);
+    return trackers.find((t) => t.slug === selectedTrackerSlug) || null;
+  }, [trackers, selectedTrackerSlug]);
 
 
   // Extract available items based on tracker definition and selected type
@@ -87,7 +87,7 @@ function AddTargetForm({
         name: g.name,
         subtitle: g.track ? `Tier ${g.tier} · ${g.track}` : `Tier ${g.tier}`,
         isPinned: existingTargets.some(
-          (t) => t.tracker_id === selectedTracker.id && t.target_type === "user_group" && t.target_ref === g.name
+          (t) => t.tracker_slug === selectedTracker.slug && t.target_type === "user_group" && t.target_ref === g.name
         ),
       }));
     }
@@ -99,7 +99,7 @@ function AddTargetForm({
         name: m.name,
         subtitle: "Milestone",
         isPinned: existingTargets.some(
-          (t) => t.tracker_id === selectedTracker.id && t.target_type === "milestone" && t.target_ref === m.name
+          (t) => t.tracker_slug === selectedTracker.slug && t.target_type === "milestone" && t.target_ref === m.name
         ),
       }));
     }
@@ -123,7 +123,7 @@ function AddTargetForm({
         subtitle: `Perk (${u.type})`,
         unlockType: u.type,
         isPinned: existingTargets.some(
-          (t) => t.tracker_id === selectedTracker.id && t.target_type === "unlock" && t.target_ref === u.type
+          (t) => t.tracker_slug === selectedTracker.slug && t.target_type === "unlock" && t.target_ref === u.type
         ),
       }));
     }
@@ -133,7 +133,7 @@ function AddTargetForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (selectedTrackerId == null || !selectedRef) {
+    if (selectedTrackerSlug == null || !selectedRef) {
       setError("Please select a tracker and target goal.");
       return;
     }
@@ -141,7 +141,7 @@ function AddTargetForm({
     setIsSubmitting(true);
     setError(null);
     try {
-      const newTarget = await createTrackerTarget(selectedTrackerId, {
+      const newTarget = await createTrackerTarget(selectedTrackerSlug, {
         target_type: targetType as TargetType,
         target_ref: selectedRef,
       });
@@ -168,9 +168,9 @@ function AddTargetForm({
             1. Select Tracker
           </label>
           <TrackerSelect
-            value={selectedTrackerId ?? ""}
-            onChange={(v) => setSelectedTrackerId(Number(v))}
-            items={trackers.map((t) => ({ value: t.id, name: t.name, slug: t.slug, label: t.definition?.abbr }))}
+            value={selectedTrackerSlug ?? ""}
+            onChange={(v) => setSelectedTrackerSlug(String(v))}
+            items={trackers.map((t) => ({ value: t.slug, name: t.name, slug: t.slug, label: t.definition?.abbr }))}
             searchable
             size="md"
             className="w-full"

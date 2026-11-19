@@ -35,7 +35,7 @@ interface Row {
 function TargetLine({ row: { target, tws, progress }, wide }: { row: Row; wide: boolean }) {
   const tracker = tws?.tracker;
   const title = formatTargetTitle(target, tracker);
-  const trackerName = tracker ? trackerLabel(tracker) : `Tracker #${target.tracker_id}`;
+  const trackerName = tracker ? trackerLabel(tracker) : target.tracker_slug;
   const eta = progress.etaText && (
     <span
       className="shrink-0"
@@ -98,11 +98,11 @@ export function TargetsWidget({ size }: WidgetProps) {
   const statsQuery = useQuery(queries.trackers.withStats({ range: ETA_RANGE }));
 
   const rows = useMemo<Row[]>(() => {
-    const byId = new Map((statsQuery.data ?? []).map((tws) => [tws.tracker.id, tws]));
+    const byId = new Map((statsQuery.data ?? []).map((tws) => [tws.tracker.slug, tws]));
     return (targetsQuery.data ?? [])
       .filter((t) => !t.is_completed)
       .map((target) => {
-        const tws = byId.get(target.tracker_id);
+        const tws = byId.get(target.tracker_slug);
         return { target, tws, progress: computeTargetProgress(target, tws?.tracker, tws?.stats, settings.unitSystem) };
       })
       .sort((a, b) => b.progress.progressPct - a.progress.progressPct);

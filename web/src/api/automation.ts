@@ -59,10 +59,10 @@ export async function deleteAutomation(id: number): Promise<void> {
     }
 }
 
-export async function testAutomation(id: number, trackerId?: number): Promise<void> {
+export async function testAutomation(id: number, trackerSlug?: string): Promise<void> {
     try {
-        const url = trackerId != null
-            ? `/automations/${id}/test?tracker_id=${trackerId}`
+        const url = trackerSlug != null
+            ? `/automations/${id}/test?tracker_slug=${trackerSlug}`
             : `/automations/${id}/test`
         await api.post(url)
     } catch (error) {
@@ -71,22 +71,22 @@ export async function testAutomation(id: number, trackerId?: number): Promise<vo
     }
 }
 
-export async function getTrackerAutomations(trackerId: number): Promise<Automation[]> {
+export async function getTrackerAutomations(trackerSlug: string): Promise<Automation[]> {
     try {
-        const { data } = await api.get<Automation[]>(`/trackers/${trackerId}/automations`)
+        const { data } = await api.get<Automation[]>(`/trackers/${trackerSlug}/automations`)
         return Array.isArray(data) ? data : [];
     } catch (error) {
         if (isAxiosError(error) && error.response?.status === 404) {
             return []
         }
-        console.error(`Failed to fetch automations for tracker ${trackerId}`, error)
+        console.error(`Failed to fetch automations for tracker ${trackerSlug}`, error)
         throw error
     }
 }
 
-export async function linkTrackersToAutomation(automationId: number, trackerIds: number[]): Promise<void> {
+export async function linkTrackersToAutomation(automationId: number, trackerSlugs: string[]): Promise<void> {
     try {
-        await api.post(`/automations/${automationId}/trackers`, { tracker_ids: trackerIds })
+        await api.post(`/automations/${automationId}/trackers`, { tracker_slugs: trackerSlugs })
         automationsChanged();
     } catch (error) {
         console.error(`Failed to link trackers to automation ${automationId}`, error)
@@ -94,9 +94,9 @@ export async function linkTrackersToAutomation(automationId: number, trackerIds:
     }
 }
 
-export async function replaceAutomationTrackers(automationId: number, trackerIds: number[]): Promise<void> {
+export async function replaceAutomationTrackers(automationId: number, trackerSlugs: string[]): Promise<void> {
     try {
-        await api.put(`/automations/${automationId}/trackers`, { tracker_ids: trackerIds })
+        await api.put(`/automations/${automationId}/trackers`, { tracker_slugs: trackerSlugs })
         automationsChanged();
     } catch (error) {
         console.error(`Failed to replace trackers for automation ${automationId}`, error)
@@ -104,12 +104,12 @@ export async function replaceAutomationTrackers(automationId: number, trackerIds
     }
 }
 
-export async function unlinkTrackerFromAutomation(automationId: number, trackerId: number): Promise<void> {
+export async function unlinkTrackerFromAutomation(automationId: number, trackerSlug: string): Promise<void> {
     try {
-        await api.delete(`/automations/${automationId}/trackers/${trackerId}`)
+        await api.delete(`/automations/${automationId}/trackers/${trackerSlug}`)
         automationsChanged();
     } catch (error) {
-        console.error(`Failed to unlink tracker ${trackerId} from automation ${automationId}`, error)
+        console.error(`Failed to unlink tracker ${trackerSlug} from automation ${automationId}`, error)
         throw error
     }
 }

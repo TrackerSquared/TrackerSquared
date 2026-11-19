@@ -22,7 +22,7 @@ interface AutomationDrawerProps {
     // Called after the automation is deleted and the drawer closed.
     onDeleted?: () => void
     automation?: Automation | null
-    defaultTrackerId?: number
+    defaultTrackerSlug?: string
     lockTrackerSelection?: boolean
 }
 
@@ -44,7 +44,7 @@ export function AutomationDrawer({
     onSuccess,
     onDeleted,
     automation,
-    defaultTrackerId,
+    defaultTrackerSlug,
     lockTrackerSelection = false,
 }: AutomationDrawerProps) {
     const toast = useToast()
@@ -67,8 +67,8 @@ export function AutomationDrawer({
                 trigger: data.trigger,
                 actions: data.actions,
             })
-            if (data.tracker_ids) {
-                await replaceAutomationTrackers(automation.id, data.tracker_ids)
+            if (data.tracker_slugs) {
+                await replaceAutomationTrackers(automation.id, data.tracker_slugs)
             }
             onSuccess?.()
             onClose()
@@ -86,7 +86,7 @@ export function AutomationDrawer({
         setIsTesting(true)
         setTestResult(null)
         try {
-            await testAutomation(automation.id, defaultTrackerId)
+            await testAutomation(automation.id, defaultTrackerSlug)
             setTestResult({ ok: true, message: `Dispatched "${automation.name}"` })
         } catch (err) {
             setTestResult({ ok: false, message: `Test run failed: ${getApiErrorMessage(err)}` })
@@ -119,7 +119,7 @@ export function AutomationDrawer({
                 <AutomationEditor
                     key={automation?.id ?? "new"}
                     automation={automation}
-                    defaultTrackerId={defaultTrackerId}
+                    defaultTrackerSlug={defaultTrackerSlug}
                     lockTrackerSelection={lockTrackerSelection}
                     onSave={handleSave}
                     footerStart={

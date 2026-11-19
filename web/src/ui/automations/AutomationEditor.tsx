@@ -34,7 +34,7 @@ const DRAFT_KEY = storageKey("automations", "draft")
 
 interface AutomationEditorProps {
     automation?: Automation | null
-    defaultTrackerId?: number
+    defaultTrackerSlug?: string
     lockTrackerSelection?: boolean
     onSave: (data: CreateAutomationInput) => Promise<void>
     // Footer controls: at the left (e.g. delete), and beside Save (e.g. test).
@@ -96,7 +96,7 @@ function normalizeTriggerForBackend(tr: Trigger): Trigger {
 
 export function AutomationEditor({
     automation,
-    defaultTrackerId,
+    defaultTrackerSlug,
     lockTrackerSelection = false,
     onSave,
     footerStart,
@@ -111,7 +111,7 @@ export function AutomationEditor({
             cooldownSeconds: number
             trigger: Trigger
             actions: AutomationAction[]
-            trackerIds: number[]
+            trackerSlugs: string[]
         }
         savedAt: number
     } | null>(() => {
@@ -198,15 +198,15 @@ export function AutomationEditor({
 
     const { data: trackersData } = useQuery(queries.trackers.list())
     const availableTrackers = useMemo(() => trackersData ?? [], [trackersData])
-    const [selectedTrackerIds, setSelectedTrackerIds] = useState<Set<number>>(() => {
-        if (lockTrackerSelection && defaultTrackerId != null) {
-            return new Set([defaultTrackerId])
+    const [selectedTrackerSlugs, setSelectedTrackerSlugs] = useState<Set<string>>(() => {
+        if (lockTrackerSelection && defaultTrackerSlug != null) {
+            return new Set([defaultTrackerSlug])
         }
         if (automation?.trackers) {
-            return new Set(automation.trackers.map((t) => t.tracker_id))
+            return new Set(automation.trackers.map((t) => t.tracker_slug))
         }
-        if (defaultTrackerId != null) {
-            return new Set([defaultTrackerId])
+        if (defaultTrackerSlug != null) {
+            return new Set([defaultTrackerSlug])
         }
         return new Set()
     })
@@ -228,7 +228,7 @@ export function AutomationEditor({
                     cooldownSeconds,
                     trigger,
                     actions,
-                    trackerIds: Array.from(selectedTrackerIds),
+                    trackerSlugs: Array.from(selectedTrackerSlugs),
                 },
                 savedAt: Date.now(),
             }
@@ -236,7 +236,7 @@ export function AutomationEditor({
         }, 500)
 
         return () => clearTimeout(timer)
-    }, [automation, name, isEnabled, isRepeating, cooldownSeconds, trigger, actions, selectedTrackerIds])
+    }, [automation, name, isEnabled, isRepeating, cooldownSeconds, trigger, actions, selectedTrackerSlugs])
 
     const handleRestoreDraft = () => {
         if (unrestoredDraft?.data) {
@@ -247,8 +247,8 @@ export function AutomationEditor({
             if (d.cooldownSeconds !== undefined) setCooldownSeconds(d.cooldownSeconds)
             if (d.trigger) setTrigger(d.trigger)
             if (d.actions && d.actions.length > 0) setActions(d.actions)
-            if (Array.isArray(d.trackerIds) && d.trackerIds.length > 0 && !lockTrackerSelection) {
-                setSelectedTrackerIds(new Set(d.trackerIds))
+            if (Array.isArray(d.trackerSlugs) && d.trackerSlugs.length > 0 && !lockTrackerSelection) {
+                setSelectedTrackerSlugs(new Set(d.trackerSlugs))
             }
         }
         setUnrestoredDraft(null)
@@ -264,8 +264,8 @@ export function AutomationEditor({
     const [defaultApplied, setDefaultApplied] = useState(false)
     if (!defaultApplied && trackersData) {
         setDefaultApplied(true)
-        if (!automation && defaultTrackerId == null && trackersData.length > 0 && selectedTrackerIds.size === 0) {
-            setSelectedTrackerIds(new Set([trackersData[0].id]))
+        if (!automation && defaultTrackerSlug == null && trackersData.length > 0 && selectedTrackerSlugs.size === 0) {
+            setSelectedTrackerSlugs(new Set([trackersData[0].slug]))
         }
     }
 
@@ -281,12 +281,12 @@ export function AutomationEditor({
 
     const selectAllTrackers = () => {
         if (lockTrackerSelection) return
-        setSelectedTrackerIds(new Set(availableTrackers.map((t) => t.id)))
+        setSelectedTrackerSlugs(new Set(availableTrackers.map((t) => t.slug)))
     }
 
     const clearAllTrackers = () => {
         if (lockTrackerSelection) return
-        setSelectedTrackerIds(new Set())
+        setSelectedTrackerSlugs(new Set())
     }
 
     const handleCooldownPreset = (secs: number) => {
@@ -322,10 +322,9 @@ export function AutomationEditor({
 
     const trackerAction = actions.find((a) => a.action_type === "tracker")
     const isTrackerActionActive = Boolean(trackerAction)
-    const trackerActionTrackerId = trackerAction?.action_payload?.tracker_id
-        ? parseInt(trackerAction.action_payload.tracker_id, 10)
-        : defaultTrackerId || availableTrackers[0]?.id
-    const trackerActionTracker = availableTrackers.find((t) => t.id === trackerActionTrackerId)
+    const trackerActionTrackerSlug = trackerAction?.action_payload?.tracker_slug
+        || defaultTrackerSlug || availableTrackers[0]?.slug
+    const trackerActionTracker = availableTrackers.find((t) => t.slug === trackerActionTrackerSlug)
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
@@ -350,15 +349,15 @@ export function AutomationEditor({
         // Expand multi-target actions for backend compatibility
         const finalActions: AutomationAction[] = []
         for (const act of actions) {
-            if (act.action_type === "prowlarr" && act.action_target === "set_tracker_active" && act.action_payload?.tracker_ids) {
-                const ids = act.action_payload.tracker_ids.split(",").filter(Boolean)
+            if (act.action_type === "prowlarr" && act.action_target === "set_tracker_active" && act.action_payload?.tracker_slugs) {
+                const ids = act.action_payload.tracker_slugs.split(",").filter(Boolean)
                 if (ids.length > 1) {
                     for (const tid of ids) {
                         finalActions.push({
                             action_type: "prowlarr",
                             action_target: "set_tracker_active",
                             action_payload: {
-                                tracker_id: tid,
+                                tracker_slug: tid,
                                 set_active: act.action_payload.set_active || "false",
                             },
                         })
@@ -393,13 +392,13 @@ export function AutomationEditor({
         }
 
         // Target Trackers: if tracker action is active, lock to that single tracker
-        const finalTrackerIds = isTrackerActionActive && trackerActionTrackerId
-            ? [trackerActionTrackerId]
-            : lockTrackerSelection && defaultTrackerId != null
-            ? [defaultTrackerId]
-            : Array.from(selectedTrackerIds)
+        const finalTrackerSlugs = isTrackerActionActive && trackerActionTrackerSlug
+            ? [trackerActionTrackerSlug]
+            : lockTrackerSelection && defaultTrackerSlug != null
+            ? [defaultTrackerSlug]
+            : Array.from(selectedTrackerSlugs)
 
-        if (finalTrackerIds.length === 0) {
+        if (finalTrackerSlugs.length === 0) {
             setError("Please select at least one tracker. An automation must have a tracker linked to it.")
             return
         }
@@ -416,7 +415,7 @@ export function AutomationEditor({
                 cooldown_seconds: isTimer ? 0 : cooldownSeconds,
                 trigger: finalTrigger,
                 actions: finalActions,
-                tracker_ids: finalTrackerIds,
+                tracker_slugs: finalTrackerSlugs,
             })
             if (!automation) {
                 localStorage.removeItem(DRAFT_KEY)
@@ -429,7 +428,7 @@ export function AutomationEditor({
         }
     }
 
-    const lockedTracker = availableTrackers.find((t) => t.id === defaultTrackerId)
+    const lockedTracker = availableTrackers.find((t) => t.slug === defaultTrackerSlug)
 
     return (
         <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col">
@@ -698,10 +697,10 @@ export function AutomationEditor({
                         actions={actions}
                         onChange={setActions}
                         availableTrackers={availableTrackers}
-                        defaultTrackerId={defaultTrackerId}
+                        defaultTrackerSlug={defaultTrackerSlug}
                         onTrackerActionSelectedTrackerChange={(tId) => {
                             if (tId) {
-                                setSelectedTrackerIds(new Set([tId]))
+                                setSelectedTrackerSlugs(new Set([tId]))
                             }
                         }}
                     />
@@ -749,7 +748,7 @@ export function AutomationEditor({
 
                     {isTrackerActionActive || lockTrackerSelection ? (
                         <div className="space-y-1.5">
-                            <FixedTrackerRow tracker={isTrackerActionActive ? trackerActionTracker : lockedTracker} fallbackId={isTrackerActionActive ? trackerActionTrackerId : defaultTrackerId} />
+                            <FixedTrackerRow tracker={isTrackerActionActive ? trackerActionTracker : lockedTracker} fallbackSlug={isTrackerActionActive ? trackerActionTrackerSlug : defaultTrackerSlug} />
                             {isTrackerActionActive && (
                                 <p className="text-2xs text-fg-muted">
                                     Set by the tracker action: it runs on the tracker it belongs to.
@@ -758,8 +757,8 @@ export function AutomationEditor({
                         </div>
                     ) : (
                         <TrackerMultiSelect
-                            value={Array.from(selectedTrackerIds)}
-                            onChange={(ids) => setSelectedTrackerIds(new Set(ids))}
+                            value={Array.from(selectedTrackerSlugs)}
+                            onChange={(ids) => setSelectedTrackerSlugs(new Set(ids))}
                             trackers={availableTrackers}
                             emptyMessage="Add at least one tracker for this automation to watch."
                             aria-label="Add a tracker"
@@ -777,7 +776,7 @@ export function AutomationEditor({
                         variant="primary"
                         type="submit"
                         busy={isSaving}
-                        disabled={!lockTrackerSelection && !isTrackerActionActive && selectedTrackerIds.size === 0}
+                        disabled={!lockTrackerSelection && !isTrackerActionActive && selectedTrackerSlugs.size === 0}
                     >
                         Save
                     </Button>
@@ -789,12 +788,12 @@ export function AutomationEditor({
 
 // A tracker the automation is tied to and can't be changed here, drawn like a
 // row of the tracker picker.
-function FixedTrackerRow({ tracker, fallbackId }: { tracker?: Tracker; fallbackId?: number }) {
+function FixedTrackerRow({ tracker, fallbackSlug }: { tracker?: Tracker; fallbackSlug?: string }) {
     return (
         <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-line bg-well">
             <TrackerAvatar slug={tracker?.slug} label={tracker?.definition?.abbr} name={tracker?.name} size="2xs" variant="blue" />
             <span className="text-xs font-semibold text-fg truncate">
-                {tracker?.name || `Tracker #${fallbackId}`}
+                {tracker?.name || fallbackSlug}
             </span>
         </div>
     )

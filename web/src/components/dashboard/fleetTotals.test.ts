@@ -14,7 +14,6 @@ function tws(previous: Partial<Stats>, current: Partial<Stats>, tiers?: { points
     cur[k] != null && prev[k] != null ? (cur[k] as number) - (prev[k] as number) : null;
   return {
     tracker: {
-      id,
       name: `T${id}`,
       url: "",
       slug: `t${id}`,
@@ -24,7 +23,6 @@ function tws(previous: Partial<Stats>, current: Partial<Stats>, tiers?: { points
       definition: tiers ? ({ bonus_conversion: { upload: { tiers } } } as never) : undefined,
     },
     stats: {
-      tracker_id: id,
       start: new Date(0),
       end: new Date(0),
       previous: prev,

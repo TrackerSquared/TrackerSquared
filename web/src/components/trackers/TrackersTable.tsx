@@ -15,14 +15,14 @@ interface TrackersTableProps {
   trackersWithStats: TrackerWithStats[];
   view: TrackersView;
   visibleColumns: Set<ColumnKey>;
-  selectedIds: Set<number>;
-  syncingIds: Set<number>;
-  syncFeedbackMap: Map<number, string>;
+  selectedIds: Set<string>;
+  syncingIds: Set<string>;
+  syncFeedbackMap: Map<string, string>;
   sortOption: TableSortOption;
   onSortChange: (sort: TableSortOption) => void;
   onToggleSelectAll: () => void;
-  onToggleSelect: (id: number) => void;
-  onSyncTracker: (id: number) => Promise<void>;
+  onToggleSelect: (slug: string) => void;
+  onSyncTracker: (slug: string) => Promise<void>;
   onEditTracker: (tracker: Tracker) => void;
   onDeleteTracker: (tracker: Tracker) => void;
   // A tracker's Pathways page, or null when it isn't in the dataset.
@@ -56,7 +56,7 @@ export function TrackersTable({
 }: TrackersTableProps) {
   const isAllSelected =
     trackersWithStats.length > 0 &&
-    trackersWithStats.every(({ tracker }) => selectedIds.has(tracker.id));
+    trackersWithStats.every(({ tracker }) => selectedIds.has(tracker.slug));
   const isIndeterminate = selectedIds.size > 0 && !isAllSelected;
 
   const sort = parseTrackerSortOption(sortOption);
@@ -212,18 +212,18 @@ export function TrackersTable({
             ))}
             {trackersWithStats.map(({ tracker, stats, sources }) => (
               <TrackersTableRow
-                key={tracker.id}
+                key={tracker.slug}
                 tracker={tracker}
                 stats={stats}
                 sources={sources}
                 visibleColumns={visibleColumns}
                 view={view}
-                isSelected={selectedIds.has(tracker.id)}
-                isSyncing={syncingIds.has(tracker.id)}
-                syncFeedback={syncFeedbackMap.get(tracker.id) ?? null}
+                isSelected={selectedIds.has(tracker.slug)}
+                isSyncing={syncingIds.has(tracker.slug)}
+                syncFeedback={syncFeedbackMap.get(tracker.slug) ?? null}
                 pathwayPath={pathwayPathFor(tracker)}
-                onToggleSelect={() => onToggleSelect(tracker.id)}
-                onSync={() => onSyncTracker(tracker.id)}
+                onToggleSelect={() => onToggleSelect(tracker.slug)}
+                onSync={() => onSyncTracker(tracker.slug)}
                 onEditTracker={() => onEditTracker(tracker)}
                 onDelete={() => onDeleteTracker(tracker)}
               />

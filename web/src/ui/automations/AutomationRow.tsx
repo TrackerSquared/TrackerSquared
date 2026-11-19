@@ -26,22 +26,22 @@ interface AutomationRowProps {
     trailing: ReactNode
     // Shows the trackers column. Left out on a tracker's own page, where
     // the tracker goes without saying.
-    trackersMap?: Map<number, Tracker>
+    trackersMap?: Map<string, Tracker>
     // Counts only runs on this tracker for "last run".
-    trackerId?: number
+    trackerSlug?: string
 }
 
 // One automation in the list: what it is, where it runs and what it does,
 // without the conditions. Clicking it opens the editor.
-export function AutomationRow({ automation, onOpen, trailing, trackersMap, trackerId }: AutomationRowProps) {
+export function AutomationRow({ automation, onOpen, trailing, trackersMap, trackerSlug }: AutomationRowProps) {
     const { settings } = useSettings()
     const isRepeating = isRepeatingTrigger(automation.trigger)
     const isTimer = hasTimerTrigger(automation.trigger)
     const groups = useMemo(() => groupActions(automation.actions), [automation.actions])
-    const ranAt = useMemo(() => lastRun(automation, trackerId), [automation, trackerId])
+    const ranAt = useMemo(() => lastRun(automation, trackerSlug), [automation, trackerSlug])
 
-    const linked = (automation.trackers ?? []).map((link) => ({ id: link.tracker_id, tracker: trackersMap?.get(link.tracker_id) }))
-    const names = linked.map(({ id, tracker }) => (tracker ? trackerLabel(tracker) : `Tracker #${id}`))
+    const linked = (automation.trackers ?? []).map((link) => ({ id: link.tracker_slug, tracker: trackersMap?.get(link.tracker_slug) }))
+    const names = linked.map(({ id, tracker }) => (tracker ? trackerLabel(tracker) : id))
 
     const schedule = isRepeating
         ? `Every ${formatCooldown(automation.cooldown_seconds)}`

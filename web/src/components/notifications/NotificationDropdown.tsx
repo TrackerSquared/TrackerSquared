@@ -55,7 +55,7 @@ function NotificationPanel({ onClose, triggerRef }: Omit<NotificationDropdownPro
   const [bulkBusy, setBulkBusy] = useState<"read" | "clear" | null>(null);
   // Same cache as the rest of the app, so it's usually loaded already.
   const { data: trackers } = useQuery(queries.trackers.list());
-  const trackersById = useMemo(() => new Map((trackers ?? []).map((t) => [t.id, t])), [trackers]);
+  const trackersBySlug = useMemo(() => new Map((trackers ?? []).map((t) => [t.slug, t])), [trackers]);
   // Keeps the "5m ago" times right while the panel is open.
   useNow(60_000);
 
@@ -148,7 +148,7 @@ function NotificationPanel({ onClose, triggerRef }: Omit<NotificationDropdownPro
                     key={notif.id}
                     notification={notif}
                     currentFilter={filter}
-                    tracker={notif.tracker_id != null ? trackersById.get(notif.tracker_id) : undefined}
+                    tracker={notif.tracker_slug != null ? trackersBySlug.get(notif.tracker_slug) : undefined}
                     onNavigate={onClose}
                     onToggleRead={(isRead) => setIsRead(notif.id, isRead)}
                     onDelete={() => deleteNotification(notif.id)}

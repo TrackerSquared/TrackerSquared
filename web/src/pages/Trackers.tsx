@@ -131,11 +131,11 @@ export function Trackers() {
   }, [setSearchQuery]);
 
   // Selection State
-  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   // Action & Sync States
-  const [syncingIds, setSyncingIds] = useState<Set<number>>(new Set());
-  const [syncFeedbackMap, setSyncFeedbackMap] = useState<Map<number, string>>(
+  const [syncingIds, setSyncingIds] = useState<Set<string>>(new Set());
+  const [syncFeedbackMap, setSyncFeedbackMap] = useState<Map<string, string>>(
     new Map()
   );
   const { isSyncing: isBulkSyncing, run: runBulkSync } = useBulkSync();
@@ -159,9 +159,9 @@ export function Trackers() {
   }, []);
 
   const trackerLabel = useCallback(
-    (id: number) => {
-      const tracker = trackersWithStats.find((t) => t.tracker.id === id)?.tracker;
-      return tracker ? labelOf(tracker) : `Tracker #${id}`;
+    (id: string) => {
+      const tracker = trackersWithStats.find((t) => t.tracker.slug === id)?.tracker;
+      return tracker ? labelOf(tracker) : id;
     },
     [trackersWithStats]
   );
@@ -203,8 +203,8 @@ export function Trackers() {
   const handleRefresh = () => refreshAll();
 
   // Sync Individual Tracker: each enabled api/qui source, one after another.
-  const handleSyncTracker = async (id: number) => {
-    const target = trackersWithStats.find((t) => t.tracker.id === id);
+  const handleSyncTracker = async (id: string) => {
+    const target = trackersWithStats.find((t) => t.tracker.slug === id);
     if (!target || syncingIds.has(id)) return;
 
     setSyncingIds((prev) => new Set(prev).add(id));
@@ -238,7 +238,7 @@ export function Trackers() {
   };
 
   // Selection handlers
-  const handleToggleSelect = (id: number) => {
+  const handleToggleSelect = (id: string) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -269,7 +269,7 @@ export function Trackers() {
       await Promise.all(ids.map((id) => updateTracker(id, { is_active: active })));
       setTrackersWithStats((prev) =>
         (prev ?? []).map((item) =>
-          selectedIds.has(item.tracker.id)
+          selectedIds.has(item.tracker.slug)
             ? { ...item, tracker: { ...item.tracker, is_active: active } }
             : item
         )
@@ -298,12 +298,12 @@ export function Trackers() {
     setIsDeleting(true);
 
     try {
-      const ids = deletingTrackers.map((t) => t.id);
+      const ids = deletingTrackers.map((t) => t.slug);
       await Promise.all(ids.map((id) => deleteTracker(id)));
 
       // Remove from state
       setTrackersWithStats((prev) =>
-        (prev ?? []).filter((t) => !ids.includes(t.tracker.id))
+        (prev ?? []).filter((t) => !ids.includes(t.tracker.slug))
       );
       setSelectedIds((prev) => {
         const next = new Set(prev);
@@ -403,16 +403,16 @@ export function Trackers() {
   const handleToggleSelectAll = () => {
     if (
       trackersWithStats.length > 0 &&
-      trackersWithStats.every(({ tracker }) => selectedIds.has(tracker.id))
+      trackersWithStats.every(({ tracker }) => selectedIds.has(tracker.slug))
     ) {
       setSelectedIds(new Set());
     } else {
-      setSelectedIds(new Set(filteredAndSortedTrackers.map((t) => t.tracker.id)));
+      setSelectedIds(new Set(filteredAndSortedTrackers.map((t) => t.tracker.slug)));
     }
   };
 
   const selectedAnyActive = trackersWithStats.some(
-    ({ tracker }) => selectedIds.has(tracker.id) && tracker.is_active
+    ({ tracker }) => selectedIds.has(tracker.slug) && tracker.is_active
   );
 
   // Pathways pages are keyed by the dataset's name for the definition.
@@ -493,7 +493,7 @@ export function Trackers() {
         onSetActive={handleBatchStatus}
         onDeleteSelected={() => {
           const selectedTrackers = trackersWithStats
-            .filter((t) => selectedIds.has(t.tracker.id))
+            .filter((t) => selectedIds.has(t.tracker.slug))
             .map((t) => t.tracker);
           setDeletingTrackers(selectedTrackers);
         }}

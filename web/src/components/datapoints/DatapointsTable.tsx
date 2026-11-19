@@ -10,7 +10,7 @@ import { Card } from "../ui/Card";
 
 interface DatapointsTableProps {
   datapoints: TrackerDataPoint[];
-  trackerMap: Map<number, Tracker>;
+  trackerMap: Map<string, Tracker>;
   expandedKey: string | null;
   focusedKey?: string | null;
   isLoading: boolean;
@@ -110,7 +110,7 @@ export function DatapointsTable({
       <tbody className="divide-y divide-line-subtle bg-surface">
         <LayoutGroup>
           {datapoints.map((dp) => {
-            const tracker = trackerMap.get(dp.tracker_id);
+            const tracker = trackerMap.get(dp.tracker_slug);
             const key = datapointKey(dp);
             const isExpanded = expandedKey === key;
             const isFocused = focusedKey === key;

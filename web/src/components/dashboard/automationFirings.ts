@@ -2,7 +2,7 @@ import type { Automation } from "../../types/automation";
 
 export interface Firing {
   automation: Automation;
-  trackerId: number;
+  trackerSlug: string;
   at: Date;
 }
 
@@ -15,7 +15,7 @@ export function recentFirings(automations: Automation[], limit = Infinity): Firi
       if (!link.last_triggered || link.last_triggered.startsWith("0001-01-01")) continue;
       const at = new Date(link.last_triggered);
       if (isNaN(at.getTime())) continue;
-      firings.push({ automation, trackerId: link.tracker_id, at });
+      firings.push({ automation, trackerSlug: link.tracker_slug, at });
     }
   }
   return firings.sort((a, b) => b.at.getTime() - a.at.getTime()).slice(0, limit);

@@ -118,7 +118,7 @@ export function TrackerEditDrawer({ tracker, initialTab, onClose, onSaved, onDel
 
     const handleDelete = async () => {
         if (!current) return
-        await deleteTracker(current.id)
+        await deleteTracker(current.slug)
         onClose()
         onDeleted?.()
     }
@@ -138,11 +138,11 @@ export function TrackerEditDrawer({ tracker, initialTab, onClose, onSaved, onDel
                         <DrawerSection id="edit-details" title="Details">
                             {/* Not disabled while saving: the brief dimming read as a flash, and the
                                 footer's Save button already shows progress and blocks double saves. */}
-                            <TrackerDetailsSection key={current.id} ref={detailsRef} tracker={current} />
+                            <TrackerDetailsSection key={current.slug} ref={detailsRef} tracker={current} />
                         </DrawerSection>
                         <DrawerSection id="edit-credentials" title="Credentials" description="Used by API sync to sign in to the tracker.">
                             <CredentialsForm
-                                key={current.id}
+                                key={current.slug}
                                 ref={credentialsRef}
                                 tracker={current}
                                 onSaved={() => onSaved?.()}
@@ -150,7 +150,7 @@ export function TrackerEditDrawer({ tracker, initialTab, onClose, onSaved, onDel
                             />
                         </DrawerSection>
                         <DrawerSection id="edit-sources" title="Sources" description="Where this tracker's data comes from.">
-                            <TrackerSourcesSection key={current.id} tracker={current} onSaved={() => onSaved?.()} />
+                            <TrackerSourcesSection key={current.slug} tracker={current} onSaved={() => onSaved?.()} />
                         </DrawerSection>
                     </div>
 

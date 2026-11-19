@@ -319,7 +319,7 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                     const low = isLow(m);
                                     const dimmed = index >= tableData.highlightedCount;
                                     return (
-                                        <Fragment key={m.tracker.id}>
+                                        <Fragment key={m.tracker.slug}>
                                         {filter !== "all" && index === tableData.highlightedCount && (
                                             <tr>
                                                 <td

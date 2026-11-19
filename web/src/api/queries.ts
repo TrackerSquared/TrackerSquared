@@ -54,46 +54,34 @@ export const queries = {
     },
 
     tracker: {
-        stats: (id: number, range: QueryRange) =>
+        stats: (slug: string, range: QueryRange) =>
             queryOptions({
-                queryKey: queryKeys.tracker.stats(id, range),
-                queryFn: () => getTrackerWithStats(id, { range }),
-                retry: retryUnlessNotFound,
-            }),
-        // The same tracker and stats, found by slug in one request. The result
-        // also fills the by-id entry above, which the page reads from then on.
-        statsBySlug: (slug: string, range: QueryRange) =>
-            queryOptions({
-                queryKey: queryKeys.trackers.bySlug(slug, range),
-                queryFn: async ({ client }) => {
-                    const result = await getTrackerWithStats(slug.trim(), { range });
-                    client.setQueryData(queryKeys.tracker.stats(result.tracker.id, range), result);
-                    return result;
-                },
+                queryKey: queryKeys.tracker.stats(slug, range),
+                queryFn: () => getTrackerWithStats(slug, { range }),
                 retry: retryUnlessNotFound,
             }),
         // The window ends when the fetch runs, so a refetch moves it up to now.
-        data: (id: number, range: QueryRange, resolution: Resolution = "auto") =>
+        data: (slug: string, range: QueryRange, resolution: Resolution = "auto") =>
             queryOptions({
-                queryKey: queryKeys.tracker.data(id, range, resolution),
-                queryFn: () => getTrackerData(id, { resolution, ...trackerChartWindow(range, new Date()) }),
+                queryKey: queryKeys.tracker.data(slug, range, resolution),
+                queryFn: () => getTrackerData(slug, { resolution, ...trackerChartWindow(range, new Date()) }),
             }),
-        sources: (id: number) => queryOptions({ queryKey: queryKeys.tracker.sources(id), queryFn: () => getSources(id) }),
-        actions: (id: number) => queryOptions({ queryKey: queryKeys.tracker.actions(id), queryFn: () => getTrackerActions(id) }),
-        automations: (id: number) =>
-            queryOptions({ queryKey: queryKeys.tracker.automations(id), queryFn: () => getTrackerAutomations(id) }),
-        progression: (id: number) =>
-            queryOptions({ queryKey: queryKeys.tracker.progression(id), queryFn: () => getTrackerProgression(id) }),
-        groupEvents: (id: number) =>
-            queryOptions({ queryKey: queryKeys.tracker.groupEvents(id), queryFn: () => getTrackerGroupEvents(id) }),
-        targets: (id: number) => queryOptions({ queryKey: queryKeys.tracker.targets(id), queryFn: () => getTrackerTargets(id) }),
+        sources: (slug: string) => queryOptions({ queryKey: queryKeys.tracker.sources(slug), queryFn: () => getSources(slug) }),
+        actions: (slug: string) => queryOptions({ queryKey: queryKeys.tracker.actions(slug), queryFn: () => getTrackerActions(slug) }),
+        automations: (slug: string) =>
+            queryOptions({ queryKey: queryKeys.tracker.automations(slug), queryFn: () => getTrackerAutomations(slug) }),
+        progression: (slug: string) =>
+            queryOptions({ queryKey: queryKeys.tracker.progression(slug), queryFn: () => getTrackerProgression(slug) }),
+        groupEvents: (slug: string) =>
+            queryOptions({ queryKey: queryKeys.tracker.groupEvents(slug), queryFn: () => getTrackerGroupEvents(slug) }),
+        targets: (slug: string) => queryOptions({ queryKey: queryKeys.tracker.targets(slug), queryFn: () => getTrackerTargets(slug) }),
         // Null when the tracker isn't linked to qui.
-        qui: (id: number) => queryOptions({ queryKey: queryKeys.tracker.qui(id), queryFn: () => getTrackerQui(id) }),
+        qui: (slug: string) => queryOptions({ queryKey: queryKeys.tracker.qui(slug), queryFn: () => getTrackerQui(slug) }),
         // Null when nothing has been saved yet.
-        credentials: (id: number) =>
-            queryOptions({ queryKey: queryKeys.tracker.credentials(id), queryFn: () => getCredentials(id) }),
-        prowlarrIndexers: (id: number) =>
-            queryOptions({ queryKey: queryKeys.tracker.prowlarrIndexers(id), queryFn: () => getTrackerIndexers(id) }),
+        credentials: (slug: string) =>
+            queryOptions({ queryKey: queryKeys.tracker.credentials(slug), queryFn: () => getCredentials(slug) }),
+        prowlarrIndexers: (slug: string) =>
+            queryOptions({ queryKey: queryKeys.tracker.prowlarrIndexers(slug), queryFn: () => getTrackerIndexers(slug) }),
     },
 
     automations: {
@@ -231,17 +219,17 @@ export const queries = {
 
 /**
  * Starts every query the tracker page's sections run, as soon as the tracker's
- * id is known. The sections only mount once the tracker has loaded, so without
+ * slug is known. The sections only mount once the tracker has loaded, so without
  * this their requests would wait for it. Fresh data isn't fetched again.
  */
-export function prefetchTrackerSections(queryClient: QueryClient, id: number): void {
-    void queryClient.prefetchQuery(queries.tracker.sources(id));
-    void queryClient.prefetchQuery(queries.tracker.actions(id));
-    void queryClient.prefetchQuery(queries.tracker.automations(id));
-    void queryClient.prefetchQuery(queries.tracker.progression(id));
-    void queryClient.prefetchQuery(queries.tracker.groupEvents(id));
-    void queryClient.prefetchQuery(queries.tracker.targets(id));
-    void queryClient.prefetchQuery(queries.tracker.qui(id));
-    void queryClient.prefetchQuery(queries.tracker.prowlarrIndexers(id));
+export function prefetchTrackerSections(queryClient: QueryClient, slug: string): void {
+    void queryClient.prefetchQuery(queries.tracker.sources(slug));
+    void queryClient.prefetchQuery(queries.tracker.actions(slug));
+    void queryClient.prefetchQuery(queries.tracker.automations(slug));
+    void queryClient.prefetchQuery(queries.tracker.progression(slug));
+    void queryClient.prefetchQuery(queries.tracker.groupEvents(slug));
+    void queryClient.prefetchQuery(queries.tracker.targets(slug));
+    void queryClient.prefetchQuery(queries.tracker.qui(slug));
+    void queryClient.prefetchQuery(queries.tracker.prowlarrIndexers(slug));
     void queryClient.prefetchQuery(queries.prowlarr.syncProfiles());
 }
