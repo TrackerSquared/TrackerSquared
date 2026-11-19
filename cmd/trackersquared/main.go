@@ -22,8 +22,18 @@ import (
 )
 
 func main() {
+	if err := godotenv.Load(); err != nil {
+		slog.Debug("No .env found")
+	}
+
+	appConfig, err := config.New()
+	if err != nil {
+		slog.Error("Failed to load config", "error", err)
+		return
+	}
+
 	slogHandler := slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
-		Level: slog.LevelDebug,
+		Level: appConfig.LogLevel,
 	})
 	slog.SetDefault(slog.New(slogHandler))
 	slog.Info("starting server", "version", config.Version)
@@ -42,16 +52,6 @@ func main() {
 			return
 		}
 		resetUsername = os.Args[2]
-	}
-
-	if err := godotenv.Load(); err != nil {
-		slog.Debug("No .env found")
-	}
-
-	appConfig, err := config.New()
-	if err != nil {
-		slog.Error("Failed to load config", "error", err)
-		return
 	}
 
 	trackerSquared, err := app.New(ctx, app.Config{

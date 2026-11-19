@@ -24,6 +24,7 @@ type AppConfig struct {
 	MinimumSyncFrequency time.Duration
 	BaseURL              string
 	AllowInsecureCookies bool
+	LogLevel             slog.Level
 }
 
 func New() (*AppConfig, error) {
@@ -89,6 +90,17 @@ func New() (*AppConfig, error) {
 	default:
 		return nil, fmt.Errorf("bad ALLOW_INSECURE_COOKIES value: %s", allowInsecure)
 	}
+
+	level := os.Getenv("LOG_LEVEL")
+	if level == "" {
+		level = "INFO"
+	}
+	var logLevel slog.Level
+	if err := logLevel.UnmarshalText([]byte(level)); err != nil {
+		return nil, fmt.Errorf("unknown log level %s", level)
+	}
+	appConfig.LogLevel = logLevel
+
 	return appConfig, nil
 }
 
