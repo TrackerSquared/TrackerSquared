@@ -24,15 +24,15 @@ func NewNotificationRepository(db *sql.DB) *NotificationRepository {
 
 func (r *NotificationRepository) GetNotification(ctx context.Context, id int64) (*domain.Notification, error) {
 	query := `
-		SELECT id, tracker_id, type, title, message, actions, is_read, created_at, duplication_key
+		SELECT id, tracker_slug, type, title, message, actions, is_read, created_at, duplication_key
 		FROM notifications
 		WHERE id = ?
 	`
 	notification := &domain.Notification{}
 	var actions string
-	err := r.db.QueryRowContext(ctx, query, id).Scan(
+	err := conn(ctx, r.db).QueryRowContext(ctx, query, id).Scan(
 		&notification.ID,
-		&notification.TrackerID,
+		&notification.TrackerSlug,
 		&notification.Type,
 		&notification.Title,
 		&notification.Message,
@@ -60,12 +60,12 @@ func (r *NotificationRepository) GetNotification(ctx context.Context, id int64) 
 
 func (r *NotificationRepository) GetAll(ctx context.Context) ([]*domain.Notification, error) {
 	query := `
-		SELECT id, tracker_id, type, title, message, actions, is_read, created_at, duplication_key
+		SELECT id, tracker_slug, type, title, message, actions, is_read, created_at, duplication_key
 		FROM notifications
 		ORDER BY created_at DESC
 	`
 
-	rows, err := r.db.QueryContext(ctx, query)
+	rows, err := conn(ctx, r.db).QueryContext(ctx, query)
 	if err != nil {
 		return nil, err
 	}
@@ -77,7 +77,7 @@ func (r *NotificationRepository) GetAll(ctx context.Context) ([]*domain.Notifica
 		var actions string
 		err := rows.Scan(
 			&notification.ID,
-			&notification.TrackerID,
+			&notification.TrackerSlug,
 			&notification.Type,
 			&notification.Title,
 			&notification.Message,
@@ -105,13 +105,13 @@ func (r *NotificationRepository) GetAll(ctx context.Context) ([]*domain.Notifica
 
 func (r *NotificationRepository) GetUnread(ctx context.Context) ([]*domain.Notification, error) {
 	query := `
-		SELECT id, tracker_id, type, title, message, actions, is_read, created_at, duplication_key
+		SELECT id, tracker_slug, type, title, message, actions, is_read, created_at, duplication_key
 		FROM notifications
 		WHERE is_read = 0
 		ORDER BY created_at DESC
 	`
 
-	rows, err := r.db.QueryContext(ctx, query)
+	rows, err := conn(ctx, r.db).QueryContext(ctx, query)
 	if err != nil {
 		return nil, err
 	}
@@ -123,7 +123,7 @@ func (r *NotificationRepository) GetUnread(ctx context.Context) ([]*domain.Notif
 		var actions string
 		err := rows.Scan(
 			&notification.ID,
-			&notification.TrackerID,
+			&notification.TrackerSlug,
 			&notification.Type,
 			&notification.Title,
 			&notification.Message,
@@ -151,7 +151,7 @@ func (r *NotificationRepository) GetUnread(ctx context.Context) ([]*domain.Notif
 
 func (r *NotificationRepository) Create(ctx context.Context, notification *domain.Notification) error {
 	query := `
-	INSERT INTO notifications(tracker_id, type, title, message, actions, is_read, created_at, duplication_key)
+	INSERT INTO notifications(tracker_slug, type, title, message, actions, is_read, created_at, duplication_key)
 	VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 	`
 	now := time.Now().UTC()
@@ -159,8 +159,8 @@ func (r *NotificationRepository) Create(ctx context.Context, notification *domai
 	if err != nil {
 		return err
 	}
-	result, err := r.db.ExecContext(ctx, query,
-		notification.TrackerID,
+	result, err := conn(ctx, r.db).ExecContext(ctx, query,
+		notification.TrackerSlug,
 		notification.Type,
 		notification.Title,
 		notification.Message,
@@ -199,7 +199,7 @@ func (r *NotificationRepository) SetIsRead(ctx context.Context, notificationID i
 	SET is_read = ?
 	WHERE id = ?
 	`
-	result, err := r.db.ExecContext(ctx, query,
+	result, err := conn(ctx, r.db).ExecContext(ctx, query,
 		isRead,
 		notificationID,
 	)
@@ -222,7 +222,7 @@ func (r *NotificationRepository) SetIsRead(ctx context.Context, notificationID i
 func (r *NotificationRepository) Delete(ctx context.Context, id int64) error {
 	query := `DELETE FROM notifications WHERE id = ?`
 
-	result, err := r.db.ExecContext(ctx, query, id)
+	result, err := conn(ctx, r.db).ExecContext(ctx, query, id)
 	if err != nil {
 		return err
 	}

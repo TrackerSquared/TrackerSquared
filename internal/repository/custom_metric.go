@@ -23,17 +23,17 @@ func NewCustomMetricRepository(db *sql.DB) *CustomMetricRepository {
 	}
 }
 
-func (r *CustomMetricRepository) GetByKey(ctx context.Context, key string, trackerID int64) (*domain.CustomMetric, error) {
+func (r *CustomMetricRepository) GetByKey(ctx context.Context, key string, trackerSlug string) (*domain.CustomMetric, error) {
 	query := `
-		SELECT tracker_id, metric_key, value, type, updated_at
+		SELECT tracker_slug, metric_key, value, type, updated_at
 		FROM tracker_custom_metrics
-		WHERE metric_key = ? AND tracker_id = ?
+		WHERE metric_key = ? AND tracker_slug = ?
 	`
 
 	metric := &domain.CustomMetric{}
 	db := conn(ctx, r.db)
-	err := db.QueryRowContext(ctx, query, key, trackerID).Scan(
-		&metric.TrackerID,
+	err := db.QueryRowContext(ctx, query, key, trackerSlug).Scan(
+		&metric.TrackerSlug,
 		&metric.Key,
 		&metric.Value,
 		&metric.Type,
@@ -50,15 +50,15 @@ func (r *CustomMetricRepository) GetByKey(ctx context.Context, key string, track
 	return metric, nil
 }
 
-func (r *CustomMetricRepository) GetByTracker(ctx context.Context, trackerID int64) ([]*domain.CustomMetric, error) {
+func (r *CustomMetricRepository) GetByTracker(ctx context.Context, trackerSlug string) ([]*domain.CustomMetric, error) {
 	query := `
-		SELECT tracker_id, metric_key, value, type, updated_at
+		SELECT tracker_slug, metric_key, value, type, updated_at
 		FROM tracker_custom_metrics
-		WHERE tracker_id = ?
+		WHERE tracker_slug = ?
 	`
 
 	db := conn(ctx, r.db)
-	rows, err := db.QueryContext(ctx, query, trackerID)
+	rows, err := db.QueryContext(ctx, query, trackerSlug)
 	if err != nil {
 		return nil, err
 	}
@@ -68,7 +68,7 @@ func (r *CustomMetricRepository) GetByTracker(ctx context.Context, trackerID int
 	for rows.Next() {
 		metric := &domain.CustomMetric{}
 		err := rows.Scan(
-			&metric.TrackerID,
+			&metric.TrackerSlug,
 			&metric.Key,
 			&metric.Value,
 			&metric.Type,
@@ -86,9 +86,9 @@ func (r *CustomMetricRepository) GetByTracker(ctx context.Context, trackerID int
 	return metrics, nil
 }
 
-func (r *CustomMetricRepository) Get(ctx context.Context) (map[int64][]*domain.CustomMetric, error) {
+func (r *CustomMetricRepository) Get(ctx context.Context) (map[string][]*domain.CustomMetric, error) {
 	query := `
-		SELECT tracker_id, metric_key, value, type, updated_at
+		SELECT tracker_slug, metric_key, value, type, updated_at
 		FROM tracker_custom_metrics
 	`
 	db := conn(ctx, r.db)
@@ -98,11 +98,11 @@ func (r *CustomMetricRepository) Get(ctx context.Context) (map[int64][]*domain.C
 	}
 	defer rows.Close()
 
-	customTrackerMetrics := make(map[int64][]*domain.CustomMetric)
+	customTrackerMetrics := make(map[string][]*domain.CustomMetric)
 	for rows.Next() {
 		metric := &domain.CustomMetric{}
 		err := rows.Scan(
-			&metric.TrackerID,
+			&metric.TrackerSlug,
 			&metric.Key,
 			&metric.Value,
 			&metric.Type,
@@ -111,7 +111,7 @@ func (r *CustomMetricRepository) Get(ctx context.Context) (map[int64][]*domain.C
 		if err != nil {
 			return nil, err
 		}
-		customTrackerMetrics[metric.TrackerID] = append(customTrackerMetrics[metric.TrackerID], metric)
+		customTrackerMetrics[metric.TrackerSlug] = append(customTrackerMetrics[metric.TrackerSlug], metric)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -121,9 +121,9 @@ func (r *CustomMetricRepository) Get(ctx context.Context) (map[int64][]*domain.C
 
 func (r *CustomMetricRepository) Upsert(ctx context.Context, metric *domain.CustomMetric) (*domain.CustomMetric, error) {
 	query := `
-	INSERT INTO tracker_custom_metrics(tracker_id, metric_key, value, type, updated_at)
+	INSERT INTO tracker_custom_metrics(tracker_slug, metric_key, value, type, updated_at)
 	VALUES (?, ?, ?, ?, ?)
-	ON CONFLICT (tracker_id, metric_key) DO UPDATE SET
+	ON CONFLICT (tracker_slug, metric_key) DO UPDATE SET
 		value = excluded.value,
 		type = excluded.type,
 		updated_at = excluded.updated_at;
@@ -132,7 +132,7 @@ func (r *CustomMetricRepository) Upsert(ctx context.Context, metric *domain.Cust
 	now := time.Now().UTC()
 	db := conn(ctx, r.db)
 	_, err := db.ExecContext(ctx, query,
-		metric.TrackerID,
+		metric.TrackerSlug,
 		metric.Key,
 		metric.Value,
 		metric.Type,
@@ -152,10 +152,10 @@ func (r *CustomMetricRepository) Upsert(ctx context.Context, metric *domain.Cust
 	return metric, nil
 }
 
-func (r *CustomMetricRepository) Delete(ctx context.Context, trackerID int64, key string) error {
-	query := `DELETE FROM tracker_custom_metrics WHERE metric_key = ? AND tracker_id = ?`
+func (r *CustomMetricRepository) Delete(ctx context.Context, trackerSlug string, key string) error {
+	query := `DELETE FROM tracker_custom_metrics WHERE metric_key = ? AND tracker_slug = ?`
 	db := conn(ctx, r.db)
-	result, err := db.ExecContext(ctx, query, key, trackerID)
+	result, err := db.ExecContext(ctx, query, key, trackerSlug)
 	if err != nil {
 		return err
 	}

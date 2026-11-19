@@ -27,14 +27,14 @@ func NewProwlarrRepository(
 	}
 }
 
-func (r *ProwlarrRepository) GetByTrackerID(ctx context.Context, trackerID int64) (*domain.TrackerProwlarrIds, error) {
+func (r *ProwlarrRepository) GetByTrackerSlug(ctx context.Context, trackerSlug string) (*domain.TrackerProwlarrIds, error) {
 	query := `
 		SELECT prowlarr_id
 		FROM prowlarr_indexers
-		WHERE tracker_id = ?
+		WHERE tracker_slug = ?
 	`
 
-	rows, err := r.db.QueryContext(ctx, query, trackerID)
+	rows, err := conn(ctx, r.db).QueryContext(ctx, query, trackerSlug)
 	if err != nil {
 		return nil, err
 	}
@@ -53,33 +53,33 @@ func (r *ProwlarrRepository) GetByTrackerID(ctx context.Context, trackerID int64
 		return nil, err
 	}
 
-	return &domain.TrackerProwlarrIds{TrackerID: trackerID, ProwlarrIDs: prowlarrIDs}, nil
+	return &domain.TrackerProwlarrIds{TrackerSlug: trackerSlug, ProwlarrIDs: prowlarrIDs}, nil
 }
 
-func (r *ProwlarrRepository) Get(ctx context.Context) (map[int64]*domain.TrackerProwlarrIds, error) {
+func (r *ProwlarrRepository) Get(ctx context.Context) (map[string]*domain.TrackerProwlarrIds, error) {
 	query := `
-		SELECT tracker_id, prowlarr_id
+		SELECT tracker_slug, prowlarr_id
 		FROM prowlarr_indexers
 	`
 
-	rows, err := r.db.QueryContext(ctx, query)
+	rows, err := conn(ctx, r.db).QueryContext(ctx, query)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
-	ids := make(map[int64]*domain.TrackerProwlarrIds)
+	ids := make(map[string]*domain.TrackerProwlarrIds)
 	for rows.Next() {
-		trackerID := int64(0)
+		trackerSlug := ""
 		prowlarrID := int64(0)
-		err = rows.Scan(&trackerID, &prowlarrID)
+		err = rows.Scan(&trackerSlug, &prowlarrID)
 		if err != nil {
 			return nil, err
 		}
-		slog.Info("tp", "tracker_id", trackerID, "prowlarr_id", prowlarrID)
-		trackersIDs, exists := ids[trackerID]
+		slog.Info("tp", "tracker_slug", trackerSlug, "prowlarr_id", prowlarrID)
+		trackersIDs, exists := ids[trackerSlug]
 		if !exists {
-			ids[trackerID] = &domain.TrackerProwlarrIds{TrackerID: trackerID, ProwlarrIDs: []int64{prowlarrID}}
+			ids[trackerSlug] = &domain.TrackerProwlarrIds{TrackerSlug: trackerSlug, ProwlarrIDs: []int64{prowlarrID}}
 		} else {
 			trackersIDs.ProwlarrIDs = append(trackersIDs.ProwlarrIDs, prowlarrID)
 		}
@@ -96,7 +96,7 @@ func (r *ProwlarrRepository) Get(ctx context.Context) (map[int64]*domain.Tracker
 
 func (r *ProwlarrRepository) Create(ctx context.Context, prowlarrIDs *domain.TrackerProwlarrIds) error {
 	query := `
-	INSERT INTO prowlarr_indexers(tracker_id, prowlarr_id)
+	INSERT INTO prowlarr_indexers(tracker_slug, prowlarr_id)
 	VALUES (?, ?)
 	`
 
@@ -104,7 +104,7 @@ func (r *ProwlarrRepository) Create(ctx context.Context, prowlarrIDs *domain.Tra
 		db := conn(ctx, r.db)
 		for _, pID := range prowlarrIDs.ProwlarrIDs {
 			_, err := db.ExecContext(ctx, query,
-				prowlarrIDs.TrackerID,
+				prowlarrIDs.TrackerSlug,
 				pID,
 			)
 			if err != nil {
@@ -125,10 +125,10 @@ func (r *ProwlarrRepository) Create(ctx context.Context, prowlarrIDs *domain.Tra
 	return err
 }
 
-func (r *ProwlarrRepository) Delete(ctx context.Context, trackerID int64) error {
-	query := `DELETE FROM prowlarr_indexers WHERE tracker_id = ?`
+func (r *ProwlarrRepository) Delete(ctx context.Context, trackerSlug string) error {
+	query := `DELETE FROM prowlarr_indexers WHERE tracker_slug = ?`
 
-	result, err := r.db.ExecContext(ctx, query, trackerID)
+	result, err := conn(ctx, r.db).ExecContext(ctx, query, trackerSlug)
 	if err != nil {
 		return err
 	}

@@ -26,34 +26,30 @@ func newTestDB(t *testing.T) *sql.DB {
 	return db
 }
 
-// seedTracker inserts a tracker with url https://<slug>.example and returns its id.
-func seedTracker(t *testing.T, db *sql.DB, slug string, active bool) int64 {
+// seedTracker inserts a tracker with url https://<slug>.example and returns its slug.
+func seedTracker(t *testing.T, db *sql.DB, slug string, active bool) string {
 	t.Helper()
-	res, err := db.Exec(`INSERT INTO trackers (name, url, slug, is_active) VALUES (?, ?, ?, ?)`,
+	_, err := db.Exec(`INSERT INTO trackers (name, url, slug, is_active) VALUES (?, ?, ?, ?)`,
 		"tracker "+slug, fmt.Sprintf("https://%s.example", strings.ToLower(slug)), slug, active)
 	if err != nil {
 		t.Fatalf("seed tracker %s: %v", slug, err)
 	}
-	id, err := res.LastInsertId()
-	if err != nil {
-		t.Fatalf("seed tracker id: %v", err)
-	}
-	return id
+	return slug
 }
 
 // setLastSync writes trackers.last_sync directly, bypassing the repository under test.
-func setLastSync(t *testing.T, db *sql.DB, trackerID int64, ts time.Time) {
+func setLastSync(t *testing.T, db *sql.DB, trackerSlug string, ts time.Time) {
 	t.Helper()
-	if _, err := db.Exec(`UPDATE trackers SET last_sync = ? WHERE id = ?`, ts.UTC().Format(time.DateTime), trackerID); err != nil {
+	if _, err := db.Exec(`UPDATE trackers SET last_sync = ? WHERE slug = ?`, ts.UTC().Format(time.DateTime), trackerSlug); err != nil {
 		t.Fatalf("set last_sync: %v", err)
 	}
 }
 
-func seedSource(t *testing.T, db *sql.DB, trackerID int64, source domain.DataSource, frequencySeconds int64) {
+func seedSource(t *testing.T, db *sql.DB, trackerSlug string, source domain.DataSource, frequencySeconds int64) {
 	t.Helper()
-	if _, err := db.Exec(`INSERT INTO tracker_sources (tracker_id, source, frequency) VALUES (?, ?, ?)`,
-		trackerID, source, frequencySeconds); err != nil {
-		t.Fatalf("seed source %s for tracker %d: %v", source, trackerID, err)
+	if _, err := db.Exec(`INSERT INTO tracker_sources (tracker_slug, source, frequency) VALUES (?, ?, ?)`,
+		trackerSlug, source, frequencySeconds); err != nil {
+		t.Fatalf("seed source %s for tracker %s: %v", source, trackerSlug, err)
 	}
 }
 
@@ -65,14 +61,14 @@ func seedCreds(t *testing.T, db *sql.DB, creds domain.Credentials) {
 		t.Fatalf("NewCredentialRepository: %v", err)
 	}
 	if err := repo.Create(context.Background(), &creds); err != nil {
-		t.Fatalf("seed creds for tracker %d: %v", creds.TrackerID, err)
+		t.Fatalf("seed creds for tracker %s: %v", creds.TrackerSlug, err)
 	}
 }
 
-func seedTarget(t *testing.T, db *sql.DB, trackerID int64, targetType domain.TargetType, ref string) int64 {
+func seedTarget(t *testing.T, db *sql.DB, trackerSlug string, targetType domain.TargetType, ref string) int64 {
 	t.Helper()
-	res, err := db.Exec(`INSERT INTO targets (tracker_id, target_type, target_ref) VALUES (?, ?, ?)`,
-		trackerID, targetType, ref)
+	res, err := db.Exec(`INSERT INTO targets (tracker_slug, target_type, target_ref) VALUES (?, ?, ?)`,
+		trackerSlug, targetType, ref)
 	if err != nil {
 		t.Fatalf("seed target: %v", err)
 	}
@@ -156,7 +152,7 @@ func TestHarness(t *testing.T) {
 	db := newTestDB(t)
 	id := seedTracker(t, db, "abc", true)
 	seedSource(t, db, id, domain.UserscriptSource, 3600)
-	seedCreds(t, db, domain.Credentials{TrackerID: id, APIKey: "k"})
+	seedCreds(t, db, domain.Credentials{TrackerSlug: id, APIKey: "k"})
 	seedTarget(t, db, id, domain.UserGroupTarget, "Member")
 	setLastSync(t, db, id, time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC))
 

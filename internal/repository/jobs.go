@@ -29,7 +29,7 @@ func (r *JobsRepository) GetJobs(ctx context.Context) ([]*domain.Job, error) {
 		FROM scheduled_jobs
 	`
 
-	rows, err := r.db.QueryContext(ctx, query)
+	rows, err := conn(ctx, r.db).QueryContext(ctx, query)
 	if err != nil {
 		return nil, err
 	}
@@ -67,7 +67,7 @@ func (r *JobsRepository) Create(ctx context.Context, job *domain.Job) error {
 	VALUES (?, ?, ?, ?, ?)
 	`
 
-	_, err := r.db.ExecContext(ctx, query,
+	_, err := conn(ctx, r.db).ExecContext(ctx, query,
 		job.Category,
 		job.Payload,
 		job.LastRun.UTC().Format(time.RFC3339),
@@ -91,7 +91,7 @@ func (r *JobsRepository) Create(ctx context.Context, job *domain.Job) error {
 func (r *JobsRepository) Delete(ctx context.Context, id int64) error {
 	query := `DELETE FROM scheduled_jobs WHERE id = ?`
 
-	_, err := r.db.ExecContext(ctx, query, id)
+	_, err := conn(ctx, r.db).ExecContext(ctx, query, id)
 	if err != nil {
 		return err
 	}
@@ -104,7 +104,7 @@ func (r *JobsRepository) UpdateRunTimes(ctx context.Context, id int64, lastRun t
 	UPDATE scheduled_jobs SET last_run = ?, next_run = ? WHERE id = ?
 	`
 
-	_, err := r.db.ExecContext(ctx, query,
+	_, err := conn(ctx, r.db).ExecContext(ctx, query,
 		lastRun.UTC().Format(time.RFC3339),
 		nextRun.UTC().Format(time.RFC3339),
 		id,
@@ -121,7 +121,7 @@ func (r *JobsRepository) Update(ctx context.Context, job *domain.Job) error {
 	WHERE id = ?
 	`
 
-	_, err := r.db.ExecContext(ctx, query,
+	_, err := conn(ctx, r.db).ExecContext(ctx, query,
 		job.Category,
 		job.Payload,
 		job.LastRun.UTC().Format(time.DateTime),

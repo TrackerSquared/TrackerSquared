@@ -14,12 +14,12 @@ func TestSourcesEnableAndList(t *testing.T) {
 	t1, t2 := seedTracker(t, db, "one", true), seedTracker(t, db, "two", true)
 
 	for _, s := range []struct {
-		tracker int64
+		tracker string
 		source  domain.DataSource
 		freq    int64
 	}{{t1, domain.APISource, 600}, {t1, domain.UserscriptSource, 86400}, {t2, domain.QuiSource, 7200}} {
 		if err := repo.EnableSource(ctx, s.tracker, s.source, s.freq); err != nil {
-			t.Fatalf("EnableSource(%d, %s): %v", s.tracker, s.source, err)
+			t.Fatalf("EnableSource(%s, %s): %v", s.tracker, s.source, err)
 		}
 	}
 
@@ -81,7 +81,7 @@ func TestSourcesUpdate(t *testing.T) {
 	if err := repo.Update(ctx, tr, domain.APISource, 1800); err != nil {
 		t.Fatalf("Update: %v", err)
 	}
-	if n := rowCount(t, db, "tracker_sources", "tracker_id = ? AND source = ? AND frequency = 1800", tr, domain.APISource); n != 1 {
+	if n := rowCount(t, db, "tracker_sources", "tracker_slug = ? AND source = ? AND frequency = 1800", tr, domain.APISource); n != 1 {
 		t.Errorf("updated rows = %d, want 1", n)
 	}
 
@@ -104,7 +104,7 @@ func TestSourcesDisable(t *testing.T) {
 	if err := repo.DisableSource(ctx, t1, domain.APISource); err != nil {
 		t.Fatalf("DisableSource: %v", err)
 	}
-	if n := rowCount(t, db, "tracker_sources", "tracker_id = ? AND source = ?", t1, domain.APISource); n != 0 {
+	if n := rowCount(t, db, "tracker_sources", "tracker_slug = ? AND source = ?", t1, domain.APISource); n != 0 {
 		t.Errorf("disabled source still present")
 	}
 	if n := rowCount(t, db, "tracker_sources", ""); n != 2 {

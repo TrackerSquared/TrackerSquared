@@ -18,7 +18,7 @@ var baseTime = time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
 func ptr[T any](v T) *T { return &v }
 
 // setupDataPoints returns a repo on a fresh migrated DB with two trackers.
-func setupDataPoints(t *testing.T) (*DataPointRepository, *sql.DB, int64, int64) {
+func setupDataPoints(t *testing.T) (*DataPointRepository, *sql.DB, string, string) {
 	t.Helper()
 	db, err := database.NewDatabase(t.TempDir())
 	if err != nil {
@@ -26,22 +26,22 @@ func setupDataPoints(t *testing.T) (*DataPointRepository, *sql.DB, int64, int64)
 	}
 	t.Cleanup(func() { db.Close() })
 
-	ids := make([]int64, 2)
+	ids := make([]string, 2)
 	for i := range ids {
-		res, err := db.Exec(`INSERT INTO trackers (name, url, slug) VALUES (?, ?, ?)`,
-			fmt.Sprintf("tracker%d", i), fmt.Sprintf("https://t%d.example", i), fmt.Sprintf("t%d", i))
+		ids[i] = fmt.Sprintf("t%d", i)
+		_, err := db.Exec(`INSERT INTO trackers (name, url, slug) VALUES (?, ?, ?)`,
+			fmt.Sprintf("tracker%d", i), fmt.Sprintf("https://t%d.example", i), ids[i])
 		if err != nil {
 			t.Fatalf("insert tracker: %v", err)
 		}
-		ids[i], _ = res.LastInsertId()
 	}
 	return NewDataPointRepository(db, NewTransactor(db)), db, ids[0], ids[1]
 }
 
 // fullPoint returns a point with every data field set.
-func fullPoint(trackerID int64, ts time.Time, source domain.DataSource) *domain.DataPoint {
+func fullPoint(trackerSlug string, ts time.Time, source domain.DataSource) *domain.DataPoint {
 	return &domain.DataPoint{
-		TrackerID:     trackerID,
+		TrackerSlug:   trackerSlug,
 		Timestamp:     ts,
 		DataSource:    source,
 		Upload:        ptr(int64(1000)),
@@ -67,16 +67,16 @@ func mustCreate(t *testing.T, repo *DataPointRepository, dps ...*domain.DataPoin
 }
 
 func key(dp *domain.DataPoint) domain.DataPoint {
-	return domain.DataPoint{TrackerID: dp.TrackerID, Timestamp: dp.Timestamp, DataSource: dp.DataSource}
+	return domain.DataPoint{TrackerSlug: dp.TrackerSlug, Timestamp: dp.Timestamp, DataSource: dp.DataSource}
 }
 
 // snapshot dumps the whole data_points table so tests can assert "no changes".
 func snapshot(t *testing.T, db *sql.DB) []string {
 	t.Helper()
-	rows, err := db.Query(`SELECT quote(tracker_id), quote(timestamp), quote(source), quote(upload), quote(download),
+	rows, err := db.Query(`SELECT quote(tracker_slug), quote(timestamp), quote(source), quote(upload), quote(download),
 		quote(bonus_points), quote(seeding), quote(seedsize), quote(uploads), quote(snatched), quote(tokens),
 		quote(required_ratio), quote(average_seedtime)
-		FROM data_points ORDER BY tracker_id, timestamp, source`)
+		FROM data_points ORDER BY tracker_slug, timestamp, source`)
 	if err != nil {
 		t.Fatalf("snapshot: %v", err)
 	}
@@ -106,9 +106,9 @@ func assertUnchanged(t *testing.T, db *sql.DB, before []string) {
 	}
 }
 
-func exists(t *testing.T, repo *DataPointRepository, trackerID int64, ts time.Time, source domain.DataSource) bool {
+func exists(t *testing.T, repo *DataPointRepository, trackerSlug string, ts time.Time, source domain.DataSource) bool {
 	t.Helper()
-	_, err := repo.GetByPK(context.Background(), trackerID, ts, source)
+	_, err := repo.GetByPK(context.Background(), trackerSlug, ts, source)
 	if errors.Is(err, domain.ErrNotFound) {
 		return false
 	}
@@ -118,11 +118,11 @@ func exists(t *testing.T, repo *DataPointRepository, trackerID int64, ts time.Ti
 	return true
 }
 
-func mustGet(t *testing.T, repo *DataPointRepository, trackerID int64, ts time.Time, source domain.DataSource) *domain.DataPoint {
+func mustGet(t *testing.T, repo *DataPointRepository, trackerSlug string, ts time.Time, source domain.DataSource) *domain.DataPoint {
 	t.Helper()
-	dp, err := repo.GetByPK(context.Background(), trackerID, ts, source)
+	dp, err := repo.GetByPK(context.Background(), trackerSlug, ts, source)
 	if err != nil {
-		t.Fatalf("GetByPK(%d, %v, %s): %v", trackerID, ts, source, err)
+		t.Fatalf("GetByPK(%s, %v, %s): %v", trackerSlug, ts, source, err)
 	}
 	return dp
 }
@@ -145,7 +145,7 @@ func assertPointErr(t *testing.T, err error, want domain.DataPoint, target error
 	if !errors.As(err, &dpErr) {
 		t.Fatalf("want *domain.DataPointError, got %T: %v", err, err)
 	}
-	if p, w := dpErr.Point, want.PK(); p.TrackerID != w.TrackerID || p.DataSource != w.DataSource || !p.Timestamp.Equal(w.Timestamp) {
+	if p, w := dpErr.Point, want.PK(); p.TrackerSlug != w.TrackerSlug || p.DataSource != w.DataSource || !p.Timestamp.Equal(w.Timestamp) {
 		t.Errorf("failed point = %+v, want %+v", p, w)
 	}
 }
@@ -167,11 +167,11 @@ func TestBulkDelete(t *testing.T) {
 		}
 		assertCount(t, n, 3)
 		for _, dp := range []*domain.DataPoint{a, b, c} {
-			if exists(t, repo, dp.TrackerID, dp.Timestamp, dp.DataSource) {
+			if exists(t, repo, dp.TrackerSlug, dp.Timestamp, dp.DataSource) {
 				t.Errorf("point %v still exists", key(dp))
 			}
 		}
-		if !exists(t, repo, keep.TrackerID, keep.Timestamp, keep.DataSource) {
+		if !exists(t, repo, keep.TrackerSlug, keep.Timestamp, keep.DataSource) {
 			t.Errorf("unrelated point was deleted")
 		}
 	})
@@ -184,7 +184,7 @@ func TestBulkDelete(t *testing.T) {
 		before := snapshot(t, db)
 
 		// missing key sits in the middle so the reported point can't just be first/last
-		missing := domain.DataPoint{TrackerID: t1, Timestamp: baseTime.Add(2 * time.Hour), DataSource: domain.APISource}
+		missing := domain.DataPoint{TrackerSlug: t1, Timestamp: baseTime.Add(2 * time.Hour), DataSource: domain.APISource}
 		n, err := repo.BulkDelete(ctx, []domain.DataPoint{key(a), missing, key(b)})
 		assertPointErr(t, err, missing, domain.ErrNotFound)
 		assertCount(t, n, 0)
@@ -219,7 +219,7 @@ func TestBulkClearFields(t *testing.T) {
 			t.Fatalf("BulkClearFields: %v", err)
 		}
 		assertCount(t, n, 1)
-		got := mustGet(t, repo, a.TrackerID, a.Timestamp, a.DataSource)
+		got := mustGet(t, repo, a.TrackerSlug, a.Timestamp, a.DataSource)
 		if got.Upload != nil || got.Tokens != nil {
 			t.Errorf("upload/tokens not cleared: upload=%v tokens=%v", got.Upload, got.Tokens)
 		}
@@ -239,18 +239,18 @@ func TestBulkClearFields(t *testing.T) {
 			t.Fatalf("BulkClearFields: %v", err)
 		}
 		assertCount(t, n, 1)
-		got := mustGet(t, repo, a.TrackerID, a.Timestamp, a.DataSource)
+		got := mustGet(t, repo, a.TrackerSlug, a.Timestamp, a.DataSource)
 		assertSameValues(t, a, got)
 	})
 
 	t.Run("rows emptied by clearing are deleted, others kept", func(t *testing.T) {
 		repo, _, t1, t2 := setupDataPoints(t)
-		emptied := &domain.DataPoint{TrackerID: t1, Timestamp: baseTime, DataSource: domain.APISource,
+		emptied := &domain.DataPoint{TrackerSlug: t1, Timestamp: baseTime, DataSource: domain.APISource,
 			Upload: ptr(int64(1)), Download: ptr(int64(2))}
-		kept := &domain.DataPoint{TrackerID: t2, Timestamp: baseTime, DataSource: domain.APISource,
+		kept := &domain.DataPoint{TrackerSlug: t2, Timestamp: baseTime, DataSource: domain.APISource,
 			Upload: ptr(int64(1)), Download: ptr(int64(2)), Seeding: ptr(7)}
 		// all-NULL row that is not part of the request must survive
-		unrelated := &domain.DataPoint{TrackerID: t1, Timestamp: baseTime.Add(time.Hour), DataSource: domain.APISource}
+		unrelated := &domain.DataPoint{TrackerSlug: t1, Timestamp: baseTime.Add(time.Hour), DataSource: domain.APISource}
 		mustCreate(t, repo, emptied, kept, unrelated)
 
 		n, err := repo.BulkClearFields(ctx, []domain.DataPoint{key(emptied), key(kept)}, []string{"upload", "download"})
@@ -259,27 +259,27 @@ func TestBulkClearFields(t *testing.T) {
 		}
 		// rows deleted because they became empty still count as affected
 		assertCount(t, n, 2)
-		if exists(t, repo, emptied.TrackerID, emptied.Timestamp, emptied.DataSource) {
+		if exists(t, repo, emptied.TrackerSlug, emptied.Timestamp, emptied.DataSource) {
 			t.Errorf("all-NULL row was not deleted")
 		}
-		got := mustGet(t, repo, kept.TrackerID, kept.Timestamp, kept.DataSource)
+		got := mustGet(t, repo, kept.TrackerSlug, kept.Timestamp, kept.DataSource)
 		if got.Upload != nil || got.Download != nil || got.Seeding == nil || *got.Seeding != 7 {
 			t.Errorf("kept row wrong: %+v", got)
 		}
-		if !exists(t, repo, unrelated.TrackerID, unrelated.Timestamp, unrelated.DataSource) {
+		if !exists(t, repo, unrelated.TrackerSlug, unrelated.Timestamp, unrelated.DataSource) {
 			t.Errorf("unrelated all-NULL row was deleted")
 		}
 	})
 
 	t.Run("missing key rolls back and reports the failing point", func(t *testing.T) {
 		repo, db, t1, _ := setupDataPoints(t)
-		a := &domain.DataPoint{TrackerID: t1, Timestamp: baseTime, DataSource: domain.APISource, Upload: ptr(int64(1))}
+		a := &domain.DataPoint{TrackerSlug: t1, Timestamp: baseTime, DataSource: domain.APISource, Upload: ptr(int64(1))}
 		b := fullPoint(t1, baseTime.Add(time.Hour), domain.APISource)
 		mustCreate(t, repo, a, b)
 		before := snapshot(t, db)
 
 		// same tracker+timestamp as a, different source
-		missing := domain.DataPoint{TrackerID: t1, Timestamp: baseTime, DataSource: domain.QuiSource}
+		missing := domain.DataPoint{TrackerSlug: t1, Timestamp: baseTime, DataSource: domain.QuiSource}
 		n, err := repo.BulkClearFields(ctx, []domain.DataPoint{key(a), missing, key(b)}, []string{"upload"})
 		assertPointErr(t, err, missing, domain.ErrNotFound)
 		assertCount(t, n, 0)
@@ -287,7 +287,7 @@ func TestBulkClearFields(t *testing.T) {
 	})
 
 	t.Run("invalid field names", func(t *testing.T) {
-		for _, field := range []string{"source", "tracker_id", "timestamp", "x; DROP TABLE data_points", "", "UPLOAD"} {
+		for _, field := range []string{"source", "tracker_slug", "timestamp", "x; DROP TABLE data_points", "", "UPLOAD"} {
 			t.Run(field, func(t *testing.T) {
 				repo, db, t1, _ := setupDataPoints(t)
 				a := fullPoint(t1, baseTime, domain.APISource)
@@ -357,10 +357,10 @@ func TestBulkSetSource(t *testing.T) {
 		}
 		assertCount(t, n, 2)
 		for _, dp := range []*domain.DataPoint{a, b} {
-			if exists(t, repo, dp.TrackerID, dp.Timestamp, dp.DataSource) {
+			if exists(t, repo, dp.TrackerSlug, dp.Timestamp, dp.DataSource) {
 				t.Errorf("old key %v still present", key(dp))
 			}
-			got := mustGet(t, repo, dp.TrackerID, dp.Timestamp, domain.UserscriptSource)
+			got := mustGet(t, repo, dp.TrackerSlug, dp.Timestamp, domain.UserscriptSource)
 			want := *dp
 			want.DataSource = domain.UserscriptSource
 			assertSameValues(t, &want, got)
@@ -388,7 +388,7 @@ func TestBulkSetSource(t *testing.T) {
 		mustCreate(t, repo, a)
 		before := snapshot(t, db)
 
-		missing := domain.DataPoint{TrackerID: t1, Timestamp: baseTime.Add(time.Hour), DataSource: domain.APISource}
+		missing := domain.DataPoint{TrackerSlug: t1, Timestamp: baseTime.Add(time.Hour), DataSource: domain.APISource}
 		n, err := repo.BulkSetSource(ctx, []domain.DataPoint{key(a), missing}, domain.QuiSource)
 		assertPointErr(t, err, missing, domain.ErrNotFound)
 		assertCount(t, n, 0)
@@ -401,7 +401,7 @@ func TestBulkSetSource(t *testing.T) {
 		mustCreate(t, repo, a)
 		before := snapshot(t, db)
 
-		agg := domain.DataPoint{TrackerID: t1, Timestamp: baseTime, DataSource: "aggregated"}
+		agg := domain.DataPoint{TrackerSlug: t1, Timestamp: baseTime, DataSource: "aggregated"}
 		n, err := repo.BulkSetSource(ctx, []domain.DataPoint{agg}, domain.QuiSource)
 		assertPointErr(t, err, agg, domain.ErrNotFound)
 		assertCount(t, n, 0)
@@ -448,7 +448,7 @@ func TestBulkKeyMatchingNormalisesTimestamp(t *testing.T) {
 			a := fullPoint(t1, baseTime, domain.APISource)
 			mustCreate(t, repo, a)
 
-			k := domain.DataPoint{TrackerID: t1, Timestamp: fuzzy, DataSource: domain.APISource}
+			k := domain.DataPoint{TrackerSlug: t1, Timestamp: fuzzy, DataSource: domain.APISource}
 			n, err := tt.run(repo, []domain.DataPoint{k})
 			if err != nil {
 				t.Fatalf("%s: %v", tt.name, err)
@@ -461,7 +461,7 @@ func TestBulkKeyMatchingNormalisesTimestamp(t *testing.T) {
 
 		t.Run(tt.name+" error echoes caller's key", func(t *testing.T) {
 			repo, _, t1, _ := setupDataPoints(t)
-			missing := domain.DataPoint{TrackerID: t1, Timestamp: fuzzy, DataSource: domain.APISource}
+			missing := domain.DataPoint{TrackerSlug: t1, Timestamp: fuzzy, DataSource: domain.APISource}
 			_, err := tt.run(repo, []domain.DataPoint{missing})
 			assertPointErr(t, err, missing, domain.ErrNotFound)
 			var dpErr *domain.DataPointError
@@ -508,7 +508,7 @@ func TestListCountFieldFilters(t *testing.T) {
 		{"contains upload AND tokens", raw(domain.DataPointFilter{ContainsField: []string{"upload", "tokens"}}), []int{0, 4}},
 		{"missing upload AND tokens", raw(domain.DataPointFilter{MissingField: []string{"upload", "tokens"}}), []int{3}},
 		{"contains tokens, missing upload", raw(domain.DataPointFilter{ContainsField: []string{"tokens"}, MissingField: []string{"upload"}}), []int{1}},
-		{"contains upload, tracker t1", raw(domain.DataPointFilter{ContainsField: []string{"upload"}, TrackerID: &t1}), []int{0, 2}},
+		{"contains upload, tracker t1", raw(domain.DataPointFilter{ContainsField: []string{"upload"}, TrackerSlug: &t1}), []int{0, 2}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -521,7 +521,7 @@ func TestListCountFieldFilters(t *testing.T) {
 			}
 			for i, idx := range tt.want {
 				w := pts[idx]
-				if got[i].TrackerID != w.TrackerID || !got[i].Timestamp.Equal(w.Timestamp) || got[i].DataSource != w.DataSource {
+				if got[i].TrackerSlug != w.TrackerSlug || !got[i].Timestamp.Equal(w.Timestamp) || got[i].DataSource != w.DataSource {
 					t.Errorf("row %d = %v, want %v", i, key(got[i]), key(w))
 				}
 			}
@@ -596,7 +596,7 @@ func TestListCountFieldFilters(t *testing.T) {
 
 func assertSameValues(t *testing.T, want, got *domain.DataPoint) {
 	t.Helper()
-	if want.TrackerID != got.TrackerID || !want.Timestamp.Equal(got.Timestamp) || want.DataSource != got.DataSource {
+	if want.TrackerSlug != got.TrackerSlug || !want.Timestamp.Equal(got.Timestamp) || want.DataSource != got.DataSource {
 		t.Errorf("key mismatch: want %v, got %v", key(want), key(got))
 	}
 	check := func(name string, w, g any) {

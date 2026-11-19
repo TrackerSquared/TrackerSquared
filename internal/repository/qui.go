@@ -23,17 +23,17 @@ func NewQuiRepository(db *sql.DB) *QuiRepository {
 	}
 }
 
-func (r *QuiRepository) GetByTrackerID(ctx context.Context, trackerID int64) (*domain.QuiTracker, error) {
+func (r *QuiRepository) GetByTrackerSlug(ctx context.Context, trackerSlug string) (*domain.QuiTracker, error) {
 	query := `
-		SELECT tracker_id, tracker_urls, sync_metrics
+		SELECT tracker_slug, tracker_urls, sync_metrics
 		FROM qui_trackers
-		WHERE tracker_id = ?
+		WHERE tracker_slug = ?
 	`
 
 	var urlsRaw, syncMetricsRaw string
 
 	var quiTracker domain.QuiTracker
-	err := r.db.QueryRowContext(ctx, query, trackerID).Scan(
+	err := conn(ctx, r.db).QueryRowContext(ctx, query, trackerSlug).Scan(
 		&quiTracker.TrackerSlug,
 		&urlsRaw,
 		&syncMetricsRaw,
@@ -58,7 +58,7 @@ func (r *QuiRepository) GetByTrackerID(ctx context.Context, trackerID int64) (*d
 
 func (r *QuiRepository) Create(ctx context.Context, quiTracker domain.QuiTracker) error {
 	query := `
-	INSERT INTO qui_trackers(tracker_id, tracker_urls, sync_metrics)
+	INSERT INTO qui_trackers(tracker_slug, tracker_urls, sync_metrics)
 	VALUES (?, ?, ?)
 	`
 
@@ -71,7 +71,7 @@ func (r *QuiRepository) Create(ctx context.Context, quiTracker domain.QuiTracker
 		return err
 	}
 
-	_, err = r.db.ExecContext(ctx, query,
+	_, err = conn(ctx, r.db).ExecContext(ctx, query,
 		quiTracker.TrackerSlug,
 		urls,
 		metrics,
@@ -94,7 +94,7 @@ func (r *QuiRepository) Update(ctx context.Context, quiTracker domain.QuiTracker
 	query := `
 		UPDATE qui_trackers
 		SET tracker_urls = ?, sync_metrics = ?
-		WHERE tracker_id = ?
+		WHERE tracker_slug = ?
 	`
 
 	urls, err := json.Marshal(quiTracker.TrackerUrls)
@@ -106,7 +106,7 @@ func (r *QuiRepository) Update(ctx context.Context, quiTracker domain.QuiTracker
 		return err
 	}
 
-	result, err := r.db.ExecContext(ctx, query,
+	result, err := conn(ctx, r.db).ExecContext(ctx, query,
 		urls,
 		metrics,
 		quiTracker.TrackerSlug,
@@ -130,10 +130,10 @@ func (r *QuiRepository) Update(ctx context.Context, quiTracker domain.QuiTracker
 	return nil
 }
 
-func (r *QuiRepository) Delete(ctx context.Context, trackerID int64) error {
-	query := `DELETE FROM qui_trackers WHERE tracker_id = ?`
+func (r *QuiRepository) Delete(ctx context.Context, trackerSlug string) error {
+	query := `DELETE FROM qui_trackers WHERE tracker_slug = ?`
 
-	result, err := r.db.ExecContext(ctx, query, trackerID)
+	result, err := conn(ctx, r.db).ExecContext(ctx, query, trackerSlug)
 	if err != nil {
 		return err
 	}

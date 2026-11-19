@@ -13,7 +13,7 @@ import (
 var (
 	allUGFields = `
 		id,
-		tracker_id,
+		tracker_slug,
 		from_group,
 		to_group,
 		event_type,
@@ -24,7 +24,7 @@ var (
 func scanUGRow(row rowScanner, event *domain.GroupEvent) error {
 	return row.Scan(
 		&event.ID,
-		&event.TrackerID,
+		&event.TrackerSlug,
 		&event.FromGroup,
 		&event.ToGroup,
 		&event.EventType,
@@ -61,18 +61,18 @@ func (r *UserGroupRepository) Get(ctx context.Context, id int64) (*domain.GroupE
 	return event, nil
 }
 
-func (r *UserGroupRepository) GetTrackerLatest(ctx context.Context, trackerID int64) (*domain.GroupEvent, error) {
+func (r *UserGroupRepository) GetTrackerLatest(ctx context.Context, trackerSlug string) (*domain.GroupEvent, error) {
 	query := fmt.Sprintf(`
 	SELECT %v
 	FROM user_group_events
-	WHERE tracker_id = ?
+	WHERE tracker_slug = ?
 	ORDER BY timestamp DESC
 	LIMIT 1
 	`, allUGFields)
 
 	event := &domain.GroupEvent{}
 	db := conn(ctx, r.db)
-	err := scanUGRow(db.QueryRowContext(ctx, query, trackerID), event)
+	err := scanUGRow(db.QueryRowContext(ctx, query, trackerSlug), event)
 
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -84,18 +84,18 @@ func (r *UserGroupRepository) GetTrackerLatest(ctx context.Context, trackerID in
 	return event, nil
 }
 
-func (r *UserGroupRepository) ListTrackerEvents(ctx context.Context, trackerID int64) ([]*domain.GroupEvent, error) {
+func (r *UserGroupRepository) ListTrackerEvents(ctx context.Context, trackerSlug string) ([]*domain.GroupEvent, error) {
 	query := fmt.Sprintf(`
 		SELECT %v
 		FROM user_group_events
-		WHERE tracker_id = ?
+		WHERE tracker_slug = ?
 		ORDER BY timestamp DESC
 		`, allUGFields)
 
 	db := conn(ctx, r.db)
-	rows, err := db.QueryContext(ctx, query, trackerID)
+	rows, err := db.QueryContext(ctx, query, trackerSlug)
 	if err != nil {
-		slog.Error("failed to query db for group event", "error", err, "trackerID", trackerID)
+		slog.Error("failed to query db for group event", "error", err, "trackerSlug", trackerSlug)
 		return nil, err
 	}
 	defer rows.Close()
@@ -160,19 +160,19 @@ func (r *UserGroupRepository) List(ctx context.Context, from *time.Time, to *tim
 
 func (r *UserGroupRepository) Create(ctx context.Context, event *domain.GroupEvent) error {
 	query := `
-	INSERT INTO user_group_events(tracker_id, from_group, to_group, event_type, timestamp)
+	INSERT INTO user_group_events(tracker_slug, from_group, to_group, event_type, timestamp)
 	VALUES (?, ?, ?, ?, ?)
 	`
 	db := conn(ctx, r.db)
 	result, err := db.ExecContext(ctx, query,
-		event.TrackerID,
+		event.TrackerSlug,
 		event.FromGroup,
 		event.ToGroup,
 		event.EventType,
 		event.Timestamp.UTC().Format(time.DateTime),
 	)
 	if err != nil {
-		return fmt.Errorf("failed to save event for tracker %v: %w", event.TrackerID, err)
+		return fmt.Errorf("failed to save event for tracker %v: %w", event.TrackerSlug, err)
 	}
 
 	id, err := result.LastInsertId()

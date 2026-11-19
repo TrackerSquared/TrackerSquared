@@ -40,16 +40,16 @@ func (r *CredentialRepository) decryptField(field *string) error {
 	return nil
 }
 
-func (r *CredentialRepository) GetByTrackerID(ctx context.Context, trackerID int64) (*domain.Credentials, error) {
+func (r *CredentialRepository) GetByTrackerSlug(ctx context.Context, trackerSlug string) (*domain.Credentials, error) {
 	query := `
-		SELECT tracker_id, username, password_enc, api_key_enc, cookies_enc
+		SELECT tracker_slug, username, password_enc, api_key_enc, cookies_enc
 		FROM credentials
-		WHERE tracker_id = ?
+		WHERE tracker_slug = ?
 	`
 
 	credentials := &domain.Credentials{}
-	err := r.db.QueryRowContext(ctx, query, trackerID).Scan(
-		&credentials.TrackerID,
+	err := conn(ctx, r.db).QueryRowContext(ctx, query, trackerSlug).Scan(
+		&credentials.TrackerSlug,
 		&credentials.Username,
 		&credentials.Password,
 		&credentials.APIKey,
@@ -83,7 +83,7 @@ func (r *CredentialRepository) GetByTrackerID(ctx context.Context, trackerID int
 
 func (r *CredentialRepository) Create(ctx context.Context, credentials *domain.Credentials) error {
 	query := `
-	INSERT INTO credentials(tracker_id, username, password_enc, api_key_enc, cookies_enc, created_at, updated_at)
+	INSERT INTO credentials(tracker_slug, username, password_enc, api_key_enc, cookies_enc, created_at, updated_at)
 	VALUES (?, ?, ?, ?, ?, ?, ?)
 	`
 	passwordEnc, err := r.encryptor.Encrypt(credentials.Password)
@@ -102,8 +102,8 @@ func (r *CredentialRepository) Create(ctx context.Context, credentials *domain.C
 	}
 
 	now := time.Now().UTC()
-	_, err = r.db.ExecContext(ctx, query,
-		credentials.TrackerID,
+	_, err = conn(ctx, r.db).ExecContext(ctx, query,
+		credentials.TrackerSlug,
 		credentials.Username,
 		passwordEnc,
 		apiKeyEnc,
@@ -119,7 +119,7 @@ func (r *CredentialRepository) Create(ctx context.Context, credentials *domain.C
 			}
 		}
 		slog.Error("error when creating credential", "sqlite_error", err)
-		return fmt.Errorf("failed to save item %v: %w", credentials.TrackerID, err)
+		return fmt.Errorf("failed to save item %v: %w", credentials.TrackerSlug, err)
 	}
 
 	return nil
@@ -129,7 +129,7 @@ func (r *CredentialRepository) Update(ctx context.Context, credentials *domain.C
 	query := `
 	UPDATE credentials
 	SET username = ?, password_enc = ?, api_key_enc = ?, cookies_enc = ?, updated_at = ?
-	WHERE tracker_id = ?
+	WHERE tracker_slug = ?
 	`
 	passwordEnc, err := r.encryptor.Encrypt(credentials.Password)
 	if err != nil {
@@ -147,13 +147,13 @@ func (r *CredentialRepository) Update(ctx context.Context, credentials *domain.C
 	}
 
 	now := time.Now().UTC()
-	result, err := r.db.ExecContext(ctx, query,
+	result, err := conn(ctx, r.db).ExecContext(ctx, query,
 		credentials.Username,
 		passwordEnc,
 		apiKeyEnc,
 		cookiesEnc,
 		now.UTC().Format(time.DateTime),
-		credentials.TrackerID,
+		credentials.TrackerSlug,
 	)
 	if err != nil {
 		slog.Error("failed to execute update on credentials", "credentials", credentials, "error", err)
@@ -173,10 +173,10 @@ func (r *CredentialRepository) Update(ctx context.Context, credentials *domain.C
 	return nil
 }
 
-func (r *CredentialRepository) Delete(ctx context.Context, trackerID int64) error {
-	query := `DELETE FROM credentials WHERE tracker_id = ?`
+func (r *CredentialRepository) Delete(ctx context.Context, trackerSlug string) error {
+	query := `DELETE FROM credentials WHERE tracker_slug = ?`
 
-	result, err := r.db.ExecContext(ctx, query, trackerID)
+	result, err := conn(ctx, r.db).ExecContext(ctx, query, trackerSlug)
 	if err != nil {
 		return err
 	}

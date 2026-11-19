@@ -22,12 +22,12 @@ func NewTargetRepository(db *sql.DB) *TargetRepository {
 
 func (r *TargetRepository) GetTarget(ctx context.Context, id int64) (*domain.Target, error) {
 	query := `
-		SELECT id, tracker_id, target_type, target_ref, operator, target_value, is_completed, achieved_at, created_at
+		SELECT id, tracker_slug, target_type, target_ref, operator, target_value, is_completed, achieved_at, created_at
 		FROM targets
 		WHERE id = ?
 	`
 	target := &domain.Target{}
-	err := r.db.QueryRowContext(ctx, query, id).Scan(
+	err := conn(ctx, r.db).QueryRowContext(ctx, query, id).Scan(
 		&target.ID,
 		&target.TrackerSlug,
 		&target.TargetType,
@@ -52,11 +52,11 @@ func (r *TargetRepository) GetTarget(ctx context.Context, id int64) (*domain.Tar
 
 func (r *TargetRepository) List(ctx context.Context) ([]*domain.Target, error) {
 	query := `
-		SELECT id, tracker_id, target_type, target_ref, operator, target_value, is_completed, achieved_at, created_at
+		SELECT id, tracker_slug, target_type, target_ref, operator, target_value, is_completed, achieved_at, created_at
 		FROM targets
 	`
 
-	rows, err := r.db.QueryContext(ctx, query)
+	rows, err := conn(ctx, r.db).QueryContext(ctx, query)
 	if err != nil {
 		return nil, err
 	}
@@ -88,14 +88,14 @@ func (r *TargetRepository) List(ctx context.Context) ([]*domain.Target, error) {
 	return targets, nil
 }
 
-func (r *TargetRepository) ListByTracker(ctx context.Context, trackerID int64) ([]*domain.Target, error) {
+func (r *TargetRepository) ListByTracker(ctx context.Context, trackerSlug string) ([]*domain.Target, error) {
 	query := `
-		SELECT id, tracker_id, target_type, target_ref, operator, target_value, is_completed, achieved_at, created_at
+		SELECT id, tracker_slug, target_type, target_ref, operator, target_value, is_completed, achieved_at, created_at
 		FROM targets
-		WHERE tracker_id = ?
+		WHERE tracker_slug = ?
 	`
 
-	rows, err := r.db.QueryContext(ctx, query, trackerID)
+	rows, err := conn(ctx, r.db).QueryContext(ctx, query, trackerSlug)
 	if err != nil {
 		return nil, err
 	}
@@ -129,11 +129,11 @@ func (r *TargetRepository) ListByTracker(ctx context.Context, trackerID int64) (
 
 func (r *TargetRepository) Create(ctx context.Context, target *domain.Target) error {
 	query := `
-	INSERT INTO targets(tracker_id, target_type, target_ref, operator, target_value, is_completed, achieved_at, created_at)
+	INSERT INTO targets(tracker_slug, target_type, target_ref, operator, target_value, is_completed, achieved_at, created_at)
 	VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 	`
 	now := time.Now().UTC()
-	result, err := r.db.ExecContext(ctx, query,
+	result, err := conn(ctx, r.db).ExecContext(ctx, query,
 		target.TrackerSlug,
 		target.TargetType,
 		target.TargetRef,
@@ -175,7 +175,7 @@ func (r *TargetRepository) Update(ctx context.Context, target *domain.Target) er
 	WHERE id = ?
 	`
 
-	result, err := r.db.ExecContext(ctx, query,
+	result, err := conn(ctx, r.db).ExecContext(ctx, query,
 		target.TargetType,
 		target.TargetRef,
 		target.Operator,
@@ -217,7 +217,7 @@ func (r *TargetRepository) SetTargetCompletion(ctx context.Context, target *doma
 		target.AchievedAt = nil
 	}
 
-	result, err := r.db.ExecContext(ctx, query,
+	result, err := conn(ctx, r.db).ExecContext(ctx, query,
 		isCompleted,
 		timeCompleted,
 		target.ID,
@@ -241,7 +241,7 @@ func (r *TargetRepository) SetTargetCompletion(ctx context.Context, target *doma
 func (r *TargetRepository) Delete(ctx context.Context, id int64) error {
 	query := `DELETE FROM targets WHERE id = ?`
 
-	result, err := r.db.ExecContext(ctx, query, id)
+	result, err := conn(ctx, r.db).ExecContext(ctx, query, id)
 	if err != nil {
 		return err
 	}

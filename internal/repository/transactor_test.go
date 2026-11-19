@@ -14,7 +14,7 @@ type txFixture struct {
 	tx       *Transactor
 	points   *DataPointRepository
 	trackers *TrackerRepository
-	t1       int64
+	t1       string
 }
 
 func newTxFixture(t *testing.T) (*txFixture, func() map[string][]string) {
@@ -49,7 +49,7 @@ func TestTransactorCommitsOnSuccess(t *testing.T) {
 	if !exists(t, f.points, f.t1, baseTime, domain.APISource) {
 		t.Errorf("point written in a committed transaction is missing")
 	}
-	tr, err := f.trackers.GetByID(ctx, f.t1)
+	tr, err := f.trackers.GetBySlug(ctx, f.t1)
 	if err != nil || !tr.LastSync.Equal(baseTime) {
 		t.Errorf("last_sync = %v, %v; want %v", tr, err, baseTime)
 	}
@@ -83,7 +83,7 @@ func TestTransactorReadsSeeOwnWrites(t *testing.T) {
 		if _, err := f.points.GetByPK(ctx, f.t1, baseTime, domain.APISource); err != nil {
 			t.Errorf("point not visible inside its own transaction: %v", err)
 		}
-		tr, err := f.trackers.GetByID(ctx, f.t1)
+		tr, err := f.trackers.GetBySlug(ctx, f.t1)
 		if err != nil || !tr.LastSync.Equal(baseTime) {
 			t.Errorf("last_sync inside transaction = %v, %v; want %v", tr, err, baseTime)
 		}

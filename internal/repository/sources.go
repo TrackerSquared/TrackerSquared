@@ -22,13 +22,13 @@ func NewSourcesRepository(db *sql.DB) *SourcesRepository {
 	}
 }
 
-func (r *SourcesRepository) ListByTracker(ctx context.Context, trackerID int64) ([]*domain.Source, error) {
+func (r *SourcesRepository) ListByTracker(ctx context.Context, trackerSlug string) ([]*domain.Source, error) {
 	query := `
-	SELECT tracker_id, source, frequency
+	SELECT tracker_slug, source, frequency
 	FROM tracker_sources 
-	WHERE tracker_id = ?
+	WHERE tracker_slug = ?
 	`
-	rows, err := r.db.QueryContext(ctx, query, trackerID)
+	rows, err := conn(ctx, r.db).QueryContext(ctx, query, trackerSlug)
 	if err != nil {
 		return nil, err
 	}
@@ -36,10 +36,10 @@ func (r *SourcesRepository) ListByTracker(ctx context.Context, trackerID int64) 
 
 	trackerSources := []*domain.Source{}
 	for rows.Next() {
-		var trackerID int64
+		var trackerSlug string
 		source := domain.Source{Status: domain.SourceNew}
 		err := rows.Scan(
-			&trackerID,
+			&trackerSlug,
 			&source.Source,
 			&source.Frequency,
 		)
@@ -54,30 +54,30 @@ func (r *SourcesRepository) ListByTracker(ctx context.Context, trackerID int64) 
 	return trackerSources, nil
 }
 
-func (r *SourcesRepository) List(ctx context.Context) (map[int64][]*domain.Source, error) {
+func (r *SourcesRepository) List(ctx context.Context) (map[string][]*domain.Source, error) {
 	query := `
-	SELECT tracker_id, source, frequency 
+	SELECT tracker_slug, source, frequency 
 	FROM tracker_sources 
 	`
-	rows, err := r.db.QueryContext(ctx, query)
+	rows, err := conn(ctx, r.db).QueryContext(ctx, query)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
-	trackerSources := make(map[int64][]*domain.Source)
+	trackerSources := make(map[string][]*domain.Source)
 	for rows.Next() {
-		var trackerID int64
+		var trackerSlug string
 		source := domain.Source{Status: domain.SourceNew}
 		err := rows.Scan(
-			&trackerID,
+			&trackerSlug,
 			&source.Source,
 			&source.Frequency,
 		)
 		if err != nil {
 			return nil, err
 		}
-		trackerSources[trackerID] = append(trackerSources[trackerID], &source)
+		trackerSources[trackerSlug] = append(trackerSources[trackerSlug], &source)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -85,14 +85,14 @@ func (r *SourcesRepository) List(ctx context.Context) (map[int64][]*domain.Sourc
 	return trackerSources, nil
 }
 
-func (r *SourcesRepository) EnableSource(ctx context.Context, trackerID int64, source domain.DataSource, frequency int64) error {
+func (r *SourcesRepository) EnableSource(ctx context.Context, trackerSlug string, source domain.DataSource, frequency int64) error {
 	query := `
-	INSERT INTO tracker_sources(tracker_id, source, frequency)
+	INSERT INTO tracker_sources(tracker_slug, source, frequency)
 	VALUES (?, ?, ?)
 	`
 
-	_, err := r.db.ExecContext(ctx, query,
-		trackerID,
+	_, err := conn(ctx, r.db).ExecContext(ctx, query,
+		trackerSlug,
 		source,
 		frequency,
 	)
@@ -110,21 +110,21 @@ func (r *SourcesRepository) EnableSource(ctx context.Context, trackerID int64, s
 	return nil
 }
 
-func (r *SourcesRepository) Update(ctx context.Context, trackerID int64, source domain.DataSource, frequency int64) error {
+func (r *SourcesRepository) Update(ctx context.Context, trackerSlug string, source domain.DataSource, frequency int64) error {
 	query := `
 		UPDATE tracker_sources
 		SET frequency = ?
-		WHERE tracker_id = ? AND source = ?
+		WHERE tracker_slug = ? AND source = ?
 	`
 
-	result, err := r.db.ExecContext(ctx, query,
+	result, err := conn(ctx, r.db).ExecContext(ctx, query,
 		frequency,
-		trackerID,
+		trackerSlug,
 		source,
 	)
 
 	if err != nil {
-		slog.Error("failed to update source", "trackerID", trackerID, "source", source, "error", err)
+		slog.Error("failed to update source", "trackerSlug", trackerSlug, "source", source, "error", err)
 		return err
 	}
 
@@ -135,10 +135,10 @@ func (r *SourcesRepository) Update(ctx context.Context, trackerID int64, source 
 	return nil
 }
 
-func (r *SourcesRepository) DisableSource(ctx context.Context, trackerID int64, source domain.DataSource) error {
-	query := `DELETE FROM tracker_sources WHERE tracker_id = ? AND source = ?`
+func (r *SourcesRepository) DisableSource(ctx context.Context, trackerSlug string, source domain.DataSource) error {
+	query := `DELETE FROM tracker_sources WHERE tracker_slug = ? AND source = ?`
 
-	_, err := r.db.ExecContext(ctx, query, trackerID, source)
+	_, err := conn(ctx, r.db).ExecContext(ctx, query, trackerSlug, source)
 	if err != nil {
 		return err
 	}

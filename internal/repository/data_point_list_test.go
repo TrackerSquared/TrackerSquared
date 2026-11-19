@@ -14,8 +14,8 @@ func at(year int, month time.Month, day, hour, min, sec int) time.Time {
 }
 
 // up is a point carrying only an upload value.
-func up(trackerID int64, ts time.Time, upload int64) *domain.DataPoint {
-	return &domain.DataPoint{TrackerID: trackerID, Timestamp: ts, DataSource: domain.APISource, Upload: ptr(upload)}
+func up(trackerSlug string, ts time.Time, upload int64) *domain.DataPoint {
+	return &domain.DataPoint{TrackerSlug: trackerSlug, Timestamp: ts, DataSource: domain.APISource, Upload: ptr(upload)}
 }
 
 func mustList(t *testing.T, repo *DataPointRepository, f domain.DataPointFilter) []*domain.DataPoint {
@@ -31,7 +31,7 @@ func mustList(t *testing.T, repo *DataPointRepository, f domain.DataPointFilter)
 }
 
 func pkString(dp *domain.DataPoint) string {
-	return fmt.Sprintf("%d/%s/%s", dp.TrackerID, dp.Timestamp.UTC().Format(time.DateTime), dp.DataSource)
+	return fmt.Sprintf("%s/%s/%s", dp.TrackerSlug, dp.Timestamp.UTC().Format(time.DateTime), dp.DataSource)
 }
 
 func TestListFromToInclusive(t *testing.T) {
@@ -52,9 +52,9 @@ func TestListPagingHasNoOverlapOrGap(t *testing.T) {
 	repo, _, t1, t2 := setupDataPoints(t)
 	for i := range 5 {
 		ts := baseTime.Add(time.Duration(i) * time.Hour)
-		for _, tr := range []int64{t1, t2} {
+		for _, tr := range []string{t1, t2} {
 			for _, src := range []domain.DataSource{domain.APISource, domain.QuiSource} {
-				mustCreate(t, repo, &domain.DataPoint{TrackerID: tr, Timestamp: ts, DataSource: src, Upload: ptr(int64(i))})
+				mustCreate(t, repo, &domain.DataPoint{TrackerSlug: tr, Timestamp: ts, DataSource: src, Upload: ptr(int64(i))})
 			}
 		}
 	}
@@ -106,14 +106,14 @@ func TestCountEqualsListLength(t *testing.T) {
 	filters := map[string]domain.DataPointFilter{
 		"raw":                {Resolution: "raw"},
 		"raw source":         {Resolution: "raw", DataSource: domain.QuiSource},
-		"raw tracker":        {Resolution: "raw", TrackerID: &t1},
+		"raw tracker":        {Resolution: "raw", TrackerSlug: &t1},
 		"raw contains":       {Resolution: "raw", ContainsField: []string{"upload"}},
 		"raw missing":        {Resolution: "raw", MissingField: []string{"upload"}},
 		"raw range":          {Resolution: "raw", From: baseTime.Add(10 * time.Hour), To: baseTime.Add(40 * time.Hour)},
 		"raw limit offset":   {Resolution: "raw", Limit: 7, Offset: 50},
 		"6h":                 {Resolution: "6h"},
 		"1d":                 {Resolution: "1d"},
-		"1d tracker":         {Resolution: "1d", TrackerID: &t2},
+		"1d tracker":         {Resolution: "1d", TrackerSlug: &t2},
 		"1w limit":           {Resolution: "1w", Limit: 1},
 		"1d limit offset":    {Resolution: "1d", Limit: 3, Offset: 2},
 		"all":                {Resolution: "all"},
@@ -139,10 +139,10 @@ func TestCountEqualsListLength(t *testing.T) {
 func TestDownsampleTakesLatestNonNullPerField(t *testing.T) {
 	repo, _, t1, _ := setupDataPoints(t)
 	mustCreate(t, repo,
-		&domain.DataPoint{TrackerID: t1, Timestamp: at(2026, 1, 1, 12, 5, 0), DataSource: domain.APISource, Upload: ptr(int64(1)), Download: ptr(int64(10))},
-		&domain.DataPoint{TrackerID: t1, Timestamp: at(2026, 1, 1, 12, 30, 0), DataSource: domain.QuiSource, Upload: ptr(int64(2))},
-		&domain.DataPoint{TrackerID: t1, Timestamp: at(2026, 1, 1, 12, 50, 0), DataSource: domain.UserscriptSource, BonusPoints: ptr(5.0)},
-		&domain.DataPoint{TrackerID: t1, Timestamp: at(2026, 1, 1, 13, 10, 0), DataSource: domain.APISource, Upload: ptr(int64(3))},
+		&domain.DataPoint{TrackerSlug: t1, Timestamp: at(2026, 1, 1, 12, 5, 0), DataSource: domain.APISource, Upload: ptr(int64(1)), Download: ptr(int64(10))},
+		&domain.DataPoint{TrackerSlug: t1, Timestamp: at(2026, 1, 1, 12, 30, 0), DataSource: domain.QuiSource, Upload: ptr(int64(2))},
+		&domain.DataPoint{TrackerSlug: t1, Timestamp: at(2026, 1, 1, 12, 50, 0), DataSource: domain.UserscriptSource, BonusPoints: ptr(5.0)},
+		&domain.DataPoint{TrackerSlug: t1, Timestamp: at(2026, 1, 1, 13, 10, 0), DataSource: domain.APISource, Upload: ptr(int64(3))},
 	)
 
 	got := mustList(t, repo, domain.DataPointFilter{Resolution: "1h"})
@@ -170,9 +170,9 @@ func TestDownsampleDoesNotMixTrackers(t *testing.T) {
 		t.Fatalf("buckets = %d, want one per tracker", len(got))
 	}
 	for _, b := range got {
-		want := map[int64]int64{t1: 1, t2: 2}[b.TrackerID]
+		want := map[string]int64{t1: 1, t2: 2}[b.TrackerSlug]
 		if b.Upload == nil || *b.Upload != want {
-			t.Errorf("tracker %d bucket upload = %v, want %d", b.TrackerID, b.Upload, want)
+			t.Errorf("tracker %s bucket upload = %v, want %d", b.TrackerSlug, b.Upload, want)
 		}
 	}
 }
@@ -181,7 +181,7 @@ func TestDownsampleDoesNotMixTrackers(t *testing.T) {
 func TestDownsampleRespectsRange(t *testing.T) {
 	repo, _, t1, _ := setupDataPoints(t)
 	mustCreate(t, repo,
-		&domain.DataPoint{TrackerID: t1, Timestamp: at(2026, 1, 1, 12, 5, 0), DataSource: domain.APISource, Download: ptr(int64(10))},
+		&domain.DataPoint{TrackerSlug: t1, Timestamp: at(2026, 1, 1, 12, 5, 0), DataSource: domain.APISource, Download: ptr(int64(10))},
 		up(t1, at(2026, 1, 1, 12, 30, 0), 2),
 	)
 	got := mustList(t, repo, domain.DataPointFilter{Resolution: "1h", From: at(2026, 1, 1, 12, 10, 0)})
@@ -231,14 +231,14 @@ func TestDownsampleBucketEdges(t *testing.T) {
 
 // --- backfill -------------------------------------------------------------------------
 
-func backfillFixture(t *testing.T) (*DataPointRepository, int64, int64) {
+func backfillFixture(t *testing.T) (*DataPointRepository, string, string) {
 	repo, _, t1, t2 := setupDataPoints(t)
 	mustCreate(t, repo,
-		&domain.DataPoint{TrackerID: t1, Timestamp: baseTime, DataSource: domain.APISource, Upload: ptr(int64(1)), Download: ptr(int64(10)), Tokens: ptr(7)},
-		&domain.DataPoint{TrackerID: t1, Timestamp: baseTime.Add(time.Hour), DataSource: domain.QuiSource, Upload: ptr(int64(2))},
-		&domain.DataPoint{TrackerID: t1, Timestamp: baseTime.Add(2 * time.Hour), DataSource: domain.UserscriptSource, Download: ptr(int64(30))},
+		&domain.DataPoint{TrackerSlug: t1, Timestamp: baseTime, DataSource: domain.APISource, Upload: ptr(int64(1)), Download: ptr(int64(10)), Tokens: ptr(7)},
+		&domain.DataPoint{TrackerSlug: t1, Timestamp: baseTime.Add(time.Hour), DataSource: domain.QuiSource, Upload: ptr(int64(2))},
+		&domain.DataPoint{TrackerSlug: t1, Timestamp: baseTime.Add(2 * time.Hour), DataSource: domain.UserscriptSource, Download: ptr(int64(30))},
 		// another tracker must never leak in
-		&domain.DataPoint{TrackerID: t2, Timestamp: baseTime.Add(3 * time.Hour), DataSource: domain.APISource, Upload: ptr(int64(99)), Tokens: ptr(99)},
+		&domain.DataPoint{TrackerSlug: t2, Timestamp: baseTime.Add(3 * time.Hour), DataSource: domain.APISource, Upload: ptr(int64(99)), Tokens: ptr(99)},
 	)
 	return repo, t1, t2
 }
@@ -264,8 +264,8 @@ func TestBackfilledDataPoint(t *testing.T) {
 			if err != nil {
 				t.Fatalf("GetBackfilledDataPoint: %v", err)
 			}
-			if dp.TrackerID != t1 || !dp.Timestamp.Equal(c.ts) {
-				t.Errorf("point = tracker %d at %v, want tracker %d at %v", dp.TrackerID, dp.Timestamp, t1, c.ts)
+			if dp.TrackerSlug != t1 || !dp.Timestamp.Equal(c.ts) {
+				t.Errorf("point = tracker %s at %v, want tracker %s at %v", dp.TrackerSlug, dp.Timestamp, t1, c.ts)
 			}
 			check := func(name string, got *int64, want *int64) {
 				if (got == nil) != (want == nil) || (got != nil && *got != *want) {
@@ -294,7 +294,7 @@ func TestBackfilledDataPointNotFound(t *testing.T) {
 			t.Errorf("%s: err = %v, want ErrNotFound", name, err)
 		}
 	}
-	if _, err := repo.GetBackfilledDataPoint(ctx, 999, domain.DataPointFilter{Order: "DESC"}); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := repo.GetBackfilledDataPoint(ctx, "missing", domain.DataPointFilter{Order: "DESC"}); !errors.Is(err, domain.ErrNotFound) {
 		t.Errorf("unknown tracker: err = %v, want ErrNotFound", err)
 	}
 }

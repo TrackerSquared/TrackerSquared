@@ -48,7 +48,7 @@ func (r *SettingsRepository) GetByKey(ctx context.Context, key string) (*domain.
 	`
 
 	setting := &domain.Setting{}
-	err := r.db.QueryRowContext(ctx, query, key).Scan(
+	err := conn(ctx, r.db).QueryRowContext(ctx, query, key).Scan(
 		&setting.Key,
 		&setting.Category,
 		&setting.Value,
@@ -80,7 +80,7 @@ func (r *SettingsRepository) GetByCategory(ctx context.Context, category string)
 		WHERE category = ?
 	`
 
-	rows, err := r.db.QueryContext(ctx, query, category)
+	rows, err := conn(ctx, r.db).QueryContext(ctx, query, category)
 	if err != nil {
 		return nil, err
 	}
@@ -128,7 +128,7 @@ func (r *SettingsRepository) Create(ctx context.Context, setting domain.Setting)
 	}
 
 	now := time.Now().UTC()
-	_, err := r.db.ExecContext(ctx, query,
+	_, err := conn(ctx, r.db).ExecContext(ctx, query,
 		setting.Key,
 		setting.Category,
 		value,
@@ -166,7 +166,7 @@ func (r *SettingsRepository) Upsert(ctx context.Context, setting domain.Setting)
 	}
 
 	now := time.Now().UTC()
-	_, err := r.db.ExecContext(ctx, query,
+	_, err := conn(ctx, r.db).ExecContext(ctx, query,
 		setting.Key,
 		setting.Value,
 		setting.Category,
@@ -185,7 +185,7 @@ func (r *SettingsRepository) Upsert(ctx context.Context, setting domain.Setting)
 func (r *SettingsRepository) Delete(ctx context.Context, key string) error {
 	query := `DELETE FROM app_settings WHERE key = ?`
 
-	result, err := r.db.ExecContext(ctx, query, key)
+	result, err := conn(ctx, r.db).ExecContext(ctx, query, key)
 	if err != nil {
 		return err
 	}

@@ -15,7 +15,7 @@ import (
 )
 
 var (
-	allFields = `tracker_id, timestamp, upload, download, bonus_points, seeding, seedsize, uploads, snatched, tokens, required_ratio, average_seedtime, source`
+	allFields = `tracker_slug, timestamp, upload, download, bonus_points, seeding, seedsize, uploads, snatched, tokens, required_ratio, average_seedtime, source`
 )
 
 type rowScanner interface {
@@ -24,7 +24,7 @@ type rowScanner interface {
 
 func scanRow(row rowScanner, dp *domain.DataPoint) error {
 	return row.Scan(
-		&dp.TrackerID,
+		&dp.TrackerSlug,
 		&dp.Timestamp,
 		&dp.Upload,
 		&dp.Download,
@@ -49,9 +49,9 @@ func getWhere(filter domain.DataPointFilter) (string, []any, error) {
 	}
 	conditions := []string{}
 	args := []any{}
-	if filter.TrackerID != nil {
-		conditions = append(conditions, "tracker_id = ?")
-		args = append(args, filter.TrackerID)
+	if filter.TrackerSlug != nil {
+		conditions = append(conditions, "tracker_slug = ?")
+		args = append(args, filter.TrackerSlug)
 	}
 
 	if !filter.From.IsZero() {
@@ -95,16 +95,16 @@ func NewDataPointRepository(
 	return &DataPointRepository{db: db, transactor: transactor}
 }
 
-func (r *DataPointRepository) GetByPK(ctx context.Context, trackerID int64, timestamp time.Time, source domain.DataSource) (*domain.DataPoint, error) {
+func (r *DataPointRepository) GetByPK(ctx context.Context, trackerSlug string, timestamp time.Time, source domain.DataSource) (*domain.DataPoint, error) {
 	query := fmt.Sprintf(`
 	SELECT %v
 	FROM data_points
-	WHERE tracker_id = ? AND timestamp = ? AND source = ?
+	WHERE tracker_slug = ? AND timestamp = ? AND source = ?
 	`, allFields)
 
 	dataPoint := &domain.DataPoint{}
 	db := conn(ctx, r.db)
-	err := scanRow(db.QueryRowContext(ctx, query, trackerID, timestamp.UTC().Format(time.DateTime), source), dataPoint)
+	err := scanRow(db.QueryRowContext(ctx, query, trackerSlug, timestamp.UTC().Format(time.DateTime), source), dataPoint)
 
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -147,7 +147,7 @@ func (r *DataPointRepository) getRawQuery(filter domain.DataPointFilter) (string
 }
 
 func (r *DataPointRepository) getDownsampledQuery(filter domain.DataPointFilter) (string, []any, error) {
-	partitionBy := "tracker_id"
+	partitionBy := "tracker_slug"
 	switch filter.Resolution {
 	case "1h":
 		partitionBy += ", (unixepoch(timestamp) / 3600)"
@@ -162,7 +162,7 @@ func (r *DataPointRepository) getDownsampledQuery(filter domain.DataPointFilter)
 	}
 	innerQuery := fmt.Sprintf(`
 		SELECT 
-			tracker_id,
+			tracker_slug,
 			timestamp,
 		FIRST_VALUE(upload) OVER (
 			PARTITION BY %[1]s
@@ -280,10 +280,10 @@ func (r *DataPointRepository) List(ctx context.Context, filter domain.DataPointF
 	return dataPoints, nil
 }
 
-func (r *DataPointRepository) GetBackfilledDataPoint(ctx context.Context, trackerID int64, filter domain.DataPointFilter) (*domain.DataPoint, error) {
+func (r *DataPointRepository) GetBackfilledDataPoint(ctx context.Context, trackerSlug string, filter domain.DataPointFilter) (*domain.DataPoint, error) {
 	query := fmt.Sprintf(`   
 	SELECT
-        tracker_id,
+        tracker_slug,
         timestamp,
         FIRST_VALUE(upload) OVER (ORDER BY (upload IS NULL), timestamp %[1]s) AS upload,
         FIRST_VALUE(download) OVER (ORDER BY (download IS NULL), timestamp %[1]s) AS download,
@@ -297,9 +297,9 @@ func (r *DataPointRepository) GetBackfilledDataPoint(ctx context.Context, tracke
         FIRST_VALUE(average_seedtime) OVER (ORDER BY (average_seedtime IS NULL), timestamp %[1]s) AS average_seedtime,
         "aggregated" AS source
     FROM data_points
-    WHERE tracker_id = ?
+    WHERE tracker_slug = ?
 	`, filter.Order)
-	args := []any{trackerID}
+	args := []any{trackerSlug}
 
 	if !filter.From.IsZero() {
 		query = query + " AND timestamp >= ?"
@@ -341,7 +341,7 @@ func (r *DataPointRepository) Create(ctx context.Context, dataPoint *domain.Data
 	`, allFields)
 	db := conn(ctx, r.db)
 	result, err := db.ExecContext(ctx, query,
-		dataPoint.TrackerID,
+		dataPoint.TrackerSlug,
 		dataPoint.Timestamp.UTC().Format(time.DateTime),
 		dataPoint.Upload,
 		dataPoint.Download,
@@ -362,7 +362,7 @@ func (r *DataPointRepository) Create(ctx context.Context, dataPoint *domain.Data
 				return domain.ErrConflict
 			}
 		}
-		return fmt.Errorf("failed to save item for tracker %v: %w", dataPoint.TrackerID, err)
+		return fmt.Errorf("failed to save item for tracker %v: %w", dataPoint.TrackerSlug, err)
 	}
 
 	_, err = result.LastInsertId()
@@ -373,12 +373,12 @@ func (r *DataPointRepository) Create(ctx context.Context, dataPoint *domain.Data
 	return nil
 }
 
-func (r *DataPointRepository) Delete(ctx context.Context, trackerID int64, timestamp time.Time, source domain.DataSource) error {
-	query := `DELETE FROM data_points WHERE tracker_id = ? AND timestamp = ? AND source = ?`
+func (r *DataPointRepository) Delete(ctx context.Context, trackerSlug string, timestamp time.Time, source domain.DataSource) error {
+	query := `DELETE FROM data_points WHERE tracker_slug = ? AND timestamp = ? AND source = ?`
 
 	db := conn(ctx, r.db)
 	result, err := db.ExecContext(ctx, query,
-		trackerID,
+		trackerSlug,
 		timestamp.UTC().Format(time.DateTime),
 		source,
 	)
@@ -402,7 +402,7 @@ func (r *DataPointRepository) Update(ctx context.Context, dp *domain.DataPoint) 
 	query := `
 	UPDATE data_points
 	SET upload = ?, download = ?, bonus_points = ?, seeding = ?, seedsize = ?, uploads = ?, snatched = ?, tokens = ?, required_ratio = ?, average_seedtime = ?
-	WHERE tracker_id = ? AND timestamp = ? AND source = ?
+	WHERE tracker_slug = ? AND timestamp = ? AND source = ?
 	`
 
 	db := conn(ctx, r.db)
@@ -417,7 +417,7 @@ func (r *DataPointRepository) Update(ctx context.Context, dp *domain.DataPoint) 
 		dp.Tokens,
 		dp.RequiredRatio,
 		dp.AvgSeedtime,
-		dp.TrackerID,
+		dp.TrackerSlug,
 		dp.Timestamp.UTC().Format(time.DateTime),
 		dp.DataSource,
 	)
@@ -471,18 +471,18 @@ func (r *DataPointRepository) Count(ctx context.Context, filter domain.DataPoint
 	return count, nil
 }
 
-func (r *DataPointRepository) GetTrackerLastSync(ctx context.Context, trackerID int64) (map[domain.DataSource]time.Time, error) {
+func (r *DataPointRepository) GetTrackerLastSync(ctx context.Context, trackerSlug string) (map[domain.DataSource]time.Time, error) {
 	query := `
 	SELECT source, MAX(timestamp)
 	FROM data_points
-	WHERE tracker_id = ?
+	WHERE tracker_slug = ?
 	GROUP BY source
 	`
 
 	db := conn(ctx, r.db)
-	rows, err := db.QueryContext(ctx, query, trackerID)
+	rows, err := db.QueryContext(ctx, query, trackerSlug)
 	if err != nil {
-		slog.Error("failed to query datapoints db", "query", query, "tracker_id", trackerID, "error", err)
+		slog.Error("failed to query datapoints db", "query", query, "tracker_slug", trackerSlug, "error", err)
 		return nil, err
 	}
 	defer rows.Close()
@@ -512,11 +512,11 @@ func (r *DataPointRepository) GetTrackerLastSync(ctx context.Context, trackerID 
 	return channels, nil
 }
 
-func (r *DataPointRepository) GetTrackersLastSync(ctx context.Context) (map[int64]map[domain.DataSource]time.Time, error) {
+func (r *DataPointRepository) GetTrackersLastSync(ctx context.Context) (map[string]map[domain.DataSource]time.Time, error) {
 	query := `
-	SELECT tracker_id, source, MAX(timestamp)
+	SELECT tracker_slug, source, MAX(timestamp)
 	FROM data_points
-	GROUP BY tracker_id, source
+	GROUP BY tracker_slug, source
 	`
 
 	db := conn(ctx, r.db)
@@ -527,13 +527,13 @@ func (r *DataPointRepository) GetTrackersLastSync(ctx context.Context) (map[int6
 	}
 	defer rows.Close()
 
-	allSources := make(map[int64]map[domain.DataSource]time.Time)
+	allSources := make(map[string]map[domain.DataSource]time.Time)
 	for rows.Next() {
-		var trackerID int64
+		var trackerSlug string
 		var source domain.DataSource
 		var timestampStr string
 		err := rows.Scan(
-			&trackerID,
+			&trackerSlug,
 			&source,
 			&timestampStr,
 		)
@@ -544,10 +544,10 @@ func (r *DataPointRepository) GetTrackersLastSync(ctx context.Context) (map[int6
 		if err != nil {
 			return nil, err
 		}
-		trackerSources, isOk := allSources[trackerID]
+		trackerSources, isOk := allSources[trackerSlug]
 		if !isOk {
 			trackerSources = make(map[domain.DataSource]time.Time)
-			allSources[trackerID] = trackerSources
+			allSources[trackerSlug] = trackerSources
 		}
 		trackerSources[source] = timestamp
 	}
@@ -576,7 +576,7 @@ func (r *DataPointRepository) BulkClearFields(ctx context.Context, points []doma
 		query := fmt.Sprintf(`
 	UPDATE data_points
 	SET %s
-	WHERE tracker_id = ? AND timestamp = ? AND source = ?
+	WHERE tracker_slug = ? AND timestamp = ? AND source = ?
 	`, strings.Join(fieldsSet, ", "))
 		for _, p := range points {
 			uniqueStr := p.ToUniqueStr()
@@ -584,7 +584,7 @@ func (r *DataPointRepository) BulkClearFields(ctx context.Context, points []doma
 				return domain.NewDataPointError(p, domain.ErrBadRequest)
 			}
 			result, err := db.ExecContext(ctx, query,
-				p.TrackerID,
+				p.TrackerSlug,
 				p.Timestamp.UTC().Format(time.DateTime),
 				p.DataSource,
 			)
@@ -608,12 +608,12 @@ func (r *DataPointRepository) BulkClearFields(ctx context.Context, points []doma
 
 		query = fmt.Sprintf(`
 	DELETE FROM data_points
-	WHERE tracker_id = ? AND timestamp = ? AND source = ? AND %s
+	WHERE tracker_slug = ? AND timestamp = ? AND source = ? AND %s
 	`, strings.Join(emptyFields, " AND "))
 
 		for _, p := range points {
 			_, err := db.ExecContext(ctx, query,
-				p.TrackerID,
+				p.TrackerSlug,
 				p.Timestamp.UTC().Format(time.DateTime),
 				p.DataSource,
 			)
@@ -638,7 +638,7 @@ func (r *DataPointRepository) BulkSetSource(ctx context.Context, points []domain
 		query := `
 			UPDATE data_points
 			SET source = ?
-			WHERE tracker_id = ? AND timestamp = ? AND source = ?
+			WHERE tracker_slug = ? AND timestamp = ? AND source = ?
 		`
 		for _, p := range points {
 			uniqueStr := p.ToUniqueStr()
@@ -647,7 +647,7 @@ func (r *DataPointRepository) BulkSetSource(ctx context.Context, points []domain
 			}
 			result, err := db.ExecContext(ctx, query,
 				source,
-				p.TrackerID,
+				p.TrackerSlug,
 				p.Timestamp.UTC().Format(time.DateTime),
 				p.DataSource,
 			)
@@ -685,7 +685,7 @@ func (r *DataPointRepository) BulkDelete(ctx context.Context, points []domain.Da
 		db := conn(ctx, r.db)
 		query := `
 			DELETE FROM data_points
-			WHERE tracker_id = ? AND timestamp = ? AND source = ?
+			WHERE tracker_slug = ? AND timestamp = ? AND source = ?
 		`
 		for _, p := range points {
 			uniqueStr := p.ToUniqueStr()
@@ -693,7 +693,7 @@ func (r *DataPointRepository) BulkDelete(ctx context.Context, points []domain.Da
 				return domain.NewDataPointError(p, domain.ErrBadRequest)
 			}
 			result, err := db.ExecContext(ctx, query,
-				p.TrackerID,
+				p.TrackerSlug,
 				p.Timestamp.UTC().Format(time.DateTime),
 				p.DataSource,
 			)

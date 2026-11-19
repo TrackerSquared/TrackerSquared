@@ -49,12 +49,9 @@ func TestMismatchedSlugNotRegistered(t *testing.T) {
 		return // refusing to start is also acceptable
 	}
 	for _, slug := range []string{"mismatch", "other"} {
-		if _, found := r.Find("", slug); found {
+		if _, found := r.Find(slug); found {
 			t.Errorf("mismatched file registered under %q", slug)
 		}
-	}
-	if _, found := r.Find("https://mismatch.example", ""); found {
-		t.Errorf("mismatched file registered under its host")
 	}
 }
 
@@ -73,7 +70,7 @@ func TestAddedDefinitionReloads(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reload: %v", err)
 	}
-	got, found := reloaded.Find("", "my-tracker")
+	got, found := reloaded.Find("my-tracker")
 	if !found || got.Slug != "my-tracker" || got.Name != def.Name {
 		t.Errorf("reloaded = %+v (found %v), want slug my-tracker", got, found)
 	}
@@ -118,7 +115,7 @@ func TestMixedCaseSlugRejected(t *testing.T) {
 		if !errors.Is(err, domain.ErrBadRequest) {
 			t.Errorf("Add(My-Tracker) = %v, want ErrBadRequest", err)
 		}
-		if _, found := r.Find("", "my-tracker"); found {
+		if _, found := r.Find("my-tracker"); found {
 			t.Errorf("mixed-case definition was registered")
 		}
 	})
@@ -129,7 +126,7 @@ func TestMixedCaseSlugRejected(t *testing.T) {
 		if err != nil {
 			return // refusing to start is also acceptable
 		}
-		if _, found := r.Find("", "mixed"); found {
+		if _, found := r.Find("mixed"); found {
 			t.Errorf("mixed-case custom definition was registered")
 		}
 	})

@@ -20,15 +20,15 @@ var previousSyncTrigger = changeTrigger("1m")
 const notifyActions = `[{"action_type":"notification","action_target":"send","action_payload":{"message":"Tokens increased!"}}]`
 
 // seedAutomationRow inserts an automation row as stored JSON, bypassing the repository, and
-// links it to trackerID.
-func seedAutomationRow(t *testing.T, r *AutomationsRepository, trackerID int64, name, triggers string) int64 {
+// links it to trackerSlug.
+func seedAutomationRow(t *testing.T, r *AutomationsRepository, trackerSlug string, name, triggers string) int64 {
 	t.Helper()
 	res, err := r.db.Exec(`INSERT INTO automations (name, enabled, cooldown_seconds, triggers, actions) VALUES (?, 1, 0, ?, ?)`, name, triggers, notifyActions)
 	if err != nil {
 		t.Fatalf("seed automation %s: %v", name, err)
 	}
 	id, _ := res.LastInsertId()
-	if _, err := r.db.Exec(`INSERT INTO automations_trackers (tracker_id, automation_id, last_triggered) VALUES (?, ?, '0001-01-01 00:00:00')`, trackerID, id); err != nil {
+	if _, err := r.db.Exec(`INSERT INTO automations_trackers (tracker_slug, automation_id, last_triggered) VALUES (?, ?, '0001-01-01 00:00:00')`, trackerSlug, id); err != nil {
 		t.Fatalf("link automation %d: %v", id, err)
 	}
 	return id
@@ -73,15 +73,15 @@ func TestAutomationWithPreviousSyncChangeLoads(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Get: %v", err)
 	}
-	byTracker, err := r.GetByTrackerID(ctx, tr)
+	byTracker, err := r.GetByTrackerSlug(ctx, tr)
 	if err != nil {
-		t.Fatalf("GetByTrackerID: %v", err)
+		t.Fatalf("GetByTrackerSlug: %v", err)
 	}
 	single, err := r.GetByAutomationID(ctx, id)
 	if err != nil {
 		t.Fatalf("GetByAutomationID: %v", err)
 	}
-	for name, list := range map[string][]*domain.Automation{"Get": all, "GetByTrackerID": byTracker, "GetByAutomationID": {single}} {
+	for name, list := range map[string][]*domain.Automation{"Get": all, "GetByTrackerSlug": byTracker, "GetByAutomationID": {single}} {
 		if len(list) != 1 || list[0].ID != id {
 			t.Errorf("%s = %v, want just automation %d", name, list, id)
 			continue
@@ -110,8 +110,8 @@ func TestAutomationPreviousSyncChangeRoundTrips(t *testing.T) {
 	if err := r.Create(ctx, auto); err != nil {
 		t.Fatalf("Create: %v", err)
 	}
-	if err := r.LinkTrackerToAutomation(ctx, auto.ID, []int64{tr}); err != nil {
-		t.Fatalf("LinkTrackerToAutomation: %v", err)
+	if err := r.LinkTrackersToAutomation(ctx, auto.ID, []string{tr}); err != nil {
+		t.Fatalf("LinkTrackersToAutomation: %v", err)
 	}
 	var raw string
 	if err := r.db.QueryRow(`SELECT triggers FROM automations WHERE id = ?`, auto.ID).Scan(&raw); err != nil {
@@ -160,27 +160,27 @@ func TestAutomationsLoadMixedTriggers(t *testing.T) {
 	if len(all) != len(triggers)+1 {
 		t.Errorf("Get = %d automations, want %d", len(all), len(triggers)+1)
 	}
-	forMAM, err := r.GetByTrackerID(ctx, mam)
+	forMAM, err := r.GetByTrackerSlug(ctx, mam)
 	if err != nil {
-		t.Fatalf("GetByTrackerID: %v", err)
+		t.Fatalf("GetByTrackerSlug: %v", err)
 	}
 	if len(forMAM) != len(triggers) {
-		t.Errorf("GetByTrackerID(MAM) = %d automations, want %d", len(forMAM), len(triggers))
+		t.Errorf("GetByTrackerSlug(MAM) = %d automations, want %d", len(forMAM), len(triggers))
 	}
 	for _, a := range forMAM {
 		name, ok := ids[a.ID]
 		if !ok {
-			t.Errorf("GetByTrackerID(MAM) returned automation %d, which isn't linked to it", a.ID)
+			t.Errorf("GetByTrackerSlug(MAM) returned automation %d, which isn't linked to it", a.ID)
 			continue
 		}
 		if got := storedTrigger(t, a); !sameJSON(t, got, triggers[name]) {
 			t.Errorf("%s trigger = %s, want %s", name, got, triggers[name])
 		}
-		if len(a.Trackers) != 1 || a.Trackers[0].TrackerID != mam {
-			t.Errorf("%s trackers = %+v, want just MAM (%d)", name, a.Trackers, mam)
+		if len(a.Trackers) != 1 || a.Trackers[0].TrackerSlug != mam {
+			t.Errorf("%s trackers = %+v, want just MAM (%s)", name, a.Trackers, mam)
 		}
 	}
-	if a, err := r.GetByAutomationID(ctx, antOnly); err != nil || len(a.Trackers) != 1 || a.Trackers[0].TrackerID != ant {
+	if a, err := r.GetByAutomationID(ctx, antOnly); err != nil || len(a.Trackers) != 1 || a.Trackers[0].TrackerSlug != ant {
 		t.Errorf("GetByAutomationID(ant) = %+v, %v; want linked to ANT only", a, err)
 	}
 }

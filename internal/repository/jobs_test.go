@@ -28,7 +28,7 @@ func TestJobsCreateRoundTrips(t *testing.T) {
 	plusOne := time.FixedZone("+1", 3600)
 	job := &domain.Job{
 		Category:        domain.TrackerSync,
-		Payload:         domain.JobPayload{"tracker_id": "7", "source": "api"},
+		Payload:         domain.JobPayload{"tracker_slug": "7", "source": "api"},
 		LastRun:         baseTime.In(plusOne).Add(500 * time.Millisecond),
 		NextRun:         baseTime.Add(time.Hour).In(plusOne),
 		CooldownSeconds: 3600,

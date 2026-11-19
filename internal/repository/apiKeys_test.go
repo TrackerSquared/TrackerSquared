@@ -241,11 +241,11 @@ func TestAPIKeysCascadeWhenTrackerDeleted(t *testing.T) {
 	db := newTestDB(t)
 	r := NewAPIKeysRepository(db)
 	ctx := context.Background()
-	trackerID := seedTracker(t, db, "abc", true)
+	trackerSlug := seedTracker(t, db, "abc", true)
 	mustCreateKey(t, r, userscriptKey("abc", "hash-1"))
 	mustCreateKey(t, r, manualKey("script", "hash-2", domain.TrackersReadScope.Scopes()))
 
-	if _, err := db.Exec(`DELETE FROM trackers WHERE id = ?`, trackerID); err != nil {
+	if _, err := db.Exec(`DELETE FROM trackers WHERE slug = ?`, trackerSlug); err != nil {
 		t.Fatalf("delete tracker: %v", err)
 	}
 	if _, err := r.GetFromHash(ctx, "hash-1"); !errors.Is(err, domain.ErrNotFound) {

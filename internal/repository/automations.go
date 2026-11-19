@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"strconv"
 	"strings"
 	"time"
 
@@ -31,14 +30,14 @@ func NewAutomationsRepository(
 	}
 }
 
-func (r *AutomationsRepository) GetByTrackerID(ctx context.Context, trackerID int64) ([]*domain.Automation, error) {
+func (r *AutomationsRepository) GetByTrackerSlug(ctx context.Context, trackerSlug string) ([]*domain.Automation, error) {
 	query := `
 		SELECT id, name, enabled, cooldown_seconds, triggers, actions
 		FROM automations
-		WHERE id IN (SELECT automation_id FROM automations_trackers WHERE tracker_id = ?)
+		WHERE id IN (SELECT automation_id FROM automations_trackers WHERE tracker_slug = ?)
 	`
 
-	rows, err := r.db.QueryContext(ctx, query, trackerID)
+	rows, err := conn(ctx, r.db).QueryContext(ctx, query, trackerSlug)
 	if err != nil {
 		return nil, err
 	}
@@ -72,12 +71,12 @@ func (r *AutomationsRepository) GetByTrackerID(ctx context.Context, trackerID in
 	}
 
 	query = `
-		SELECT tracker_id, automation_id, last_triggered
+		SELECT tracker_slug, automation_id, last_triggered
 		FROM automations_trackers
-		WHERE tracker_id = ?
+		WHERE tracker_slug = ?
 	`
 
-	rows, err = r.db.QueryContext(ctx, query, trackerID)
+	rows, err = conn(ctx, r.db).QueryContext(ctx, query, trackerSlug)
 	if err != nil {
 		return nil, err
 	}
@@ -85,7 +84,7 @@ func (r *AutomationsRepository) GetByTrackerID(ctx context.Context, trackerID in
 
 	for rows.Next() {
 		ta := domain.TrackerAutomations{}
-		if err := rows.Scan(&ta.TrackerID, &ta.AutomationID, &ta.LastTriggered); err != nil {
+		if err := rows.Scan(&ta.TrackerSlug, &ta.AutomationID, &ta.LastTriggered); err != nil {
 			return nil, err
 		}
 		if a, ok := automationsMap[ta.AutomationID]; ok {
@@ -105,7 +104,7 @@ func (r *AutomationsRepository) GetByAutomationID(ctx context.Context, automatio
 
 	automation := &domain.Automation{}
 	var trigger domain.Trigger
-	err := r.db.QueryRowContext(ctx, query, automationID).Scan(
+	err := conn(ctx, r.db).QueryRowContext(ctx, query, automationID).Scan(
 		&automation.ID,
 		&automation.Name,
 		&automation.IsEnabled,
@@ -126,12 +125,12 @@ func (r *AutomationsRepository) GetByAutomationID(ctx context.Context, automatio
 	}
 
 	query = `
-		SELECT tracker_id, automation_id, last_triggered
+		SELECT tracker_slug, automation_id, last_triggered
 		FROM automations_trackers
 		WHERE automation_id = ?
 	`
 
-	rows, err := r.db.QueryContext(ctx, query, automationID)
+	rows, err := conn(ctx, r.db).QueryContext(ctx, query, automationID)
 	if err != nil {
 		return nil, err
 	}
@@ -144,7 +143,7 @@ func (r *AutomationsRepository) GetByAutomationID(ctx context.Context, automatio
 	automation.Trackers = []domain.TrackerAutomations{}
 	for rows.Next() {
 		ta := domain.TrackerAutomations{}
-		if err := rows.Scan(&ta.TrackerID, &ta.AutomationID, &ta.LastTriggered); err != nil {
+		if err := rows.Scan(&ta.TrackerSlug, &ta.AutomationID, &ta.LastTriggered); err != nil {
 			return nil, err
 		}
 		automation.Trackers = append(automation.Trackers, ta)
@@ -159,7 +158,7 @@ func (r *AutomationsRepository) Get(ctx context.Context) ([]*domain.Automation, 
 		FROM automations
 	`
 
-	rows, err := r.db.QueryContext(ctx, query)
+	rows, err := conn(ctx, r.db).QueryContext(ctx, query)
 	if err != nil {
 		return nil, err
 	}
@@ -193,11 +192,11 @@ func (r *AutomationsRepository) Get(ctx context.Context) ([]*domain.Automation, 
 	}
 
 	query = `
-		SELECT automation_id, tracker_id, last_triggered
+		SELECT automation_id, tracker_slug, last_triggered
 		FROM automations_trackers
 	`
 
-	rows, err = r.db.QueryContext(ctx, query)
+	rows, err = conn(ctx, r.db).QueryContext(ctx, query)
 	if err != nil {
 		return nil, err
 	}
@@ -205,7 +204,7 @@ func (r *AutomationsRepository) Get(ctx context.Context) ([]*domain.Automation, 
 
 	for rows.Next() {
 		ta := domain.TrackerAutomations{}
-		if err := rows.Scan(&ta.AutomationID, &ta.TrackerID, &ta.LastTriggered); err != nil {
+		if err := rows.Scan(&ta.AutomationID, &ta.TrackerSlug, &ta.LastTriggered); err != nil {
 			return nil, err
 		}
 		if a, ok := automationsMap[ta.AutomationID]; ok {
@@ -257,7 +256,7 @@ func (r *AutomationsRepository) Update(ctx context.Context, automation *domain.A
 	WHERE id = ?
 	`
 
-	result, err := r.db.ExecContext(ctx, query,
+	result, err := conn(ctx, r.db).ExecContext(ctx, query,
 		automation.Name,
 		automation.IsEnabled,
 		automation.CooldownSeconds,
@@ -284,7 +283,7 @@ func (r *AutomationsRepository) Update(ctx context.Context, automation *domain.A
 func (r *AutomationsRepository) Delete(ctx context.Context, automationID int64) error {
 	query := `DELETE FROM automations WHERE id = ?`
 
-	result, err := r.db.ExecContext(ctx, query, automationID)
+	result, err := conn(ctx, r.db).ExecContext(ctx, query, automationID)
 	if err != nil {
 		return err
 	}
@@ -300,17 +299,17 @@ func (r *AutomationsRepository) Delete(ctx context.Context, automationID int64) 
 	return nil
 }
 
-func (r *AutomationsRepository) LinkTrackerToAutomation(ctx context.Context, automationID int64, trackerIDs []int64) error {
+func (r *AutomationsRepository) LinkTrackersToAutomation(ctx context.Context, automationID int64, trackerSlugs []string) error {
 	query := `
-	INSERT OR IGNORE INTO automations_trackers(tracker_id, automation_id, last_triggered)
+	INSERT OR IGNORE INTO automations_trackers(tracker_slug, automation_id, last_triggered)
 	VALUES (?, ?, ?)
 	`
 
 	err := r.transactor.WithinTx(ctx, func(ctx context.Context) error {
 		db := conn(ctx, r.db)
-		for _, tID := range trackerIDs {
+		for _, trackerSlug := range trackerSlugs {
 			_, err := db.ExecContext(ctx, query,
-				tID,
+				trackerSlug,
 				automationID,
 				time.Time{}.Format(time.DateTime),
 			)
@@ -325,7 +324,7 @@ func (r *AutomationsRepository) LinkTrackerToAutomation(ctx context.Context, aut
 					}
 				}
 				slog.Error("error when creating automation", "sqlite_error", err)
-				return fmt.Errorf("failed to save item %v, %v: %w", tID, automationID, err)
+				return fmt.Errorf("failed to save item %v, %v: %w", trackerSlug, automationID, err)
 			}
 		}
 		return nil
@@ -334,15 +333,15 @@ func (r *AutomationsRepository) LinkTrackerToAutomation(ctx context.Context, aut
 	return err
 }
 
-func (r *AutomationsRepository) UpdateTrackerLastTriggered(ctx context.Context, automationID int64, trackerID int64, lastTriggered time.Time) error {
+func (r *AutomationsRepository) UpdateTrackerLastTriggered(ctx context.Context, automationID int64, trackerSlug string, lastTriggered time.Time) error {
 	query := `
-	UPDATE automations_trackers SET last_triggered = ? WHERE automation_id = ? AND tracker_id = ?
+	UPDATE automations_trackers SET last_triggered = ? WHERE automation_id = ? AND tracker_slug = ?
 	`
 
-	_, err := r.db.ExecContext(ctx, query,
+	_, err := conn(ctx, r.db).ExecContext(ctx, query,
 		lastTriggered.Format(time.DateTime),
 		automationID,
-		trackerID,
+		trackerSlug,
 	)
 	if err != nil {
 		return err
@@ -350,10 +349,10 @@ func (r *AutomationsRepository) UpdateTrackerLastTriggered(ctx context.Context, 
 	return nil
 }
 
-func (r *AutomationsRepository) UnlinkTrackerAndAutomation(ctx context.Context, automationID int64, trackerID int64) error {
-	query := `DELETE FROM automations_trackers WHERE tracker_id = ? AND automation_id = ?`
+func (r *AutomationsRepository) UnlinkTrackerAndAutomation(ctx context.Context, automationID int64, trackerSlug string) error {
+	query := `DELETE FROM automations_trackers WHERE tracker_slug = ? AND automation_id = ?`
 
-	_, err := r.db.ExecContext(ctx, query, trackerID, automationID)
+	_, err := conn(ctx, r.db).ExecContext(ctx, query, trackerSlug, automationID)
 	if err != nil {
 		return err
 	}
@@ -361,35 +360,27 @@ func (r *AutomationsRepository) UnlinkTrackerAndAutomation(ctx context.Context, 
 	return nil
 }
 
-func (r *AutomationsRepository) UpdateAutomationLinks(ctx context.Context, automationID int64, trackerIDs []int64) error {
-	trackerIDsStr := make([]string, len(trackerIDs))
-	for i := range trackerIDs {
-		trackerIDsStr[i] = strconv.FormatInt(trackerIDs[i], 10)
+func (r *AutomationsRepository) UpdateAutomationLinks(ctx context.Context, automationID int64, trackerSlugs []string) error {
+	// Slugs are text, so they are bound as parameters rather than joined into
+	// the query.
+	placeholders := strings.TrimSuffix(strings.Repeat("?,", len(trackerSlugs)), ",")
+	args := make([]any, 0, len(trackerSlugs)+1)
+	args = append(args, automationID)
+	for _, slug := range trackerSlugs {
+		args = append(args, slug)
 	}
-	tIDsQuery := strings.Join(trackerIDsStr, ", ")
-	err := r.transactor.WithinTx(ctx, func(ctx context.Context) error {
+	query := fmt.Sprintf(`
+		DELETE FROM automations_trackers WHERE automation_id = ? AND tracker_slug NOT IN (%s)
+	`, placeholders)
 
-		query := fmt.Sprintf(`
-		DELETE FROM automations_trackers WHERE automation_id = ? AND tracker_id NOT IN (%s)
-	`, tIDsQuery)
-
-		db := conn(ctx, r.db)
-		_, err := db.ExecContext(ctx, query,
-			automationID,
-		)
-		if err != nil {
+	return r.transactor.WithinTx(ctx, func(ctx context.Context) error {
+		if _, err := conn(ctx, r.db).ExecContext(ctx, query, args...); err != nil {
 			return err
 		}
-
-		err = r.LinkTrackerToAutomation(ctx, automationID, trackerIDs)
+		err := r.LinkTrackersToAutomation(ctx, automationID, trackerSlugs)
 		if err != nil && !errors.Is(err, domain.ErrConflict) {
 			return err
 		}
-
 		return nil
 	})
-	if err != nil {
-		return err
-	}
-	return nil
 }
