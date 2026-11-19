@@ -6,7 +6,6 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
-	"log"
 	"log/slog"
 	"net/http"
 	"os"
@@ -91,24 +90,32 @@ func main() {
 		IdleTimeout:  120 * time.Second,
 	}
 
+	serverErr := make(chan error, 1)
 	go func() {
-		log.Printf("Server listening on %s", port)
-		if err := server.ListenAndServe(); errors.Is(err, http.ErrServerClosed) {
-			log.Fatalf("HTTP Server failure: %v", err)
+		slog.Info("server activated", "port", port)
+		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			slog.Error("server failed", "error", err)
+			serverErr <- err
 		}
 	}()
 
-	<-ctx.Done()
-	log.Println("Shut down signal received")
+	select {
+	case <-ctx.Done():
+		slog.Info("Shut down signal received")
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
 
-	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
+		if err := server.Shutdown(shutdownCtx); err != nil {
+			slog.Error("server forced to shutdown", "error", err)
+			return
+		}
 
-	if err := server.Shutdown(shutdownCtx); err != nil {
-		log.Fatalf("HTTP server forced to shutdown: %v", err)
+		slog.Info("exited")
+		return
+	case err := <-serverErr:
+		slog.Error("http server failed", "error", err)
+		return
 	}
-
-	log.Println("Application exited cleanly")
 }
 
 func resetPassword(ctx context.Context, auth *service.AuthService, username string) {
