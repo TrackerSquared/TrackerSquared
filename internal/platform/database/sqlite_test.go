@@ -24,7 +24,7 @@ func TestNewDatabaseAppliesConnectionSettings(t *testing.T) {
 	})
 
 	t.Run("orphan row rejected", func(t *testing.T) {
-		_, err := db.Exec(`INSERT INTO tracker_sources (tracker_id, source, frequency) VALUES (999, 'api', 60)`)
+		_, err := db.Exec(`INSERT INTO tracker_sources (tracker_slug, source, frequency) VALUES ('missing', 'api', 60)`)
 		if err == nil {
 			t.Errorf("B1: inserting a source for a tracker that does not exist succeeded")
 		}

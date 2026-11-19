@@ -58,6 +58,7 @@ func NewDatabase(dbPath string) (*sql.DB, error) {
 
 	if err := runMigrations(db); err != nil {
 		slog.Error("failed to initialise schema", "error", err)
+		return nil, err
 	}
 
 	return db, nil
