@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -138,5 +139,5 @@ func resetPassword(ctx context.Context, auth *service.AuthService, username stri
 		slog.Error("failed to set new password", "error", err)
 		return
 	}
-	slog.Info("password updated", "new_password", newPassword)
+	fmt.Printf("password updated, new password: %s", newPassword)
 }
