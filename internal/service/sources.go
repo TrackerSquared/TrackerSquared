@@ -35,12 +35,12 @@ func NewSourcesService(
 	}
 }
 
-func (s *SourcesService) ListTrackerSources(ctx context.Context, trackerID int64) ([]*domain.Source, error) {
-	sources, err := s.sourcesRepo.ListByTracker(ctx, trackerID)
+func (s *SourcesService) ListTrackerSources(ctx context.Context, trackerSlug string) ([]*domain.Source, error) {
+	sources, err := s.sourcesRepo.ListByTracker(ctx, trackerSlug)
 	if err != nil {
 		return nil, err
 	}
-	lastSync, err := s.dataRepo.GetTrackerLastSync(ctx, trackerID)
+	lastSync, err := s.dataRepo.GetTrackerLastSync(ctx, trackerSlug)
 	if err != nil {
 		return nil, err
 	}
@@ -58,7 +58,7 @@ func (s *SourcesService) ListTrackerSources(ctx context.Context, trackerID int64
 	return sources, nil
 }
 
-func (s *SourcesService) ListTrackersSources(ctx context.Context) (map[int64][]*domain.Source, error) {
+func (s *SourcesService) ListTrackersSources(ctx context.Context) (map[string][]*domain.Source, error) {
 	trackersSources, err := s.sourcesRepo.List(ctx)
 	if err != nil {
 		return nil, err
@@ -71,10 +71,10 @@ func (s *SourcesService) ListTrackersSources(ctx context.Context) (map[int64][]*
 	if err != nil {
 		return nil, err
 	}
-	for trackerID, sources := range trackersSources {
-		lastSync, isOk := allLastSync[trackerID]
+	for trackerSlug, sources := range trackersSources {
+		lastSync, isOk := allLastSync[trackerSlug]
 		if !isOk {
-			slog.Debug("tracker missing source data", "trackerID", trackerID)
+			slog.Debug("tracker missing source data", "trackerSlug", trackerSlug)
 			continue
 		}
 		for _, source := range sources {
@@ -109,44 +109,44 @@ func (s *SourcesService) updateSourceStatus(source *domain.Source, generalSettin
 	}
 }
 
-func (s *SourcesService) EnableSource(ctx context.Context, trackerID int64, source domain.DataSource, frequency int64) error {
-	tracker, err := s.trackers.GetTrackerByID(ctx, trackerID)
+func (s *SourcesService) EnableSource(ctx context.Context, trackerSlug string, source domain.DataSource, frequency int64) error {
+	tracker, err := s.trackers.GetTracker(ctx, trackerSlug)
 	if err != nil {
 		return err
 	}
-	err = s.sourcesRepo.EnableSource(ctx, trackerID, source, frequency)
-	if err != nil {
-		return err
-	}
-	if !tracker.IsActive {
-		return nil
-	}
-	return s.jobsService.AddSyncJob(ctx, trackerID, domain.Source{Source: source, Frequency: units.Duration(frequency)})
-}
-
-func (s *SourcesService) DisableSource(ctx context.Context, trackerID int64, source domain.DataSource) error {
-	err := s.sourcesRepo.DisableSource(ctx, trackerID, source)
-	if err != nil {
-		return err
-	}
-	return s.jobsService.RemoveSyncJob(ctx, trackerID, source)
-}
-
-func (s *SourcesService) Update(ctx context.Context, trackerID int64, source domain.DataSource, frequency int64) error {
-	tracker, err := s.trackers.GetTrackerByID(ctx, trackerID)
-	if err != nil {
-		return err
-	}
-	err = s.sourcesRepo.Update(ctx, trackerID, source, frequency)
-	if err != nil {
-		return err
-	}
-	err = s.jobsService.RemoveSyncJob(ctx, trackerID, source)
+	err = s.sourcesRepo.EnableSource(ctx, trackerSlug, source, frequency)
 	if err != nil {
 		return err
 	}
 	if !tracker.IsActive {
 		return nil
 	}
-	return s.jobsService.AddSyncJob(ctx, trackerID, domain.Source{Source: source, Frequency: units.Duration(frequency)})
+	return s.jobsService.AddSyncJob(ctx, trackerSlug, domain.Source{Source: source, Frequency: units.Duration(frequency)})
+}
+
+func (s *SourcesService) DisableSource(ctx context.Context, trackerSlug string, source domain.DataSource) error {
+	err := s.sourcesRepo.DisableSource(ctx, trackerSlug, source)
+	if err != nil {
+		return err
+	}
+	return s.jobsService.RemoveSyncJob(ctx, trackerSlug, source)
+}
+
+func (s *SourcesService) Update(ctx context.Context, trackerSlug string, source domain.DataSource, frequency int64) error {
+	tracker, err := s.trackers.GetTracker(ctx, trackerSlug)
+	if err != nil {
+		return err
+	}
+	err = s.sourcesRepo.Update(ctx, trackerSlug, source, frequency)
+	if err != nil {
+		return err
+	}
+	err = s.jobsService.RemoveSyncJob(ctx, trackerSlug, source)
+	if err != nil {
+		return err
+	}
+	if !tracker.IsActive {
+		return nil
+	}
+	return s.jobsService.AddSyncJob(ctx, trackerSlug, domain.Source{Source: source, Frequency: units.Duration(frequency)})
 }

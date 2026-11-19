@@ -5,7 +5,7 @@ import (
 )
 
 type DefinitionRegistry interface {
-	Find(trackerURL, slug string) (*Definition, bool)
+	Find(slug string) (*Definition, bool)
 	GetName(name string) (*Definition, bool)
 	Get() []*Definition
 	Add(definition *Definition) error

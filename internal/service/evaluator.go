@@ -1,9 +1,9 @@
 package service
 
 import (
-	"maps"
 	"context"
 	"log/slog"
+	"maps"
 	"strconv"
 	"time"
 
@@ -49,7 +49,7 @@ func (s *EvaluatorService) runAutomation(ctx context.Context, automation domain.
 	if !automation.IsEnabled {
 		return
 	}
-	lastTriggered, err := automation.FindTrackerLastTriggered(data.TrackerID)
+	lastTriggered, err := automation.FindTrackerLastTriggered(data.TrackerSlug)
 	if err != nil {
 		slog.Error("error finding tracker last triggered", "error", err)
 		return
@@ -60,7 +60,7 @@ func (s *EvaluatorService) runAutomation(ctx context.Context, automation domain.
 	}
 	getData := func(t time.Time) (domain.DataPoint, error) {
 		var dp *domain.DataPoint
-		dp, err = s.dataRepo.GetBackfilledDataPoint(ctx, data.TrackerID, domain.DataPointFilter{To: t, Order: "DESC"})
+		dp, err = s.dataRepo.GetBackfilledDataPoint(ctx, data.TrackerSlug, domain.DataPointFilter{To: t, Order: "DESC"})
 		if err != nil {
 			return domain.DataPoint{}, err
 		}
@@ -75,7 +75,7 @@ func (s *EvaluatorService) runAutomation(ctx context.Context, automation domain.
 	slog.Debug("automation evaluation complete", "result", shouldActionRun)
 	if shouldActionRun {
 		fieldsToAdd := map[string]string{
-			"tracker_id":    strconv.FormatInt(data.TrackerID, 10),
+			"tracker_slug":  data.TrackerSlug,
 			"automation_id": strconv.FormatInt(automation.ID, 10),
 		}
 		err := s.runActions(ctx, automation.Actions, fieldsToAdd)
@@ -83,7 +83,7 @@ func (s *EvaluatorService) runAutomation(ctx context.Context, automation domain.
 			slog.Warn("failed to run automation actions", "automation", automation, "error", err)
 			return
 		}
-		s.automationService.SetAutomationTriggeredNow(ctx, strconv.FormatInt(automation.ID, 10), data.TrackerID)
+		s.automationService.SetAutomationTriggeredNow(ctx, strconv.FormatInt(automation.ID, 10), data.TrackerSlug)
 		isTrigger, _ := automation.Trigger.IncludesMetric(domain.TriggerTime)
 		if isTrigger {
 			automation.IsEnabled = false
@@ -96,7 +96,7 @@ func (s *EvaluatorService) runAutomation(ctx context.Context, automation domain.
 }
 
 func (s *EvaluatorService) EvaluateDataPoint(ctx context.Context, dataPoint *domain.DataPoint) error {
-	automations, err := s.automationService.GetTrackerAutomations(ctx, dataPoint.TrackerID)
+	automations, err := s.automationService.GetTrackerAutomations(ctx, dataPoint.TrackerSlug)
 	if err != nil {
 		return err
 	}
@@ -108,6 +108,6 @@ func (s *EvaluatorService) EvaluateDataPoint(ctx context.Context, dataPoint *dom
 	return nil
 }
 
-func (s *EvaluatorService) RunTimeAutomation(ctx context.Context, automation domain.Automation, time time.Time, trackerID int64) {
-	s.runAutomation(ctx, automation, domain.DataPoint{TrackerID: trackerID}, time)
+func (s *EvaluatorService) RunTimeAutomation(ctx context.Context, automation domain.Automation, time time.Time, trackerSlug string) {
+	s.runAutomation(ctx, automation, domain.DataPoint{TrackerSlug: trackerSlug}, time)
 }

@@ -4,7 +4,6 @@ import (
 	"context"
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 	"log/slog"
-	"strconv"
 	"time"
 )
 
@@ -51,13 +50,15 @@ func (s *JobsService) RemoveUsingPayload(ctx context.Context, key string, value 
 	}
 	for _, j := range jobs {
 		if v, isOk := j.Payload[key]; isOk && v == value {
-			s.jobsRepo.Delete(ctx, j.ID)
+			if err := s.jobsRepo.Delete(ctx, j.ID); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
 }
 
-func (s *JobsService) SetupSyncJobs(ctx context.Context, allSources map[int64][]*domain.Source) error {
+func (s *JobsService) SetupSyncJobs(ctx context.Context, allSources map[string][]*domain.Source) error {
 	jobs, err := s.jobsRepo.GetJobs(ctx)
 	if err != nil {
 		return err
@@ -68,18 +69,18 @@ func (s *JobsService) SetupSyncJobs(ctx context.Context, allSources map[int64][]
 		}
 	}
 
-	for tID, sources := range allSources {
+	for trackerSlug, sources := range allSources {
 		for _, source := range sources {
-			err := s.AddSyncJob(ctx, tID, *source)
+			err := s.AddSyncJob(ctx, trackerSlug, *source)
 			if err != nil {
-				slog.Warn("failed to add sync job", "tracker_id", tID, "error", err)
+				slog.Warn("failed to add sync job", "tracker_slug", trackerSlug, "error", err)
 			}
 		}
 	}
 	return nil
 }
 
-func (s *JobsService) AddSyncJob(ctx context.Context, trackerID int64, source domain.Source) error {
+func (s *JobsService) AddSyncJob(ctx context.Context, trackerSlug string, source domain.Source) error {
 	if source.Source != domain.APISource && source.Source != domain.QuiSource {
 		return nil
 	}
@@ -98,8 +99,8 @@ func (s *JobsService) AddSyncJob(ctx context.Context, trackerID int64, source do
 	return s.AddJob(ctx, &domain.Job{
 		Category: domain.TrackerSync,
 		Payload: domain.JobPayload{
-			"tracker_id": strconv.FormatInt(trackerID, 10),
-			"source":     string(source.Source),
+			"tracker_slug": trackerSlug,
+			"source":       string(source.Source),
 		},
 		LastRun:         lastSync,
 		NextRun:         nextSync,
@@ -107,15 +108,14 @@ func (s *JobsService) AddSyncJob(ctx context.Context, trackerID int64, source do
 	})
 }
 
-func (s *JobsService) RemoveSyncJob(ctx context.Context, trackerID int64, source domain.DataSource) error {
+func (s *JobsService) RemoveSyncJob(ctx context.Context, trackerSlug string, source domain.DataSource) error {
 	jobs, err := s.GetJobs(ctx)
 	if err != nil {
 		return err
 	}
-	trackerIDStr := strconv.FormatInt(trackerID, 10)
 	for _, j := range jobs {
 		if j.Category == domain.TrackerSync {
-			if v, isOk := j.Payload["tracker_id"]; !isOk || v != trackerIDStr {
+			if v, isOk := j.Payload["tracker_slug"]; !isOk || v != trackerSlug {
 				continue
 			}
 			if v, isOk := j.Payload["source"]; !isOk || v != string(source) {
@@ -127,15 +127,14 @@ func (s *JobsService) RemoveSyncJob(ctx context.Context, trackerID int64, source
 	return nil
 }
 
-func (s *JobsService) RemoveTrackerSyncJobs(ctx context.Context, trackerID int64) error {
+func (s *JobsService) RemoveTrackerSyncJobs(ctx context.Context, trackerSlug string) error {
 	jobs, err := s.GetJobs(ctx)
 	if err != nil {
 		return err
 	}
-	trackerIDStr := strconv.FormatInt(trackerID, 10)
 	for _, j := range jobs {
 		if j.Category == domain.TrackerSync {
-			if v, isOk := j.Payload["tracker_id"]; !isOk || v != trackerIDStr {
+			if v, isOk := j.Payload["tracker_slug"]; !isOk || v != trackerSlug {
 				continue
 			}
 			s.jobsRepo.Delete(ctx, j.ID)

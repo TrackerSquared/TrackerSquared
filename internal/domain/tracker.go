@@ -127,7 +127,7 @@ func ToStats(current *DataPoint, previous *DataPoint, duration time.Duration) *T
 }
 
 type TrackerRepository interface {
-	Get(ctx context.Context, slug string) (*Tracker, error)
+	GetBySlug(ctx context.Context, slug string) (*Tracker, error)
 	Create(ctx context.Context, tracker *Tracker) error
 	Update(ctx context.Context, tracker *Tracker) error
 	UpdateLastSync(ctx context.Context, slug string, lastSync time.Time) error

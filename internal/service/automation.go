@@ -112,8 +112,8 @@ func (s *AutomationService) scheduleAutomation(ctx context.Context, automation *
 	return nil
 }
 
-func (s *AutomationService) AddAutomation(ctx context.Context, automation *domain.Automation, trackerIDs []int64) error {
-	if len(trackerIDs) == 0 {
+func (s *AutomationService) AddAutomation(ctx context.Context, automation *domain.Automation, trackerSlugs []string) error {
+	if len(trackerSlugs) == 0 {
 		return fmt.Errorf("must link at least one tracker")
 	}
 	err := s.transactor.WithinTx(ctx, func(ctx context.Context) error {
@@ -121,7 +121,7 @@ func (s *AutomationService) AddAutomation(ctx context.Context, automation *domai
 		if err != nil {
 			return err
 		}
-		err = s.repo.LinkTrackerToAutomation(ctx, automation.ID, trackerIDs)
+		err = s.repo.LinkTrackersToAutomation(ctx, automation.ID, trackerSlugs)
 		if err != nil {
 			return err
 		}
@@ -167,8 +167,8 @@ func (s *AutomationService) DeleteAutomation(ctx context.Context, automationID s
 	return s.repo.Delete(ctx, id)
 }
 
-func (s *AutomationService) GetTrackerAutomations(ctx context.Context, trackerID int64) ([]*domain.Automation, error) {
-	return s.repo.GetByTrackerID(ctx, trackerID)
+func (s *AutomationService) GetTrackerAutomations(ctx context.Context, trackerSlug string) ([]*domain.Automation, error) {
+	return s.repo.GetByTrackerSlug(ctx, trackerSlug)
 }
 
 func (s *AutomationService) TestAutomation(ctx context.Context, automationID string, trackerSlug string) error {
@@ -180,8 +180,8 @@ func (s *AutomationService) TestAutomation(ctx context.Context, automationID str
 		if action.Payload == nil {
 			action.Payload = make(map[string]string)
 		}
-		if _, exists := action.Payload["trackerSlug"]; !exists && trackerSlug != "" {
-			action.Payload["trackerSlug"] = trackerSlug
+		if _, exists := action.Payload["tracker_slug"]; !exists && trackerSlug != "" {
+			action.Payload["tracker_slug"] = trackerSlug
 		}
 		err = s.actionDispatcher.Dispatch(ctx, &action)
 		if err != nil {
@@ -191,43 +191,43 @@ func (s *AutomationService) TestAutomation(ctx context.Context, automationID str
 	return nil
 }
 
-func (s *AutomationService) AddTrackersLink(ctx context.Context, automationID string, trackerIDs []int64) error {
+func (s *AutomationService) AddTrackersLink(ctx context.Context, automationID string, trackerSlugs []string) error {
 	automation, err := s.GetAutomation(ctx, automationID)
 	if err != nil {
 		return err
 	}
-	err = s.repo.LinkTrackerToAutomation(ctx, automation.ID, trackerIDs)
+	err = s.repo.LinkTrackersToAutomation(ctx, automation.ID, trackerSlugs)
 	if err != nil {
 		return err
 	}
 	return nil
 }
-func (s *AutomationService) ReplaceAutomationLinks(ctx context.Context, automationID string, trackerIDs []int64) error {
+func (s *AutomationService) ReplaceAutomationLinks(ctx context.Context, automationID string, trackerSlugs []string) error {
 	automation, err := s.GetAutomation(ctx, automationID)
 	if err != nil {
 		return err
 	}
 
-	err = s.repo.UpdateAutomationLinks(ctx, automation.ID, trackerIDs)
+	err = s.repo.UpdateAutomationLinks(ctx, automation.ID, trackerSlugs)
 	if err != nil {
 		return err
 	}
 	return nil
 }
 
-func (s *AutomationService) DeleteLink(ctx context.Context, automationID string, trackerID int64) error {
+func (s *AutomationService) DeleteLink(ctx context.Context, automationID string, trackerSlug string) error {
 	automation, err := s.GetAutomation(ctx, automationID)
 	if err != nil {
 		return err
 	}
-	return s.repo.UnlinkTrackerAndAutomation(ctx, automation.ID, trackerID)
+	return s.repo.UnlinkTrackerAndAutomation(ctx, automation.ID, trackerSlug)
 }
 
-func (s *AutomationService) SetAutomationTriggeredNow(ctx context.Context, automationID string, trackerID int64) error {
+func (s *AutomationService) SetAutomationTriggeredNow(ctx context.Context, automationID string, trackerSlug string) error {
 	automation, err := s.GetAutomation(ctx, automationID)
 	if err != nil {
 		return err
 	}
 
-	return s.repo.UpdateTrackerLastTriggered(ctx, automation.ID, trackerID, time.Now().UTC())
+	return s.repo.UpdateTrackerLastTriggered(ctx, automation.ID, trackerSlug, time.Now().UTC())
 }

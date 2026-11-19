@@ -28,11 +28,11 @@ func NewProgressionService(
 }
 
 func (s *ProgressionService) GetTrackerProgression(ctx context.Context, tracker *domain.Tracker) ([]domain.GroupProgression, error) {
-	latestDataPoint, err := s.dataRepo.GetBackfilledDataPoint(ctx, tracker.ID, domain.DataPointFilter{Order: "DESC"})
+	latestDataPoint, err := s.dataRepo.GetBackfilledDataPoint(ctx, tracker.Slug, domain.DataPointFilter{Order: "DESC"})
 	if err != nil && !errors.Is(err, domain.ErrNotFound) {
 		return nil, err
 	}
-	customMetrics, err := s.customService.GetTrackerMetrics(ctx, tracker.ID)
+	customMetrics, err := s.customService.GetTrackerMetrics(ctx, tracker.Slug)
 	if err != nil {
 		return nil, err
 	}
@@ -54,11 +54,11 @@ func (s *ProgressionService) GetTrackerProgression(ctx context.Context, tracker 
 }
 
 func (s *ProgressionService) GetRequirementProgression(ctx context.Context, tracker *domain.Tracker, req domain.Requirements) (domain.Progression, error) {
-	latestDataPoint, err := s.dataRepo.GetBackfilledDataPoint(ctx, tracker.ID, domain.DataPointFilter{Order: "DESC"})
+	latestDataPoint, err := s.dataRepo.GetBackfilledDataPoint(ctx, tracker.Slug, domain.DataPointFilter{Order: "DESC"})
 	if err != nil && !errors.Is(err, domain.ErrNotFound) {
 		return domain.Progression{}, err
 	}
-	customMetrics, err := s.customService.GetTrackerMetrics(ctx, tracker.ID)
+	customMetrics, err := s.customService.GetTrackerMetrics(ctx, tracker.Slug)
 	if err != nil {
 		return domain.Progression{}, err
 	}
@@ -82,12 +82,12 @@ func (s *ProgressionService) GetSnapshots(ctx context.Context) (map[string]domai
 		if !t.IsActive {
 			continue
 		}
-		latestDataPoint, err := s.dataRepo.GetBackfilledDataPoint(ctx, t.ID, domain.DataPointFilter{Order: "DESC"})
+		latestDataPoint, err := s.dataRepo.GetBackfilledDataPoint(ctx, t.Slug, domain.DataPointFilter{Order: "DESC"})
 		if err != nil && !errors.Is(err, domain.ErrNotFound) {
 			slog.Debug("failed to get tracker datapoint", "tracker", t.Name)
 			return nil, fmt.Errorf("failed to get backfiled datapoint %s: %w", t.Name, err)
 		}
-		customMetrics, err := s.customService.GetTrackerMetrics(ctx, t.ID)
+		customMetrics, err := s.customService.GetTrackerMetrics(ctx, t.Slug)
 		if err != nil {
 			slog.Debug("failed to get tracker custom metrics", "tracker", t.Name)
 			return nil, fmt.Errorf("failed to get tracker custom metrics %s: %w", t.Name, err)

@@ -41,7 +41,7 @@ func (s *SyncService) fetchTrackerSource(ctx context.Context, tracker *domain.Tr
 	var client domain.StatsFetcher
 	switch dataSource {
 	case domain.APISource:
-		creds, err := s.credsService.GetCredentialsByID(ctx, tracker.ID)
+		creds, err := s.credsService.GetCredentials(ctx, tracker.Slug)
 		if err != nil {
 			slog.Warn("failed to get creds for api", "error", err)
 			if errors.Is(err, domain.ErrNotFound) {
@@ -55,7 +55,7 @@ func (s *SyncService) fetchTrackerSource(ctx context.Context, tracker *domain.Tr
 			return nil, err
 		}
 	case domain.QuiSource:
-		quiClient, err := s.factory.GetQuiClient(ctx, tracker.ID)
+		quiClient, err := s.factory.GetQuiClient(ctx, tracker.Slug)
 		if err != nil {
 			slog.Warn("failed to get qui client")
 			return nil, err
@@ -73,8 +73,8 @@ func (s *SyncService) fetchTrackerSource(ctx context.Context, tracker *domain.Tr
 	return stats, nil
 }
 
-func (s *SyncService) SyncTrackerStatsByID(ctx context.Context, trackerID int64, source domain.DataSource) error {
-	tracker, err := s.trackerService.GetTracker(ctx, trackerID)
+func (s *SyncService) SyncTrackerStats(ctx context.Context, trackerSlug string, source domain.DataSource) error {
+	tracker, err := s.trackerService.GetTracker(ctx, trackerSlug)
 	if err != nil {
 		return err
 	}
@@ -82,7 +82,7 @@ func (s *SyncService) SyncTrackerStatsByID(ctx context.Context, trackerID int64,
 		slog.Debug("skipped sync, tracker disbaled", "tracker", tracker)
 		return domain.ErrDisabled
 	}
-	sources, err := s.sourceRepo.ListByTracker(ctx, tracker.ID)
+	sources, err := s.sourceRepo.ListByTracker(ctx, tracker.Slug)
 	if err != nil {
 		return err
 	}
@@ -105,40 +105,40 @@ func (s *SyncService) SyncTrackerStatsByID(ctx context.Context, trackerID int64,
 	return nil
 }
 
-func (s *SyncService) SyncTrackers(trackers []*domain.Tracker, sources map[int64][]*domain.Source) <-chan domain.SyncResult {
+func (s *SyncService) SyncTrackers(trackers []*domain.Tracker, sources map[string][]*domain.Source) <-chan domain.SyncResult {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute*2)
 	resultChan := make(chan domain.SyncResult, len(trackers)*3)
 	var wg sync.WaitGroup
 	for _, tracker := range trackers {
-		srcs, isOk := sources[tracker.ID]
+		srcs, isOk := sources[tracker.Slug]
 		if !isOk {
-			resultChan <- domain.SyncResult{TrackerID: tracker.ID, Status: domain.SyncSkipped}
+			resultChan <- domain.SyncResult{TrackerSlug: tracker.Slug, Status: domain.SyncSkipped}
 			continue
 		}
 		if !tracker.IsActive {
-			resultChan <- domain.SyncResult{TrackerID: tracker.ID, Status: domain.SyncSkipped}
+			resultChan <- domain.SyncResult{TrackerSlug: tracker.Slug, Status: domain.SyncSkipped}
 			continue
 		}
 
 		for _, source := range domain.ToDataSource(srcs) {
 			if source == domain.UserscriptSource {
-				resultChan <- domain.SyncResult{TrackerID: tracker.ID, Source: &source, Status: domain.SyncSkipped}
+				resultChan <- domain.SyncResult{TrackerSlug: tracker.Slug, Source: &source, Status: domain.SyncSkipped}
 				continue
 			}
 			wg.Go(func() {
 				stats, err := s.fetchTrackerSource(ctx, tracker, source)
 				if err != nil {
-					slog.Error("failed to fetch tracker", "tracker_id", tracker.ID, "error", err)
-					resultChan <- domain.SyncResult{TrackerID: tracker.ID, Source: &source, Status: domain.SyncError, ErrorMessage: new("request failed")}
+					slog.Error("failed to fetch tracker", "tracker_slug", tracker.Slug, "error", err)
+					resultChan <- domain.SyncResult{TrackerSlug: tracker.Slug, Source: &source, Status: domain.SyncError, ErrorMessage: new("request failed")}
 					return
 				}
 				err = s.ingestionService.IngestData(ctx, stats, tracker)
 				if err != nil {
-					slog.Error("failed to ingest data", "tracker_id", tracker.ID, "error", err)
-					resultChan <- domain.SyncResult{TrackerID: tracker.ID, Source: &source, Status: domain.SyncError, ErrorMessage: new("ingestion failed")}
+					slog.Error("failed to ingest data", "tracker_slug", tracker.Slug, "error", err)
+					resultChan <- domain.SyncResult{TrackerSlug: tracker.Slug, Source: &source, Status: domain.SyncError, ErrorMessage: new("ingestion failed")}
 					return
 				}
-				resultChan <- domain.SyncResult{TrackerID: tracker.ID, Source: &source, Status: domain.SyncOk}
+				resultChan <- domain.SyncResult{TrackerSlug: tracker.Slug, Source: &source, Status: domain.SyncOk}
 			})
 		}
 	}

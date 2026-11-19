@@ -34,8 +34,8 @@ func (s *TrackerActionService) GetActionType() domain.ActionType {
 }
 
 func (s *TrackerActionService) Execute(ctx context.Context, action *domain.Action) error {
-	trackerID := action.Payload["tracker_id"]
-	tracker, err := s.trackers.GetTracker(ctx, trackerID)
+	trackerSlug := action.Payload["tracker_slug"]
+	tracker, err := s.trackers.GetTracker(ctx, trackerSlug)
 	if err != nil {
 		return err
 	}
@@ -55,7 +55,7 @@ func (s *TrackerActionService) Validate(ctx context.Context, action *domain.Acti
 	}
 	switch action.Target {
 	case domain.SetJoinDate:
-		_, ok := action.Payload["tracker_id"]
+		_, ok := action.Payload["tracker_slug"]
 		if !ok {
 			return domain.ErrBadAction
 		}
@@ -68,15 +68,15 @@ func (s *TrackerActionService) Validate(ctx context.Context, action *domain.Acti
 			return fmt.Errorf("%w: %w", domain.ErrBadAction, err)
 		}
 	default:
-		trackerID, ok := action.Payload["tracker_id"]
+		trackerSlug, ok := action.Payload["tracker_slug"]
 		if !ok {
 			return domain.ErrBadAction
 		}
-		tracker, err := s.trackers.GetTracker(ctx, trackerID)
+		tracker, err := s.trackers.GetTracker(ctx, trackerSlug)
 		if err != nil {
 			return err
 		}
-		def, found := s.defRegistry.Find(tracker.URL, tracker.Slug)
+		def, found := s.defRegistry.Find(tracker.Slug)
 		if !found {
 			return domain.ErrNotFound
 		}
@@ -88,13 +88,13 @@ func (s *TrackerActionService) Validate(ctx context.Context, action *domain.Acti
 	return nil
 }
 
-func (s *TrackerActionService) ListTrackerActions(ctx context.Context, trackerID string) (*[]domain.ActionDef, error) {
-	tracker, err := s.trackers.GetTracker(ctx, trackerID)
+func (s *TrackerActionService) ListTrackerActions(ctx context.Context, trackerSlug string) (*[]domain.ActionDef, error) {
+	tracker, err := s.trackers.GetTracker(ctx, trackerSlug)
 	if err != nil {
 		return nil, err
 	}
 
-	def, isPresent := s.defRegistry.Find(tracker.URL, tracker.Slug)
+	def, isPresent := s.defRegistry.Find(tracker.Slug)
 	if !isPresent {
 		return nil, domain.ErrNotFound
 	}
@@ -102,9 +102,9 @@ func (s *TrackerActionService) ListTrackerActions(ctx context.Context, trackerID
 }
 
 func (s *TrackerActionService) executeTrackerAction(ctx context.Context, action *domain.Action, tracker *domain.Tracker) error {
-	creds, err := s.credRepo.GetByTrackerID(ctx, tracker.ID)
+	creds, err := s.credRepo.GetByTrackerSlug(ctx, tracker.Slug)
 	if err != nil {
-		return fmt.Errorf("failed to get credentials for tracker %d: %w", tracker.ID, err)
+		return fmt.Errorf("failed to get credentials for tracker %s: %w", tracker.Slug, err)
 	}
 
 	client, err := s.factory.GetTrackerClient(tracker, creds)
@@ -113,7 +113,7 @@ func (s *TrackerActionService) executeTrackerAction(ctx context.Context, action 
 		return err
 	}
 
-	def, found := s.defRegistry.Find(tracker.URL, tracker.Slug)
+	def, found := s.defRegistry.Find(tracker.Slug)
 	if !found {
 		return domain.ErrNotFound
 	}

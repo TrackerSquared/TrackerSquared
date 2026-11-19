@@ -76,11 +76,7 @@ func (s *ProwlarrService) Execute(ctx context.Context, action *domain.Action) er
 		}
 	case domain.SetTrackerActive:
 		{
-			trackerID, err := strconv.ParseInt(action.Payload["tracker_id"], 10, 64)
-			if err != nil {
-				return err
-			}
-			indexers, err := s.GetTrackerIndexers(ctx, trackerID)
+			indexers, err := s.GetTrackerIndexers(ctx, action.Payload["tracker_slug"])
 			if err != nil {
 				return err
 			}
@@ -145,33 +141,33 @@ func (s *ProwlarrService) GetTrackersIDs(ctx context.Context) ([]*domain.Tracker
 	return trackerProwlarrIDs, nil
 }
 
-func (s *ProwlarrService) GetTrackerIndexers(ctx context.Context, trackerID int64) (*domain.TrackerProwlarrIds, error) {
-	pIDs, err := s.prowlarrRepo.GetByTrackerID(ctx, trackerID)
+func (s *ProwlarrService) GetTrackerIndexers(ctx context.Context, trackerSlug string) (*domain.TrackerProwlarrIds, error) {
+	pIDs, err := s.prowlarrRepo.GetByTrackerSlug(ctx, trackerSlug)
 	if err != nil {
 		return nil, err
 	}
 	return pIDs, nil
 }
 
-func (s *ProwlarrService) AddTracker(ctx context.Context, trackerID int64, prowlarrIDs []int64) error {
+func (s *ProwlarrService) AddTracker(ctx context.Context, trackerSlug string, prowlarrIDs []int64) error {
 	return s.prowlarrRepo.Create(ctx, &domain.TrackerProwlarrIds{
-		TrackerID:   trackerID,
+		TrackerSlug: trackerSlug,
 		ProwlarrIDs: prowlarrIDs,
 	})
 }
 
-func (s *ProwlarrService) PutTracker(ctx context.Context, trackerID int64, prowlarrIds []int64) error {
-	err := s.RemoveTracker(ctx, trackerID)
+func (s *ProwlarrService) PutTracker(ctx context.Context, trackerSlug string, prowlarrIds []int64) error {
+	err := s.RemoveTracker(ctx, trackerSlug)
 	if err != nil {
 		return err
 	}
 
-	return s.AddTracker(ctx, trackerID, prowlarrIds)
+	return s.AddTracker(ctx, trackerSlug, prowlarrIds)
 
 }
 
-func (s *ProwlarrService) RemoveTracker(ctx context.Context, trackerID int64) error {
-	return s.prowlarrRepo.Delete(ctx, trackerID)
+func (s *ProwlarrService) RemoveTracker(ctx context.Context, trackerSlug string) error {
+	return s.prowlarrRepo.Delete(ctx, trackerSlug)
 }
 
 func (s *ProwlarrService) FetchTrackersWithCredentials(ctx context.Context) ([]*domain.Tracker, []*domain.Credentials, error) {

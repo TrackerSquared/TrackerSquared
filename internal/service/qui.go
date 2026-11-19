@@ -30,8 +30,8 @@ func (s *QuiService) GetQui() *qui.Qui {
 	return s.qui
 }
 
-func (s *QuiService) GetTrackerQui(ctx context.Context, trackerID int64) (*domain.QuiTracker, error) {
-	qui, err := s.quiRepo.GetByTrackerID(ctx, trackerID)
+func (s *QuiService) GetTrackerQui(ctx context.Context, trackerSlug string) (*domain.QuiTracker, error) {
+	qui, err := s.quiRepo.GetByTrackerSlug(ctx, trackerSlug)
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
 			return nil, domain.ErrNotConfigured
@@ -41,14 +41,14 @@ func (s *QuiService) GetTrackerQui(ctx context.Context, trackerID int64) (*domai
 	return qui, nil
 }
 
-func (s *QuiService) AddTrackerQui(ctx context.Context, trackerID int64, quiTracker domain.QuiTracker) error {
-	quiTracker.TrackerSlug = trackerID
+func (s *QuiService) AddTrackerQui(ctx context.Context, trackerSlug string, quiTracker domain.QuiTracker) error {
+	quiTracker.TrackerSlug = trackerSlug
 	return s.quiRepo.Create(ctx, quiTracker)
 }
 
-func (s *QuiService) PutTrackerQui(ctx context.Context, trackerID int64, quiTracker domain.QuiTracker) error {
-	quiTracker.TrackerSlug = trackerID
-	_, err := s.quiRepo.GetByTrackerID(ctx, trackerID)
+func (s *QuiService) PutTrackerQui(ctx context.Context, trackerSlug string, quiTracker domain.QuiTracker) error {
+	quiTracker.TrackerSlug = trackerSlug
+	_, err := s.quiRepo.GetByTrackerSlug(ctx, trackerSlug)
 	if errors.Is(err, domain.ErrNotFound) {
 		return s.quiRepo.Create(ctx, quiTracker)
 	} else if err != nil {
@@ -57,8 +57,8 @@ func (s *QuiService) PutTrackerQui(ctx context.Context, trackerID int64, quiTrac
 	return s.quiRepo.Update(ctx, quiTracker)
 }
 
-func (s *QuiService) RemoveTrackerQui(ctx context.Context, trackerID int64) error {
-	return s.quiRepo.Delete(ctx, trackerID)
+func (s *QuiService) RemoveTrackerQui(ctx context.Context, trackerSlug string) error {
+	return s.quiRepo.Delete(ctx, trackerSlug)
 }
 
 func (s *QuiService) TestCredentials(url, apiKey string) error {

@@ -257,7 +257,7 @@ func (e *testEnv) seedTracker(slug string, active bool) *domain.Tracker {
 // definition, so a minimal one (no steps or groups) is added when the slug has none yet.
 func (e *testEnv) seedTrackerWithURL(slug, url string, active bool) *domain.Tracker {
 	e.t.Helper()
-	if _, ok := e.registry.Find("", slug); !ok {
+	if _, ok := e.registry.Find(slug); !ok {
 		e.addDefinition(&domain.Definition{Slug: slug, Name: "tracker " + slug, DefaultURLs: []string{url}})
 	}
 	tr := &domain.Tracker{Name: "tracker " + slug, URL: url, Slug: slug, IsActive: active}

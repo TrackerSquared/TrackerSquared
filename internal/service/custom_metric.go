@@ -22,7 +22,7 @@ func NewCustomMetricService(
 	}
 }
 
-func (s *CustomMetricService) Upsert(ctx context.Context, trackerID int64, key string, val any, metrics map[string]domain.MetricType) error {
+func (s *CustomMetricService) Upsert(ctx context.Context, trackerSlug string, key string, val any, metrics map[string]domain.MetricType) error {
 	if metrics == nil {
 		slog.Error("tracker has no custom metrics")
 		return fmt.Errorf("tracker has no custom metrics")
@@ -40,18 +40,18 @@ func (s *CustomMetricService) Upsert(ctx context.Context, trackerID int64, key s
 		return err
 	}
 	metric := domain.CustomMetric{
-		TrackerID: trackerID,
-		Key:       key,
-		Value:     str,
-		Type:      metricType,
-		UpdatedAt: time.Now().UTC(),
+		TrackerSlug: trackerSlug,
+		Key:         key,
+		Value:       str,
+		Type:        metricType,
+		UpdatedAt:   time.Now().UTC(),
 	}
 	_, err = s.customRepo.Upsert(ctx, &metric)
 	return err
 }
 
-func (s *CustomMetricService) GetTrackerMetrics(ctx context.Context, trackerID int64) (map[string]any, error) {
-	metrics, err := s.customRepo.GetByTracker(ctx, trackerID)
+func (s *CustomMetricService) GetTrackerMetrics(ctx context.Context, trackerSlug string) (map[string]any, error) {
+	metrics, err := s.customRepo.GetByTracker(ctx, trackerSlug)
 	if err != nil {
 		return nil, err
 	}
@@ -70,12 +70,12 @@ func (s *CustomMetricService) GetTrackerMetrics(ctx context.Context, trackerID i
 	return metricsMap, nil
 }
 
-func (s *CustomMetricService) Get(ctx context.Context) (map[int64]map[string]any, error) {
+func (s *CustomMetricService) Get(ctx context.Context) (map[string]map[string]any, error) {
 	metrics, err := s.customRepo.Get(ctx)
 	if err != nil {
 		return nil, err
 	}
-	metricsMap := make(map[int64]map[string]any)
+	metricsMap := make(map[string]map[string]any)
 	for k, metrics := range metrics {
 		for _, m := range metrics {
 			if m == nil {

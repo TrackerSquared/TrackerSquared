@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 	"log/slog"
-	"strconv"
 	"time"
 )
 
@@ -54,12 +53,12 @@ func (s *IngestionService) IngestData(ctx context.Context, data *domain.TrackerD
 	}
 	if data.PolledAt.IsZero() {
 		data.PolledAt = time.Now().UTC()
-		slog.Warn("ingested data point without stamp", "tracker", tracker.ID, "source", data.DataSource)
+		slog.Warn("ingested data point without stamp", "tracker", tracker.Slug, "source", data.DataSource)
 	}
 
-	sources, err := s.sourcesRepo.ListByTracker(ctx, tracker.ID)
+	sources, err := s.sourcesRepo.ListByTracker(ctx, tracker.Slug)
 	if err != nil {
-		slog.Warn("failed to get sources for tracker, failing ingestion", "tracker_id", tracker.ID, "source", data.DataSource)
+		slog.Warn("failed to get sources for tracker, failing ingestion", "tracker_slug", tracker.Slug, "source", data.DataSource)
 		return err
 	}
 	sourceFound := false
@@ -79,7 +78,7 @@ func (s *IngestionService) IngestData(ctx context.Context, data *domain.TrackerD
 	}
 	notifications := []*domain.Notification{}
 	err = s.transactor.WithinTx(ctx, func(ctx context.Context) error {
-		dp.TrackerID = tracker.ID
+		dp.TrackerSlug = tracker.Slug
 		err = s.dataPointservice.AddDataPoint(ctx, dp)
 		if err != nil {
 			if errors.Is(err, domain.ErrConflict) && data.DataSource == domain.QuiSource {
@@ -89,7 +88,7 @@ func (s *IngestionService) IngestData(ctx context.Context, data *domain.TrackerD
 			return err
 		}
 		for k, v := range data.CustomMetrics {
-			err := s.customService.Upsert(ctx, tracker.ID, k, v, tracker.Definition.CustomMetrics)
+			err := s.customService.Upsert(ctx, tracker.Slug, k, v, tracker.Definition.CustomMetrics)
 			if err != nil {
 				slog.Warn("error from custom metrics", "error", err)
 				return err
@@ -110,18 +109,18 @@ func (s *IngestionService) IngestData(ctx context.Context, data *domain.TrackerD
 			slog.Debug("data join date", "date", data.JoinDate.Format(time.RFC3339))
 			notifications = append(notifications,
 				&domain.Notification{
-					TrackerID: &tracker.ID,
-					Type:      domain.InfoNotif,
-					Title:     fmt.Sprintf("Incorrect join date for %s", tracker.Name),
-					Message:   fmt.Sprintf("Join date was detected as %s, saved join date is %s", data.JoinDate.Format(time.DateTime), tracker.JoinDate.Format(time.DateTime)),
+					TrackerSlug: &tracker.Slug,
+					Type:        domain.InfoNotif,
+					Title:       fmt.Sprintf("Incorrect join date for %s", tracker.Name),
+					Message:     fmt.Sprintf("Join date was detected as %s, saved join date is %s", data.JoinDate.Format(time.DateTime), tracker.JoinDate.Format(time.DateTime)),
 					Actions: []domain.NotificationAction{
 						{
 							Label:  "Update Join Date",
 							Style:  domain.PrimaryStyle,
-							Action: domain.NewSetJoinDateFunction(tracker.ID, *data.JoinDate),
+							Action: domain.NewSetJoinDateFunction(tracker.Slug, *data.JoinDate),
 						},
 					},
-					DuplicationKey: new("joindate:" + strconv.FormatInt(tracker.ID, 10) + ":" + data.JoinDate.Format(time.DateTime)),
+					DuplicationKey: new("joindate:" + tracker.Slug + ":" + data.JoinDate.Format(time.DateTime)),
 				})
 		}
 		if data.UserGroup != nil && *data.UserGroup != "" {
@@ -152,7 +151,7 @@ func (s *IngestionService) IngestData(ctx context.Context, data *domain.TrackerD
 		s.notifier.DispatchNotification(ctx, s.getErrNotification(tracker, data.DataSource, "failed to run automation evaluation"))
 	}
 
-	_, err = s.targetService.CheckTrackerTargets(ctx, dp.TrackerID)
+	_, err = s.targetService.CheckTrackerTargets(ctx, dp.TrackerSlug)
 	if err != nil {
 		slog.Warn("target evaluation failed to run during ingestion", "error", err)
 		s.notifier.DispatchNotification(ctx, s.getErrNotification(tracker, data.DataSource, "failed to run target evaluation"))
@@ -164,10 +163,10 @@ func (s *IngestionService) IngestData(ctx context.Context, data *domain.TrackerD
 func (s *IngestionService) IngestError(ctx context.Context, tracker *domain.Tracker, failure domain.IngestionFailure) {
 	if failure.SessionID == "" || !s.recentIDs.AddAndCheck(failure.SessionID) {
 		s.notifier.DispatchNotification(ctx, &domain.Notification{
-			TrackerID: &tracker.ID,
-			Type:      domain.WarningNotif,
-			Title:     fmt.Sprintf("Userscript error for %s", tracker.Name),
-			Message:   fmt.Sprintf("Error during %s stage, message: %s", failure.Stage, failure.Message),
+			TrackerSlug: &tracker.Slug,
+			Type:        domain.WarningNotif,
+			Title:       fmt.Sprintf("Userscript error for %s", tracker.Name),
+			Message:     fmt.Sprintf("Error during %s stage, message: %s", failure.Stage, failure.Message),
 		})
 	}
 	slog.Warn("ingestion error",
@@ -178,9 +177,9 @@ func (s *IngestionService) IngestError(ctx context.Context, tracker *domain.Trac
 
 func (s *IngestionService) getErrNotification(tracker *domain.Tracker, source domain.DataSource, message string) *domain.Notification {
 	return &domain.Notification{
-		TrackerID: &tracker.ID,
-		Type:      domain.WarningNotif,
-		Title:     fmt.Sprintf("Ingestion pipeline failed for %s", tracker.Name),
-		Message:   fmt.Sprintf("Datapoint source: %s, Datapoint message: %s", source, message),
+		TrackerSlug: &tracker.Slug,
+		Type:        domain.WarningNotif,
+		Title:       fmt.Sprintf("Ingestion pipeline failed for %s", tracker.Name),
+		Message:     fmt.Sprintf("Datapoint source: %s, Datapoint message: %s", source, message),
 	}
 }

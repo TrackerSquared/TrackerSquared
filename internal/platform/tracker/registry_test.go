@@ -25,7 +25,7 @@ func TestShippedDefinitionsLoad(t *testing.T) {
 		if e.IsDir() || !ok {
 			continue
 		}
-		def, found := r.Find("", slug)
+		def, found := r.Find(slug)
 		if !found {
 			t.Errorf("%s: no definition registered under slug %q", e.Name(), slug)
 			continue

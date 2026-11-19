@@ -49,7 +49,7 @@ func (s *SchedulerService) runAutomationJob(ctx context.Context, job *domain.Job
 	}
 
 	for _, t := range automation.Trackers {
-		s.evaluator.RunTimeAutomation(ctx, *automation, s.now, t.TrackerID)
+		s.evaluator.RunTimeAutomation(ctx, *automation, s.now, t.TrackerSlug)
 	}
 }
 
@@ -58,7 +58,7 @@ func (s *SchedulerService) runSyncJob(ctx context.Context, job *domain.Job) {
 		slog.Warn("sync job missing payload, skipped", "job", job)
 		return
 	}
-	trackerID, isOk := job.Payload["tracker_id"]
+	trackerSlug, isOk := job.Payload["tracker_slug"]
 	if !isOk {
 		slog.Warn("sync job missing tracker id, skipped", "job", job)
 		return
@@ -66,7 +66,7 @@ func (s *SchedulerService) runSyncJob(ctx context.Context, job *domain.Job) {
 
 	src, isOk := job.Payload["source"]
 	if !isOk {
-		slog.Warn("sync job is missing source", "job", job, "tracker_id", trackerID)
+		slog.Warn("sync job is missing source", "job", job, "tracker_slug", trackerSlug)
 		return
 	}
 	source := domain.DataSource(src)
@@ -76,7 +76,7 @@ func (s *SchedulerService) runSyncJob(ctx context.Context, job *domain.Job) {
 	}
 
 	go func() {
-		if err := s.syncService.SyncTrackerStatsByID(ctx, trackerID, source); err != nil {
+		if err := s.syncService.SyncTrackerStats(ctx, trackerSlug, source); err != nil {
 			slog.Error("failed to sync tracker stats", "error", err)
 		}
 	}()

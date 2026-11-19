@@ -24,16 +24,16 @@ func NewGroupService(
 func (s *GroupService) IngestGroup(ctx context.Context, groupName string, tracker *domain.Tracker, timestamp time.Time) (*domain.Notification, error) {
 	toGroupDef, err := tracker.Definition.FindGroup(groupName)
 	if err != nil {
-		slog.Warn("skipping group event, unknown user group given", "group", groupName, "trackerID", tracker.ID)
+		slog.Warn("skipping group event, unknown user group given", "group", groupName, "trackerSlug", tracker.Slug)
 		return nil, nil
 	}
-	group, err := s.groupRepo.GetTrackerLatest(ctx, tracker.ID)
+	group, err := s.groupRepo.GetTrackerLatest(ctx, tracker.Slug)
 	if errors.Is(err, domain.ErrNotFound) {
 		return nil, s.groupRepo.Create(ctx, &domain.GroupEvent{
-			TrackerID: tracker.ID,
-			ToGroup:   toGroupDef.Name,
-			EventType: domain.InitialEvent,
-			Timestamp: timestamp.UTC(),
+			TrackerSlug: tracker.Slug,
+			ToGroup:     toGroupDef.Name,
+			EventType:   domain.InitialEvent,
+			Timestamp:   timestamp.UTC(),
 		})
 	} else if err != nil {
 		return nil, err
@@ -44,33 +44,33 @@ func (s *GroupService) IngestGroup(ctx context.Context, groupName string, tracke
 
 	fromGroupDef, err := tracker.Definition.FindGroup(group.ToGroup)
 	if err != nil {
-		slog.Warn("skipping group event, unknown user group given", "group", group.ToGroup, "trackerID", tracker.ID)
+		slog.Warn("skipping group event, unknown user group given", "group", group.ToGroup, "trackerSlug", tracker.Slug)
 		return nil, nil
 	}
 
 	event := domain.GroupEvent{
-		TrackerID: tracker.ID,
-		ToGroup:   toGroupDef.Name,
-		FromGroup: &group.ToGroup,
-		Timestamp: timestamp.UTC(),
+		TrackerSlug: tracker.Slug,
+		ToGroup:     toGroupDef.Name,
+		FromGroup:   &group.ToGroup,
+		Timestamp:   timestamp.UTC(),
 	}
 
 	var notification *domain.Notification
 	if fromGroupDef.Tier <= toGroupDef.Tier {
 		event.EventType = domain.PromotionEvent
 		notification = &domain.Notification{
-			TrackerID: &tracker.ID,
-			Type:      domain.TargetMet,
-			Title:     fmt.Sprintf("%s Promotion!", tracker.Name),
-			Message:   fmt.Sprintf("Promoted from %s to %s!", group.ToGroup, toGroupDef.Name),
+			TrackerSlug: &tracker.Slug,
+			Type:        domain.TargetMet,
+			Title:       fmt.Sprintf("%s Promotion!", tracker.Name),
+			Message:     fmt.Sprintf("Promoted from %s to %s!", group.ToGroup, toGroupDef.Name),
 		}
 	} else {
 		event.EventType = domain.DemotionEvent
 		notification = &domain.Notification{
-			TrackerID: &tracker.ID,
-			Type:      domain.TargetLost,
-			Title:     fmt.Sprintf("%s Demotion!", tracker.Name),
-			Message:   fmt.Sprintf("Demoted from %s to %s!", group.ToGroup, toGroupDef.Name),
+			TrackerSlug: &tracker.Slug,
+			Type:        domain.TargetLost,
+			Title:       fmt.Sprintf("%s Demotion!", tracker.Name),
+			Message:     fmt.Sprintf("Demoted from %s to %s!", group.ToGroup, toGroupDef.Name),
 		}
 	}
 

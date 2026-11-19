@@ -38,12 +38,12 @@ func NewDataPointService(
 	}
 }
 
-func (s *DataPointService) updateTrackerLatestSync(ctx context.Context, trackerID int64) error {
+func (s *DataPointService) updateTrackerLatestSync(ctx context.Context, trackerSlug string) error {
 	latestDP, err := s.dataPointRepo.List(ctx, domain.DataPointFilter{
-		Resolution: "raw",
-		Limit:      1,
-		Order:      "DESC",
-		TrackerID:  &trackerID,
+		Resolution:  "raw",
+		Limit:       1,
+		Order:       "DESC",
+		TrackerSlug: &trackerSlug,
 	})
 	if err != nil {
 		return err
@@ -52,11 +52,11 @@ func (s *DataPointService) updateTrackerLatestSync(ctx context.Context, trackerI
 	if len(latestDP) > 0 {
 		latestSync = latestDP[0].Timestamp
 	}
-	return s.trackers.UpdateLastSync(ctx, trackerID, latestSync)
+	return s.trackers.UpdateLastSync(ctx, trackerSlug, latestSync)
 }
 
-func (s *DataPointService) ListTrackerDataPoints(ctx context.Context, trackerID int64, filter domain.DataPointFilter) ([]*domain.DataPoint, error) {
-	filter.TrackerID = &trackerID
+func (s *DataPointService) ListTrackerDataPoints(ctx context.Context, trackerSlug string, filter domain.DataPointFilter) ([]*domain.DataPoint, error) {
+	filter.TrackerSlug = &trackerSlug
 	dataPoints, err := s.dataPointRepo.List(ctx, filter)
 	if err != nil {
 		return nil, err
@@ -72,11 +72,11 @@ func (s *DataPointService) AddDataPoint(ctx context.Context, dataPoint *domain.D
 	if err != nil {
 		return err
 	}
-	return s.updateTrackerLatestSync(ctx, dataPoint.TrackerID)
+	return s.updateTrackerLatestSync(ctx, dataPoint.TrackerSlug)
 }
 
-func (s *DataPointService) AddDataPointToTrackerID(ctx context.Context, dataPoint *domain.DataPoint, trackerID int64) error {
-	dataPoint.TrackerID = trackerID
+func (s *DataPointService) AddDataPointToTracker(ctx context.Context, dataPoint *domain.DataPoint, trackerSlug string) error {
+	dataPoint.TrackerSlug = trackerSlug
 	if dataPoint.Timestamp.IsZero() {
 		dataPoint.Timestamp = time.Now().UTC()
 	}
@@ -84,11 +84,11 @@ func (s *DataPointService) AddDataPointToTrackerID(ctx context.Context, dataPoin
 	if err != nil {
 		return err
 	}
-	return s.updateTrackerLatestSync(ctx, dataPoint.TrackerID)
+	return s.updateTrackerLatestSync(ctx, dataPoint.TrackerSlug)
 }
 
 func (s *DataPointService) DeleteDataPointByTime(ctx context.Context, tracker *domain.Tracker, dpTime time.Time, source domain.DataSource) error {
-	err := s.dataPointRepo.Delete(ctx, tracker.ID, dpTime, source)
+	err := s.dataPointRepo.Delete(ctx, tracker.Slug, dpTime, source)
 	if err != nil {
 		return err
 	}
@@ -96,15 +96,15 @@ func (s *DataPointService) DeleteDataPointByTime(ctx context.Context, tracker *d
 		return nil
 	}
 
-	err = s.updateTrackerLatestSync(ctx, tracker.ID)
+	err = s.updateTrackerLatestSync(ctx, tracker.Slug)
 	if err != nil {
 		return err
 	}
 	return nil
 }
 
-func (s *DataPointService) GetDataPoint(ctx context.Context, trackerID int64, timestamp time.Time, source domain.DataSource) (*domain.DataPoint, error) {
-	dp, err := s.dataPointRepo.GetByPK(ctx, trackerID, timestamp, source)
+func (s *DataPointService) GetDataPoint(ctx context.Context, trackerSlug string, timestamp time.Time, source domain.DataSource) (*domain.DataPoint, error) {
+	dp, err := s.dataPointRepo.GetByPK(ctx, trackerSlug, timestamp, source)
 	if err != nil {
 		return nil, err
 	}
@@ -119,8 +119,8 @@ func (s *DataPointService) ListDataPoints(ctx context.Context, filter domain.Dat
 	return dps, nil
 }
 
-func (s *DataPointService) UpdateDataPoint(ctx context.Context, dataPoint *domain.DataPoint, trackerID int64, timestamp time.Time, source domain.DataSource) error {
-	dataPoint.TrackerID = trackerID
+func (s *DataPointService) UpdateDataPoint(ctx context.Context, dataPoint *domain.DataPoint, trackerSlug string, timestamp time.Time, source domain.DataSource) error {
+	dataPoint.TrackerSlug = trackerSlug
 	dataPoint.Timestamp = timestamp
 	dataPoint.DataSource = source
 	err := s.dataPointRepo.Update(ctx, dataPoint)
@@ -134,17 +134,17 @@ func (s *DataPointService) CountDataPoints(ctx context.Context, filter domain.Da
 	return s.dataPointRepo.Count(ctx, filter)
 }
 
-func (s *DataPointService) GetLatestRangeTrackerDataPoint(ctx context.Context, trackerID int64, timeFilter domain.DataPointFilter) (*domain.DataPoint, *domain.DataPoint, error) {
+func (s *DataPointService) GetLatestRangeTrackerDataPoint(ctx context.Context, trackerSlug string, timeFilter domain.DataPointFilter) (*domain.DataPoint, *domain.DataPoint, error) {
 	filter := domain.DataPointFilter{
-		From:       timeFilter.From,
-		To:         timeFilter.To,
-		Resolution: "raw",
-		Limit:      1,
-		Order:      "DESC",
-		TrackerID:  &trackerID,
+		From:        timeFilter.From,
+		To:          timeFilter.To,
+		Resolution:  "raw",
+		Limit:       1,
+		Order:       "DESC",
+		TrackerSlug: &trackerSlug,
 	}
 
-	current, err := s.dataPointRepo.GetBackfilledDataPoint(ctx, trackerID, filter)
+	current, err := s.dataPointRepo.GetBackfilledDataPoint(ctx, trackerSlug, filter)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -156,7 +156,7 @@ func (s *DataPointService) GetLatestRangeTrackerDataPoint(ctx context.Context, t
 		filter.To = filter.From
 		filter.From = time.Time{}
 	}
-	previous, err := s.dataPointRepo.GetBackfilledDataPoint(ctx, trackerID, filter)
+	previous, err := s.dataPointRepo.GetBackfilledDataPoint(ctx, trackerSlug, filter)
 	if err == nil {
 		return current, previous, nil
 	}
@@ -164,7 +164,7 @@ func (s *DataPointService) GetLatestRangeTrackerDataPoint(ctx context.Context, t
 	filter.From = filter.To
 	filter.To = timeFilter.To
 	filter.Order = "ASC"
-	previous, err = s.dataPointRepo.GetBackfilledDataPoint(ctx, trackerID, filter)
+	previous, err = s.dataPointRepo.GetBackfilledDataPoint(ctx, trackerSlug, filter)
 	if err == nil {
 		return current, previous, nil
 	} else if errors.Is(err, domain.ErrNotFound) {
@@ -191,9 +191,9 @@ func (s *DataPointService) ListTrackerWithStats(ctx context.Context, filter doma
 
 	trackersWithStats := []*domain.TrackerWithStats{}
 	for _, tracker := range trackers {
-		sources, _ := allSources[tracker.ID]
-		customMetrics, _ := allMetrics[tracker.ID]
-		current, previous, err := s.GetLatestRangeTrackerDataPoint(ctx, tracker.ID, filter)
+		sources, _ := allSources[tracker.Slug]
+		customMetrics, _ := allMetrics[tracker.Slug]
+		current, previous, err := s.GetLatestRangeTrackerDataPoint(ctx, tracker.Slug, filter)
 
 		var stats *domain.TrackerStats
 		if err != nil {
@@ -216,21 +216,21 @@ func (s *DataPointService) ListTrackerWithStats(ctx context.Context, filter doma
 	return trackersWithStats, nil
 }
 
-func (s *DataPointService) ListStats(ctx context.Context, trackerID int64, filter domain.DataPointFilter) (*domain.TrackerWithStats, error) {
-	tracker, err := s.trackers.GetTrackerByID(ctx, trackerID)
+func (s *DataPointService) ListStats(ctx context.Context, trackerSlug string, filter domain.DataPointFilter) (*domain.TrackerWithStats, error) {
+	tracker, err := s.trackers.GetTracker(ctx, trackerSlug)
 	if err != nil {
 		return nil, err
 	}
-	customMetrics, err := s.customMetricService.GetTrackerMetrics(ctx, trackerID)
+	customMetrics, err := s.customMetricService.GetTrackerMetrics(ctx, trackerSlug)
 	if err != nil {
 		return nil, err
 	}
-	sources, err := s.sourcesService.ListTrackerSources(ctx, trackerID)
+	sources, err := s.sourcesService.ListTrackerSources(ctx, trackerSlug)
 	if err != nil {
 		return nil, err
 	}
 
-	current, previous, err := s.GetLatestRangeTrackerDataPoint(ctx, trackerID, filter)
+	current, previous, err := s.GetLatestRangeTrackerDataPoint(ctx, trackerSlug, filter)
 
 	var stats *domain.TrackerStats
 	if err != nil {
@@ -260,15 +260,15 @@ func (s *DataPointService) BulkClearFields(ctx context.Context, points []domain.
 		}
 		count = c
 
-		trackerIDs := map[int64]bool{}
+		trackerSlugs := map[string]bool{}
 		for _, p := range points {
-			trackerIDs[p.TrackerID] = true
+			trackerSlugs[p.TrackerSlug] = true
 		}
 
-		for tID := range trackerIDs {
-			err := s.updateTrackerLatestSync(ctx, tID)
+		for trackerSlug := range trackerSlugs {
+			err := s.updateTrackerLatestSync(ctx, trackerSlug)
 			if err != nil {
-				slog.Warn("failed to update tracker latest sync", "tracker_id", tID, "error", err)
+				slog.Warn("failed to update tracker latest sync", "tracker_slug", trackerSlug, "error", err)
 				return err
 			}
 		}
@@ -299,15 +299,15 @@ func (s *DataPointService) BulkDelete(ctx context.Context, points []domain.DataP
 		}
 		count = c
 
-		trackerIDs := map[int64]bool{}
+		trackerSlugs := map[string]bool{}
 		for _, p := range points {
-			trackerIDs[p.TrackerID] = true
+			trackerSlugs[p.TrackerSlug] = true
 		}
 
-		for tID := range trackerIDs {
-			err := s.updateTrackerLatestSync(ctx, tID)
+		for trackerSlug := range trackerSlugs {
+			err := s.updateTrackerLatestSync(ctx, trackerSlug)
 			if err != nil {
-				slog.Warn("failed to update tracker latest sync", "tracker_id", tID, "error", err)
+				slog.Warn("failed to update tracker latest sync", "tracker_slug", trackerSlug, "error", err)
 				return err
 			}
 		}

@@ -68,7 +68,7 @@ func (h *definitionsHandler) addDefinition(w http.ResponseWriter, r *http.Reques
 		http.Error(w, err.Error(), statusCode)
 		return
 	}
-	_, doesExist := h.definitionsService.Find(definition.Slug, definition.DefaultURLs...)
+	_, doesExist := h.definitionsService.Find(definition.Slug)
 	if doesExist {
 		slog.Debug("tried to create definition that exists")
 		http.Error(w, "def already exists", http.StatusConflict)

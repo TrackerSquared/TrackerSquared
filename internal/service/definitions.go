@@ -22,16 +22,10 @@ func (s *DefinitionsService) AddDefinition(def *domain.Definition) error {
 	return nil
 }
 
-func (s *DefinitionsService) Find(slug string, urls ...string) (*domain.Definition, bool) {
-	def, doesExist := s.definitions.Find("", slug)
+func (s *DefinitionsService) Find(slug string) (*domain.Definition, bool) {
+	def, doesExist := s.definitions.Find(slug)
 	if doesExist {
 		return def, doesExist
-	}
-	for _, tURL := range urls {
-		def, doesExist := s.definitions.Find(tURL, "")
-		if doesExist {
-			return def, doesExist
-		}
 	}
 	return nil, false
 }
