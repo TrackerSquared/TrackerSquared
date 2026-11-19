@@ -180,7 +180,7 @@ func (d *Demo) sendRequest(req *http.Request) (*http.Response, error) {
 	return res, nil
 }
 
-func (d *Demo) generateTrackers(ctx context.Context, r *rand.Rand, num int) ([]domain.Tracker, error) {
+func (d *Demo) generateTrackers(ctx context.Context, r *rand.Rand, num int, startDate time.Time) ([]domain.Tracker, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, d.addr()+"/api/definitions", nil)
 	if err != nil {
 		return nil, err
@@ -213,7 +213,7 @@ func (d *Demo) generateTrackers(ctx context.Context, r *rand.Rand, num int) ([]d
 			Name:     def.Name,
 			URL:      def.DefaultURLs[0],
 			Slug:     def.Slug,
-			JoinDate: new(randate(r)),
+			JoinDate: new(randate(r, startDate)),
 			IsActive: true,
 		}
 		createBytes, err := json.Marshal(create)
@@ -446,8 +446,8 @@ func (d *Demo) setHighestMetGroup(ctx context.Context, tracker domain.Tracker, d
 	return nil
 }
 
-func randate(r *rand.Rand) time.Time {
-	min := time.Now().Add(-time.Hour * 24 * 365).Unix()
+func randate(r *rand.Rand, start time.Time) time.Time {
+	min := start.Unix()
 	max := time.Now().UTC().Unix()
 	delta := max - min
 

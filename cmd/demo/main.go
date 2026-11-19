@@ -41,9 +41,9 @@ func main() {
 		Run:   func(cmd *cobra.Command, args []string) { GenerateData(ctx, params) },
 	}
 	generateCmd.Flags().IntVarP(&params.NumTrackers, "trackers", "t", 3, "number of trackers to simulate")
-	generateCmd.Flags().IntVarP(&params.NumDays, "days", "d", 31, "numbers of days to simulate")
+	generateCmd.Flags().IntVarP(&params.NumDays, "days", "d", 60, "numbers of days to simulate")
 	generateCmd.Flags().StringVarP(&params.Interval, "interval", "i", "6h", "time between each datapoint")
-	generateCmd.Flags().Int64VarP(&params.Seed, "seed", "s", 1, "seed for generation")
+	generateCmd.Flags().Int64VarP(&params.Seed, "seed", "s", 6, "seed for generation")
 
 	startCmd := &cobra.Command{
 		Use:   "start",
@@ -94,10 +94,11 @@ func GenerateData(ctx context.Context, params generationParams) {
 		slog.Error("failed to convert interval", "error", err)
 		return
 	}
+	startDate := time.Now().UTC().Add(-time.Hour * 24 * time.Duration(params.NumDays))
 
 	r := rand.New(rand.NewSource(params.Seed))
 
-	trackers, err := demo.generateTrackers(ctx, r, params.NumTrackers)
+	trackers, err := demo.generateTrackers(ctx, r, params.NumTrackers, startDate)
 	if err != nil {
 		slog.Error("failed to generate trackers", "error", err)
 	}
@@ -106,11 +107,11 @@ func GenerateData(ctx context.Context, params generationParams) {
 		if t.JoinDate == nil {
 			slog.Error("tracker has no join date", "tracker", t.Name)
 		}
-		startDate := time.Now().UTC().Add(-time.Hour * 24 * time.Duration(params.NumDays))
-		if startDate.Before(*t.JoinDate) {
-			startDate = *t.JoinDate
+		trackerStart := startDate
+		if trackerStart.Before(*t.JoinDate) {
+			trackerStart = *t.JoinDate
 		}
-		demo.generateTrackerData(ctx, r, startDate, interval, t)
+		demo.generateTrackerData(ctx, r, trackerStart, interval, t)
 	}
 
 	slog.Info("application exited")
