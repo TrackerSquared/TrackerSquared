@@ -6,6 +6,7 @@ trackersquared
 **/.env
 **/.env.*
 data
+demo
 web/db
 **/*.db*
 **/*.sqlite*

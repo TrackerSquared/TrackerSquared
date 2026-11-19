@@ -6,6 +6,7 @@
 **/.env.*
 
 data
+/demo
 **/*.db*
 **/*.sqlite*
 
