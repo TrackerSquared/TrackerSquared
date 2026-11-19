@@ -1,4 +1,4 @@
-name: Docker image
+name: Release
 
 on:
   push:
@@ -8,15 +8,38 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
-  push:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: ci
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Release notes from CHANGELOG
+        if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          awk -v heading="## [$version]" '
+            index($0, heading) == 1 { found = 1; next }
+            found && (/^## \[/ || /^\[[^]]+\]: /) { exit }
+            found { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+            echo "::error::CHANGELOG.md has no entry for [$version]. Add a '## [$version] - <date>' section before tagging."
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/notes.md"
 
       - name: Log in to GHCR
         env:
@@ -25,3 +48,10 @@ jobs:
 
       - name: Build and push
         run: make push
+
+      - name: Create GitHub Release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" --verify-tag --notes-file "$RUNNER_TEMP/notes.md"
