@@ -125,7 +125,7 @@ func (s *IngestionService) IngestData(ctx context.Context, data *domain.TrackerD
 				})
 		}
 		if data.UserGroup != nil && *data.UserGroup != "" {
-			notif, err := s.groupService.IngestGroup(ctx, *data.UserGroup, tracker)
+			notif, err := s.groupService.IngestGroup(ctx, *data.UserGroup, tracker, data.PolledAt)
 			if err != nil {
 				notifications = append(notifications, s.getErrNotification(tracker, data.DataSource, "failed to add usergroup event"))
 				return err
