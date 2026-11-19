@@ -208,12 +208,13 @@ func (d *Demo) generateTrackers(ctx context.Context, r *rand.Rand, num int, star
 	})
 	defs = defs[0:num]
 	trackers := make([]domain.Tracker, 0, len(defs))
+	endDate := startDate.Add(time.Now().UTC().Sub(startDate) / 2)
 	for _, def := range defs {
 		create := handler.CreateTrackerRequest{
 			Name:     def.Name,
 			URL:      def.DefaultURLs[0],
 			Slug:     def.Slug,
-			JoinDate: new(randate(r, startDate)),
+			JoinDate: new(randate(r, startDate, endDate)),
 			IsActive: true,
 		}
 		createBytes, err := json.Marshal(create)
@@ -498,9 +499,9 @@ func (d *Demo) setHighestMetGroup(ctx context.Context, tracker domain.Tracker, d
 	return nil
 }
 
-func randate(r *rand.Rand, start time.Time) time.Time {
+func randate(r *rand.Rand, start time.Time, end time.Time) time.Time {
 	min := start.Unix()
-	max := time.Now().UTC().Unix()
+	max := end.Unix()
 	delta := max - min
 
 	sec := r.Int63n(delta) + min
