@@ -17,6 +17,15 @@ RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w -X 'github.com/TrackerSqua
     -o /trackersquared ./cmd/trackersquared
 
 FROM gcr.io/distroless/base-debian12 AS build-release-stage
+ARG VERSION=dev
+ARG COMMIT=none
+LABEL org.opencontainers.image.title="Tracker Squared" \
+      org.opencontainers.image.description="Self-hosted dashboard for private BitTorrent trackers" \
+      org.opencontainers.image.source="https://github.com/TrackerSquared/TrackerSquared" \
+      org.opencontainers.image.url="https://github.com/TrackerSquared/TrackerSquared" \
+      org.opencontainers.image.licenses="AGPL-3.0-only" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.revision="${COMMIT}"
 WORKDIR /
 COPY definitions/ /definitions
 COPY icons/ /icons
