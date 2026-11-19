@@ -1,0 +1,47 @@
+name: Tracker definition
+description: Request a new tracker, or report a definition or userscript that's wrong or out of date.
+labels: ["tracker"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You can often build or fix a definition yourself with the definition editor in **Settings**. If it works for you, a pull request with the YAML is the quickest way to get it added. See [Adding Trackers](https://github.com/TrackerSquared/TrackerSquared#adding-trackers).
+
+        **Don't post anything private:** no invites, API keys, passkeys, usernames or screenshots of your profile.
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Request type
+      options:
+        - Add a new tracker
+        - Existing definition is wrong or out of date
+        - API sync for this tracker is broken
+        - Userscript for this tracker is broken
+    validations:
+      required: true
+
+  - type: input
+    id: tracker
+    attributes:
+      label: Tracker
+      description: Name
+      placeholder: e.g. Example Tracker
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I'm a member of this tracker and can test a definition against my own account.
+        - label: I've checked the tracker's rules allow third-party tools like this.
+          required: true

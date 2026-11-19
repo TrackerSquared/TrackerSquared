@@ -1,0 +1,72 @@
+name: Bug report
+description: Something in Tracker Squared isn't working as expected.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug.
+
+        **Before posting, remove anything private** from what you paste: API keys, passkeys, cookies, usernames, profile URLs and IP addresses. This issue is public.
+
+        If the problem is a security vulnerability, don't open an issue. Report it privately from the repository's **Security** tab instead.
+
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Shown in **Settings → About**, or the image tag you run.
+      placeholder: v0.2.0
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install
+    attributes:
+      label: How do you run it?
+      options:
+        - Docker / Compose (GHCR image)
+        - Built from source
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: tracker
+    attributes:
+      label: Tracker
+      description: If the problem is tied to one tracker, which one?
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you saw, and what you expected to see instead. Screenshots help.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to ...
+        2. Click ...
+        3. See ...
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant lines from **Settings → Logs** or `docker logs trackersquared`. Check them for private details first.
+      render: text
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched existing issues and this hasn't been reported.
+          required: true
+        - label: I removed API keys, passkeys, usernames and other private details from this issue.
+          required: true
