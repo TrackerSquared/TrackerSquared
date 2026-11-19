@@ -207,7 +207,7 @@ export function TargetRowDrawer({
               </span>
               <div>
                 <div className="text-xs font-bold text-warning-strong">
-                  Estimated Velocity Forecast: ~{etaText} remaining
+                  Estimated Velocity Forecast: {etaText} remaining
                 </div>
                 <div className="text-2xs text-warning-strong/80">
                   {dailyVelocityText
