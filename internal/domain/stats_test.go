@@ -67,11 +67,11 @@ func TestDeltaNil(t *testing.T) {
 
 func TestToStats(t *testing.T) {
 	t0 := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	cur := &DataPoint{TrackerID: 7, Timestamp: t0.Add(time.Hour), Upload: new(int64(100))}
-	prev := &DataPoint{TrackerID: 7, Timestamp: t0, Upload: new(int64(40))}
+	cur := &DataPoint{TrackerSlug: "t7", Timestamp: t0.Add(time.Hour), Upload: new(int64(100))}
+	prev := &DataPoint{TrackerSlug: "t7", Timestamp: t0, Upload: new(int64(40))}
 
 	s := ToStats(cur, prev, time.Hour)
-	if s.TrackerID != 7 || !s.PeriodStart.Equal(t0) || !s.PeriodEnd.Equal(t0.Add(time.Hour)) || s.Duration != time.Hour {
+	if !s.PeriodStart.Equal(t0) || !s.PeriodEnd.Equal(t0.Add(time.Hour)) || s.Duration != time.Hour {
 		t.Errorf("stats header = %+v", s)
 	}
 	if s.Delta.Upload == nil || *s.Delta.Upload != 60 || *s.Current.Upload != 100 || *s.Previous.Upload != 40 {

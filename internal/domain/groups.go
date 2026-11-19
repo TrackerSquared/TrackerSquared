@@ -14,19 +14,19 @@ const (
 )
 
 type GroupEvent struct {
-	ID        int64          `json:"id"`
-	TrackerID int64          `json:"tracker_id"`
-	FromGroup *string        `json:"from_group"`
-	ToGroup   string         `json:"to_group"`
-	EventType GroupEventType `json:"event_type"`
-	Timestamp time.Time      `json:"timestamp"`
+	ID          int64          `json:"id"`
+	TrackerSlug string         `json:"tracker_slug"`
+	FromGroup   *string        `json:"from_group"`
+	ToGroup     string         `json:"to_group"`
+	EventType   GroupEventType `json:"event_type"`
+	Timestamp   time.Time      `json:"timestamp"`
 }
 
 type UserGroupRepository interface {
 	Get(ctx context.Context, id int64) (*GroupEvent, error)
-	ListTrackerEvents(ctx context.Context, trackerID int64) ([]*GroupEvent, error)
+	ListTrackerEvents(ctx context.Context, trackerSlug string) ([]*GroupEvent, error)
 	List(ctx context.Context, from *time.Time, to *time.Time) ([]*GroupEvent, error)
-	GetTrackerLatest(ctx context.Context, trackerID int64) (*GroupEvent, error)
+	GetTrackerLatest(ctx context.Context, trackerSlug string) (*GroupEvent, error)
 	Create(ctx context.Context, event *GroupEvent) error
 	Delete(ctx context.Context, id int64) error
 	Update(ctx context.Context, event *GroupEvent) error
@@ -76,24 +76,24 @@ func HasUnlock(groups []GroupProgression, milestones []MilestoneProgression, unl
 }
 
 type NullableGroupEvent struct {
-	ID        *int64
-	TrackerID *int64
-	FromGroup *string
-	ToGroup   *string
-	EventType *GroupEventType
-	Timestamp *time.Time
+	ID          *int64
+	TrackerSlug *string
+	FromGroup   *string
+	ToGroup     *string
+	EventType   *GroupEventType
+	Timestamp   *time.Time
 }
 
 func (n *NullableGroupEvent) ToGroupEvent() *GroupEvent {
-	if n == nil || n.ID == nil || n.TrackerID == nil || n.ToGroup == nil || n.EventType == nil || n.Timestamp == nil {
+	if n == nil || n.ID == nil || n.TrackerSlug == nil || n.ToGroup == nil || n.EventType == nil || n.Timestamp == nil {
 		return nil
 	}
 	return &GroupEvent{
-		ID:        *n.ID,
-		TrackerID: *n.TrackerID,
-		FromGroup: n.FromGroup,
-		ToGroup:   *n.ToGroup,
-		EventType: *n.EventType,
-		Timestamp: *n.Timestamp,
+		ID:          *n.ID,
+		TrackerSlug: *n.TrackerSlug,
+		FromGroup:   n.FromGroup,
+		ToGroup:     *n.ToGroup,
+		EventType:   *n.EventType,
+		Timestamp:   *n.Timestamp,
 	}
 }

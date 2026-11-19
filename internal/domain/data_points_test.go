@@ -65,14 +65,14 @@ func TestDataPointFilterValidateOffsetIsBadRequest(t *testing.T) {
 func TestDataPKConversions(t *testing.T) {
 	ts := time.Date(2026, 1, 1, 12, 0, 0, 0, time.FixedZone("UTC+5", 5*60*60))
 	up := int64(10)
-	dp := DataPoint{TrackerID: 3, Timestamp: ts, DataSource: UserscriptSource, Upload: &up}
+	dp := DataPoint{TrackerSlug: "t3", Timestamp: ts, DataSource: UserscriptSource, Upload: &up}
 
 	pk := dp.PK()
-	if pk != (DataPK{TrackerID: 3, Timestamp: ts, DataSource: UserscriptSource}) {
+	if pk != (DataPK{TrackerSlug: "t3", Timestamp: ts, DataSource: UserscriptSource}) {
 		t.Errorf("PK() = %+v", pk)
 	}
 
-	dps := ToDataPoints([]DataPK{pk, {TrackerID: 4, Timestamp: ts, DataSource: APISource}})
+	dps := ToDataPoints([]DataPK{pk, {TrackerSlug: "t4", Timestamp: ts, DataSource: APISource}})
 	if len(dps) != 2 {
 		t.Fatalf("ToDataPoints len = %d, want 2", len(dps))
 	}
@@ -82,7 +82,7 @@ func TestDataPKConversions(t *testing.T) {
 	if dps[0].Upload != nil {
 		t.Errorf("ToDataPoints should only set key fields, got upload=%v", *dps[0].Upload)
 	}
-	if dps[1].TrackerID != 4 || dps[1].DataSource != APISource {
+	if dps[1].TrackerSlug != "t4" || dps[1].DataSource != APISource {
 		t.Errorf("second point = %+v", dps[1].PK())
 	}
 	if got := ToDataPoints(nil); len(got) != 0 {

@@ -169,7 +169,7 @@ var checkTime = time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC)
 
 // checkPoint: ratio 3, buffer 2000, bonus 50.5, tokens 7.
 func checkPoint() DataPoint {
-	return DataPoint{TrackerID: 1, Timestamp: checkTime, DataSource: APISource, Upload: new(int64(3000)), Download: new(int64(1000)), BonusPoints: new(50.5), Tokens: new(7)}
+	return DataPoint{TrackerSlug: "t1", Timestamp: checkTime, DataSource: APISource, Upload: new(int64(3000)), Download: new(int64(1000)), BonusPoints: new(50.5), Tokens: new(7)}
 }
 
 func check(t *testing.T, trigger Trigger, dp DataPoint, data *fakeData) (bool, error) {
@@ -345,7 +345,7 @@ func TestCheckTriggerTime(t *testing.T) {
 			if err != nil {
 				t.Fatalf("ToNode: %v", err)
 			}
-			got, err := node.Check(NewEnv(DataPoint{TrackerID: 1}, c.now, (&fakeData{}).get))
+			got, err := node.Check(NewEnv(DataPoint{TrackerSlug: "t1"}, c.now, (&fakeData{}).get))
 			if err != nil || got != c.want {
 				t.Errorf("Check at %v = %v, %v; want %v", c.now, got, err, c.want)
 			}

@@ -41,20 +41,20 @@ func (a *Actions) Scan(src any) error {
 }
 
 type AutomationRepository interface {
-	GetByTrackerID(ctx context.Context, trackerID int64) ([]*Automation, error)
+	GetByTrackerSlug(ctx context.Context, slug string) ([]*Automation, error)
 	GetByAutomationID(ctx context.Context, automationID int64) (*Automation, error)
 	Get(ctx context.Context) ([]*Automation, error)
 	Create(ctx context.Context, automation *Automation) error
 	Update(ctx context.Context, automation *Automation) error
 	Delete(ctx context.Context, automationID int64) error
-	LinkTrackerToAutomation(ctx context.Context, automationID int64, trackerIDs []int64) error
-	UpdateTrackerLastTriggered(ctx context.Context, automationID int64, trackerID int64, lastTriggered time.Time) error
-	UnlinkTrackerAndAutomation(ctx context.Context, automationID int64, trackerID int64) error
-	UpdateAutomationLinks(ctx context.Context, automationID int64, trackerIDs []int64) error
+	LinkTrackersToAutomation(ctx context.Context, automationID int64, slugs []string) error
+	UpdateTrackerLastTriggered(ctx context.Context, automationID int64, slug string, lastTriggered time.Time) error
+	UnlinkTrackerAndAutomation(ctx context.Context, automationID int64, slug string) error
+	UpdateAutomationLinks(ctx context.Context, automationID int64, slugs []string) error
 }
 
 type TrackerAutomations struct {
-	TrackerID     int64     `json:"tracker_id"`
+	TrackerSlug   string    `json:"tracker_slug"`
 	AutomationID  int64     `json:"automation_id"`
 	LastTriggered time.Time `json:"last_triggered"`
 }
@@ -71,9 +71,9 @@ type Automation struct {
 	Trackers []TrackerAutomations `json:"trackers"`
 }
 
-func (a Automation) FindTrackerLastTriggered(trackerID int64) (*time.Time, error) {
+func (a Automation) FindTrackerLastTriggered(slug string) (*time.Time, error) {
 	for _, t := range a.Trackers {
-		if t.TrackerID == trackerID {
+		if t.TrackerSlug == slug {
 			return &t.LastTriggered, nil
 		}
 	}
@@ -126,9 +126,9 @@ func (a *Automation) UnmarshalJSON(data []byte) error {
 	}
 
 	*a = Automation{
-		ID: auto.ID,
-		Name: auto.Name,
-		IsEnabled: auto.IsEnabled,
+		ID:              auto.ID,
+		Name:            auto.Name,
+		IsEnabled:       auto.IsEnabled,
 		CooldownSeconds: auto.CooldownSeconds,
 
 		Trigger: t,

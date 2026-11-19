@@ -32,7 +32,7 @@ const (
 
 type Notification struct {
 	ID             int64                `json:"id"`
-	TrackerID      *int64               `json:"tracker_id,omitempty"`
+	TrackerSlug    *string              `json:"tracker_slug,omitempty"`
 	Type           NotificationType     `json:"type"`
 	Title          string               `json:"title"`
 	Message        string               `json:"message"`

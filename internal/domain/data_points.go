@@ -3,12 +3,11 @@ package domain
 import (
 	"context"
 	"fmt"
-	"strconv"
 	"time"
 )
 
 type DataPoint struct {
-	TrackerID     int64      `json:"tracker_id"`
+	TrackerSlug   string     `json:"tracker_slug"`
 	Timestamp     time.Time  `json:"timestamp"`
 	DataSource    DataSource `json:"source"`
 	Upload        *int64     `json:"upload"`
@@ -40,7 +39,7 @@ func (d *DataPoint) Buffer() *int64 {
 }
 
 func (d *DataPoint) ToUniqueStr() string {
-	return strconv.FormatInt(d.TrackerID, 10) + d.Timestamp.UTC().Format(time.RFC3339) + string(d.DataSource)
+	return d.TrackerSlug + d.Timestamp.UTC().Format(time.RFC3339) + string(d.DataSource)
 }
 
 func (d *DataPoint) Apply(dp DataPoint) {
@@ -128,15 +127,15 @@ func (d *DataPoint) Delta(sub DataPoint) DataPoint {
 }
 
 type DataPointRepository interface {
-	GetByPK(ctx context.Context, trackerID int64, time time.Time, source DataSource) (*DataPoint, error)
+	GetByPK(ctx context.Context, trackerSlug string, time time.Time, source DataSource) (*DataPoint, error)
 	List(ctx context.Context, filter DataPointFilter) ([]*DataPoint, error)
-	GetBackfilledDataPoint(ctx context.Context, trackerID int64, filter DataPointFilter) (*DataPoint, error)
+	GetBackfilledDataPoint(ctx context.Context, trackerSlug string, filter DataPointFilter) (*DataPoint, error)
 	Create(ctx context.Context, dp *DataPoint) error
-	Delete(ctx context.Context, trackerID int64, time time.Time, source DataSource) error
+	Delete(ctx context.Context, trackerSlug string, time time.Time, source DataSource) error
 	Update(ctx context.Context, dp *DataPoint) error
 	Count(ctx context.Context, filter DataPointFilter) (int, error)
-	GetTrackerLastSync(ctx context.Context, trackerID int64) (map[DataSource]time.Time, error)
-	GetTrackersLastSync(ctx context.Context) (map[int64]map[DataSource]time.Time, error)
+	GetTrackerLastSync(ctx context.Context, trackerSlug string) (map[DataSource]time.Time, error)
+	GetTrackersLastSync(ctx context.Context) (map[string]map[DataSource]time.Time, error)
 	BulkClearFields(ctx context.Context, points []DataPoint, fields []string) (int, error)
 	BulkSetSource(ctx context.Context, points []DataPoint, source DataSource) (int, error)
 	BulkDelete(ctx context.Context, points []DataPoint) (int, error)
@@ -183,7 +182,7 @@ type DataPointFilter struct {
 	DataSource    DataSource
 	ContainsField []string
 	MissingField  []string
-	TrackerID     *int64
+	TrackerSlug   *string
 }
 
 func NewDataPointFilter() DataPointFilter {
@@ -201,10 +200,10 @@ func (f *DataPointFilter) Validate() error {
 	if err != nil {
 		return err
 	}
-	if (f.Order != "DESC" && f.Order != "ASC") {
+	if f.Order != "DESC" && f.Order != "ASC" {
 		return fmt.Errorf("incorrect order string")
 	}
-	if (f.DataSource != "" && f.DataSource != APISource && f.DataSource != QuiSource && f.DataSource != UserscriptSource) {
+	if f.DataSource != "" && f.DataSource != APISource && f.DataSource != QuiSource && f.DataSource != UserscriptSource {
 		return fmt.Errorf("incorrect source value")
 	}
 	if err := CheckFieldValid(f.ContainsField); err != nil {
@@ -247,25 +246,25 @@ func ResolutionAutoToPeriod(from time.Time, to time.Time) string {
 
 func (d *DataPoint) PK() DataPK {
 	return DataPK{
-		TrackerID:  d.TrackerID,
-		Timestamp:  d.Timestamp,
-		DataSource: d.DataSource,
+		TrackerSlug: d.TrackerSlug,
+		Timestamp:   d.Timestamp,
+		DataSource:  d.DataSource,
 	}
 }
 
 type DataPK struct {
-	TrackerID  int64      `json:"tracker_id"`
-	Timestamp  time.Time  `json:"timestamp"`
-	DataSource DataSource `json:"source"`
+	TrackerSlug string     `json:"tracker_slug"`
+	Timestamp   time.Time  `json:"timestamp"`
+	DataSource  DataSource `json:"source"`
 }
 
 func ToDataPoints(dpks []DataPK) []DataPoint {
 	dps := make([]DataPoint, len(dpks))
 	for i, d := range dpks {
 		dps[i] = DataPoint{
-			TrackerID:  d.TrackerID,
-			Timestamp:  d.Timestamp,
-			DataSource: d.DataSource,
+			TrackerSlug: d.TrackerSlug,
+			Timestamp:   d.Timestamp,
+			DataSource:  d.DataSource,
 		}
 	}
 	return dps

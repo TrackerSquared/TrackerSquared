@@ -29,21 +29,32 @@ func NewTrackerRepository(db *sql.DB) *TrackerRepository {
 	return &TrackerRepository{db: db}
 }
 
-func (r *TrackerRepository) getTracker(ctx context.Context, query string, args ...any) (*domain.Tracker, error) {
+func (r *TrackerRepository) GetBySlug(ctx context.Context, slug string) (*domain.Tracker, error) {
+	query := `
+	SELECT 
+	t.slug, t.name, t.url, t.join_date, t.is_active, t.last_sync,
+	uge.id, uge.tracker_slug, uge.from_group, uge.to_group, uge.event_type, uge.timestamp
+	FROM trackers t
+	LEFT JOIN (
+		SELECT id, tracker_slug, from_group, to_group, event_type, timestamp,
+		ROW_NUMBER() OVER (PARTITION BY tracker_slug ORDER BY timestamp DESC) AS rn
+		FROM user_group_events
+	) uge ON uge.tracker_slug = t.slug AND uge.rn = 1
+	WHERE t.slug = ?
+	`
 	var joinDate, lastSync sql.NullTime
 	tracker := &domain.Tracker{}
 	groupEvent := domain.NullableGroupEvent{}
 	db := conn(ctx, r.db)
-	err := db.QueryRowContext(ctx, query, args...).Scan(
-		&tracker.ID,
+	err := db.QueryRowContext(ctx, query, slug).Scan(
+		&tracker.Slug,
 		&tracker.Name,
 		&tracker.URL,
-		&tracker.Slug,
 		&joinDate,
 		&tracker.IsActive,
 		&lastSync,
 		&groupEvent.ID,
-		&groupEvent.TrackerID,
+		&groupEvent.TrackerSlug,
 		&groupEvent.FromGroup,
 		&groupEvent.ToGroup,
 		&groupEvent.EventType,
@@ -69,49 +80,17 @@ func (r *TrackerRepository) getTracker(ctx context.Context, query string, args .
 
 }
 
-func (r *TrackerRepository) GetByID(ctx context.Context, id int64) (*domain.Tracker, error) {
-	query := `
-	SELECT 
-	t.id, t.name, t.url, t.slug, t.join_date, t.is_active, t.last_sync,
-	uge.id, uge.tracker_id, uge.from_group, uge.to_group, uge.event_type, uge.timestamp
-	FROM trackers t
-	LEFT JOIN (
-		SELECT id, tracker_id, from_group, to_group, event_type, timestamp,
-		ROW_NUMBER() OVER (PARTITION BY tracker_id ORDER BY timestamp DESC) AS rn
-		FROM user_group_events
-	) uge ON uge.tracker_id = t.id AND uge.rn = 1
-	WHERE t.id = ?;
-	`
-	return r.getTracker(ctx, query, id)
-}
-
-func (r *TrackerRepository) GetBySlug(ctx context.Context, slug string) (*domain.Tracker, error) {
-	query := `
-	SELECT 
-	t.id, t.name, t.url, t.slug, t.join_date, t.is_active, t.last_sync,
-	uge.id, uge.tracker_id, uge.from_group, uge.to_group, uge.event_type, uge.timestamp
-	FROM trackers t
-	LEFT JOIN (
-		SELECT id, tracker_id, from_group, to_group, event_type, timestamp,
-		ROW_NUMBER() OVER (PARTITION BY tracker_id ORDER BY timestamp DESC) AS rn
-		FROM user_group_events
-	) uge ON uge.tracker_id = t.id AND uge.rn = 1
-	WHERE t.slug = ?
-	`
-	return r.getTracker(ctx, query, slug)
-}
-
 func (r *TrackerRepository) Create(ctx context.Context, tracker *domain.Tracker) error {
 	query := `
-	INSERT INTO trackers(name, url, slug, join_date, is_active, last_sync, created_at, updated_at)
+	INSERT INTO trackers(slug, name, url, join_date, is_active, last_sync, created_at, updated_at)
 	VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 	`
 	now := time.Now().UTC()
 	db := conn(ctx, r.db)
-	result, err := db.ExecContext(ctx, query,
+	_, err := db.ExecContext(ctx, query,
+		tracker.Slug,
 		tracker.Name,
 		tracker.URL,
-		tracker.Slug,
 		nullTime(tracker.JoinDate),
 		tracker.IsActive,
 		nullTime(&tracker.LastSync),
@@ -127,15 +106,8 @@ func (r *TrackerRepository) Create(ctx context.Context, tracker *domain.Tracker)
 				return fmt.Errorf("%w: %w", domain.ErrConflict, err)
 			}
 		}
-		return fmt.Errorf("failed to save item %v: %w", tracker.ID, err)
+		return fmt.Errorf("failed to save item %v: %w", tracker.Slug, err)
 	}
-
-	id, err := result.LastInsertId()
-	if err != nil {
-		return err
-	}
-
-	tracker.ID = id
 
 	return nil
 }
@@ -143,8 +115,8 @@ func (r *TrackerRepository) Create(ctx context.Context, tracker *domain.Tracker)
 func (r *TrackerRepository) Update(ctx context.Context, tracker *domain.Tracker) error {
 	query := `
 	UPDATE trackers
-	SET name = ?, url = ?, slug = ?, join_date = ?, is_active = ?, last_sync = ?, updated_at = ?
-	WHERE id = ?
+	SET name = ?, url = ?, join_date = ?, is_active = ?, last_sync = ?, updated_at = ?
+	WHERE slug = ?
 	`
 
 	now := time.Now().UTC()
@@ -152,12 +124,11 @@ func (r *TrackerRepository) Update(ctx context.Context, tracker *domain.Tracker)
 	result, err := db.ExecContext(ctx, query,
 		tracker.Name,
 		tracker.URL,
-		tracker.Slug,
 		nullTime(tracker.JoinDate),
 		tracker.IsActive,
 		nullTime(&tracker.LastSync),
 		now.UTC().Format(time.DateTime),
-		tracker.ID,
+		tracker.Slug,
 	)
 	if err != nil {
 		if sqliteErr, ok := errors.AsType[*sqlite.Error](err); ok {
@@ -186,14 +157,14 @@ func (r *TrackerRepository) Update(ctx context.Context, tracker *domain.Tracker)
 func (r *TrackerRepository) List(ctx context.Context) ([]*domain.Tracker, error) {
 	query := `
 	SELECT 
-	t.id, t.name, t.url, t.slug, t.join_date, t.is_active, t.last_sync,
-	uge.id, uge.tracker_id, uge.from_group, uge.to_group, uge.event_type, uge.timestamp
+	t.slug, t.name, t.url, t.join_date, t.is_active, t.last_sync,
+	uge.id, uge.tracker_slug, uge.from_group, uge.to_group, uge.event_type, uge.timestamp
 	FROM trackers t
 	LEFT JOIN (
-		SELECT id, tracker_id, from_group, to_group, event_type, timestamp,
-		ROW_NUMBER() OVER (PARTITION BY tracker_id ORDER BY timestamp DESC) AS rn
+		SELECT id, tracker_slug, from_group, to_group, event_type, timestamp,
+		ROW_NUMBER() OVER (PARTITION BY tracker_slug ORDER BY timestamp DESC) AS rn
 		FROM user_group_events
-	) uge ON uge.tracker_id = t.id AND uge.rn = 1
+	) uge ON uge.tracker_slug = t.slug AND uge.rn = 1
 	`
 
 	db := conn(ctx, r.db)
@@ -209,15 +180,14 @@ func (r *TrackerRepository) List(ctx context.Context) ([]*domain.Tracker, error)
 		tracker := &domain.Tracker{}
 		groupEvent := domain.NullableGroupEvent{}
 		err := rows.Scan(
-			&tracker.ID,
+			&tracker.Slug,
 			&tracker.Name,
 			&tracker.URL,
-			&tracker.Slug,
 			&joinDate,
 			&tracker.IsActive,
 			&lastSync,
 			&groupEvent.ID,
-			&groupEvent.TrackerID,
+			&groupEvent.TrackerSlug,
 			&groupEvent.FromGroup,
 			&groupEvent.ToGroup,
 			&groupEvent.EventType,
@@ -242,26 +212,26 @@ func (r *TrackerRepository) List(ctx context.Context) ([]*domain.Tracker, error)
 	return trackers, nil
 }
 
-func (r *TrackerRepository) ListByIDs(ctx context.Context, ids []int64) ([]*domain.Tracker, error) {
-	if len(ids) == 0 {
+func (r *TrackerRepository) ListBySlugs(ctx context.Context, slugs []string) ([]*domain.Tracker, error) {
+	if len(slugs) == 0 {
 		return r.List(ctx)
 	}
-	args := make([]any, len(ids))
-	for i, id := range ids {
-		args[i] = id
+	args := make([]any, len(slugs))
+	for i, slug := range slugs {
+		args[i] = slug
 	}
-	placeholders := strings.TrimSuffix(strings.Repeat("?,", len(ids)), ",")
+	placeholders := strings.TrimSuffix(strings.Repeat("?,", len(slugs)), ",")
 	query := fmt.Sprintf(`
 	SELECT 
-	t.id, t.name, t.url, t.slug, t.join_date, t.is_active, t.last_sync,
-	uge.id, uge.tracker_id, uge.from_group, uge.to_group, uge.event_type, uge.timestamp
+	t.slug, t.name, t.url, t.join_date, t.is_active, t.last_sync,
+	uge.id, uge.tracker_slug, uge.from_group, uge.to_group, uge.event_type, uge.timestamp
 	FROM trackers t
 	LEFT JOIN (
-		SELECT id, tracker_id, from_group, to_group, event_type, timestamp,
-		ROW_NUMBER() OVER (PARTITION BY tracker_id ORDER BY timestamp DESC) AS rn
+		SELECT id, tracker_slug, from_group, to_group, event_type, timestamp,
+		ROW_NUMBER() OVER (PARTITION BY tracker_slug ORDER BY timestamp DESC) AS rn
 		FROM user_group_events
-	) uge ON uge.tracker_id = t.id AND uge.rn = 1
-	WHERE t.id IN (%s)
+	) uge ON uge.tracker_slug = t.slug AND uge.rn = 1
+	WHERE t.slug IN (%s)
 	`, placeholders)
 
 	db := conn(ctx, r.db)
@@ -277,15 +247,14 @@ func (r *TrackerRepository) ListByIDs(ctx context.Context, ids []int64) ([]*doma
 		tracker := &domain.Tracker{}
 		groupEvent := domain.NullableGroupEvent{}
 		err := rows.Scan(
-			&tracker.ID,
+			&tracker.Slug,
 			&tracker.Name,
 			&tracker.URL,
-			&tracker.Slug,
 			&joinDate,
 			&tracker.IsActive,
 			&lastSync,
 			&groupEvent.ID,
-			&groupEvent.TrackerID,
+			&groupEvent.TrackerSlug,
 			&groupEvent.FromGroup,
 			&groupEvent.ToGroup,
 			&groupEvent.EventType,
@@ -307,18 +276,18 @@ func (r *TrackerRepository) ListByIDs(ctx context.Context, ids []int64) ([]*doma
 		return nil, err
 	}
 
-	if len(ids) > len(trackers) {
+	if len(slugs) > len(trackers) {
 		return nil, domain.ErrNotFound
 	}
 
 	return trackers, nil
 }
 
-func (r *TrackerRepository) Delete(ctx context.Context, id int64) error {
-	query := `DELETE FROM trackers WHERE id = ?`
+func (r *TrackerRepository) Delete(ctx context.Context, slug string) error {
+	query := `DELETE FROM trackers WHERE slug = ?`
 
 	db := conn(ctx, r.db)
-	result, err := db.ExecContext(ctx, query, id)
+	result, err := db.ExecContext(ctx, query, slug)
 	if err != nil {
 		return err
 	}
@@ -335,11 +304,11 @@ func (r *TrackerRepository) Delete(ctx context.Context, id int64) error {
 	return nil
 }
 
-func (r *TrackerRepository) UpdateLastSync(ctx context.Context, trackerID int64, lastSync time.Time) error {
+func (r *TrackerRepository) UpdateLastSync(ctx context.Context, slug string, lastSync time.Time) error {
 	query := `
 	UPDATE trackers
 	SET last_sync = ?, updated_at = ?
-	WHERE id = ?
+	WHERE slug = ?
 	`
 
 	now := time.Now().UTC()
@@ -347,7 +316,7 @@ func (r *TrackerRepository) UpdateLastSync(ctx context.Context, trackerID int64,
 	result, err := db.ExecContext(ctx, query,
 		nullTime(&lastSync),
 		now.UTC().Format(time.DateTime),
-		trackerID,
+		slug,
 	)
 	if err != nil {
 		return err

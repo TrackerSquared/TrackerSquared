@@ -344,8 +344,8 @@ func newChangeNode(trigger Trigger) (TriggerNode, error) {
 		return nil, fmt.Errorf("change node cannot include trigger time: %w", ErrBadAutomation)
 	}
 	return &changeNode{
-		childNode: childNode,
-		duration:  d,
+		childNode:   childNode,
+		duration:    d,
 		durationStr: *trigger.Amount,
 	}, nil
 }

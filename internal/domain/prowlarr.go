@@ -29,13 +29,13 @@ type Indexer struct {
 }
 
 type ProwlarrRepository interface {
-	GetByTrackerID(ctx context.Context, trackerID int64) (*TrackerProwlarrIds, error)
-	Get(ctx context.Context) (map[int64]*TrackerProwlarrIds, error)
+	GetByTrackerSlug(ctx context.Context, trackerSlug string) (*TrackerProwlarrIds, error)
+	Get(ctx context.Context) (map[string]*TrackerProwlarrIds, error)
 	Create(ctx context.Context, prowlarrIDs *TrackerProwlarrIds) error
-	Delete(ctx context.Context, trackerID int64) error
+	Delete(ctx context.Context, trackerSlug string) error
 }
 
 type TrackerProwlarrIds struct {
-	TrackerID   int64   `json:"tracker_id"`
+	TrackerSlug string  `json:"tracker_slug"`
 	ProwlarrIDs []int64 `json:"prowlarr_ids"`
 }

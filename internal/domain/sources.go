@@ -41,11 +41,11 @@ func ToDataSource(s []*Source) []DataSource {
 }
 
 type SourcesRepository interface {
-	List(ctx context.Context) (map[int64][]*Source, error)
-	ListByTracker(ctx context.Context, trackerID int64) ([]*Source, error)
-	EnableSource(ctx context.Context, trackerID int64, source DataSource, frequency int64) error
-	Update(ctx context.Context, trackerID int64, source DataSource, frequency int64) error
-	DisableSource(ctx context.Context, trackerID int64, source DataSource) error
+	List(ctx context.Context) (map[string][]*Source, error)
+	ListByTracker(ctx context.Context, trackerSlug string) ([]*Source, error)
+	EnableSource(ctx context.Context, trackerSlug string, source DataSource, frequency int64) error
+	Update(ctx context.Context, trackerSlug string, source DataSource, frequency int64) error
+	DisableSource(ctx context.Context, trackerSlug string, source DataSource) error
 }
 
 type SyncStatus string
@@ -57,7 +57,7 @@ const (
 )
 
 type SyncResult struct {
-	TrackerID    int64       `json:"tracker_id"`
+	TrackerSlug  string      `json:"tracker_slug"`
 	Source       *DataSource `json:"source,omitempty"`
 	Status       SyncStatus  `json:"status"`
 	ErrorMessage *string     `json:"error,omitempty"`

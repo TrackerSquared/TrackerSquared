@@ -7,15 +7,15 @@ import (
 )
 
 type Credentials struct {
-	TrackerID int64
-	Username  string
-	Password  string
-	APIKey    string
-	Cookies   string
+	TrackerSlug string
+	Username    string
+	Password    string
+	APIKey      string
+	Cookies     string
 }
 
 func (c *Credentials) Validate() error {
-	if (c.Password == "" && c.APIKey == "" && c.Cookies == "") {
+	if c.Password == "" && c.APIKey == "" && c.Cookies == "" {
 		return fmt.Errorf("missing credentials: %w", ErrBadRequest)
 	}
 	return nil
@@ -70,8 +70,8 @@ func (c *UpdateCredsParams) ApplyTo(creds *Credentials) {
 }
 
 type CredentialRepository interface {
-	GetByTrackerID(ctx context.Context, trackerID int64) (*Credentials, error)
+	GetByTrackerSlug(ctx context.Context, slug string) (*Credentials, error)
 	Create(ctx context.Context, credentials *Credentials) error
 	Update(ctx context.Context, credentials *Credentials) error
-	Delete(ctx context.Context, trackerID int64) error
+	Delete(ctx context.Context, trackerSlug string) error
 }

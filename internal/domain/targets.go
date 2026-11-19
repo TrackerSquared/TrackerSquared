@@ -16,7 +16,7 @@ const (
 
 type Target struct {
 	ID          int64      `json:"id"`
-	TrackerSlug   string     `json:"tracker_slug"`
+	TrackerSlug string     `json:"tracker_slug"`
 	TargetType  TargetType `json:"target_type"`
 	TargetRef   string     `json:"target_ref"`
 	Operator    *string    `json:"operator,omitempty"`
@@ -39,7 +39,7 @@ func (t Target) Validate() bool {
 type TargetsRepository interface {
 	GetTarget(ctx context.Context, id int64) (*Target, error)
 	List(ctx context.Context) ([]*Target, error)
-	ListByTracker(ctx context.Context, trackerID int64) ([]*Target, error)
+	ListByTracker(ctx context.Context, trackerSlug string) ([]*Target, error)
 	Create(ctx context.Context, target *Target) error
 	Update(ctx context.Context, target *Target) error
 	SetTargetCompletion(ctx context.Context, target *Target, isCompleted bool) error

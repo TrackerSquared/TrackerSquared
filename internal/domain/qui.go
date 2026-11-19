@@ -5,10 +5,10 @@ import (
 )
 
 type QuiRepository interface {
-	GetByTrackerID(ctx context.Context, trackerID int64) (*QuiTracker, error)
+	GetByTrackerSlug(ctx context.Context, trackerSlug string) (*QuiTracker, error)
 	Create(ctx context.Context, quiTracker QuiTracker) error
 	Update(ctx context.Context, quiTracker QuiTracker) error
-	Delete(ctx context.Context, trackerID int64) error
+	Delete(ctx context.Context, trackerSlug string) error
 }
 
 type QuiTracker struct {

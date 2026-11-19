@@ -10,7 +10,7 @@ import (
 
 func TestDataPointError(t *testing.T) {
 	ts := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
-	dp := DataPoint{TrackerID: 7, Timestamp: ts, DataSource: QuiSource}
+	dp := DataPoint{TrackerSlug: "t7", Timestamp: ts, DataSource: QuiSource}
 
 	tests := []struct {
 		name  string
@@ -42,7 +42,7 @@ func TestDataPointError(t *testing.T) {
 			if !errors.As(err, &dpErr) {
 				t.Fatalf("errors.As failed for %v", err)
 			}
-			if dpErr.Point.TrackerID != dp.TrackerID || dpErr.Point.DataSource != dp.DataSource || !dpErr.Point.Timestamp.Equal(ts) {
+			if dpErr.Point.TrackerSlug != dp.TrackerSlug || dpErr.Point.DataSource != dp.DataSource || !dpErr.Point.Timestamp.Equal(ts) {
 				t.Errorf("Point = %+v, want %+v", dpErr.Point, dp)
 			}
 			if dpErr.Err != tt.inner {
@@ -57,7 +57,7 @@ func TestDataPointError(t *testing.T) {
 
 func TestNewDataPointPKError(t *testing.T) {
 	ts := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
-	pk := DataPK{TrackerID: 9, Timestamp: ts, DataSource: APISource}
+	pk := DataPK{TrackerSlug: "t9", Timestamp: ts, DataSource: APISource}
 
 	err := fmt.Errorf("wrap: %w", NewDataPointPKError(pk, ErrConflict))
 	if !errors.Is(err, ErrConflict) {
@@ -72,7 +72,7 @@ func TestNewDataPointPKError(t *testing.T) {
 	}
 
 	// both constructors produce the same error for the same key
-	viaPoint := NewDataPointError(DataPoint{TrackerID: 9, Timestamp: ts, DataSource: APISource}, ErrConflict)
+	viaPoint := NewDataPointError(DataPoint{TrackerSlug: "t9", Timestamp: ts, DataSource: APISource}, ErrConflict)
 	if viaPoint.Point != dpErr.Point || viaPoint.Error() != dpErr.Error() {
 		t.Errorf("NewDataPointError = %+v, NewDataPointPKError = %+v", viaPoint, dpErr)
 	}

@@ -119,7 +119,8 @@ var needsKeys = map[string]struct{}{
 }
 
 func IsMetricReqKey(m string) bool {
-	_, ok := needsKeys[m]; return ok
+	_, ok := needsKeys[m]
+	return ok
 }
 
 func (r *Requirements) Needs(key string) bool {

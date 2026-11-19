@@ -2,7 +2,6 @@ package domain
 
 import (
 	"context"
-	"strconv"
 	"time"
 )
 
@@ -42,10 +41,10 @@ type ActionDispatcher interface {
 	Dispatch(ctx context.Context, action *Action) error
 }
 
-func NewSetJoinDateFunction(trackerID int64, joinDate time.Time) Action {
+func NewSetJoinDateFunction(trackerSlug string, joinDate time.Time) Action {
 	return Action{
 		Type:    TrackerAction,
 		Target:  SetJoinDate,
-		Payload: map[string]string{"tracker_id": strconv.FormatInt(trackerID, 10), "join_date": joinDate.Format(time.RFC3339)},
+		Payload: map[string]string{"tracker_slug": trackerSlug, "join_date": joinDate.Format(time.RFC3339)},
 	}
 }

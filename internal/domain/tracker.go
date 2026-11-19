@@ -10,17 +10,13 @@ import (
 )
 
 type TrackerFinder interface {
-	GetTracker(ctx context.Context, trackerID string) (*Tracker, error)
-	GetTrackerByID(ctx context.Context, trackerID int64) (*Tracker, error)
-	GetID(ctx context.Context, trackerID string) (int64, error)
-	GetIDsFromSlugs(ctx context.Context, slugs []string) ([]int64, error)
+	GetTracker(ctx context.Context, slug string) (*Tracker, error)
 }
 
 type Tracker struct {
-	ID         int64       `json:"id"`
+	Slug       string      `json:"slug"`
 	Name       string      `json:"name"`
 	URL        string      `json:"url"`
-	Slug       string      `json:"slug"`
 	JoinDate   *time.Time  `json:"join_date"`
 	IsActive   bool        `json:"is_active"`
 	LastSync   time.Time   `json:"last_sync"`
@@ -81,7 +77,6 @@ type Stats struct {
 }
 
 type TrackerStats struct {
-	TrackerID   int64         `json:"tracker_id"`
 	Duration    time.Duration `json:"duration"`
 	PeriodStart time.Time     `json:"start"`
 	PeriodEnd   time.Time     `json:"end"`
@@ -122,7 +117,6 @@ func ToStats(current *DataPoint, previous *DataPoint, duration time.Duration) *T
 	}
 	delta := current.DeltaNil(*previous)
 	return &TrackerStats{
-		TrackerID:   current.TrackerID,
 		Duration:    duration,
 		PeriodStart: previous.Timestamp,
 		PeriodEnd:   current.Timestamp,
@@ -133,12 +127,11 @@ func ToStats(current *DataPoint, previous *DataPoint, duration time.Duration) *T
 }
 
 type TrackerRepository interface {
-	GetByID(ctx context.Context, id int64) (*Tracker, error)
-	GetBySlug(ctx context.Context, slug string) (*Tracker, error)
+	Get(ctx context.Context, slug string) (*Tracker, error)
 	Create(ctx context.Context, tracker *Tracker) error
 	Update(ctx context.Context, tracker *Tracker) error
-	UpdateLastSync(ctx context.Context, trackerID int64, lastSync time.Time) error
+	UpdateLastSync(ctx context.Context, slug string, lastSync time.Time) error
 	List(ctx context.Context) ([]*Tracker, error)
-	ListByIDs(ctx context.Context, ids []int64) ([]*Tracker, error)
-	Delete(ctx context.Context, id int64) error
+	ListBySlugs(ctx context.Context, slugs []string) ([]*Tracker, error)
+	Delete(ctx context.Context, slug string) error
 }
