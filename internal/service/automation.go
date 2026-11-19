@@ -171,7 +171,7 @@ func (s *AutomationService) GetTrackerAutomations(ctx context.Context, trackerID
 	return s.repo.GetByTrackerID(ctx, trackerID)
 }
 
-func (s *AutomationService) TestAutomation(ctx context.Context, automationID string, trackerID string) error {
+func (s *AutomationService) TestAutomation(ctx context.Context, automationID string, trackerSlug string) error {
 	automation, err := s.GetAutomation(ctx, automationID)
 	if err != nil {
 		return err
@@ -180,8 +180,8 @@ func (s *AutomationService) TestAutomation(ctx context.Context, automationID str
 		if action.Payload == nil {
 			action.Payload = make(map[string]string)
 		}
-		if _, exists := action.Payload["tracker_id"]; !exists && trackerID != "" {
-			action.Payload["tracker_id"] = trackerID
+		if _, exists := action.Payload["trackerSlug"]; !exists && trackerSlug != "" {
+			action.Payload["trackerSlug"] = trackerSlug
 		}
 		err = s.actionDispatcher.Dispatch(ctx, &action)
 		if err != nil {

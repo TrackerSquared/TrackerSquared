@@ -56,7 +56,7 @@ func (h *automationHandler) getAutomations(w http.ResponseWriter, r *http.Reques
 func (h *automationHandler) addAutomation(w http.ResponseWriter, r *http.Request) {
 	var automationDTO struct {
 		automationDTO
-		TrackerIDs []int64 `json:"tracker_ids,omitempty"`
+		TrackerSlugs []string `json:"tracker_slugs,omitempty"`
 	}
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
@@ -66,8 +66,13 @@ func (h *automationHandler) addAutomation(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	if len(automationDTO.TrackerIDs) == 0 {
+	if len(automationDTO.TrackerSlugs) == 0 {
 		http.Error(w, "empty tracker ids", http.StatusBadRequest)
+		return
+	}
+	trackerIDs, err := h.trackerFinder.GetIDsFromSlugs(r.Context(), automationDTO.TrackerSlugs)
+	if err != nil {
+		http.Error(w, "unknown slug", http.StatusNotFound)
 		return
 	}
 
@@ -83,10 +88,10 @@ func (h *automationHandler) addAutomation(w http.ResponseWriter, r *http.Request
 		}
 	}
 
-	err = h.automationService.AddAutomation(r.Context(), &automation, automationDTO.TrackerIDs)
+	err = h.automationService.AddAutomation(r.Context(), &automation, trackerIDs)
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
-			http.Error(w, "couldn't find automation or tracker", http.StatusBadRequest)
+			http.Error(w, "couldn't find automation", http.StatusBadRequest)
 			return
 		}
 		http.Error(w, "failed to add automation", http.StatusInternalServerError)
@@ -168,8 +173,8 @@ func (h *automationHandler) deleteAutomation(w http.ResponseWriter, r *http.Requ
 
 func (h *automationHandler) testAutomation(w http.ResponseWriter, r *http.Request) {
 	automationID := r.PathValue("id")
-	trackerID := r.URL.Query().Get("tracker_id")
-	err := h.automationService.TestAutomation(r.Context(), automationID, trackerID)
+	trackerSlug := r.URL.Query().Get("tracker_slug")
+	err := h.automationService.TestAutomation(r.Context(), automationID, trackerSlug)
 	if err != nil {
 		if errors.Is(err, domain.ErrAutomationNotFound) {
 			http.Error(w, "automation not found", http.StatusNotFound)
@@ -203,7 +208,7 @@ func (h *automationHandler) getTrackerAutomations(w http.ResponseWriter, r *http
 func (h *automationHandler) addTrackerLink(w http.ResponseWriter, r *http.Request) {
 	automationID := r.PathValue("id")
 	var payload struct {
-		TrackerIDs []int64 `json:"tracker_ids"`
+		TrackerSlugs []string `json:"tracker_slugs"`
 	}
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
@@ -212,8 +217,16 @@ func (h *automationHandler) addTrackerLink(w http.ResponseWriter, r *http.Reques
 		http.Error(w, "invalid request body", http.StatusBadRequest)
 		return
 	}
-	err := h.automationService.AddTrackersLink(r.Context(), automationID, payload.TrackerIDs)
+	if len(payload.TrackerSlugs) == 0 {
+		http.Error(w, "tracker slugs cannot be empty", http.StatusBadRequest)
+		return
+	}
+	trackerIDs, err := h.trackerFinder.GetIDsFromSlugs(r.Context(), automationDTO.TrackerSlugs)
 	if err != nil {
+		http.Error(w, "unknown slug", http.StatusNotFound)
+		return
+	}
+	err := h.automationService.AddTrackersLink(r.Context(), automationID, payload.TrTrackerSlugs	if err != nil {
 		if errors.Is(err, domain.ErrAutomationNotFound) {
 			http.Error(w, "couldn't find automation", http.StatusNotFound)
 			return

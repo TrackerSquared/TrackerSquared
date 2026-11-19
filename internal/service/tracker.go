@@ -34,16 +34,28 @@ func NewTrackerService(
 	}
 }
 
-func (s *TrackerService) GetID(ctx context.Context, trackerID string) (int64, error) {
-	tracker, err := s.GetTracker(ctx, trackerID)
+func (s *TrackerService) GetID(ctx context.Context, slug string) (int64, error) {
+	tracker, err := s.GetTracker(ctx, slug)
 	if err != nil {
 		return 0, err
 	}
 	return tracker.ID, nil
 }
 
-func (s *TrackerService) GetTracker(ctx context.Context, trackerID string) (*domain.Tracker, error) {
-	tracker, err := s.repo.GetBySlug(ctx, trackerID)
+func (s *TrackerService) GetIDsFromSlugs(ctx context.Context, slugs []string) ([]int64, error) {
+	trackerIDs := make([]int64, len(slugs))
+	for i, slug := range slugs {
+		trackerID, err := s.GetID(ctx, slug)
+		if err != nil {
+			return nil, err
+		}
+		trackerIDs[i] = trackerID
+	}
+	return trackerIDs, nil
+}
+
+func (s *TrackerService) GetTracker(ctx context.Context, slug string) (*domain.Tracker, error) {
+	tracker, err := s.repo.GetBySlug(ctx, slug)
 	if err != nil {
 		return nil, err
 	}
@@ -147,8 +159,8 @@ func (s *TrackerService) ListByIDs(ctx context.Context, ids []int64) ([]*domain.
 	return trackers, nil
 }
 
-func (s *TrackerService) DeleteTracker(ctx context.Context, id string) error {
-	tracker, err := s.GetTracker(ctx, id)
+func (s *TrackerService) DeleteTracker(ctx context.Context, slug string) error {
+	tracker, err := s.GetTracker(ctx, slug)
 	if err != nil {
 		return err
 	}

@@ -42,12 +42,12 @@ func (s *QuiService) GetTrackerQui(ctx context.Context, trackerID int64) (*domai
 }
 
 func (s *QuiService) AddTrackerQui(ctx context.Context, trackerID int64, quiTracker domain.QuiTracker) error {
-	quiTracker.TrackerID = trackerID
+	quiTracker.TrackerSlug = trackerID
 	return s.quiRepo.Create(ctx, quiTracker)
 }
 
 func (s *QuiService) PutTrackerQui(ctx context.Context, trackerID int64, quiTracker domain.QuiTracker) error {
-	quiTracker.TrackerID = trackerID
+	quiTracker.TrackerSlug = trackerID
 	_, err := s.quiRepo.GetByTrackerID(ctx, trackerID)
 	if errors.Is(err, domain.ErrNotFound) {
 		return s.quiRepo.Create(ctx, quiTracker)

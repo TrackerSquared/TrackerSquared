@@ -108,10 +108,10 @@ func (h *DataHandler) parseFilter(w http.ResponseWriter, r *http.Request) (*doma
 		filter.DataSource = domain.DataSource(source)
 	}
 
-	if rawTrackerID := query.Get("tracker_id"); rawTrackerID != "" {
-		trackerID, err := strconv.ParseInt(rawTrackerID, 10, 64)
+	if trackerSlug := query.Get("tracker_slug"); trackerSlug != "" {
+		trackerID, err := h.trackerFinder.GetID(r.Context(), trackerSlug)
 		if err != nil {
-			http.Error(w, "invalid tracker id", http.StatusBadRequest)
+			http.Error(w, "invalid tracker slug", http.StatusBadRequest)
 			return nil, err
 		}
 		filter.TrackerID = &trackerID

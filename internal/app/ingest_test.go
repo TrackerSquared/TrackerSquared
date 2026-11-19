@@ -450,7 +450,7 @@ func TestIngestWithUnevaluableTargetStillSucceeds(t *testing.T) {
 	for name, target := range targets {
 		t.Run(name, func(t *testing.T) {
 			e := newIngestEnv(t)
-			target.TrackerID = e.tracker.ID
+			target.TrackerSlug = e.tracker.ID
 			if err := e.targetRepo.Create(e.ctx, &target); err != nil {
 				t.Fatalf("create target: %v", err)
 			}

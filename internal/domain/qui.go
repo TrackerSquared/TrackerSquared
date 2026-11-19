@@ -12,14 +12,14 @@ type QuiRepository interface {
 }
 
 type QuiTracker struct {
-	TrackerID   int64    `json:"tracker_id"`
+	TrackerSlug string   `json:"tracker_slug"`
 	TrackerUrls []string `json:"tracker_urls"`
 	SyncMetrics []string `json:"sync_metrics"`
 }
 
 var ValidSyncMetrics = map[string]bool{
-	"upload": true,
+	"upload":   true,
 	"download": true,
 	"seedsize": true,
-	"seeding": true,
+	"seeding":  true,
 }

@@ -33,7 +33,7 @@ func TestQuiLink(t *testing.T) {
 	}
 
 	assertStatus(t, e.do(http.MethodPost, quiURL(tr.ID), quiLink([]string{"one.example"}, "upload")), http.StatusNoContent)
-	if got := e.getQuiLink(tr.ID); got.TrackerID != tr.ID || strings.Join(got.TrackerUrls, ",") != "one.example" || strings.Join(got.SyncMetrics, ",") != "upload" {
+	if got := e.getQuiLink(tr.ID); got.TrackerSlug != tr.ID || strings.Join(got.TrackerUrls, ",") != "one.example" || strings.Join(got.SyncMetrics, ",") != "upload" {
 		t.Errorf("after POST = %+v", got)
 	}
 	if rec := e.do(http.MethodPost, quiURL(tr.ID), quiLink([]string{"other.example"}, "upload")); rec.Code != http.StatusConflict {

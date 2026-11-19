@@ -29,7 +29,7 @@ func (r *TargetRepository) GetTarget(ctx context.Context, id int64) (*domain.Tar
 	target := &domain.Target{}
 	err := r.db.QueryRowContext(ctx, query, id).Scan(
 		&target.ID,
-		&target.TrackerID,
+		&target.TrackerSlug,
 		&target.TargetType,
 		&target.TargetRef,
 		&target.Operator,
@@ -67,7 +67,7 @@ func (r *TargetRepository) List(ctx context.Context) ([]*domain.Target, error) {
 		target := &domain.Target{}
 		err := rows.Scan(
 			&target.ID,
-			&target.TrackerID,
+			&target.TrackerSlug,
 			&target.TargetType,
 			&target.TargetRef,
 			&target.Operator,
@@ -106,7 +106,7 @@ func (r *TargetRepository) ListByTracker(ctx context.Context, trackerID int64) (
 		target := &domain.Target{}
 		err := rows.Scan(
 			&target.ID,
-			&target.TrackerID,
+			&target.TrackerSlug,
 			&target.TargetType,
 			&target.TargetRef,
 			&target.Operator,
@@ -134,7 +134,7 @@ func (r *TargetRepository) Create(ctx context.Context, target *domain.Target) er
 	`
 	now := time.Now().UTC()
 	result, err := r.db.ExecContext(ctx, query,
-		target.TrackerID,
+		target.TrackerSlug,
 		target.TargetType,
 		target.TargetRef,
 		target.Operator,

@@ -69,7 +69,7 @@ func (h *TargetsHandler) getTrackerTargets(w http.ResponseWriter, r *http.Reques
 
 func (h *TargetsHandler) addTarget(w http.ResponseWriter, r *http.Request) {
 	slug := r.PathValue("slug")
-	trackerID, err := h.trackerFinder.GetID(r.Context(), slug)
+	_, err := h.trackerFinder.GetID(r.Context(), slug)
 	if err != nil {
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return
@@ -84,11 +84,11 @@ func (h *TargetsHandler) addTarget(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid request body", http.StatusBadRequest)
 		return
 	}
-	if target.TrackerID != 0 && target.TrackerID != trackerID {
+	if target.TrackerSlug != "" && target.TrackerSlug != slug {
 		http.Error(w, "tracker id does not match", http.StatusBadRequest)
 		return
 	}
-	target.TrackerID = trackerID
+	target.TrackerSlug = slug
 
 	if !target.Validate() {
 		slog.Debug("failed validation", "error", err)

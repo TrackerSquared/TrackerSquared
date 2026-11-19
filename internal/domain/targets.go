@@ -16,7 +16,7 @@ const (
 
 type Target struct {
 	ID          int64      `json:"id"`
-	TrackerID   int64      `json:"tracker_id"`
+	TrackerSlug   string     `json:"tracker_slug"`
 	TargetType  TargetType `json:"target_type"`
 	TargetRef   string     `json:"target_ref"`
 	Operator    *string    `json:"operator,omitempty"`

@@ -13,6 +13,7 @@ type TrackerFinder interface {
 	GetTracker(ctx context.Context, trackerID string) (*Tracker, error)
 	GetTrackerByID(ctx context.Context, trackerID int64) (*Tracker, error)
 	GetID(ctx context.Context, trackerID string) (int64, error)
+	GetIDsFromSlugs(ctx context.Context, slugs []string) ([]int64, error)
 }
 
 type Tracker struct {

@@ -34,7 +34,7 @@ func (r *QuiRepository) GetByTrackerID(ctx context.Context, trackerID int64) (*d
 
 	var quiTracker domain.QuiTracker
 	err := r.db.QueryRowContext(ctx, query, trackerID).Scan(
-		&quiTracker.TrackerID,
+		&quiTracker.TrackerSlug,
 		&urlsRaw,
 		&syncMetricsRaw,
 	)
@@ -72,7 +72,7 @@ func (r *QuiRepository) Create(ctx context.Context, quiTracker domain.QuiTracker
 	}
 
 	_, err = r.db.ExecContext(ctx, query,
-		quiTracker.TrackerID,
+		quiTracker.TrackerSlug,
 		urls,
 		metrics,
 	)
@@ -109,7 +109,7 @@ func (r *QuiRepository) Update(ctx context.Context, quiTracker domain.QuiTracker
 	result, err := r.db.ExecContext(ctx, query,
 		urls,
 		metrics,
-		quiTracker.TrackerID,
+		quiTracker.TrackerSlug,
 	)
 
 	if err != nil {

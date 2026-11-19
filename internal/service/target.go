@@ -60,7 +60,7 @@ func (s *TargetService) GetTargets(ctx context.Context) ([]domain.TargetProgress
 }
 
 func (s *TargetService) getTarget(ctx context.Context, target *domain.Target) (domain.TargetProgression, error) {
-	tracker, err := s.trackerFinder.GetTrackerByID(ctx, target.TrackerID)
+	tracker, err := s.trackerFinder.GetTrackerByID(ctx, target.TrackerSlug)
 	if err != nil {
 		return domain.TargetProgression{}, err
 	}
@@ -169,7 +169,7 @@ func (s *TargetService) CheckTrackerTargets(ctx context.Context, trackerID int64
 }
 
 func (s *TargetService) setTargetCompletion(ctx context.Context, target *domain.Target, isCompleted bool) error {
-	tracker, err := s.trackerFinder.GetTrackerByID(ctx, target.TrackerID)
+	tracker, err := s.trackerFinder.GetTrackerByID(ctx, target.TrackerSlug)
 	if err != nil {
 		return err
 	}
@@ -180,14 +180,14 @@ func (s *TargetService) setTargetCompletion(ctx context.Context, target *domain.
 	target.IsCompleted = isCompleted
 	if isCompleted {
 		return s.notifier.DispatchNotification(ctx, &domain.Notification{
-			TrackerID: &target.TrackerID,
+			TrackerID: &target.TrackerSlug,
 			Type:      domain.TargetMet,
 			Title:     "Target Completed!",
 			Message:   fmt.Sprintf("Target met for %s", tracker.Name),
 		})
 	}
 	return s.notifier.DispatchNotification(ctx, &domain.Notification{
-		TrackerID: &target.TrackerID,
+		TrackerID: &target.TrackerSlug,
 		Type:      domain.TargetLost,
 		Title:     "Target Lost!",
 		Message:   fmt.Sprintf("Target no longer met for %s", tracker.Name),
@@ -207,7 +207,7 @@ func (s *TargetService) getGroupProgression(ctx context.Context, tracker *domain
 }
 
 func (s *TargetService) Create(ctx context.Context, target *domain.Target) error {
-	tracker, err := s.trackerFinder.GetTrackerByID(ctx, target.TrackerID)
+	tracker, err := s.trackerFinder.GetTrackerByID(ctx, target.TrackerSlug)
 	if err != nil {
 		return err
 	}
@@ -223,10 +223,10 @@ func (s *TargetService) Update(ctx context.Context, target *domain.Target) error
 	if err != nil {
 		return err
 	}
-	if target.TrackerID != 0 && target.TrackerID != t.TrackerID {
-		return fmt.Errorf("tracker id does not match, got: %d, want %d: %w", target.TrackerID, t.TrackerID, domain.ErrBadRequest)
+	if target.TrackerSlug != 0 && target.TrackerSlug != t.TrackerSlug {
+		return fmt.Errorf("tracker id does not match, got: %d, want %d: %w", target.TrackerSlug, t.TrackerSlug, domain.ErrBadRequest)
 	}
-	tracker, err := s.trackerFinder.GetTrackerByID(ctx, t.TrackerID)
+	tracker, err := s.trackerFinder.GetTrackerByID(ctx, t.TrackerSlug)
 	if err != nil {
 		return err
 	}

@@ -46,7 +46,7 @@ func TestCreateAndListTargets(t *testing.T) {
 	e := newTestEnv(t)
 	tr, other := e.targetTracker("tgt"), e.targetTracker("oth")
 	created := e.createTarget(tr.ID, map[string]any{"target_type": "user_group", "target_ref": "Power"})
-	if created.ID == 0 || created.TrackerID != tr.ID || created.IsCompleted || created.AchievedAt != nil || created.CreatedAt.IsZero() {
+	if created.ID == 0 || created.TrackerSlug != tr.ID || created.IsCompleted || created.AchievedAt != nil || created.CreatedAt.IsZero() {
 		t.Errorf("created = %+v, want an id, this tracker, not completed, a created_at", created)
 	}
 	e.createTarget(tr.ID, map[string]any{"target_type": "milestone", "target_ref": "Seeder"})
@@ -65,8 +65,8 @@ func TestCreateAndListTargets(t *testing.T) {
 		t.Fatalf("tracker targets = %d, want 2", len(mine))
 	}
 	for _, p := range mine {
-		if p.TrackerID != tr.ID {
-			t.Errorf("tracker targets include tracker %d", p.TrackerID)
+		if p.TrackerSlug != tr.ID {
+			t.Errorf("tracker targets include tracker %d", p.TrackerSlug)
 		}
 		if p.TargetType == domain.UserGroupTarget && (len(p.GroupProgression) != 1 || p.GroupProgression[0].Name != "Power") {
 			t.Errorf("group target progression = %+v, want Power's", p.GroupProgression)
@@ -157,7 +157,7 @@ func TestUpdateTarget(t *testing.T) {
 	assertStatus(t, e.do(http.MethodPut, targetURL(created.ID), map[string]any{"target_type": "milestone", "target_ref": "Seeder"}), http.StatusNoContent)
 	rec := e.do(http.MethodGet, targetURL(created.ID), nil)
 	assertStatus(t, rec, http.StatusOK)
-	if got := decodeJSON[domain.TargetProgression](t, rec); got.TargetType != domain.MilestoneTarget || got.TargetRef != "Seeder" || got.TrackerID != tr.ID {
+	if got := decodeJSON[domain.TargetProgression](t, rec); got.TargetType != domain.MilestoneTarget || got.TargetRef != "Seeder" || got.TrackerSlug != tr.ID {
 		t.Errorf("after PUT: %+v, want a Seeder milestone target on tracker %d", got.Target, tr.ID)
 	}
 }
@@ -176,7 +176,7 @@ func TestUpdateTargetRejected(t *testing.T) {
 			return map[string]any{"target_type": "user_group", "target_ref": "Nope"}
 		}, "B3: "},
 		{"different tracker", func(c domain.Target) map[string]any {
-			return map[string]any{"target_type": "user_group", "target_ref": "Power", "tracker_id": c.TrackerID + 1}
+			return map[string]any{"target_type": "user_group", "target_ref": "Power", "tracker_id": c.TrackerSlug + 1}
 		}, "B15: "},
 		{"completion", func(domain.Target) map[string]any {
 			return map[string]any{"target_type": "user_group", "target_ref": "Power", "is_completed": true}

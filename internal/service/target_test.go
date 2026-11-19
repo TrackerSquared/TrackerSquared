@@ -28,9 +28,9 @@ func targetFixture(t *testing.T) (*testApp, *domain.Tracker, map[string]*domain.
 	a.seedPoint(&domain.DataPoint{TrackerID: tr.ID, Timestamp: baseTime, DataSource: domain.APISource, Upload: new(int64(1000)), BonusPoints: new(10.0)})
 
 	targets := map[string]*domain.Target{
-		"group":     {TrackerID: tr.ID, TargetType: domain.UserGroupTarget, TargetRef: "Power"},
-		"milestone": {TrackerID: tr.ID, TargetType: domain.MilestoneTarget, TargetRef: "Seeder"},
-		"unlock":    {TrackerID: tr.ID, TargetType: domain.UnlockTarget, TargetRef: "invites"},
+		"group":     {TrackerSlug: tr.ID, TargetType: domain.UserGroupTarget, TargetRef: "Power"},
+		"milestone": {TrackerSlug: tr.ID, TargetType: domain.MilestoneTarget, TargetRef: "Seeder"},
+		"unlock":    {TrackerSlug: tr.ID, TargetType: domain.UnlockTarget, TargetRef: "invites"},
 	}
 	for name, target := range targets {
 		if err := a.targetRepo.Create(a.ctx, target); err != nil {
