@@ -96,7 +96,6 @@ func GenerateData(ctx context.Context, params generationParams) {
 	}
 
 	r := rand.New(rand.NewSource(params.Seed))
-	r.Seed(params.Seed)
 
 	trackers, err := demo.generateTrackers(ctx, r, params.NumTrackers)
 	if err != nil {

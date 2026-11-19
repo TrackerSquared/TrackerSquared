@@ -52,7 +52,6 @@ func (s *DataPointService) updateTrackerLatestSync(ctx context.Context, trackerI
 	if len(latestDP) > 0 {
 		latestSync = latestDP[0].Timestamp
 	}
-	slog.Debug("updating tracker latest sync", "latest_sync", latestSync.Format(time.DateTime))
 	return s.trackers.UpdateLastSync(ctx, trackerID, latestSync)
 }
 

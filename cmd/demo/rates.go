@@ -34,8 +34,8 @@ type Count interface {
 	Sample(r *rand.Rand) int64
 }
 
-type Events struct{ 
-	Mean, SD float64 
+type Events struct {
+	Mean, SD float64
 }
 
 func (e Events) Sample(r *rand.Rand) int64 {
