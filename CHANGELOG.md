@@ -14,6 +14,7 @@
 
 ### Changed
 - **Breaking:** userscripts now require an API key and all must be reinstalled
+- Updated README, added screenshots
 
 ### Fixed
 - Sync status widget updated to sort by longest source and display text correctly
