@@ -2,8 +2,9 @@ REGISTRY := ghcr.io/trackersquared/trackersquared
 VERSION := $(shell git describe --tags --always --dirty)
 COMMIT := $(shell git rev-parse --short HEAD)
 
-MAJOR := $(shell echo $(VERSION) | sed -n 's/^v\?\([0-9]*\)\..*/\1/p')
-MINOR := $(shell echo $(VERSION) | sed -n 's/^v\?\([0-9]*\.[0-9]*\)\..*/\1/p')
+MAJOR := $(shell echo $(VERSION) | sed -nE 's/^v([0-9]+)\.[0-9]+\.[0-9]+$$/\1/p')
+MINOR := $(shell echo $(VERSION) | sed -nE 's/^v([0-9]+\.[0-9]+)\.[0-9]+$$/\1/p')
+FLOATING := $(if $(MAJOR),$(MAJOR) $(MINOR) latest)
 
 .PHONY: all build push clean test
 all: build
@@ -12,14 +13,11 @@ build:
 	docker build \
 		--build-arg VERSION=$(VERSION) --build-arg COMMIT=$(COMMIT) \
 		-t $(REGISTRY):$(VERSION) \
-		$(if $(MAJOR),-t $(REGISTRY):$(MAJOR)) $(if $(MINOR),-t $(REGISTRY):$(MINOR)) \
-		-t $(REGISTRY):latest .
+		$(foreach t,$(FLOATING),-t $(REGISTRY):$(t)) .
 
 push: build
 	docker push $(REGISTRY):$(VERSION)
-	$(if $(MAJOR),docker push $(REGISTRY):$(MAJOR))
-	$(if $(MINOR),docker push $(REGISTRY):$(MINOR))
-	docker push $(REGISTRY):latest
+	$(foreach t,$(FLOATING),docker push $(REGISTRY):$(t) &&) true
 
 clean:
 	rm trackersquared
