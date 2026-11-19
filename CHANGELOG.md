@@ -14,6 +14,7 @@
 
 ### Changed
 - **Breaking:** userscripts now require an API key and all must be reinstalled
+- **Breaking:** Retired use of IDs for trackers, only slugs are used now.
 - Updated README, added screenshots
 
 ### Fixed
