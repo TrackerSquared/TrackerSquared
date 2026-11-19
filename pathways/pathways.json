@@ -1,6 +1,6 @@
 {
   "version": 0,
-  "generated_at": "2026-11-04T15:05:48.791101483Z",
+  "generated_at": "2026-11-19T23:48:45.030793481Z",
   "trackers": {
     "1PTBA": {
       "info": {
@@ -483,15 +483,17 @@
         },
         "HDBits": {
           "metric_requirements": {
-            "account_age": 31536000,
-            "user_group": "Legend",
+            "seedsize": 2199023255552,
+            "account_age": 63072000,
+            "user_group": "Torrent Master",
             "custom": {
-              "proofs": "3"
+              "Anime uploads": "250",
+              "manual:avg seedtime \u003e= 3-month": true
             }
           },
           "active": "yes",
-          "updated": "Jan 2026",
-          "text": "Legend, 1 year, 3 profile links"
+          "updated": "Nov 2026",
+          "text": "Torrent Master+, 2 year, 250 Anime uploads, 2 TiB seed size, 3-month average seed time"
         },
         "LST": {
           "metric_requirements": {},
@@ -5018,17 +5020,18 @@
           "metric_requirements": {
             "any_of": [
               {
-                "account_age": 23328000
+                "account_age": 31536000
               },
               {
-                "account_age": 15552000,
-                "uploads": 10
+                "custom": {
+                  "months and 15+ uploads": "6"
+                }
               }
             ]
           },
           "active": "yes",
-          "updated": "Aug 2026",
-          "text": "9 months or 6 months and 10+ uploads"
+          "updated": "Nov 2026",
+          "text": "1 year or 6 months and 15+ uploads"
         },
         "BrokenStones": {
           "metric_requirements": {},
@@ -5097,8 +5100,8 @@
               "manual:No warning": true
             }
           },
-          "active": "yes",
-          "updated": "Aug 2026",
+          "active": "no",
+          "updated": "Nov 2026",
           "text": "9 months, No warning PU"
         },
         "Luminarr": {
@@ -6019,6 +6022,13 @@
           "invite_forums": true,
           "active": "yes",
           "updated": "Nov 2024",
+          "text": "Invite forum access"
+        },
+        "RocketHD": {
+          "metric_requirements": {},
+          "invite_forums": true,
+          "active": "yes",
+          "updated": "Nov 2026",
           "text": "Invite forum access"
         },
         "SceneHD": {
