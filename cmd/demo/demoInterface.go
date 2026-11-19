@@ -257,6 +257,43 @@ func (d *Demo) generateTrackers(ctx context.Context, r *rand.Rand, num int, star
 	return trackers, nil
 }
 
+func (d *Demo) generateTargets(ctx context.Context, trackers []domain.Tracker) error {
+	for _, t := range trackers {
+		groups := domain.FindGroupsWithUnlock(domain.InviteForumsUnlock, t.Definition.UserGroups)
+		var target domain.Target
+		if len(groups) != 0 {
+			target = domain.Target{
+				TrackerID:  t.ID,
+				TargetType: domain.UnlockTarget,
+				TargetRef:  string(domain.InviteForumsUnlock),
+			}
+		} else {
+			target = domain.Target{
+				TrackerID: t.ID,
+				TargetType: domain.UserGroupTarget,
+				TargetRef: t.Definition.UserGroups[len(t.Definition.UserGroups)-1].Name,
+			}
+		}
+		targetBytes, err := json.Marshal(target)
+		if err != nil {
+			return err
+		}
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, d.addr()+"/api/trackers/"+t.Slug+"/targets", bytes.NewReader(targetBytes))
+		if err != nil {
+			return err
+		}
+		res, err := d.sendRequest(req)
+		if err != nil {
+			return err
+		}
+		defer res.Body.Close()
+		if res.StatusCode != http.StatusCreated {
+			slog.Error("server did not add target", "status_code", res.StatusCode)
+		}
+	}
+	return nil
+}
+
 func (d *Demo) generateTrackerData(ctx context.Context, r *rand.Rand, startDate time.Time, interval time.Duration, tracker domain.Tracker) error {
 	currentTime := startDate
 	now := time.Now().UTC()

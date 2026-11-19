@@ -102,6 +102,10 @@ func GenerateData(ctx context.Context, params generationParams) {
 	if err != nil {
 		slog.Error("failed to generate trackers", "error", err)
 	}
+	err = demo.generateTargets(ctx, trackers)
+	if err != nil {
+		slog.Error("failed to generate trackers", "error", err)
+	}
 
 	for _, t := range trackers {
 		if t.JoinDate == nil {
