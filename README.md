@@ -118,7 +118,7 @@ This is a single-user application and the first time you access the site you wil
 | `DATA_DIR`               | no       | `./data` | database, custom definitions and icons                      |
 | `MINIMUM_SYNC_FREQUENCY` | no       | `1h`     | lowest allowed sync interval for API calls                  |
 | `ALLOW_INSECURE_COOKIES` | no       | `false`  | allows insecure cookies for HTTP over LAN                   |
-| `LOG_LEVEL`              | no       | `INFO`   | sets the log level for the server                           |
+| `LOG_LEVEL`              | no       | `INFO`   | accepts `DEBUG`, `INFO`, `WARN`, and `ERROR`                |
 
 ### Image Tags
 
