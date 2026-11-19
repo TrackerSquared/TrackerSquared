@@ -18,8 +18,9 @@ interface DashboardTileProps {
   flush?: boolean;
 }
 
-// The card most dashboard widgets sit in. It fills its grid cell, keeps the
-// header in place and scrolls the body if it doesn't fit the tile's height.
+// The card most dashboard widgets sit in. It fills its grid cell and keeps the
+// header in place. The body never scrolls: widgets size what they show to fit
+// the tile (see widgetSize.ts), and anything past the edge is clipped.
 export function DashboardTile({ title, icon, iconClassName = "text-accent-fg", badge, actions, link, children, flush = false }: DashboardTileProps) {
   return (
     <Card as="section" className="@container h-full min-h-0 flex flex-col overflow-hidden">
@@ -38,7 +39,7 @@ export function DashboardTile({ title, icon, iconClassName = "text-accent-fg", b
           )}
         </div>
       </header>
-      <div className={`flex-1 min-h-0 overflow-y-auto [scrollbar-width:thin] [scrollbar-color:var(--line-emphasis)_transparent] ${flush ? "" : "px-4 py-3"}`}>{children}</div>
+      <div className={`flex-1 min-h-0 overflow-hidden ${flush ? "" : "px-4 py-3"}`}>{children}</div>
     </Card>
   );
 }

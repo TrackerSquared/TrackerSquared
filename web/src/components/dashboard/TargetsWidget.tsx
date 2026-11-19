@@ -32,14 +32,10 @@ interface Row {
   progress: ComputedTargetProgress;
 }
 
-// A row needs this much height for the line of tracker, criteria met and ETA.
-const META_ROW_PX = 56;
-
-function TargetLine({ row: { target, tws, progress }, rowPx, wide }: { row: Row; rowPx: number; wide: boolean }) {
+function TargetLine({ row: { target, tws, progress }, wide }: { row: Row; wide: boolean }) {
   const tracker = tws?.tracker;
   const title = formatTargetTitle(target, tracker);
   const trackerName = tracker ? trackerLabel(tracker) : `Tracker #${target.tracker_id}`;
-  const showMeta = rowPx >= META_ROW_PX;
   const eta = progress.etaText && (
     <span
       className="shrink-0"
@@ -53,7 +49,7 @@ function TargetLine({ row: { target, tws, progress }, rowPx, wide }: { row: Row;
       <TrackerAvatar slug={tracker?.slug} name={tracker?.name} label={tracker?.definition?.abbr} size="xs" />
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="text-xs font-semibold text-fg truncate" title={title}>
+          <span className="text-xs font-semibold text-fg truncate">
             {title}
             {wide && <span className="ml-1.5 font-normal text-fg-subtle">{trackerName}</span>}
           </span>
@@ -62,14 +58,6 @@ function TargetLine({ row: { target, tws, progress }, rowPx, wide }: { row: Row;
         <div className="mt-1 h-1.5 rounded-full bg-muted overflow-hidden">
           <div className="h-full rounded-full bg-accent" style={{ width: `${progress.progressPct}%` }} />
         </div>
-        {showMeta && !wide && (
-          <div className="mt-1 flex items-center justify-between gap-2 text-2xs text-fg-subtle">
-            <span className="truncate">
-              {trackerName} · {progress.metCount}/{progress.totalCount} met
-            </span>
-            {eta}
-          </div>
-        )}
       </div>
       {wide && (
         <>
@@ -80,9 +68,13 @@ function TargetLine({ row: { target, tws, progress }, rowPx, wide }: { row: Row;
       )}
     </>
   );
+  // The detail a narrow row has no room for, on hover.
+  const etaLabel = progress.etaText && `${progress.forecastType === "waiting" ? "Waiting" : "Est."} ${progress.etaText}`;
+  const hover = [title, `${trackerName} · ${progress.metCount}/${progress.totalCount} met`, etaLabel].filter(Boolean).join("\n");
   return (
     <Link
       to={targetPath(target.id)}
+      title={hover}
       className="flex items-center gap-3 w-full h-full hover:bg-muted -mx-3.5 px-3.5 transition-colors"
     >
       {body}
@@ -94,9 +86,9 @@ function TargetLine({ row: { target, tws, progress }, rowPx, wide }: { row: Row;
 const targetPath = (id: number) => `/targets?target=${id}`;
 
 // Targets still in progress, closest to done first: one per row of height,
-// each with a progress bar, each opening that target. Rows with room add the
-// tracker, criteria met and the estimated time left; from seven columns wide
-// each row shows its requirement chips too.
+// each with a progress bar, each opening that target. From seven columns wide
+// each row adds the tracker, its requirement chips and the estimated time
+// left; narrower rows show those on hover.
 //
 // Short tiles show the key figures instead: targets in progress, the closest
 // one, the soonest expected, and how many are done.
@@ -157,7 +149,7 @@ export function TargetsWidget({ size }: WidgetProps) {
         <FittedList
           items={rows}
           h={size.h}
-          render={(row, rowPx) => <TargetLine row={row} rowPx={rowPx} wide={atLeast(size, { w: 7 })} />}
+          render={(row) => <TargetLine row={row} wide={atLeast(size, { w: 7 })} />}
         />
       )}
     </DashboardTile>

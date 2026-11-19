@@ -20,21 +20,21 @@ export function blocksThatFit(h: number, blockPx: number): number {
 }
 
 // Lists. A DashboardTile's header is this tall; below it, a list gets one
-// row per grid row of height, so each row of height adds one item. Rows
-// stretch to fill the tile, getting taller when there are fewer items than
-// rows (a widget can show more in a taller row).
+// row per grid row of height, so each row of height adds one item. Rows are
+// the same height however many items there are: a short list sits at the top
+// with blank rows below, and never scrolls.
 export const TILE_HEADER_PX = 45;
 
 export interface ListFit {
   // Items to show: as many as fit, one per row.
   shown: number;
-  // Rows to lay out.
+  // Rows to lay out: always the tile's full capacity.
   slots: number;
 }
 
 export function fitList(h: number, count: number): ListFit {
   const capacity = Math.max(1, h - 1);
-  return { shown: Math.min(count, capacity), slots: Math.max(1, Math.min(count, capacity)) };
+  return { shown: Math.min(count, capacity), slots: capacity };
 }
 
 // Each row's height in a list of `slots` rows filling a tile `h` rows tall.

@@ -36,8 +36,9 @@ describe("blocksThatFit", () => {
 });
 
 describe("fitList", () => {
-  it("shows everything when it fits, one row each", () => {
-    assert.deepEqual(fitList(7, 4), { shown: 4, slots: 4 });
+  it("lays out every row the tile has, whatever the count", () => {
+    assert.deepEqual(fitList(7, 4), { shown: 4, slots: 6 });
+    assert.deepEqual(fitList(7, 1), { shown: 1, slots: 6 });
     assert.deepEqual(fitList(7, 6), { shown: 6, slots: 6 });
   });
 
@@ -49,8 +50,15 @@ describe("fitList", () => {
     assert.deepEqual([3, 4, 5, 6].map((h) => fitList(h, 100).slots), [2, 3, 4, 5]);
   });
 
-  it("still lays out one row with nothing to show", () => {
-    assert.deepEqual(fitList(5, 0), { shown: 0, slots: 1 });
+  it("still lays out the tile's rows with nothing to show", () => {
+    assert.deepEqual(fitList(5, 0), { shown: 0, slots: 4 });
+  });
+
+  it("keeps the row height the same however many items there are", () => {
+    for (let h = 3; h <= 12; h++) {
+      const heights = [0, 1, 3, 100].map((n) => listRowPx(h, fitList(h, n).slots));
+      assert.ok(heights.every((px) => px === heights[0]), `h=${h}`);
+    }
   });
 });
 
