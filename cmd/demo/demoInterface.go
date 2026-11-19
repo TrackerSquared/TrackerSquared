@@ -236,6 +236,23 @@ func (d *Demo) generateTrackers(ctx context.Context, r *rand.Rand, num int) ([]d
 			return nil, err
 		}
 		trackers = append(trackers, tracker)
+
+		freq := map[string]int64{"frequency_seconds": 60 * 60 * 6}
+		freqBytes, err := json.Marshal(freq)
+		if err != nil {
+			return nil, err
+		}
+		req, err = http.NewRequestWithContext(ctx, http.MethodPost, d.addr()+"/api/trackers/"+tracker.Slug+"/sources/api", bytes.NewReader(freqBytes))
+		if err != nil {
+			return nil, err
+		}
+		res, err = d.sendRequest(req)
+		if err != nil {
+			return nil, err
+		}
+		if res.StatusCode != http.StatusCreated {
+			return nil, fmt.Errorf("bad status code, wanted %v, got %v", http.StatusCreated, res.StatusCode)
+		}
 	}
 	return trackers, nil
 }
@@ -246,11 +263,16 @@ func (d *Demo) generateTrackerData(ctx context.Context, r *rand.Rand, startDate 
 	data := getInitialDP(currentTime, tracker.Definition.Metrics)
 	rate := NewTrackerRates(r, interval)
 	for currentTime.Before(now) {
-		dataBytes, err := json.Marshal(data)
+		ingested := handler.IngestedData{
+			Status:      handler.IngestedSuccess,
+			DataSource:  domain.APISource,
+			TrackerData: &data,
+		}
+		dataBytes, err := json.Marshal(ingested)
 		if err != nil {
 			return err
 		}
-		req, err := http.NewRequestWithContext(ctx, http.MethodPost, d.addr()+"/api/trackers/"+tracker.Slug+"/data", bytes.NewReader(dataBytes))
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, d.addr()+"/api/trackers/"+tracker.Slug+"/ingest", bytes.NewReader(dataBytes))
 		if err != nil {
 			return err
 		}
@@ -262,15 +284,15 @@ func (d *Demo) generateTrackerData(ctx context.Context, r *rand.Rand, startDate 
 			slog.Warn("datapoint rejected", "status code", res.StatusCode)
 		}
 		currentTime = currentTime.Add(interval)
-		data.Timestamp = &currentTime
-		simulateInterval(r, rate, data, interval)
+		data.PolledAt = currentTime
+		simulateInterval(r, rate, &data, interval)
 		res.Body.Close()
 	}
 	return nil
 }
 
-func getInitialDP(time time.Time, metrics domain.DataMetrics) handler.DataPointDTO {
-	dp := handler.DataPointDTO{DataSource: domain.APISource, Timestamp: &time}
+func getInitialDP(time time.Time, metrics domain.DataMetrics) domain.TrackerData {
+	dp := domain.TrackerData{DataSource: domain.APISource, PolledAt: time}
 	for _, m := range metrics {
 		switch m {
 		case domain.UploadMetric:
@@ -300,7 +322,7 @@ func getInitialDP(time time.Time, metrics domain.DataMetrics) handler.DataPointD
 	return dp
 }
 
-func simulateInterval(r *rand.Rand, rate *trackerRates, data handler.DataPointDTO, interval time.Duration) {
+func simulateInterval(r *rand.Rand, rate *trackerRates, data *domain.TrackerData, interval time.Duration) {
 	for range rate.uploadEventRate.Sample(r) {
 		uploadSize := randSize(r)
 		addIfPresent(data.Seedsize, units.Seedsize(uploadSize))
