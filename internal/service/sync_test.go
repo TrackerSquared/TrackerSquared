@@ -6,7 +6,6 @@ import (
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 	"net/http"
 	"net/http/httptest"
-	"strconv"
 	"testing"
 	"time"
 )
@@ -32,8 +31,8 @@ func TestSyncQuiStoresOnlySelectedMetrics(t *testing.T) {
 	quiSrv := newFakeQui(t)
 	a := newTestApp(t, withQui(quiSrv.URL, "qui-key"))
 	tr := a.seedTracker("qui", true)
-	a.seedSource(tr.ID, domain.QuiSource, 3600)
-	if err := a.qui.AddTrackerQui(a.ctx, tr.ID, domain.QuiTracker{
+	a.seedSource(tr.Slug, domain.QuiSource, 3600)
+	if err := a.qui.AddTrackerQui(a.ctx, tr.Slug, domain.QuiTracker{
 		TrackerUrls: []string{"qui-tracker.example"},
 		SyncMetrics: []string{"upload", "seeding"},
 	}); err != nil {
@@ -41,12 +40,12 @@ func TestSyncQuiStoresOnlySelectedMetrics(t *testing.T) {
 	}
 
 	before := time.Now().UTC()
-	if err := a.sync.SyncTrackerStatsByID(a.ctx, strconv.FormatInt(tr.ID, 10), domain.QuiSource); err != nil {
+	if err := a.sync.SyncTrackerStats(a.ctx, tr.Slug, domain.QuiSource); err != nil {
 		t.Fatalf("sync: %v", err)
 	}
 	after := time.Now().UTC()
 
-	points, err := a.dataPointRepo.List(a.ctx, domain.DataPointFilter{TrackerID: &tr.ID, To: after.Add(time.Minute), Order: "DESC", Resolution: "raw"})
+	points, err := a.dataPointRepo.List(a.ctx, domain.DataPointFilter{TrackerSlug: &tr.Slug, To: after.Add(time.Minute), Order: "DESC", Resolution: "raw"})
 	if err != nil {
 		t.Fatalf("List: %v", err)
 	}
@@ -70,10 +69,10 @@ func TestSyncQuiWithoutLinkIsNotConfigured(t *testing.T) {
 	quiSrv := newFakeQui(t)
 	a := newTestApp(t, withQui(quiSrv.URL, "qui-key"))
 	tr := a.seedTracker("qui", true)
-	a.seedSource(tr.ID, domain.QuiSource, 3600)
+	a.seedSource(tr.Slug, domain.QuiSource, 3600)
 	before := a.snapshotTables(mutableTables...)
 
-	err := a.sync.SyncTrackerStatsByID(a.ctx, strconv.FormatInt(tr.ID, 10), domain.QuiSource)
+	err := a.sync.SyncTrackerStats(a.ctx, tr.Slug, domain.QuiSource)
 	if !errors.Is(err, domain.ErrNotConfigured) {
 		t.Errorf("B35: err = %v, want ErrNotConfigured (a qui source with no qui link is unconfigured, not missing)", err)
 	}
@@ -86,19 +85,19 @@ func TestSyncQuiFromCacheIsSkippedQuietly(t *testing.T) {
 	quiSrv := newFakeQui(t)
 	a := newTestApp(t, withQui(quiSrv.URL, "qui-key"))
 	tr := a.seedTracker("qui", true)
-	a.seedSource(tr.ID, domain.QuiSource, 3600)
-	if err := a.qui.AddTrackerQui(a.ctx, tr.ID, domain.QuiTracker{TrackerUrls: []string{"qui-tracker.example"}, SyncMetrics: []string{"upload"}}); err != nil {
+	a.seedSource(tr.Slug, domain.QuiSource, 3600)
+	if err := a.qui.AddTrackerQui(a.ctx, tr.Slug, domain.QuiTracker{TrackerUrls: []string{"qui-tracker.example"}, SyncMetrics: []string{"upload"}}); err != nil {
 		t.Fatalf("AddTrackerQui: %v", err)
 	}
-	id := strconv.FormatInt(tr.ID, 10)
-	if err := a.sync.SyncTrackerStatsByID(a.ctx, id, domain.QuiSource); err != nil {
+	id := tr.Slug
+	if err := a.sync.SyncTrackerStats(a.ctx, id, domain.QuiSource); err != nil {
 		t.Fatalf("first sync: %v", err)
 	}
 	before := a.snapshotTables(mutableTables...)
 
 	// a second later, so a fresh timestamp would not collide with the first row
 	time.Sleep(1100 * time.Millisecond)
-	if err := a.sync.SyncTrackerStatsByID(a.ctx, id, domain.QuiSource); err != nil {
+	if err := a.sync.SyncTrackerStats(a.ctx, id, domain.QuiSource); err != nil {
 		t.Errorf("B32: second sync from cache = %v, want nil", err)
 	}
 	a.assertTablesUnchanged(before)
@@ -112,12 +111,12 @@ func TestSyncQuiMissingTrackerURLFails(t *testing.T) {
 	quiSrv := newFakeQui(t)
 	a := newTestApp(t, withQui(quiSrv.URL, "qui-key"))
 	tr := a.seedTracker("qui", true)
-	a.seedSource(tr.ID, domain.QuiSource, 3600)
-	if err := a.qui.AddTrackerQui(a.ctx, tr.ID, domain.QuiTracker{TrackerUrls: []string{"missing.example"}, SyncMetrics: []string{"upload"}}); err != nil {
+	a.seedSource(tr.Slug, domain.QuiSource, 3600)
+	if err := a.qui.AddTrackerQui(a.ctx, tr.Slug, domain.QuiTracker{TrackerUrls: []string{"missing.example"}, SyncMetrics: []string{"upload"}}); err != nil {
 		t.Fatalf("AddTrackerQui: %v", err)
 	}
 	before := a.snapshotTables(mutableTables...)
-	if err := a.sync.SyncTrackerStatsByID(a.ctx, strconv.FormatInt(tr.ID, 10), domain.QuiSource); err == nil {
+	if err := a.sync.SyncTrackerStats(a.ctx, tr.Slug, domain.QuiSource); err == nil {
 		t.Errorf("B46: sync = nil, want an error")
 	}
 	a.assertTablesUnchanged(before)

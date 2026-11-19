@@ -14,7 +14,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
-	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -199,7 +198,7 @@ func newTestApp(t *testing.T, opts ...appOption) *testApp {
 	a.qui = NewQuiService(a.quiRepo, qui.NewQui(cfg.quiURL, cfg.quiKey))
 	a.notif = NewNotificationService(a.notificationRepo, a.shoutrrr, a.broker)
 	a.custom = NewCustomMetricService(a.customRepo)
-	a.trackers = NewTrackerService(a.trackerRepo, a.credRepo, registry, a.jobs, a.sourcesRepo)
+	a.trackers = NewTrackerService(a.trackerRepo, a.credRepo, registry, a.jobs, a.sourcesRepo, a.automationRepo, transactor)
 	a.sources = NewSourcesService(a.sourcesRepo, a.dataPointRepo, a.settings, a.jobs, a.trackers, cfg.minSyncFrequency)
 	a.groups = NewGroupService(a.groupsRepo)
 	// 1ms per-host limit: the production 5s limiter would make every fake-upstream test slow.
@@ -237,14 +236,14 @@ func (a *testApp) seedTracker(slug string, active bool) *domain.Tracker {
 // definition, so a minimal one (no steps or groups) is added when the slug has none yet.
 func (a *testApp) seedTrackerWithURL(slug, url string, active bool) *domain.Tracker {
 	a.t.Helper()
-	if _, ok := a.registry.Find("", slug); !ok {
+	if _, ok := a.registry.Find(slug); !ok {
 		a.addDefinition(&domain.Definition{Slug: slug, Name: "tracker " + slug, DefaultURLs: []string{url}})
 	}
 	tr := &domain.Tracker{Name: "tracker " + slug, URL: url, Slug: slug, IsActive: active}
 	if err := a.trackers.AddTracker(a.ctx, tr); err != nil {
 		a.t.Fatalf("seed tracker %s: %v", slug, err)
 	}
-	return a.mustTracker(tr.ID)
+	return a.mustTracker(tr.Slug)
 }
 
 // seedTrackerWithoutDefinition stores a tracker straight in the database with no matching
@@ -255,36 +254,36 @@ func (a *testApp) seedTrackerWithoutDefinition(slug string, active bool) *domain
 	if err := a.trackerRepo.Create(a.ctx, tr); err != nil {
 		a.t.Fatalf("seed tracker %s: %v", slug, err)
 	}
-	return a.mustTracker(tr.ID)
+	return a.mustTracker(tr.Slug)
 }
 
 // mustTracker re-reads a tracker (with its definition attached) from the database.
-func (a *testApp) mustTracker(id int64) *domain.Tracker {
+func (a *testApp) mustTracker(slug string) *domain.Tracker {
 	a.t.Helper()
-	tr, err := a.trackers.GetTrackerByID(a.ctx, id)
+	tr, err := a.trackers.GetTracker(a.ctx, slug)
 	if err != nil {
-		a.t.Fatalf("get tracker %d: %v", id, err)
+		a.t.Fatalf("get tracker %s: %v", slug, err)
 	}
 	return tr
 }
 
-func (a *testApp) lastSync(trackerID int64) time.Time {
+func (a *testApp) lastSync(trackerSlug string) time.Time {
 	a.t.Helper()
-	return a.mustTracker(trackerID).LastSync
+	return a.mustTracker(trackerSlug).LastSync
 }
 
 // seedSource enables a source directly in the repository, without creating a sync job.
-func (a *testApp) seedSource(trackerID int64, source domain.DataSource, frequencySeconds int64) {
+func (a *testApp) seedSource(trackerSlug string, source domain.DataSource, frequencySeconds int64) {
 	a.t.Helper()
-	if err := a.sourcesRepo.EnableSource(a.ctx, trackerID, source, frequencySeconds); err != nil {
-		a.t.Fatalf("seed source %s for tracker %d: %v", source, trackerID, err)
+	if err := a.sourcesRepo.EnableSource(a.ctx, trackerSlug, source, frequencySeconds); err != nil {
+		a.t.Fatalf("seed source %s for tracker %s: %v", source, trackerSlug, err)
 	}
 }
 
 func (a *testApp) seedCreds(creds domain.Credentials) {
 	a.t.Helper()
 	if err := a.credRepo.Create(a.ctx, &creds); err != nil {
-		a.t.Fatalf("seed creds for tracker %d: %v", creds.TrackerID, err)
+		a.t.Fatalf("seed creds for tracker %s: %v", creds.TrackerSlug, err)
 	}
 }
 
@@ -303,16 +302,15 @@ func (a *testApp) addDefinition(def *domain.Definition) {
 }
 
 // jobsFor returns every scheduled job whose payload names this tracker.
-func (a *testApp) jobsFor(trackerID int64) []*domain.Job {
+func (a *testApp) jobsFor(trackerSlug string) []*domain.Job {
 	a.t.Helper()
 	jobs, err := a.jobsRepo.GetJobs(a.ctx)
 	if err != nil {
 		a.t.Fatalf("get jobs: %v", err)
 	}
-	id := strconv.FormatInt(trackerID, 10)
 	var out []*domain.Job
 	for _, j := range jobs {
-		if j.Payload["tracker_id"] == id {
+		if j.Payload["tracker_slug"] == trackerSlug {
 			out = append(out, j)
 		}
 	}
@@ -479,10 +477,10 @@ func respond(status int, body string) http.HandlerFunc {
 func TestHarness(t *testing.T) {
 	a := newTestApp(t)
 	site := a.newFakeSite("fake", nil)
-	a.seedCreds(domain.Credentials{TrackerID: site.tracker.ID, APIKey: "secret-key"})
-	a.seedSource(site.tracker.ID, domain.APISource, 3600)
+	a.seedCreds(domain.Credentials{TrackerSlug: site.tracker.Slug, APIKey: "secret-key"})
+	a.seedSource(site.tracker.Slug, domain.APISource, 3600)
 
-	if err := a.sync.SyncTrackerStatsByID(a.ctx, strconv.FormatInt(site.tracker.ID, 10), domain.APISource); err != nil {
+	if err := a.sync.SyncTrackerStats(a.ctx, site.tracker.Slug, domain.APISource); err != nil {
 		t.Fatalf("sync: %v", err)
 	}
 	if got := site.requests.Load(); got != 1 {
@@ -491,7 +489,7 @@ func TestHarness(t *testing.T) {
 	if got := site.lastAPIKey.Load(); got != "secret-key" {
 		t.Errorf("X-Api-Key = %v, want secret-key", got)
 	}
-	if n := a.rowCount("data_points", "tracker_id = ? AND source = ? AND upload = 1000", site.tracker.ID, domain.APISource); n != 1 {
+	if n := a.rowCount("data_points", "tracker_slug = ? AND source = ? AND upload = 1000", site.tracker.Slug, domain.APISource); n != 1 {
 		t.Errorf("stored api points with upload 1000 = %d, want 1", n)
 	}
 }

@@ -175,13 +175,13 @@ func alphaRatioMember(t *testing.T, groups []domain.UserGroup, milestones []doma
 		t.Fatalf("set join date: %v", err)
 	}
 	if dp != nil {
-		dp.TrackerID = tr.ID
+		dp.TrackerSlug = tr.Slug
 		dp.Timestamp = baseTime
 		dp.DataSource = domain.APISource
 		a.seedPoint(dp)
 	}
 	if group != "" {
-		tr = a.mustTracker(tr.ID)
+		tr = a.mustTracker(tr.Slug)
 		if _, err := a.groups.IngestGroup(a.ctx, group, tr, time.Now()); err != nil {
 			t.Fatalf("IngestGroup: %v", err)
 		}

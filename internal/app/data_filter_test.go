@@ -13,12 +13,12 @@ import (
 
 type filterEnv struct {
 	*testEnv
-	t1, t2 int64
+	t1, t2 string
 }
 
 func newFilterEnv(t *testing.T) *filterEnv {
 	e := newTestEnv(t)
-	return &filterEnv{testEnv: e, t1: e.seedTracker("one", true).ID, t2: e.seedTracker("two", true).ID}
+	return &filterEnv{testEnv: e, t1: e.seedTracker("one", true).Slug, t2: e.seedTracker("two", true).Slug}
 }
 
 func (e *filterEnv) list(query string) []domain.DataPoint {
@@ -98,11 +98,11 @@ func TestDataFilterOrder(t *testing.T) {
 	}
 }
 
-// source, tracker_id, contains and missing all apply together.
+// source, tracker_slug, contains and missing all apply together.
 func TestDataFilterCombines(t *testing.T) {
 	e := newFilterEnv(t)
-	mk := func(tr int64, h int, src domain.DataSource, upload, download *int64) {
-		e.seedPoint(&domain.DataPoint{TrackerID: tr, Timestamp: filterBase.Add(time.Duration(h) * time.Hour), DataSource: src, Upload: upload, Download: download})
+	mk := func(tr string, h int, src domain.DataSource, upload, download *int64) {
+		e.seedPoint(&domain.DataPoint{TrackerSlug: tr, Timestamp: filterBase.Add(time.Duration(h) * time.Hour), DataSource: src, Upload: upload, Download: download})
 	}
 	one := new(int64(1))
 	mk(e.t1, 0, domain.APISource, new(int64(10)), nil) // match
@@ -111,7 +111,7 @@ func TestDataFilterCombines(t *testing.T) {
 	mk(e.t2, 3, domain.APISource, new(int64(13)), nil) // wrong tracker
 	mk(e.t1, 4, domain.APISource, nil, nil)            // no upload
 
-	query := q("source", "api", "tracker_id", fmt.Sprint(e.t1), "contains", "upload", "missing", "download")
+	query := q("source", "api", "tracker_slug", fmt.Sprint(e.t1), "contains", "upload", "missing", "download")
 	if u := uploads(e.list(query)); !slices.Equal(u, []int64{10}) {
 		t.Errorf("uploads = %v, want [10]", u)
 	}
@@ -157,12 +157,12 @@ func TestDataFilterRejectsBadQueries(t *testing.T) {
 		{q("to", "2026-01-01"), ""},
 		{q("from", rfc(filterBase), "to", rfc(filterBase.Add(-time.Hour))), ""},
 		{q("source", "aggregated"), ""},
-		{q("tracker_id", "abc"), ""},
+		{q("tracker_slug", "abc"), ""},
 	}
 	for _, c := range cases {
 		t.Run(c.query, func(t *testing.T) {
 			e := newFilterEnv(t)
-			for _, path := range []string{"/api/data?", "/api/data/count?", fmt.Sprintf("/api/trackers/%d/data?", e.t1)} {
+			for _, path := range []string{"/api/data?", "/api/data/count?", fmt.Sprintf("/api/trackers/%s/data?", e.t1)} {
 				rec := e.do(http.MethodGet, path+c.query, nil)
 				if rec.Code != http.StatusBadRequest {
 					t.Errorf("%s%s: status = %d, want 400", c.bug, path, rec.Code)
@@ -210,18 +210,18 @@ func TestTrackerDataRouteIsScoped(t *testing.T) {
 	e.seedPoint(point(e.t1, filterBase, domain.APISource, 1))
 	e.seedPoint(point(e.t2, filterBase, domain.APISource, 2))
 
-	rec := e.do(http.MethodGet, fmt.Sprintf("/api/trackers/%d/data", e.t1), nil)
+	rec := e.do(http.MethodGet, fmt.Sprintf("/api/trackers/%s/data", e.t1), nil)
 	assertStatus(t, rec, http.StatusOK)
 	if u := uploads(decodeJSON[[]domain.DataPoint](t, rec)); !slices.Equal(u, []int64{1}) {
 		t.Errorf("uploads = %v, want [1]", u)
 	}
 }
 
-// B43: a tracker_id query that contradicts the path is rejected, not silently replaced.
+// B43: a tracker_slug query that contradicts the path is rejected, not silently replaced.
 func TestTrackerDataRouteRejectsConflictingTrackerID(t *testing.T) {
 	e := newFilterEnv(t)
 	e.seedPoint(point(e.t2, filterBase, domain.APISource, 2))
-	rec := e.do(http.MethodGet, fmt.Sprintf("/api/trackers/%d/data?tracker_id=%d", e.t1, e.t2), nil)
+	rec := e.do(http.MethodGet, fmt.Sprintf("/api/trackers/%s/data?tracker_slug=%s", e.t1, e.t2), nil)
 	if rec.Code != http.StatusBadRequest {
 		t.Errorf("B43: status = %d, want 400; body: %s", rec.Code, rec.Body.String())
 	}
@@ -230,7 +230,7 @@ func TestTrackerDataRouteRejectsConflictingTrackerID(t *testing.T) {
 // B45: an empty listing is [], not null (same as webhooks, B37).
 func TestDataListEmptyIsArray(t *testing.T) {
 	e := newFilterEnv(t)
-	for _, path := range []string{"/api/data", fmt.Sprintf("/api/trackers/%d/data", e.t1)} {
+	for _, path := range []string{"/api/data", fmt.Sprintf("/api/trackers/%s/data", e.t1)} {
 		rec := e.do(http.MethodGet, path, nil)
 		assertStatus(t, rec, http.StatusOK)
 		if body := strings.TrimSpace(rec.Body.String()); body != "[]" {

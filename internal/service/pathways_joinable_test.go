@@ -37,17 +37,17 @@ func joinableAppGroups(t *testing.T, groups []domain.UserGroup, daysAgo int, gro
 		t.Fatalf("set join date: %v", err)
 	}
 	if dp != nil {
-		dp.TrackerID = tr.ID
+		dp.TrackerSlug = tr.Slug
 		dp.Timestamp = baseTime
 		dp.DataSource = domain.APISource
 		a.seedPoint(dp)
 	}
 	if group != "" {
-		tr = a.mustTracker(tr.ID)
+		tr = a.mustTracker(tr.Slug)
 		if _, err := a.groups.IngestGroup(a.ctx, group, tr, time.Now()); err != nil {
 			t.Fatalf("IngestGroup: %v", err)
 		}
-		if tr = a.mustTracker(tr.ID); tr.GroupEvent == nil || tr.GroupEvent.ToGroup != group {
+		if tr = a.mustTracker(tr.Slug); tr.GroupEvent == nil || tr.GroupEvent.ToGroup != group {
 			t.Fatalf("tracker group event = %+v, want %s", tr.GroupEvent, group)
 		}
 	}

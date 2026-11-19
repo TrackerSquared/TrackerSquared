@@ -12,8 +12,8 @@ import (
 func (a *testApp) schedulerSite() *fakeSite {
 	a.t.Helper()
 	site := a.newFakeSite("sch", nil)
-	a.seedCreds(domain.Credentials{TrackerID: site.tracker.ID, APIKey: "key"})
-	a.seedSource(site.tracker.ID, domain.APISource, 3600)
+	a.seedCreds(domain.Credentials{TrackerSlug: site.tracker.Slug, APIKey: "key"})
+	a.seedSource(site.tracker.Slug, domain.APISource, 3600)
 	return site
 }
 
@@ -46,8 +46,8 @@ func (a *testApp) job(id int64) *domain.Job {
 	return nil
 }
 
-func syncPayload(trackerID int64, source domain.DataSource) domain.JobPayload {
-	return domain.JobPayload{"tracker_id": strconv.FormatInt(trackerID, 10), "source": string(source)}
+func syncPayload(trackerSlug string, source domain.DataSource) domain.JobPayload {
+	return domain.JobPayload{"tracker_slug": trackerSlug, "source": string(source)}
 }
 
 func (a *testApp) runJobs() {
@@ -61,7 +61,7 @@ func TestSchedulerSkipsJobsNotYetDue(t *testing.T) {
 	a := newTestApp(t)
 	site := a.schedulerSite()
 	future := time.Now().UTC().Add(time.Hour).Truncate(time.Second)
-	job := a.addJob(&domain.Job{Category: domain.TrackerSync, Payload: syncPayload(site.tracker.ID, domain.APISource), LastRun: baseTime, NextRun: future, CooldownSeconds: 3600})
+	job := a.addJob(&domain.Job{Category: domain.TrackerSync, Payload: syncPayload(site.tracker.Slug, domain.APISource), LastRun: baseTime, NextRun: future, CooldownSeconds: 3600})
 
 	a.runJobs()
 	time.Sleep(100 * time.Millisecond)
@@ -78,14 +78,14 @@ func TestSchedulerSkipsJobsNotYetDue(t *testing.T) {
 func TestSchedulerRunsDueSyncJob(t *testing.T) {
 	a := newTestApp(t)
 	site := a.schedulerSite()
-	job := a.addJob(&domain.Job{Category: domain.TrackerSync, Payload: syncPayload(site.tracker.ID, domain.APISource), LastRun: baseTime, NextRun: baseTime, CooldownSeconds: 7200})
+	job := a.addJob(&domain.Job{Category: domain.TrackerSync, Payload: syncPayload(site.tracker.Slug, domain.APISource), LastRun: baseTime, NextRun: baseTime, CooldownSeconds: 7200})
 
 	before := time.Now().UTC()
 	a.runJobs()
 	after := time.Now().UTC()
 
 	if !waitFor(t, 5*time.Second, func() bool {
-		return a.rowCount("data_points", "tracker_id = ? AND source = ?", site.tracker.ID, domain.APISource) == 1
+		return a.rowCount("data_points", "tracker_slug = ? AND source = ?", site.tracker.Slug, domain.APISource) == 1
 	}) {
 		t.Errorf("due sync job stored no api point")
 	}
@@ -115,19 +115,21 @@ func TestSchedulerDeletesOneShotJobAfterRunning(t *testing.T) {
 
 // Broken payloads are skipped without a panic and without touching the tracker.
 func TestSchedulerSkipsMalformedSyncJobs(t *testing.T) {
-	cases := map[string]func(trackerID int64) domain.JobPayload{
-		"empty payload":       func(int64) domain.JobPayload { return domain.JobPayload{} },
-		"missing tracker":     func(int64) domain.JobPayload { return domain.JobPayload{"source": "api"} },
-		"missing source":      func(id int64) domain.JobPayload { return domain.JobPayload{"tracker_id": strconv.FormatInt(id, 10)} },
-		"invalid source":      func(id int64) domain.JobPayload { return syncPayload(id, "ftp") },
-		"unknown tracker":     func(int64) domain.JobPayload { return syncPayload(999, domain.APISource) },
-		"non-numeric tracker": func(int64) domain.JobPayload { return domain.JobPayload{"tracker_id": "abc", "source": "api"} },
+	cases := map[string]func(trackerSlug string) domain.JobPayload{
+		"empty payload":   func(string) domain.JobPayload { return domain.JobPayload{} },
+		"missing tracker": func(string) domain.JobPayload { return domain.JobPayload{"source": "api"} },
+		"missing source":  func(slug string) domain.JobPayload { return domain.JobPayload{"tracker_slug": slug} },
+		"invalid source":  func(slug string) domain.JobPayload { return syncPayload(slug, "ftp") },
+		"unknown tracker": func(string) domain.JobPayload { return syncPayload("missing", domain.APISource) },
+		"legacy tracker_id key": func(slug string) domain.JobPayload {
+			return domain.JobPayload{"tracker_id": "1", "source": "api"}
+		},
 	}
 	for name, payload := range cases {
 		t.Run(name, func(t *testing.T) {
 			a := newTestApp(t)
 			site := a.schedulerSite()
-			a.addJob(&domain.Job{Category: domain.TrackerSync, Payload: payload(site.tracker.ID), NextRun: baseTime, CooldownSeconds: 60})
+			a.addJob(&domain.Job{Category: domain.TrackerSync, Payload: payload(site.tracker.Slug), NextRun: baseTime, CooldownSeconds: 60})
 			before := a.snapshotTables("data_points", "trackers")
 
 			a.runJobs()
@@ -149,7 +151,7 @@ func TestSchedulerSyncJobForInactiveTrackerWritesNothing(t *testing.T) {
 	if err := a.trackerRepo.Update(a.ctx, site.tracker); err != nil {
 		t.Fatalf("deactivate: %v", err)
 	}
-	a.addJob(&domain.Job{Category: domain.TrackerSync, Payload: syncPayload(site.tracker.ID, domain.APISource), NextRun: baseTime, CooldownSeconds: 60})
+	a.addJob(&domain.Job{Category: domain.TrackerSync, Payload: syncPayload(site.tracker.Slug, domain.APISource), NextRun: baseTime, CooldownSeconds: 60})
 	before := a.snapshotTables("data_points", "trackers", "notifications")
 
 	a.runJobs()
@@ -172,7 +174,7 @@ func TestSchedulerAutomationJobRunsForEachTracker(t *testing.T) {
 		Trigger:   mustNode(t, domain.Trigger{Operator: domain.True}),
 		Actions:   domain.Actions{{Type: domain.NotifAction, Target: domain.SendNotif, Payload: map[string]string{"title": "hi"}}},
 	}
-	if err := a.automations.AddAutomation(a.ctx, auto, []int64{t1.ID, t2.ID}); err != nil {
+	if err := a.automations.AddAutomation(a.ctx, auto, []string{t1.Slug, t2.Slug}); err != nil {
 		t.Fatalf("AddAutomation: %v", err)
 	}
 	if n := a.rowCount("scheduled_jobs", "category = ?", domain.AutomationJob); n != 1 {
@@ -183,10 +185,10 @@ func TestSchedulerAutomationJobRunsForEachTracker(t *testing.T) {
 
 	got := map[string]int{}
 	for _, act := range a.dispatched.Actions() {
-		got[act.Payload["tracker_id"]]++
+		got[act.Payload["tracker_slug"]]++
 	}
-	want := map[string]int{strconv.FormatInt(t1.ID, 10): 1, strconv.FormatInt(t2.ID, 10): 1}
-	if len(got) != len(want) || got[strconv.FormatInt(t1.ID, 10)] != 1 || got[strconv.FormatInt(t2.ID, 10)] != 1 {
+	want := map[string]int{t1.Slug: 1, t2.Slug: 1}
+	if len(got) != len(want) || got[t1.Slug] != 1 || got[t2.Slug] != 1 {
 		t.Errorf("B8: dispatched tracker_ids = %v, want %v", got, want)
 	}
 

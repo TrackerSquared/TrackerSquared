@@ -11,17 +11,17 @@ import (
 // last_sync on its newest point.
 type bulkFixture struct {
 	*testApp
-	t1, t2 int64
+	t1, t2 string
 }
 
 func newBulkFixture(t *testing.T) *bulkFixture {
 	t.Helper()
 	a := newTestApp(t)
-	f := &bulkFixture{testApp: a, t1: a.seedTracker("one", true).ID, t2: a.seedTracker("two", true).ID}
-	for _, id := range []int64{f.t1, f.t2} {
+	f := &bulkFixture{testApp: a, t1: a.seedTracker("one", true).Slug, t2: a.seedTracker("two", true).Slug}
+	for _, id := range []string{f.t1, f.t2} {
 		for i := range 3 {
 			a.seedPoint(&domain.DataPoint{
-				TrackerID: id, Timestamp: baseTime.Add(time.Duration(i) * time.Hour), DataSource: domain.APISource,
+				TrackerSlug: id, Timestamp: baseTime.Add(time.Duration(i) * time.Hour), DataSource: domain.APISource,
 				Upload: new(int64(100 * (i + 1))), Download: new(int64(10)),
 			})
 		}
@@ -32,13 +32,13 @@ func newBulkFixture(t *testing.T) *bulkFixture {
 	return f
 }
 
-func pkOf(trackerID int64, hours int) domain.DataPoint {
-	return domain.DataPoint{TrackerID: trackerID, Timestamp: baseTime.Add(time.Duration(hours) * time.Hour), DataSource: domain.APISource}
+func pkOf(trackerSlug string, hours int) domain.DataPoint {
+	return domain.DataPoint{TrackerSlug: trackerSlug, Timestamp: baseTime.Add(time.Duration(hours) * time.Hour), DataSource: domain.APISource}
 }
 
 func TestBulkDeleteRecomputesLastSyncPerTracker(t *testing.T) {
 	f := newBulkFixture(t)
-	t3 := f.seedTracker("three", true).ID
+	t3 := f.seedTracker("three", true).Slug
 	if err := f.trackerRepo.UpdateLastSync(f.ctx, t3, baseTime.Add(5*time.Hour)); err != nil {
 		t.Fatalf("UpdateLastSync: %v", err)
 	}

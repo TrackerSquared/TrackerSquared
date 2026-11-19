@@ -11,8 +11,8 @@ import (
 
 func targetURL(id int64) string { return fmt.Sprintf("/api/targets/%d", id) }
 
-func trackerTargetsURL(trackerID int64) string {
-	return fmt.Sprintf("/api/trackers/%d/targets", trackerID)
+func trackerTargetsURL(trackerSlug string) string {
+	return fmt.Sprintf("/api/trackers/%s/targets", trackerSlug)
 }
 
 // targetTracker seeds a tracker whose definition has groups User and Power (upload 5000,
@@ -35,9 +35,9 @@ func (e *testEnv) targetTracker(slug string) *domain.Tracker {
 	return tr
 }
 
-func (e *testEnv) createTarget(trackerID int64, body map[string]any) domain.Target {
+func (e *testEnv) createTarget(trackerSlug string, body map[string]any) domain.Target {
 	e.t.Helper()
-	rec := e.do(http.MethodPost, trackerTargetsURL(trackerID), body)
+	rec := e.do(http.MethodPost, trackerTargetsURL(trackerSlug), body)
 	assertStatus(e.t, rec, http.StatusCreated)
 	return decodeJSON[domain.Target](e.t, rec)
 }
@@ -45,12 +45,12 @@ func (e *testEnv) createTarget(trackerID int64, body map[string]any) domain.Targ
 func TestCreateAndListTargets(t *testing.T) {
 	e := newTestEnv(t)
 	tr, other := e.targetTracker("tgt"), e.targetTracker("oth")
-	created := e.createTarget(tr.ID, map[string]any{"target_type": "user_group", "target_ref": "Power"})
-	if created.ID == 0 || created.TrackerSlug != tr.ID || created.IsCompleted || created.AchievedAt != nil || created.CreatedAt.IsZero() {
+	created := e.createTarget(tr.Slug, map[string]any{"target_type": "user_group", "target_ref": "Power"})
+	if created.ID == 0 || created.TrackerSlug != tr.Slug || created.IsCompleted || created.AchievedAt != nil || created.CreatedAt.IsZero() {
 		t.Errorf("created = %+v, want an id, this tracker, not completed, a created_at", created)
 	}
-	e.createTarget(tr.ID, map[string]any{"target_type": "milestone", "target_ref": "Seeder"})
-	e.createTarget(other.ID, map[string]any{"target_type": "unlock", "target_ref": "invites"})
+	e.createTarget(tr.Slug, map[string]any{"target_type": "milestone", "target_ref": "Seeder"})
+	e.createTarget(other.Slug, map[string]any{"target_type": "unlock", "target_ref": "invites"})
 
 	rec := e.do(http.MethodGet, "/api/targets", nil)
 	assertStatus(t, rec, http.StatusOK)
@@ -58,15 +58,15 @@ func TestCreateAndListTargets(t *testing.T) {
 		t.Errorf("GET /api/targets = %d targets, want 3", len(all))
 	}
 
-	rec = e.do(http.MethodGet, trackerTargetsURL(tr.ID), nil)
+	rec = e.do(http.MethodGet, trackerTargetsURL(tr.Slug), nil)
 	assertStatus(t, rec, http.StatusOK)
 	mine := decodeJSON[[]domain.TargetProgression](t, rec)
 	if len(mine) != 2 {
 		t.Fatalf("tracker targets = %d, want 2", len(mine))
 	}
 	for _, p := range mine {
-		if p.TrackerSlug != tr.ID {
-			t.Errorf("tracker targets include tracker %d", p.TrackerSlug)
+		if p.TrackerSlug != tr.Slug {
+			t.Errorf("tracker targets include tracker %s", p.TrackerSlug)
 		}
 		if p.TargetType == domain.UserGroupTarget && (len(p.GroupProgression) != 1 || p.GroupProgression[0].Name != "Power") {
 			t.Errorf("group target progression = %+v, want Power's", p.GroupProgression)
@@ -83,7 +83,7 @@ func TestCreateAndListTargets(t *testing.T) {
 func TestTargetsEmptyListIsArray(t *testing.T) {
 	e := newTestEnv(t)
 	tr := e.targetTracker("tgt")
-	for _, path := range []string{"/api/targets", trackerTargetsURL(tr.ID)} {
+	for _, path := range []string{"/api/targets", trackerTargetsURL(tr.Slug)} {
 		rec := e.do(http.MethodGet, path, nil)
 		assertStatus(t, rec, http.StatusOK)
 		if body := strings.TrimSpace(rec.Body.String()); body != "[]" {
@@ -109,14 +109,14 @@ func TestCreateTargetRejected(t *testing.T) {
 		{"unknown unlock", map[string]any{"target_type": "unlock", "target_ref": "Nope"}, "B3: "},
 		{"empty ref", map[string]any{"target_type": "user_group", "target_ref": ""}, "B3: "},
 		{"server-set completion", map[string]any{"target_type": "user_group", "target_ref": "Power", "is_completed": true}, "B15: "},
-		{"other tracker id", map[string]any{"target_type": "user_group", "target_ref": "Power", "tracker_id": 999}, "B15: "},
+		{"other tracker slug", map[string]any{"target_type": "user_group", "target_ref": "Power", "tracker_slug": "other"}, "B15: "},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			e := newTestEnv(t)
 			tr := e.targetTracker("tgt")
 			before := e.snapshotTables("targets")
-			rec := e.do(http.MethodPost, trackerTargetsURL(tr.ID), c.body)
+			rec := e.do(http.MethodPost, trackerTargetsURL(tr.Slug), c.body)
 			if rec.Code != http.StatusBadRequest {
 				t.Errorf("%sstatus = %d, want 400; body: %s", c.bug, rec.Code, strings.TrimSpace(rec.Body.String()))
 			}
@@ -130,11 +130,11 @@ func TestCreateTargetRejected(t *testing.T) {
 func TestMetricTargetsNotSupported(t *testing.T) {
 	e := newTestEnv(t)
 	tr := e.targetTracker("tgt")
-	created := e.createTarget(tr.ID, map[string]any{"target_type": "user_group", "target_ref": "Power"})
+	created := e.createTarget(tr.Slug, map[string]any{"target_type": "user_group", "target_ref": "Power"})
 	metric := map[string]any{"target_type": "metric", "target_ref": "upload", "operator": ">=", "target_value": "1000"}
 
 	before := e.snapshotTables("targets")
-	if rec := e.do(http.MethodPost, trackerTargetsURL(tr.ID), metric); rec.Code != http.StatusNotImplemented {
+	if rec := e.do(http.MethodPost, trackerTargetsURL(tr.Slug), metric); rec.Code != http.StatusNotImplemented {
 		t.Errorf("POST metric target: status = %d, want 501", rec.Code)
 	}
 	if rec := e.do(http.MethodPut, targetURL(created.ID), metric); rec.Code != http.StatusNotImplemented {
@@ -142,7 +142,7 @@ func TestMetricTargetsNotSupported(t *testing.T) {
 	}
 	e.assertTablesUnchanged(before)
 
-	for _, path := range []string{"/api/targets", trackerTargetsURL(tr.ID), targetURL(created.ID)} {
+	for _, path := range []string{"/api/targets", trackerTargetsURL(tr.Slug), targetURL(created.ID)} {
 		if rec := e.do(http.MethodGet, path, nil); rec.Code != http.StatusOK {
 			t.Errorf("GET %s = %d, want 200", path, rec.Code)
 		}
@@ -152,13 +152,13 @@ func TestMetricTargetsNotSupported(t *testing.T) {
 func TestUpdateTarget(t *testing.T) {
 	e := newTestEnv(t)
 	tr := e.targetTracker("tgt")
-	created := e.createTarget(tr.ID, map[string]any{"target_type": "user_group", "target_ref": "Power"})
+	created := e.createTarget(tr.Slug, map[string]any{"target_type": "user_group", "target_ref": "Power"})
 
 	assertStatus(t, e.do(http.MethodPut, targetURL(created.ID), map[string]any{"target_type": "milestone", "target_ref": "Seeder"}), http.StatusNoContent)
 	rec := e.do(http.MethodGet, targetURL(created.ID), nil)
 	assertStatus(t, rec, http.StatusOK)
-	if got := decodeJSON[domain.TargetProgression](t, rec); got.TargetType != domain.MilestoneTarget || got.TargetRef != "Seeder" || got.TrackerSlug != tr.ID {
-		t.Errorf("after PUT: %+v, want a Seeder milestone target on tracker %d", got.Target, tr.ID)
+	if got := decodeJSON[domain.TargetProgression](t, rec); got.TargetType != domain.MilestoneTarget || got.TargetRef != "Seeder" || got.TrackerSlug != tr.Slug {
+		t.Errorf("after PUT: %+v, want a Seeder milestone target on tracker %s", got.Target, tr.Slug)
 	}
 }
 
@@ -176,7 +176,7 @@ func TestUpdateTargetRejected(t *testing.T) {
 			return map[string]any{"target_type": "user_group", "target_ref": "Nope"}
 		}, "B3: "},
 		{"different tracker", func(c domain.Target) map[string]any {
-			return map[string]any{"target_type": "user_group", "target_ref": "Power", "tracker_id": c.TrackerSlug + 1}
+			return map[string]any{"target_type": "user_group", "target_ref": "Power", "tracker_slug": c.TrackerSlug + "-other"}
 		}, "B15: "},
 		{"completion", func(domain.Target) map[string]any {
 			return map[string]any{"target_type": "user_group", "target_ref": "Power", "is_completed": true}
@@ -190,7 +190,7 @@ func TestUpdateTargetRejected(t *testing.T) {
 			e := newTestEnv(t)
 			tr := e.targetTracker("tgt")
 			e.targetTracker("oth")
-			created := e.createTarget(tr.ID, map[string]any{"target_type": "user_group", "target_ref": "Power"})
+			created := e.createTarget(tr.Slug, map[string]any{"target_type": "user_group", "target_ref": "Power"})
 			before := e.snapshotTables("targets")
 			rec := e.do(http.MethodPut, targetURL(created.ID), c.body(created))
 			if rec.Code != http.StatusBadRequest {
@@ -204,8 +204,8 @@ func TestUpdateTargetRejected(t *testing.T) {
 func TestDeleteTarget(t *testing.T) {
 	e := newTestEnv(t)
 	tr := e.targetTracker("tgt")
-	gone := e.createTarget(tr.ID, map[string]any{"target_type": "user_group", "target_ref": "Power"})
-	kept := e.createTarget(tr.ID, map[string]any{"target_type": "milestone", "target_ref": "Seeder"})
+	gone := e.createTarget(tr.Slug, map[string]any{"target_type": "user_group", "target_ref": "Power"})
+	kept := e.createTarget(tr.Slug, map[string]any{"target_type": "milestone", "target_ref": "Seeder"})
 	assertStatus(t, e.do(http.MethodDelete, targetURL(gone.ID), nil), http.StatusNoContent)
 	if n := e.rowCount("targets", "id = ?", gone.ID); n != 0 {
 		t.Errorf("deleted target still stored")
@@ -219,7 +219,7 @@ func TestDeleteTarget(t *testing.T) {
 func TestUnknownTargetIsNotFound(t *testing.T) {
 	e := newTestEnv(t)
 	tr := e.targetTracker("tgt")
-	e.createTarget(tr.ID, map[string]any{"target_type": "user_group", "target_ref": "Power"})
+	e.createTarget(tr.Slug, map[string]any{"target_type": "user_group", "target_ref": "Power"})
 	for _, r := range []struct {
 		method string
 		body   any
@@ -242,7 +242,7 @@ func TestUnknownTargetIsNotFound(t *testing.T) {
 		}
 	}
 	for _, method := range []string{http.MethodGet, http.MethodPost} {
-		if rec := e.do(method, trackerTargetsURL(999), map[string]any{"target_type": "user_group", "target_ref": "Power"}); rec.Code != http.StatusNotFound {
+		if rec := e.do(method, trackerTargetsURL("missing"), map[string]any{"target_type": "user_group", "target_ref": "Power"}); rec.Code != http.StatusNotFound {
 			t.Errorf("%s targets of unknown tracker: status = %d, want 404", method, rec.Code)
 		}
 	}

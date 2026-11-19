@@ -3,22 +3,21 @@ package service
 import (
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 	"github.com/TrackerSquared/TrackerSquared/internal/platform/units"
-	"strconv"
 	"testing"
 	"time"
 )
 
 // syncJobs returns this tracker's tracker_sync jobs keyed by source.
-func (a *testApp) syncJobs(trackerID int64) map[domain.DataSource]*domain.Job {
+func (a *testApp) syncJobs(trackerSlug string) map[domain.DataSource]*domain.Job {
 	a.t.Helper()
 	out := map[domain.DataSource]*domain.Job{}
-	for _, j := range a.jobsFor(trackerID) {
+	for _, j := range a.jobsFor(trackerSlug) {
 		if j.Category != domain.TrackerSync {
 			continue
 		}
 		src := domain.DataSource(j.Payload["source"])
 		if _, dup := out[src]; dup {
-			a.t.Errorf("tracker %d has more than one %s sync job", trackerID, src)
+			a.t.Errorf("tracker %s has more than one %s sync job", trackerSlug, src)
 		}
 		out[src] = j
 	}
@@ -52,10 +51,10 @@ func TestAddSyncJob(t *testing.T) {
 			a := newTestApp(t)
 			tr := a.seedTracker("job", true)
 			before := time.Now().UTC()
-			if err := a.jobs.AddSyncJob(a.ctx, tr.ID, domain.Source{Source: c.source, Frequency: units.Duration(c.frequency)}); err != nil {
+			if err := a.jobs.AddSyncJob(a.ctx, tr.Slug, domain.Source{Source: c.source, Frequency: units.Duration(c.frequency)}); err != nil {
 				t.Fatalf("AddSyncJob: %v", err)
 			}
-			jobs := a.syncJobs(tr.ID)
+			jobs := a.syncJobs(tr.Slug)
 			job, ok := jobs[c.source]
 			if !c.wantJob {
 				if len(jobs) != 0 {
@@ -69,8 +68,8 @@ func TestAddSyncJob(t *testing.T) {
 			if job.CooldownSeconds != c.wantCooldown {
 				t.Errorf("cooldown = %d, want %d", job.CooldownSeconds, c.wantCooldown)
 			}
-			if job.Payload["tracker_id"] != strconv.FormatInt(tr.ID, 10) {
-				t.Errorf("payload tracker_id = %q, want %d", job.Payload["tracker_id"], tr.ID)
+			if job.Payload["tracker_slug"] != tr.Slug {
+				t.Errorf("payload tracker_slug = %q, want %q", job.Payload["tracker_slug"], tr.Slug)
 			}
 			// Never synced: due straight away.
 			assertNear(t, "next_run", job.NextRun, before, time.Now().UTC())
@@ -82,10 +81,10 @@ func TestAddSyncJobAfterPreviousSync(t *testing.T) {
 	a := newTestApp(t)
 	tr := a.seedTracker("job", true)
 	last := baseTime
-	if err := a.jobs.AddSyncJob(a.ctx, tr.ID, domain.Source{Source: domain.APISource, Frequency: 600, LastSync: &last}); err != nil {
+	if err := a.jobs.AddSyncJob(a.ctx, tr.Slug, domain.Source{Source: domain.APISource, Frequency: 600, LastSync: &last}); err != nil {
 		t.Fatalf("AddSyncJob: %v", err)
 	}
-	job := a.syncJobs(tr.ID)[domain.APISource]
+	job := a.syncJobs(tr.Slug)[domain.APISource]
 	if job == nil {
 		t.Fatalf("no api job")
 	}
@@ -103,7 +102,7 @@ func TestSetupSyncJobs(t *testing.T) {
 	t1, t2 := a.seedTracker("one", true), a.seedTracker("two", true)
 
 	// stale state: a sync job for a source that is no longer configured, plus non-sync jobs
-	if err := a.jobs.AddSyncJob(a.ctx, t1.ID, domain.Source{Source: domain.QuiSource, Frequency: 3600}); err != nil {
+	if err := a.jobs.AddSyncJob(a.ctx, t1.Slug, domain.Source{Source: domain.QuiSource, Frequency: 3600}); err != nil {
 		t.Fatalf("AddSyncJob: %v", err)
 	}
 	for _, j := range []*domain.Job{
@@ -116,22 +115,22 @@ func TestSetupSyncJobs(t *testing.T) {
 	}
 
 	last := baseTime
-	err := a.jobs.SetupSyncJobs(a.ctx, map[int64][]*domain.Source{
-		t1.ID: {{Source: domain.APISource, Frequency: 7200, LastSync: &last}, {Source: domain.UserscriptSource, Frequency: 3600}},
-		t2.ID: {{Source: domain.QuiSource, Frequency: 600}},
+	err := a.jobs.SetupSyncJobs(a.ctx, map[string][]*domain.Source{
+		t1.Slug: {{Source: domain.APISource, Frequency: 7200, LastSync: &last}, {Source: domain.UserscriptSource, Frequency: 3600}},
+		t2.Slug: {{Source: domain.QuiSource, Frequency: 600}},
 	})
 	if err != nil {
 		t.Fatalf("SetupSyncJobs: %v", err)
 	}
 
-	j1 := a.syncJobs(t1.ID)
+	j1 := a.syncJobs(t1.Slug)
 	if len(j1) != 1 || j1[domain.APISource] == nil {
 		t.Fatalf("t1 sync jobs = %v, want only api", j1)
 	}
 	if want := last.Add(2 * time.Hour); !j1[domain.APISource].NextRun.Equal(want) {
 		t.Errorf("t1 api next_run = %v, want %v", j1[domain.APISource].NextRun, want)
 	}
-	j2 := a.syncJobs(t2.ID)
+	j2 := a.syncJobs(t2.Slug)
 	if len(j2) != 1 || j2[domain.QuiSource] == nil || j2[domain.QuiSource].CooldownSeconds != 3600 {
 		t.Errorf("t2 sync jobs = %v, want one qui job with cooldown 3600", j2)
 	}
@@ -146,7 +145,7 @@ func TestSetupSyncJobs(t *testing.T) {
 func TestRemoveSyncJobRemovesOnlyThatPair(t *testing.T) {
 	a := newTestApp(t)
 	t1, t2 := a.seedTracker("one", true), a.seedTracker("two", true)
-	for _, id := range []int64{t1.ID, t2.ID} {
+	for _, id := range []string{t1.Slug, t2.Slug} {
 		for _, src := range []domain.DataSource{domain.APISource, domain.QuiSource} {
 			if err := a.jobs.AddSyncJob(a.ctx, id, domain.Source{Source: src, Frequency: 3600}); err != nil {
 				t.Fatalf("AddSyncJob: %v", err)
@@ -154,13 +153,13 @@ func TestRemoveSyncJobRemovesOnlyThatPair(t *testing.T) {
 		}
 	}
 
-	if err := a.jobs.RemoveSyncJob(a.ctx, t1.ID, domain.APISource); err != nil {
+	if err := a.jobs.RemoveSyncJob(a.ctx, t1.Slug, domain.APISource); err != nil {
 		t.Fatalf("RemoveSyncJob: %v", err)
 	}
-	if j := a.syncJobs(t1.ID); len(j) != 1 || j[domain.QuiSource] == nil {
+	if j := a.syncJobs(t1.Slug); len(j) != 1 || j[domain.QuiSource] == nil {
 		t.Errorf("t1 jobs = %v, want only qui", j)
 	}
-	if j := a.syncJobs(t2.ID); len(j) != 2 {
+	if j := a.syncJobs(t2.Slug); len(j) != 2 {
 		t.Errorf("t2 jobs = %v, want both", j)
 	}
 }
@@ -168,18 +167,18 @@ func TestRemoveSyncJobRemovesOnlyThatPair(t *testing.T) {
 func TestRemoveTrackerSyncJobs(t *testing.T) {
 	a := newTestApp(t)
 	t1, t2 := a.seedTracker("one", true), a.seedTracker("two", true)
-	for _, id := range []int64{t1.ID, t2.ID} {
+	for _, id := range []string{t1.Slug, t2.Slug} {
 		if err := a.jobs.AddSyncJob(a.ctx, id, domain.Source{Source: domain.APISource, Frequency: 3600}); err != nil {
 			t.Fatalf("AddSyncJob: %v", err)
 		}
 	}
-	if err := a.jobs.RemoveTrackerSyncJobs(a.ctx, t1.ID); err != nil {
+	if err := a.jobs.RemoveTrackerSyncJobs(a.ctx, t1.Slug); err != nil {
 		t.Fatalf("RemoveTrackerSyncJobs: %v", err)
 	}
-	if j := a.syncJobs(t1.ID); len(j) != 0 {
+	if j := a.syncJobs(t1.Slug); len(j) != 0 {
 		t.Errorf("t1 jobs = %v, want none", j)
 	}
-	if j := a.syncJobs(t2.ID); len(j) != 1 {
+	if j := a.syncJobs(t2.Slug); len(j) != 1 {
 		t.Errorf("t2 jobs = %v, want 1", j)
 	}
 }

@@ -32,12 +32,12 @@ func mustNode(t *testing.T, trigger domain.Trigger) domain.TriggerNode {
 	return n
 }
 
-// addAutomationFor creates an enabled automation linked to trackerID that sends one
+// addAutomationFor creates an enabled automation linked to trackerSlug that sends one
 // notification action.
-func (a *testApp) addAutomationFor(trackerID int64, trigger domain.Trigger, cooldownSeconds int) *domain.Automation {
+func (a *testApp) addAutomationFor(trackerSlug string, trigger domain.Trigger, cooldownSeconds int) *domain.Automation {
 	a.t.Helper()
 	auto := &domain.Automation{Name: "auto", IsEnabled: true, CooldownSeconds: cooldownSeconds, Trigger: mustNode(a.t, trigger), Actions: domain.Actions{notifyAction()}}
-	if err := a.automations.AddAutomation(a.ctx, auto, []int64{trackerID}); err != nil {
+	if err := a.automations.AddAutomation(a.ctx, auto, []string{trackerSlug}); err != nil {
 		a.t.Fatalf("AddAutomation: %v", err)
 	}
 	return auto
@@ -64,9 +64,9 @@ func (a *testApp) storedAutomation(id int64) *domain.Automation {
 }
 
 // evalPoint: ratio 3, buffer 2000, bonus 50.5, tokens 7.
-func evalPoint(trackerID int64) *domain.DataPoint {
+func evalPoint(trackerSlug string) *domain.DataPoint {
 	return &domain.DataPoint{
-		TrackerID: trackerID, Timestamp: baseTime, DataSource: domain.APISource,
+		TrackerSlug: trackerSlug, Timestamp: baseTime, DataSource: domain.APISource,
 		Upload: new(int64(3000)), Download: new(int64(1000)), BonusPoints: new(50.5), Tokens: new(7),
 	}
 }
@@ -109,13 +109,13 @@ func TestEvaluatorMetricOperators(t *testing.T) {
 			tr := a.seedTracker("evl", true)
 			for _, op := range ops {
 				for _, thr := range m.thresholds {
-					auto := a.addAutomationFor(tr.ID, leaf(m.metric, op, thr), 0)
+					auto := a.addAutomationFor(tr.Slug, leaf(m.metric, op, thr), 0)
 					threshold, _ := strconv.ParseFloat(thr, 64)
 					want := 0
 					if compare(m.value, threshold, op) {
 						want = 1
 					}
-					if got := a.evaluate(evalPoint(tr.ID)); got != want {
+					if got := a.evaluate(evalPoint(tr.Slug)); got != want {
 						t.Errorf("%s %s %s with value %v: dispatched %d, want %d", m.metric, op, thr, m.value, got, want)
 					}
 					if err := a.automations.DeleteAutomation(a.ctx, strconv.FormatInt(auto.ID, 10)); err != nil {
@@ -141,8 +141,8 @@ func TestEvaluatorZeroDownloadRatio(t *testing.T) {
 		t.Run(fmt.Sprintf("ratio %s %s", c.trigger.Operator, *c.trigger.Amount), func(t *testing.T) {
 			a := newTestApp(t, withRecordingDispatcher())
 			tr := a.seedTracker("evl", true)
-			a.addAutomationFor(tr.ID, c.trigger, 0)
-			dp := &domain.DataPoint{TrackerID: tr.ID, Timestamp: baseTime, DataSource: domain.APISource, Upload: new(int64(500)), Download: new(int64(0))}
+			a.addAutomationFor(tr.Slug, c.trigger, 0)
+			dp := &domain.DataPoint{TrackerSlug: tr.Slug, Timestamp: baseTime, DataSource: domain.APISource, Upload: new(int64(500)), Download: new(int64(0))}
 			if got := a.evaluate(dp); got != c.want {
 				t.Errorf("dispatched %d, want %d", got, c.want)
 			}
@@ -162,8 +162,8 @@ func TestEvaluatorUncheckableTriggerDoesNothing(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			a := newTestApp(t, withRecordingDispatcher())
 			tr := a.seedTracker("evl", true)
-			a.addAutomationFor(tr.ID, trigger, 0)
-			dp := &domain.DataPoint{TrackerID: tr.ID, Timestamp: baseTime, DataSource: domain.APISource, Upload: new(int64(500))}
+			a.addAutomationFor(tr.Slug, trigger, 0)
+			dp := &domain.DataPoint{TrackerSlug: tr.Slug, Timestamp: baseTime, DataSource: domain.APISource, Upload: new(int64(500))}
 			if got := a.evaluate(dp); got != 0 {
 				t.Errorf("dispatched %d, want 0", got)
 			}
@@ -196,8 +196,8 @@ func TestEvaluatorLogicalOperators(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			a := newTestApp(t, withRecordingDispatcher())
 			tr := a.seedTracker("evl", true)
-			a.addAutomationFor(tr.ID, c.trigger, 0)
-			if got := a.evaluate(evalPoint(tr.ID)); got != c.want {
+			a.addAutomationFor(tr.Slug, c.trigger, 0)
+			if got := a.evaluate(evalPoint(tr.Slug)); got != c.want {
 				t.Errorf("dispatched %d, want %d", got, c.want)
 			}
 		})
@@ -210,10 +210,10 @@ func TestEvaluatorChange(t *testing.T) {
 		a := newTestApp(t, withRecordingDispatcher())
 		tr := a.seedTracker("evl", true)
 		// two days ago: tokens 5, buffer 1000; twelve hours ago (too recent for 1d): tokens 11
-		a.seedPoint(&domain.DataPoint{TrackerID: tr.ID, Timestamp: baseTime.Add(-48 * time.Hour), DataSource: domain.APISource, Tokens: new(5), Upload: new(int64(2000)), Download: new(int64(1000))})
-		a.seedPoint(&domain.DataPoint{TrackerID: tr.ID, Timestamp: baseTime.Add(-12 * time.Hour), DataSource: domain.APISource, Tokens: new(11)})
-		a.addAutomationFor(tr.ID, trigger, 0)
-		return a, evalPoint(tr.ID) // tokens 7 -> 12 below, buffer 2000
+		a.seedPoint(&domain.DataPoint{TrackerSlug: tr.Slug, Timestamp: baseTime.Add(-48 * time.Hour), DataSource: domain.APISource, Tokens: new(5), Upload: new(int64(2000)), Download: new(int64(1000))})
+		a.seedPoint(&domain.DataPoint{TrackerSlug: tr.Slug, Timestamp: baseTime.Add(-12 * time.Hour), DataSource: domain.APISource, Tokens: new(11)})
+		a.addAutomationFor(tr.Slug, trigger, 0)
+		return a, evalPoint(tr.Slug) // tokens 7 -> 12 below, buffer 2000
 	}
 	change := func(amount string, child domain.Trigger) domain.Trigger {
 		return domain.Trigger{Operator: domain.Change, Amount: &amount, Triggers: domain.Triggers{child}}
@@ -249,13 +249,13 @@ func TestEvaluatorChangeOverOneMinute(t *testing.T) {
 		a := newTestApp(t, withRecordingDispatcher())
 		tr := a.seedTracker("evl", true)
 		// two days ago: tokens 5; an hour ago (the previous sync): tokens 11, buffer 1900
-		a.seedPoint(&domain.DataPoint{TrackerID: tr.ID, Timestamp: baseTime.Add(-48 * time.Hour), DataSource: domain.APISource, Tokens: new(5), Upload: new(int64(2000)), Download: new(int64(1000))})
-		a.seedPoint(&domain.DataPoint{TrackerID: tr.ID, Timestamp: baseTime.Add(-time.Hour), DataSource: domain.APISource, Tokens: new(11), Upload: new(int64(2900)), Download: new(int64(1000))})
+		a.seedPoint(&domain.DataPoint{TrackerSlug: tr.Slug, Timestamp: baseTime.Add(-48 * time.Hour), DataSource: domain.APISource, Tokens: new(5), Upload: new(int64(2000)), Download: new(int64(1000))})
+		a.seedPoint(&domain.DataPoint{TrackerSlug: tr.Slug, Timestamp: baseTime.Add(-time.Hour), DataSource: domain.APISource, Tokens: new(11), Upload: new(int64(2900)), Download: new(int64(1000))})
 		if nearDuplicate {
-			a.seedPoint(&domain.DataPoint{TrackerID: tr.ID, Timestamp: baseTime.Add(-3 * time.Second), DataSource: domain.UserscriptSource, Tokens: new(tokens), Upload: new(int64(3000)), Download: new(int64(1000))})
+			a.seedPoint(&domain.DataPoint{TrackerSlug: tr.Slug, Timestamp: baseTime.Add(-3 * time.Second), DataSource: domain.UserscriptSource, Tokens: new(tokens), Upload: new(int64(3000)), Download: new(int64(1000))})
 		}
-		a.addAutomationFor(tr.ID, trigger, 0)
-		dp := evalPoint(tr.ID) // buffer 2000
+		a.addAutomationFor(tr.Slug, trigger, 0)
+		dp := evalPoint(tr.Slug) // buffer 2000
 		dp.Tokens = new(tokens)
 		a.seedPoint(dp)
 		return a, dp
@@ -297,8 +297,8 @@ func TestEvaluatorChangeOverOneMinute(t *testing.T) {
 	t.Run("first point for the tracker never fires", func(t *testing.T) {
 		a := newTestApp(t, withRecordingDispatcher())
 		tr := a.seedTracker("evl", true)
-		a.addAutomationFor(tr.ID, change("1m", leaf(domain.Tokens, domain.GtEq, "0")), 0)
-		dp := evalPoint(tr.ID)
+		a.addAutomationFor(tr.Slug, change("1m", leaf(domain.Tokens, domain.GtEq, "0")), 0)
+		dp := evalPoint(tr.Slug)
 		a.seedPoint(dp)
 		if got := a.evaluate(dp); got != 0 {
 			t.Errorf("dispatched %d with no previous sync, want 0", got)
@@ -309,24 +309,24 @@ func TestEvaluatorChangeOverOneMinute(t *testing.T) {
 func TestEvaluatorCooldown(t *testing.T) {
 	a := newTestApp(t, withRecordingDispatcher())
 	tr := a.seedTracker("evl", true)
-	auto := a.addAutomationFor(tr.ID, leaf(domain.Tokens, domain.Gt, "0"), 3600)
+	auto := a.addAutomationFor(tr.Slug, leaf(domain.Tokens, domain.Gt, "0"), 3600)
 
 	recent := time.Now().UTC().Add(-time.Minute).Truncate(time.Second)
-	if err := a.automationRepo.UpdateTrackerLastTriggered(a.ctx, auto.ID, tr.ID, recent); err != nil {
+	if err := a.automationRepo.UpdateTrackerLastTriggered(a.ctx, auto.ID, tr.Slug, recent); err != nil {
 		t.Fatalf("UpdateTrackerLastTriggered: %v", err)
 	}
-	if got := a.evaluate(evalPoint(tr.ID)); got != 0 {
+	if got := a.evaluate(evalPoint(tr.Slug)); got != 0 {
 		t.Errorf("inside cooldown: dispatched %d, want 0", got)
 	}
 	if lt := a.storedAutomation(auto.ID).Trackers[0].LastTriggered; !lt.Equal(recent) {
 		t.Errorf("inside cooldown: last_triggered = %v, want unchanged %v", lt, recent)
 	}
 
-	if err := a.automationRepo.UpdateTrackerLastTriggered(a.ctx, auto.ID, tr.ID, time.Now().UTC().Add(-2*time.Hour)); err != nil {
+	if err := a.automationRepo.UpdateTrackerLastTriggered(a.ctx, auto.ID, tr.Slug, time.Now().UTC().Add(-2*time.Hour)); err != nil {
 		t.Fatalf("UpdateTrackerLastTriggered: %v", err)
 	}
 	before := time.Now().UTC().Truncate(time.Second)
-	if got := a.evaluate(evalPoint(tr.ID)); got != 1 {
+	if got := a.evaluate(evalPoint(tr.Slug)); got != 1 {
 		t.Errorf("after cooldown: dispatched %d, want 1", got)
 	}
 	if lt := a.storedAutomation(auto.ID).Trackers[0].LastTriggered; lt.Before(before) {
@@ -339,16 +339,16 @@ func TestEvaluatorCooldownIsPerTracker(t *testing.T) {
 	a := newTestApp(t, withRecordingDispatcher())
 	t1, t2 := a.seedTracker("one", true), a.seedTracker("two", true)
 	auto := &domain.Automation{Name: "both", IsEnabled: true, CooldownSeconds: 3600, Trigger: mustNode(t, leaf(domain.Tokens, domain.Gt, "0")), Actions: domain.Actions{notifyAction()}}
-	if err := a.automations.AddAutomation(a.ctx, auto, []int64{t1.ID, t2.ID}); err != nil {
+	if err := a.automations.AddAutomation(a.ctx, auto, []string{t1.Slug, t2.Slug}); err != nil {
 		t.Fatalf("AddAutomation: %v", err)
 	}
-	if got := a.evaluate(evalPoint(t1.ID)); got != 1 {
+	if got := a.evaluate(evalPoint(t1.Slug)); got != 1 {
 		t.Errorf("first tracker: dispatched %d, want 1", got)
 	}
-	if got := a.evaluate(evalPoint(t2.ID)); got != 1 {
+	if got := a.evaluate(evalPoint(t2.Slug)); got != 1 {
 		t.Errorf("second tracker: dispatched %d, want 1", got)
 	}
-	if got := a.evaluate(evalPoint(t1.ID)); got != 0 {
+	if got := a.evaluate(evalPoint(t1.Slug)); got != 0 {
 		t.Errorf("first tracker again: dispatched %d, want 0 (cooldown)", got)
 	}
 }
@@ -357,10 +357,10 @@ func TestEvaluatorDisabledNeverFires(t *testing.T) {
 	a := newTestApp(t, withRecordingDispatcher())
 	tr := a.seedTracker("evl", true)
 	auto := &domain.Automation{Name: "off", IsEnabled: false, Trigger: mustNode(t, domain.Trigger{Operator: domain.True}), Actions: domain.Actions{notifyAction()}}
-	if err := a.automations.AddAutomation(a.ctx, auto, []int64{tr.ID}); err != nil {
+	if err := a.automations.AddAutomation(a.ctx, auto, []string{tr.Slug}); err != nil {
 		t.Fatalf("AddAutomation: %v", err)
 	}
-	if got := a.evaluate(evalPoint(tr.ID)); got != 0 {
+	if got := a.evaluate(evalPoint(tr.Slug)); got != 0 {
 		t.Errorf("dispatched %d, want 0", got)
 	}
 	if lt := a.storedAutomation(auto.ID).Trackers[0].LastTriggered; !lt.IsZero() {
@@ -368,7 +368,7 @@ func TestEvaluatorDisabledNeverFires(t *testing.T) {
 	}
 }
 
-// Each action gets tracker_id and automation_id unless it sets them itself, and the stored
+// Each action gets tracker_slug and automation_id unless it sets them itself, and the stored
 // automation is left as it was.
 func TestEvaluatorInjectsIDsWithoutOverwriting(t *testing.T) {
 	a := newTestApp(t, withRecordingDispatcher())
@@ -377,21 +377,21 @@ func TestEvaluatorInjectsIDsWithoutOverwriting(t *testing.T) {
 		Name: "ids", IsEnabled: true, Trigger: mustNode(t, domain.Trigger{Operator: domain.True}),
 		Actions: domain.Actions{
 			{Type: domain.NotifAction, Target: domain.SendNotif, Payload: map[string]string{"title": "plain"}},
-			{Type: domain.NotifAction, Target: domain.SendNotif, Payload: map[string]string{"title": "own", "tracker_id": "999"}},
+			{Type: domain.NotifAction, Target: domain.SendNotif, Payload: map[string]string{"title": "own", "tracker_slug": "999"}},
 			{Type: domain.NotifAction, Target: domain.SendNotif},
 		},
 	}
-	if err := a.automations.AddAutomation(a.ctx, auto, []int64{tr.ID}); err != nil {
+	if err := a.automations.AddAutomation(a.ctx, auto, []string{tr.Slug}); err != nil {
 		t.Fatalf("AddAutomation: %v", err)
 	}
-	if got := a.evaluate(evalPoint(tr.ID)); got != 3 {
+	if got := a.evaluate(evalPoint(tr.Slug)); got != 3 {
 		t.Fatalf("dispatched %d, want 3", got)
 	}
-	id, autoID := strconv.FormatInt(tr.ID, 10), strconv.FormatInt(auto.ID, 10)
+	id, autoID := tr.Slug, strconv.FormatInt(auto.ID, 10)
 	wantTracker := []string{id, "999", id}
 	for i, act := range a.dispatched.Actions() {
-		if act.Payload["tracker_id"] != wantTracker[i] || act.Payload["automation_id"] != autoID {
-			t.Errorf("action %d payload = %v, want tracker_id %s and automation_id %s", i, act.Payload, wantTracker[i], autoID)
+		if act.Payload["tracker_slug"] != wantTracker[i] || act.Payload["automation_id"] != autoID {
+			t.Errorf("action %d payload = %v, want tracker_slug %s and automation_id %s", i, act.Payload, wantTracker[i], autoID)
 		}
 	}
 	stored := a.storedAutomation(auto.ID)
@@ -409,7 +409,7 @@ func TestTriggerTimeAutomationFiresOnce(t *testing.T) {
 	a := newTestApp(t, withRecordingDispatcher())
 	tr := a.seedTracker("evl", true)
 	at := time.Now().UTC().Add(-time.Hour).Format(time.RFC3339)
-	auto := a.addAutomationFor(tr.ID, leaf(domain.TriggerTime, domain.GtEq, at), 0)
+	auto := a.addAutomationFor(tr.Slug, leaf(domain.TriggerTime, domain.GtEq, at), 0)
 	if n := a.rowCount("scheduled_jobs", "category = ?", domain.AutomationJob); n != 1 {
 		t.Fatalf("automation jobs = %d, want 1", n)
 	}
@@ -426,7 +426,7 @@ func TestTriggerTimeAutomationFiresOnce(t *testing.T) {
 	}
 
 	a.runJobs()
-	if got := a.evaluate(evalPoint(tr.ID)); got != 0 || len(a.dispatched.Actions()) != 1 {
+	if got := a.evaluate(evalPoint(tr.Slug)); got != 0 || len(a.dispatched.Actions()) != 1 {
 		t.Errorf("fired again: %d actions in total, want 1", len(a.dispatched.Actions()))
 	}
 }
@@ -435,7 +435,7 @@ func TestTriggerTimeAutomationWaitsForItsTime(t *testing.T) {
 	a := newTestApp(t, withRecordingDispatcher())
 	tr := a.seedTracker("evl", true)
 	at := time.Now().UTC().Add(time.Hour).Truncate(time.Second)
-	auto := a.addAutomationFor(tr.ID, leaf(domain.TriggerTime, domain.GtEq, at.Format(time.RFC3339)), 0)
+	auto := a.addAutomationFor(tr.Slug, leaf(domain.TriggerTime, domain.GtEq, at.Format(time.RFC3339)), 0)
 
 	jobs, err := a.jobs.GetJobs(a.ctx)
 	if err != nil {
@@ -459,11 +459,11 @@ func TestRepeatingAutomationRescheduleKeepsCooldown(t *testing.T) {
 	a := newTestApp(t, withRecordingDispatcher())
 	t1, t2 := a.seedTracker("one", true), a.seedTracker("two", true)
 	auto := &domain.Automation{Name: "repeat", IsEnabled: true, CooldownSeconds: 3600, Trigger: mustNode(t, domain.Trigger{Operator: domain.True}), Actions: domain.Actions{notifyAction()}}
-	if err := a.automations.AddAutomation(a.ctx, auto, []int64{t1.ID, t2.ID}); err != nil {
+	if err := a.automations.AddAutomation(a.ctx, auto, []string{t1.Slug, t2.Slug}); err != nil {
 		t.Fatalf("AddAutomation: %v", err)
 	}
 	now := time.Now().UTC().Truncate(time.Second)
-	for id, ago := range map[int64]time.Duration{t1.ID: 10 * time.Minute, t2.ID: 20 * time.Minute} {
+	for id, ago := range map[string]time.Duration{t1.Slug: 10 * time.Minute, t2.Slug: 20 * time.Minute} {
 		if err := a.automationRepo.UpdateTrackerLastTriggered(a.ctx, auto.ID, id, now.Add(-ago)); err != nil {
 			t.Fatalf("UpdateTrackerLastTriggered: %v", err)
 		}

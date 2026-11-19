@@ -25,12 +25,12 @@ func targetFixture(t *testing.T) (*testApp, *domain.Tracker, map[string]*domain.
 	if tr.Definition.Slug != "tgt" {
 		t.Fatalf("tracker definition = %q, want tgt", tr.Definition.Slug)
 	}
-	a.seedPoint(&domain.DataPoint{TrackerID: tr.ID, Timestamp: baseTime, DataSource: domain.APISource, Upload: new(int64(1000)), BonusPoints: new(10.0)})
+	a.seedPoint(&domain.DataPoint{TrackerSlug: tr.Slug, Timestamp: baseTime, DataSource: domain.APISource, Upload: new(int64(1000)), BonusPoints: new(10.0)})
 
 	targets := map[string]*domain.Target{
-		"group":     {TrackerSlug: tr.ID, TargetType: domain.UserGroupTarget, TargetRef: "Power"},
-		"milestone": {TrackerSlug: tr.ID, TargetType: domain.MilestoneTarget, TargetRef: "Seeder"},
-		"unlock":    {TrackerSlug: tr.ID, TargetType: domain.UnlockTarget, TargetRef: "invites"},
+		"group":     {TrackerSlug: tr.Slug, TargetType: domain.UserGroupTarget, TargetRef: "Power"},
+		"milestone": {TrackerSlug: tr.Slug, TargetType: domain.MilestoneTarget, TargetRef: "Seeder"},
+		"unlock":    {TrackerSlug: tr.Slug, TargetType: domain.UnlockTarget, TargetRef: "invites"},
 	}
 	for name, target := range targets {
 		if err := a.targetRepo.Create(a.ctx, target); err != nil {
@@ -74,7 +74,7 @@ func TestTargetsFollowProgress(t *testing.T) {
 	met := func() int { return a.rowCount("notifications", "type = ?", domain.TargetMet) }
 	lost := func() int { return a.rowCount("notifications", "type = ?", domain.TargetLost) }
 
-	changed, err := a.targets.CheckTrackerTargets(a.ctx, tr.ID)
+	changed, err := a.targets.CheckTrackerTargets(a.ctx, tr.Slug)
 	if err != nil {
 		t.Fatalf("CheckTrackerTargets: %v", err)
 	}
@@ -84,8 +84,8 @@ func TestTargetsFollowProgress(t *testing.T) {
 
 	// upload 6000 and bonus 200: everything is reached
 	before := time.Now().UTC().Truncate(time.Second)
-	a.seedPoint(&domain.DataPoint{TrackerID: tr.ID, Timestamp: baseTime.Add(time.Hour), DataSource: domain.APISource, Upload: new(int64(6000)), BonusPoints: new(200.0)})
-	changed, err = a.targets.CheckTrackerTargets(a.ctx, tr.ID)
+	a.seedPoint(&domain.DataPoint{TrackerSlug: tr.Slug, Timestamp: baseTime.Add(time.Hour), DataSource: domain.APISource, Upload: new(int64(6000)), BonusPoints: new(200.0)})
+	changed, err = a.targets.CheckTrackerTargets(a.ctx, tr.Slug)
 	if err != nil {
 		t.Fatalf("CheckTrackerTargets: %v", err)
 	}
@@ -102,7 +102,7 @@ func TestTargetsFollowProgress(t *testing.T) {
 		t.Errorf("after reaching: %d met / %d lost notifications, want 3 / 0", met(), lost())
 	}
 
-	changed, err = a.targets.CheckTrackerTargets(a.ctx, tr.ID)
+	changed, err = a.targets.CheckTrackerTargets(a.ctx, tr.Slug)
 	if err != nil {
 		t.Fatalf("CheckTrackerTargets: %v", err)
 	}
@@ -111,8 +111,8 @@ func TestTargetsFollowProgress(t *testing.T) {
 	}
 
 	// upload drops to 2000; bonus is still 200 from the earlier point
-	a.seedPoint(&domain.DataPoint{TrackerID: tr.ID, Timestamp: baseTime.Add(2 * time.Hour), DataSource: domain.APISource, Upload: new(int64(2000))})
-	changed, err = a.targets.CheckTrackerTargets(a.ctx, tr.ID)
+	a.seedPoint(&domain.DataPoint{TrackerSlug: tr.Slug, Timestamp: baseTime.Add(2 * time.Hour), DataSource: domain.APISource, Upload: new(int64(2000))})
+	changed, err = a.targets.CheckTrackerTargets(a.ctx, tr.Slug)
 	if err != nil {
 		t.Fatalf("CheckTrackerTargets: %v", err)
 	}
@@ -133,7 +133,7 @@ func TestTargetsFollowProgress(t *testing.T) {
 // CheckTargets covers every tracker and reports what changed.
 func TestCheckTargetsReportsChanges(t *testing.T) {
 	a, tr, targets := targetFixture(t)
-	a.seedPoint(&domain.DataPoint{TrackerID: tr.ID, Timestamp: baseTime.Add(time.Hour), DataSource: domain.APISource, BonusPoints: new(200.0)})
+	a.seedPoint(&domain.DataPoint{TrackerSlug: tr.Slug, Timestamp: baseTime.Add(time.Hour), DataSource: domain.APISource, BonusPoints: new(200.0)})
 	changed, err := a.targets.CheckTargets(a.ctx)
 	if err != nil {
 		t.Fatalf("CheckTargets: %v", err)
@@ -149,8 +149,8 @@ func TestCheckTargetsReportsChanges(t *testing.T) {
 // The unlock target is reached through the lowest group that grants the unlock.
 func TestUnlockTargetUsesLowestGroup(t *testing.T) {
 	a, tr, targets := targetFixture(t)
-	a.seedPoint(&domain.DataPoint{TrackerID: tr.ID, Timestamp: baseTime.Add(time.Hour), DataSource: domain.APISource, Upload: new(int64(5000))})
-	if _, err := a.targets.CheckTrackerTargets(a.ctx, tr.ID); err != nil {
+	a.seedPoint(&domain.DataPoint{TrackerSlug: tr.Slug, Timestamp: baseTime.Add(time.Hour), DataSource: domain.APISource, Upload: new(int64(5000))})
+	if _, err := a.targets.CheckTrackerTargets(a.ctx, tr.Slug); err != nil {
 		t.Fatalf("CheckTrackerTargets: %v", err)
 	}
 	if !a.storedTarget(targets["unlock"].ID).IsCompleted {

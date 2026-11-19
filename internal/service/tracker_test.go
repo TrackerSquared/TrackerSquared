@@ -2,7 +2,6 @@ package service
 
 import (
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
-	"strconv"
 	"testing"
 )
 
@@ -11,7 +10,7 @@ func TestDeleteTrackerRemovesOnlyItsSyncJobs(t *testing.T) {
 	a := newTestApp(t)
 	gone := a.seedTracker("gone", true)
 	kept := a.seedTracker("kept", true)
-	for _, id := range []int64{gone.ID, kept.ID} {
+	for _, id := range []string{gone.Slug, kept.Slug} {
 		for _, src := range []domain.DataSource{domain.APISource, domain.QuiSource} {
 			if err := a.jobs.AddSyncJob(a.ctx, id, domain.Source{Source: src, Frequency: 3600}); err != nil {
 				t.Fatalf("AddSyncJob: %v", err)
@@ -28,14 +27,14 @@ func TestDeleteTrackerRemovesOnlyItsSyncJobs(t *testing.T) {
 		}
 	}
 
-	if err := a.trackers.DeleteTracker(a.ctx, strconv.FormatInt(gone.ID, 10)); err != nil {
+	if err := a.trackers.DeleteTracker(a.ctx, gone.Slug); err != nil {
 		t.Fatalf("DeleteTracker: %v", err)
 	}
 
-	if jobs := a.jobsFor(gone.ID); len(jobs) != 0 {
+	if jobs := a.jobsFor(gone.Slug); len(jobs) != 0 {
 		t.Errorf("deleted tracker still has %d jobs", len(jobs))
 	}
-	if jobs := a.jobsFor(kept.ID); len(jobs) != 2 {
+	if jobs := a.jobsFor(kept.Slug); len(jobs) != 2 {
 		t.Errorf("other tracker has %d jobs, want 2", len(jobs))
 	}
 	if n := a.rowCount("scheduled_jobs", "category IN (?, ?)", domain.AutomationJob, domain.TargetJob); n != 2 {

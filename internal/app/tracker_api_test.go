@@ -12,30 +12,26 @@ func trackerBody(name, url, slug string) map[string]any {
 	return map[string]any{"name": name, "url": url, "slug": slug, "is_active": true}
 }
 
-// TODO: GetTracker still accepts either a numeric id or a slug in the same path segment.
-// Unskip once lookups are slug-only.
-const getTrackerTODO = "TODO(get-tracker): numeric slugs collide with id lookups until GetTracker is slug-only"
-
 func TestCreateAndLookUpTracker(t *testing.T) {
 	e := newTestEnv(t)
 	e.addDefinition(&domain.Definition{Slug: "trk", Name: "Tracker", DefaultURLs: []string{"https://trk.example"}})
 	rec := e.do(http.MethodPost, "/api/trackers", trackerBody("Tracker", "https://trk.example", "trk"))
 	assertStatus(t, rec, http.StatusCreated)
 	created := decodeJSON[domain.Tracker](t, rec)
-	if created.ID == 0 || created.Name != "Tracker" || created.URL != "https://trk.example" || created.Slug != "trk" || !created.IsActive {
+	if created.Name != "Tracker" || created.URL != "https://trk.example" || created.Slug != "trk" || !created.IsActive {
 		t.Fatalf("created = %+v", created)
 	}
 
-	for _, key := range []string{fmt.Sprint(created.ID), "TRK", "trk"} {
-		rec := e.do(http.MethodGet, "/api/trackers/"+key, nil)
-		assertStatus(t, rec, http.StatusOK)
-		if got := decodeJSON[domain.Tracker](t, rec); got.ID != created.ID {
-			t.Errorf("GET /api/trackers/%s = tracker %d, want %d", key, got.ID, created.ID)
-		}
+	rec = e.do(http.MethodGet, "/api/trackers/trk", nil)
+	assertStatus(t, rec, http.StatusOK)
+	if got := decodeJSON[domain.Tracker](t, rec); got.Slug != created.Slug {
+		t.Errorf("GET /api/trackers/trk = tracker %s, want %s", got.Slug, created.Slug)
 	}
+	// Slugs are lowercase and compared exactly, so another casing is a different, unknown tracker.
+	assertStatus(t, e.do(http.MethodGet, "/api/trackers/TRK", nil), http.StatusNotFound)
 	rec = e.do(http.MethodGet, "/api/trackers", nil)
 	assertStatus(t, rec, http.StatusOK)
-	if list := decodeJSON[[]domain.Tracker](t, rec); len(list) != 1 || list[0].ID != created.ID {
+	if list := decodeJSON[[]domain.Tracker](t, rec); len(list) != 1 || list[0].Slug != created.Slug {
 		t.Errorf("list = %+v, want just the new tracker", list)
 	}
 	for _, key := range []string{"999", "NOPE"} {
@@ -105,34 +101,32 @@ func TestCreateTrackerRejected(t *testing.T) {
 	}
 }
 
-// B55: every tracker can be looked up by its slug, so a slug that reads as an id is
-// either refused or still finds its own tracker.
+// B55: lookups are slug-only, so a numeric slug (which used to be read as an id, and
+// would here have found the first tracker) finds its own tracker.
 func TestNumericSlugIsUsable(t *testing.T) {
-	t.Skip(getTrackerTODO)
 	e := newTestEnv(t)
-	other := e.seedTracker("other", true)
-	slug := fmt.Sprint(other.ID)
+	first := e.seedTracker("first", true)
+	const slug = "1"
+	e.addDefinition(&domain.Definition{Slug: slug, Name: "Numbers", DefaultURLs: []string{"https://numbers.example"}})
 	rec := e.do(http.MethodPost, "/api/trackers", trackerBody("Numbers", "https://numbers.example", slug))
-	if rec.Code == http.StatusBadRequest {
-		return
-	}
 	assertStatus(t, rec, http.StatusCreated)
-	created := decodeJSON[domain.Tracker](t, rec)
+
 	rec = e.do(http.MethodGet, "/api/trackers/"+slug, nil)
-	if got := decodeJSON[domain.Tracker](t, rec); got.ID != created.ID {
-		t.Errorf("B55: GET /api/trackers/%s = tracker %d (%s), want the tracker with that slug (%d)", slug, got.ID, got.Slug, created.ID)
+	assertStatus(t, rec, http.StatusOK)
+	if got := decodeJSON[domain.Tracker](t, rec); got.Slug != slug {
+		t.Errorf("B55: GET /api/trackers/%s = tracker %q, want %q (not %q)", slug, got.Slug, slug, first.Slug)
 	}
 }
 
 func TestPatchTracker(t *testing.T) {
 	e := newTestEnv(t)
 	tr := e.seedTracker("one", true)
-	url := fmt.Sprintf("/api/trackers/%d", tr.ID)
+	url := fmt.Sprintf("/api/trackers/%s", tr.Slug)
 	rec := e.do(http.MethodPatch, url, map[string]any{"name": "Renamed"})
 	if rec.Code < 200 || rec.Code > 299 {
 		t.Fatalf("PATCH status = %d", rec.Code)
 	}
-	got := e.mustTracker(tr.ID)
+	got := e.mustTracker(tr.Slug)
 	if got.Name != "Renamed" || got.URL != tr.URL || got.Slug != tr.Slug || got.IsActive != tr.IsActive {
 		t.Errorf("after PATCH = %+v, want only the name changed", got)
 	}
@@ -164,7 +158,7 @@ func TestPatchTrackerRejected(t *testing.T) {
 			tr := e.seedTracker("one", true)
 			e.seedTracker("two", true)
 			before := e.snapshotTables("trackers")
-			rec := e.do(http.MethodPatch, fmt.Sprintf("/api/trackers/%d", tr.ID), c.body)
+			rec := e.do(http.MethodPatch, fmt.Sprintf("/api/trackers/%s", tr.Slug), c.body)
 			if rec.Code != c.want {
 				t.Errorf("%sstatus = %d, want %d", c.bug, rec.Code, c.want)
 			}

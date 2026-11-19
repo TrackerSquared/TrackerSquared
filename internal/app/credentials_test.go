@@ -8,11 +8,13 @@ import (
 	"testing"
 )
 
-func credsURL(trackerID int64) string { return fmt.Sprintf("/api/trackers/%d/credentials", trackerID) }
+func credsURL(trackerSlug string) string {
+	return fmt.Sprintf("/api/trackers/%s/credentials", trackerSlug)
+}
 
-func (e *testEnv) storedCreds(trackerID int64) *domain.Credentials {
+func (e *testEnv) storedCreds(trackerSlug string) *domain.Credentials {
 	e.t.Helper()
-	c, err := e.credRepo.GetByTrackerID(e.ctx, trackerID)
+	c, err := e.credRepo.GetByTrackerSlug(e.ctx, trackerSlug)
 	if err != nil {
 		return nil
 	}
@@ -39,7 +41,7 @@ func TestSaveNewCredentials(t *testing.T) {
 	e := newTestEnv(t)
 	site := e.newFakeSite("crd", nil)
 
-	rec := e.do(http.MethodPatch, credsURL(site.tracker.ID), map[string]any{"username": "me", "api_key": "abcd-secret-1234"})
+	rec := e.do(http.MethodPatch, credsURL(site.tracker.Slug), map[string]any{"username": "me", "api_key": "abcd-secret-1234"})
 	assertStatus(t, rec, http.StatusNoContent)
 	if n := site.requests.Load(); n != 1 {
 		t.Errorf("upstream requests = %d, want 1 (credentials tested before saving)", n)
@@ -47,11 +49,11 @@ func TestSaveNewCredentials(t *testing.T) {
 	if got := site.lastAPIKey.Load(); got != "abcd-secret-1234" {
 		t.Errorf("tested with X-Api-Key %v, want the new key", got)
 	}
-	if c := e.storedCreds(site.tracker.ID); c == nil || c.Username != "me" || c.APIKey != "abcd-secret-1234" {
+	if c := e.storedCreds(site.tracker.Slug); c == nil || c.Username != "me" || c.APIKey != "abcd-secret-1234" {
 		t.Errorf("stored credentials = %v, want username me with the new key", c)
 	}
 
-	rec = e.do(http.MethodGet, credsURL(site.tracker.ID), nil)
+	rec = e.do(http.MethodGet, credsURL(site.tracker.Slug), nil)
 	assertStatus(t, rec, http.StatusOK)
 	got := decodeJSON[map[string]any](t, rec)
 	if got["username"] != "me" || got["api_key"] != "****1234" || got["password"] != "" {
@@ -72,7 +74,7 @@ func TestSaveCredentialsFailuresStoreNothing(t *testing.T) {
 				site.srv.Close()
 			}
 			before := e.snapshotTables("credentials")
-			rec := e.do(http.MethodPatch, credsURL(site.tracker.ID), map[string]any{"api_key": "key"})
+			rec := e.do(http.MethodPatch, credsURL(site.tracker.Slug), map[string]any{"api_key": "key"})
 			if rec.Code != c.want {
 				t.Errorf("%sstatus = %d, want %d; body: %s", c.bug, rec.Code, c.want, strings.TrimSpace(rec.Body.String()))
 			}
@@ -87,13 +89,13 @@ func TestPartialCredentialUpdate(t *testing.T) {
 	t.Run("success merges", func(t *testing.T) {
 		e := newTestEnv(t)
 		site := e.newFakeSite("crd", nil)
-		e.seedCreds(domain.Credentials{TrackerID: site.tracker.ID, Username: "old", Password: "pw", APIKey: "stored-key"})
+		e.seedCreds(domain.Credentials{TrackerSlug: site.tracker.Slug, Username: "old", Password: "pw", APIKey: "stored-key"})
 
-		assertStatus(t, e.do(http.MethodPatch, credsURL(site.tracker.ID), map[string]any{"username": "new"}), http.StatusNoContent)
+		assertStatus(t, e.do(http.MethodPatch, credsURL(site.tracker.Slug), map[string]any{"username": "new"}), http.StatusNoContent)
 		if got := site.lastAPIKey.Load(); got != "stored-key" {
 			t.Errorf("tested with X-Api-Key %v, want the stored key", got)
 		}
-		c := e.storedCreds(site.tracker.ID)
+		c := e.storedCreds(site.tracker.Slug)
 		if c == nil || c.Username != "new" || c.Password != "pw" || c.APIKey != "stored-key" {
 			t.Errorf("stored = %v / pw kept %v / key kept %v, want username new with password and key kept", c, c != nil && c.Password == "pw", c != nil && c.APIKey == "stored-key")
 		}
@@ -105,9 +107,9 @@ func TestPartialCredentialUpdate(t *testing.T) {
 			if uc.closed {
 				site.srv.Close()
 			}
-			e.seedCreds(domain.Credentials{TrackerID: site.tracker.ID, Username: "old", APIKey: "stored-key"})
+			e.seedCreds(domain.Credentials{TrackerSlug: site.tracker.Slug, Username: "old", APIKey: "stored-key"})
 			before := e.snapshotTables("credentials")
-			rec := e.do(http.MethodPatch, credsURL(site.tracker.ID), map[string]any{"api_key": "new-key"})
+			rec := e.do(http.MethodPatch, credsURL(site.tracker.Slug), map[string]any{"api_key": "new-key"})
 			if rec.Code != uc.want {
 				t.Errorf("%sstatus = %d, want %d", uc.bug, rec.Code, uc.want)
 			}
@@ -121,20 +123,20 @@ func TestTestCredentialsNeverPersists(t *testing.T) {
 	t.Run("new credentials accepted", func(t *testing.T) {
 		e := newTestEnv(t)
 		site := e.newFakeSite("crd", nil)
-		assertStatus(t, e.do(http.MethodPost, credsURL(site.tracker.ID)+"/test", map[string]any{"api_key": "trial"}), http.StatusNoContent)
+		assertStatus(t, e.do(http.MethodPost, credsURL(site.tracker.Slug)+"/test", map[string]any{"api_key": "trial"}), http.StatusNoContent)
 		if got := site.lastAPIKey.Load(); got != "trial" {
 			t.Errorf("tested with X-Api-Key %v, want trial", got)
 		}
-		if c := e.storedCreds(site.tracker.ID); c != nil {
+		if c := e.storedCreds(site.tracker.Slug); c != nil {
 			t.Errorf("test stored credentials %v", c)
 		}
 	})
 	t.Run("merged with stored credentials", func(t *testing.T) {
 		e := newTestEnv(t)
 		site := e.newFakeSite("crd", nil)
-		e.seedCreds(domain.Credentials{TrackerID: site.tracker.ID, Username: "old", APIKey: "stored-key"})
+		e.seedCreds(domain.Credentials{TrackerSlug: site.tracker.Slug, Username: "old", APIKey: "stored-key"})
 		before := e.snapshotTables("credentials")
-		assertStatus(t, e.do(http.MethodPost, credsURL(site.tracker.ID)+"/test", map[string]any{"username": "other"}), http.StatusNoContent)
+		assertStatus(t, e.do(http.MethodPost, credsURL(site.tracker.Slug)+"/test", map[string]any{"username": "other"}), http.StatusNoContent)
 		if got := site.lastAPIKey.Load(); got != "stored-key" {
 			t.Errorf("tested with X-Api-Key %v, want the stored key", got)
 		}
@@ -148,7 +150,7 @@ func TestTestCredentialsNeverPersists(t *testing.T) {
 				site.srv.Close()
 			}
 			before := e.snapshotTables("credentials")
-			rec := e.do(http.MethodPost, credsURL(site.tracker.ID)+"/test", map[string]any{"api_key": "trial"})
+			rec := e.do(http.MethodPost, credsURL(site.tracker.Slug)+"/test", map[string]any{"api_key": "trial"})
 			if rec.Code != uc.want {
 				t.Errorf("%sstatus = %d, want %d; body: %s", uc.bug, rec.Code, uc.want, strings.TrimSpace(rec.Body.String()))
 			}
@@ -179,9 +181,9 @@ func TestCredentialsRejectedUpFront(t *testing.T) {
 			t.Run(c.name+" "+method, func(t *testing.T) {
 				e := newTestEnv(t)
 				site := e.newFakeSite("crd", nil)
-				id := site.tracker.ID
+				id := site.tracker.Slug
 				if c.noDef {
-					id = e.seedTrackerWithoutDefinition("nodef", true).ID
+					id = e.seedTrackerWithoutDefinition("nodef", true).Slug
 				}
 				before := e.snapshotTables("credentials")
 				rec := e.do(method, credsURL(id)+path, c.body)
@@ -200,8 +202,8 @@ func TestCredentialsRejectedUpFront(t *testing.T) {
 func TestCredentialsUnknownTrackerAndNoneStored(t *testing.T) {
 	e := newTestEnv(t)
 	tr := e.seedTracker("crd", true)
-	assertStatus(t, e.do(http.MethodGet, credsURL(999), nil), http.StatusNotFound)
-	assertStatus(t, e.do(http.MethodPatch, credsURL(999), map[string]any{"api_key": "k"}), http.StatusNotFound)
-	assertStatus(t, e.do(http.MethodPost, credsURL(999)+"/test", map[string]any{"api_key": "k"}), http.StatusNotFound)
-	assertStatus(t, e.do(http.MethodGet, credsURL(tr.ID), nil), http.StatusNotFound)
+	assertStatus(t, e.do(http.MethodGet, credsURL("missing"), nil), http.StatusNotFound)
+	assertStatus(t, e.do(http.MethodPatch, credsURL("missing"), map[string]any{"api_key": "k"}), http.StatusNotFound)
+	assertStatus(t, e.do(http.MethodPost, credsURL("missing")+"/test", map[string]any{"api_key": "k"}), http.StatusNotFound)
+	assertStatus(t, e.do(http.MethodGet, credsURL(tr.Slug), nil), http.StatusNotFound)
 }

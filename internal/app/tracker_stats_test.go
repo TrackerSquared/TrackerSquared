@@ -19,7 +19,7 @@ func newStatsEnv(t *testing.T) (*testEnv, *domain.Tracker, time.Time) {
 		ago    time.Duration
 		upload int64
 	}{{20 * 24 * time.Hour, 1}, {10 * 24 * time.Hour, 5}, {3 * 24 * time.Hour, 20}, {time.Hour, 30}} {
-		e.seedPoint(point(tr.ID, now.Add(-p.ago), domain.APISource, p.upload))
+		e.seedPoint(point(tr.Slug, now.Add(-p.ago), domain.APISource, p.upload))
 	}
 	return e, tr, now
 }
@@ -55,7 +55,7 @@ func TestTrackerStatsRanges(t *testing.T) {
 			e, tr, now := newStatsEnv(t)
 			query := c.query(now)
 
-			rec := e.do(http.MethodGet, fmt.Sprintf("/api/trackers/%d?include_stats=true%s", tr.ID, query), nil)
+			rec := e.do(http.MethodGet, fmt.Sprintf("/api/trackers/%s?include_stats=true%s", tr.Slug, query), nil)
 			assertStatus(t, rec, http.StatusOK)
 			cur, prev := statsUploads(t, decodeJSON[domain.TrackerWithStats](t, rec).Stats)
 			if cur != c.cur || prev != c.prev {
@@ -87,7 +87,7 @@ func TestTrackerStatsRejectsBadTimes(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			e, tr, _ := newStatsEnv(t)
-			assertStatus(t, e.do(http.MethodGet, fmt.Sprintf("/api/trackers/%d?include_stats=true%s", tr.ID, query), nil), http.StatusBadRequest)
+			assertStatus(t, e.do(http.MethodGet, fmt.Sprintf("/api/trackers/%s?include_stats=true%s", tr.Slug, query), nil), http.StatusBadRequest)
 			assertStatus(t, e.do(http.MethodGet, "/api/trackers?include_stats=true"+query, nil), http.StatusBadRequest)
 		})
 	}
@@ -96,7 +96,7 @@ func TestTrackerStatsRejectsBadTimes(t *testing.T) {
 func TestTrackerStatsWithoutDataIsNull(t *testing.T) {
 	e := newTestEnv(t)
 	tr := e.seedTracker("sta", true)
-	rec := e.do(http.MethodGet, fmt.Sprintf("/api/trackers/%d?include_stats=true", tr.ID), nil)
+	rec := e.do(http.MethodGet, fmt.Sprintf("/api/trackers/%s?include_stats=true", tr.Slug), nil)
 	assertStatus(t, rec, http.StatusOK)
 	got := decodeJSON[map[string]any](t, rec)
 	if v, ok := got["stats"]; !ok || v != nil {
@@ -114,9 +114,9 @@ func TestProgressionHTTP(t *testing.T) {
 		DefaultURLs: []string{tr.URL},
 		UserGroups:  []domain.UserGroup{{Name: "Member", Tier: 1, Requirements: domain.Requirements{Upload: &need}}},
 	})
-	e.seedPoint(point(tr.ID, time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC), domain.APISource, 150))
+	e.seedPoint(point(tr.Slug, time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC), domain.APISource, 150))
 
-	rec := e.do(http.MethodGet, fmt.Sprintf("/api/trackers/%d/progression", tr.ID), nil)
+	rec := e.do(http.MethodGet, fmt.Sprintf("/api/trackers/%s/progression", tr.Slug), nil)
 	assertStatus(t, rec, http.StatusOK)
 	got := decodeJSON[[]domain.GroupProgression](t, rec)
 	if len(got) != 1 || got[0].Name != "Member" || !got[0].IsMet {

@@ -25,7 +25,7 @@ func newIngestEnv(t *testing.T) *ingestEnv {
 	t.Helper()
 	e := newTestEnv(t)
 	tr := e.seedTracker("ing", true)
-	e.seedSource(tr.ID, domain.UserscriptSource, 3600)
+	e.seedSource(tr.Slug, domain.UserscriptSource, 3600)
 	_, key, err := e.auth.CreateUserscriptKey(e.ctx, tr.Slug, "test browser")
 	if err != nil {
 		t.Fatalf("CreateUserscriptKey: %v", err)
@@ -73,7 +73,7 @@ func TestIngestSuccessStoresOnePoint(t *testing.T) {
 	rec := e.ingest(success(ingestBase.Add(750*time.Millisecond), nil))
 	assertStatus(t, rec, http.StatusNoContent)
 
-	dp, err := e.dataPointRepo.GetByPK(e.ctx, e.tracker.ID, ingestBase, domain.UserscriptSource)
+	dp, err := e.dataPointRepo.GetByPK(e.ctx, e.tracker.Slug, ingestBase, domain.UserscriptSource)
 	if err != nil {
 		t.Fatalf("point at polled_at (truncated to the second) not found: %v", err)
 	}
@@ -95,7 +95,7 @@ func TestIngestMissingPolledAtUsesRequestTime(t *testing.T) {
 	after := time.Now().UTC()
 	assertStatus(t, rec, http.StatusNoContent)
 
-	pts, err := e.dataPointRepo.List(e.ctx, domain.DataPointFilter{Resolution: "raw", Order: "ASC", TrackerID: &e.tracker.ID})
+	pts, err := e.dataPointRepo.List(e.ctx, domain.DataPointFilter{Resolution: "raw", Order: "ASC", TrackerSlug: &e.tracker.Slug})
 	if err != nil || len(pts) != 1 {
 		t.Fatalf("points = %v, %v; want 1", pts, err)
 	}
@@ -113,7 +113,7 @@ func TestIngestRejectedRequestsChangeNothing(t *testing.T) {
 		status int
 	}{
 		{"disabled source", func(e *ingestEnv) {
-			if err := e.sourcesRepo.DisableSource(e.ctx, e.tracker.ID, domain.UserscriptSource); err != nil {
+			if err := e.sourcesRepo.DisableSource(e.ctx, e.tracker.Slug, domain.UserscriptSource); err != nil {
 				e.t.Fatalf("disable: %v", err)
 			}
 		}, success(ingestBase, map[string]any{"user_group": "User", "join_date": ingestBase}), http.StatusConflict},
@@ -189,7 +189,7 @@ func TestIngestLastSyncOnlyMovesForward(t *testing.T) {
 	}
 	for _, s := range steps {
 		assertStatus(t, e.ingest(success(s.polledAt, nil)), http.StatusNoContent)
-		if got := e.mustTracker(e.tracker.ID).LastSync; !got.Equal(s.want) {
+		if got := e.mustTracker(e.tracker.Slug).LastSync; !got.Equal(s.want) {
 			t.Errorf("after ingesting %v: last_sync = %v, want %v", s.polledAt, got, s.want)
 		}
 	}
@@ -198,14 +198,14 @@ func TestIngestLastSyncOnlyMovesForward(t *testing.T) {
 // B6: learning the join date from an older (e.g. cached) point must not move last_sync back.
 func TestIngestFirstJoinDateKeepsLastSync(t *testing.T) {
 	e := newIngestEnv(t)
-	if err := e.trackerRepo.UpdateLastSync(e.ctx, e.tracker.ID, ingestBase); err != nil {
+	if err := e.trackerRepo.UpdateLastSync(e.ctx, e.tracker.Slug, ingestBase); err != nil {
 		t.Fatalf("UpdateLastSync: %v", err)
 	}
 	joined := time.Date(2020, 5, 1, 0, 0, 0, 0, time.UTC)
 
 	assertStatus(t, e.ingest(success(ingestBase.Add(-time.Hour), map[string]any{"join_date": joined})), http.StatusNoContent)
 
-	tr := e.mustTracker(e.tracker.ID)
+	tr := e.mustTracker(e.tracker.Slug)
 	if tr.JoinDate == nil || !tr.JoinDate.Equal(joined) {
 		t.Errorf("join_date = %v, want %v", tr.JoinDate, joined)
 	}
@@ -231,7 +231,7 @@ func TestIngestJoinDateMismatchNotifiesOnce(t *testing.T) {
 	if got := e.notificationsTitled("Incorrect join date"); len(got) != 1 {
 		t.Errorf("B23: join date notifications = %d, want 1", len(got))
 	}
-	if jd := e.mustTracker(e.tracker.ID).JoinDate; jd == nil || !jd.Equal(stored) {
+	if jd := e.mustTracker(e.tracker.Slug).JoinDate; jd == nil || !jd.Equal(stored) {
 		t.Errorf("stored join date = %v, want %v (must not be overwritten)", jd, stored)
 	}
 }
@@ -253,7 +253,7 @@ func (e *ingestEnv) addCustomMetricDefinition() {
 
 func (e *ingestEnv) customMetrics() map[string]string {
 	e.t.Helper()
-	rows, err := e.db.Query(`SELECT metric_key, value FROM tracker_custom_metrics WHERE tracker_id = ?`, e.tracker.ID)
+	rows, err := e.db.Query(`SELECT metric_key, value FROM tracker_custom_metrics WHERE tracker_slug = ?`, e.tracker.Slug)
 	if err != nil {
 		e.t.Fatalf("custom metrics: %v", err)
 	}
@@ -328,7 +328,7 @@ func (e *ingestEnv) addGroupDefinition() {
 
 func (e *ingestEnv) groupEvents() []string {
 	e.t.Helper()
-	rows, err := e.db.Query(`SELECT coalesce(from_group, ''), to_group, event_type FROM user_group_events WHERE tracker_id = ? ORDER BY id`, e.tracker.ID)
+	rows, err := e.db.Query(`SELECT coalesce(from_group, ''), to_group, event_type FROM user_group_events WHERE tracker_slug = ? ORDER BY id`, e.tracker.Slug)
 	if err != nil {
 		e.t.Fatalf("group events: %v", err)
 	}
@@ -450,12 +450,12 @@ func TestIngestWithUnevaluableTargetStillSucceeds(t *testing.T) {
 	for name, target := range targets {
 		t.Run(name, func(t *testing.T) {
 			e := newIngestEnv(t)
-			target.TrackerSlug = e.tracker.ID
+			target.TrackerSlug = e.tracker.Slug
 			if err := e.targetRepo.Create(e.ctx, &target); err != nil {
 				t.Fatalf("create target: %v", err)
 			}
 			assertStatus(t, e.ingest(success(ingestBase, nil)), http.StatusNoContent)
-			if _, err := e.dataPointRepo.GetByPK(e.ctx, e.tracker.ID, ingestBase, domain.UserscriptSource); err != nil {
+			if _, err := e.dataPointRepo.GetByPK(e.ctx, e.tracker.Slug, ingestBase, domain.UserscriptSource); err != nil {
 				t.Errorf("point not stored: %v", err)
 			}
 		})

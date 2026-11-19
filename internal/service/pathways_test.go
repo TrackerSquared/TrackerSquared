@@ -146,18 +146,18 @@ func TestRequiredGroupsPrefersDefinition(t *testing.T) {
 func lstSnapshot(daysAgo int, group string, dp *domain.DataPoint) domain.Snapshot {
 	joined := time.Now().UTC().Add(-time.Duration(daysAgo) * pDay)
 	tr := &domain.Tracker{
-		ID: 1, Name: "my lst", JoinDate: &joined,
+		Slug: "lst", Name: "my lst", JoinDate: &joined,
 		Definition: domain.Definition{Name: "LST", UserGroups: lstGroups()},
 	}
 	if group != "" {
-		tr.GroupEvent = &domain.GroupEvent{TrackerID: 1, ToGroup: group}
+		tr.GroupEvent = &domain.GroupEvent{TrackerSlug: "lst", ToGroup: group}
 	}
 	return domain.Snapshot{Tracker: tr, DataPoint: dp, CustomMetrics: map[string]any{}}
 }
 
 // lstPoint: ratio 2, 20 uploads.
 func lstPoint() *domain.DataPoint {
-	return &domain.DataPoint{TrackerID: 1, Upload: new(int64(2000)), Download: new(int64(1000)), Uploads: new(20)}
+	return &domain.DataPoint{TrackerSlug: "lst", Upload: new(int64(2000)), Download: new(int64(1000)), Uploads: new(20)}
 }
 
 func whaleOrSailboat() []domain.UserGroup {

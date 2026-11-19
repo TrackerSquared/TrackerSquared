@@ -20,7 +20,7 @@ import (
 // average seedtime 3 days, seeding 6 torrents.
 func reqPoint() *domain.DataPoint {
 	return &domain.DataPoint{
-		TrackerID: 1, Timestamp: baseTime, DataSource: domain.APISource,
+		TrackerSlug: "t1", Timestamp: baseTime, DataSource: domain.APISource,
 		Upload: new(int64(2000)), Download: new(int64(1000)), Seedsize: new(int64(5000)),
 		Uploads: new(4), BonusPoints: new(50.5), AvgSeedtime: new(int64(3 * 24 * 60 * 60)),
 		Seeding: new(6),
@@ -143,8 +143,8 @@ func assertProgress(t *testing.T, got, want domain.Requirements) {
 // A requirement whose data is missing can't be checked: it is reported under its JSON name
 // and the requirements are not met.
 func TestRequirementEvaluatorMissingDataCannotBeChecked(t *testing.T) {
-	empty := &domain.DataPoint{TrackerID: 1, Timestamp: baseTime, DataSource: domain.APISource}
-	uploadOnly := &domain.DataPoint{TrackerID: 1, Timestamp: baseTime, DataSource: domain.APISource, Upload: new(int64(2000))}
+	empty := &domain.DataPoint{TrackerSlug: "t1", Timestamp: baseTime, DataSource: domain.APISource}
+	uploadOnly := &domain.DataPoint{TrackerSlug: "t1", Timestamp: baseTime, DataSource: domain.APISource, Upload: new(int64(2000))}
 	cases := []struct {
 		name    string
 		tracker *domain.Tracker
@@ -216,7 +216,7 @@ func TestRequirementEvaluatorAccountAge(t *testing.T) {
 // With nothing downloaded the tracker's ratio is infinite, not unknown: a minimum ratio is
 // met and a maximum ratio is exceeded.
 func TestRequirementEvaluatorZeroDownloadRatio(t *testing.T) {
-	dp := &domain.DataPoint{TrackerID: 1, Timestamp: baseTime, DataSource: domain.APISource, Upload: new(int64(500)), Download: new(int64(0))}
+	dp := &domain.DataPoint{TrackerSlug: "t1", Timestamp: baseTime, DataSource: domain.APISource, Upload: new(int64(500)), Download: new(int64(0))}
 	e := NewRequirementEvaluator(joinedDaysAgo(100), dp, nil)
 
 	_, failed, met := evalReq(t, e, domain.Requirements{Ratio: new(1.0)})
@@ -658,7 +658,7 @@ func TestProgressionUserGroupFromGroupEvents(t *testing.T) {
 		t.Fatalf("IngestGroup: %v", err)
 	}
 	def := tr.Definition
-	tr = a.mustTracker(tr.ID)
+	tr = a.mustTracker(tr.Slug)
 	tr.Definition = def
 	if tr.GroupEvent == nil || tr.GroupEvent.ToGroup != "Member" {
 		t.Fatalf("tracker group event = %+v, want Member", tr.GroupEvent)

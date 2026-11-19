@@ -10,14 +10,14 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-func (a *testApp) uploadAt(trackerID int64, ts time.Time, upload int64) {
+func (a *testApp) uploadAt(trackerSlug string, ts time.Time, upload int64) {
 	a.t.Helper()
-	a.seedPoint(&domain.DataPoint{TrackerID: trackerID, Timestamp: ts, DataSource: domain.APISource, Upload: new(upload)})
+	a.seedPoint(&domain.DataPoint{TrackerSlug: trackerSlug, Timestamp: ts, DataSource: domain.APISource, Upload: new(upload)})
 }
 
-func (a *testApp) stats(trackerID int64, from, to time.Time) *domain.TrackerWithStats {
+func (a *testApp) stats(trackerSlug string, from, to time.Time) *domain.TrackerWithStats {
 	a.t.Helper()
-	s, err := a.dataPoints.ListStats(a.ctx, trackerID, domain.DataPointFilter{From: from, To: to, Order: "DESC"})
+	s, err := a.dataPoints.ListStats(a.ctx, trackerSlug, domain.DataPointFilter{From: from, To: to, Order: "DESC"})
 	if err != nil {
 		a.t.Fatalf("ListStats: %v", err)
 	}
@@ -47,13 +47,13 @@ func TestListStatsPreviousPoint(t *testing.T) {
 	t.Run("latest at or before from", func(t *testing.T) {
 		a := newTestApp(t)
 		tr := a.seedTracker("sta", true)
-		a.uploadAt(tr.ID, from.Add(-48*time.Hour), 5)
-		a.uploadAt(tr.ID, from.Add(-time.Hour), 10)
-		a.uploadAt(tr.ID, from.Add(time.Hour), 20)
-		a.uploadAt(tr.ID, to.Add(-time.Hour), 30)
-		a.uploadAt(tr.ID, to.Add(time.Hour), 99) // after the range
+		a.uploadAt(tr.Slug, from.Add(-48*time.Hour), 5)
+		a.uploadAt(tr.Slug, from.Add(-time.Hour), 10)
+		a.uploadAt(tr.Slug, from.Add(time.Hour), 20)
+		a.uploadAt(tr.Slug, to.Add(-time.Hour), 30)
+		a.uploadAt(tr.Slug, to.Add(time.Hour), 99) // after the range
 
-		s := a.stats(tr.ID, from, to).Stats
+		s := a.stats(tr.Slug, from, to).Stats
 		assertUploads(t, s, 30, 10, 20)
 		if s != nil && (!s.PeriodStart.Equal(from.Add(-time.Hour)) || !s.PeriodEnd.Equal(to.Add(-time.Hour))) {
 			t.Errorf("period = %v..%v, want %v..%v", s.PeriodStart, s.PeriodEnd, from.Add(-time.Hour), to.Add(-time.Hour))
@@ -62,29 +62,29 @@ func TestListStatsPreviousPoint(t *testing.T) {
 	t.Run("nothing before from: earliest in range", func(t *testing.T) {
 		a := newTestApp(t)
 		tr := a.seedTracker("sta", true)
-		a.uploadAt(tr.ID, from.Add(time.Hour), 20)
-		a.uploadAt(tr.ID, to.Add(-time.Hour), 30)
-		assertUploads(t, a.stats(tr.ID, from, to).Stats, 30, 20, 10)
+		a.uploadAt(tr.Slug, from.Add(time.Hour), 20)
+		a.uploadAt(tr.Slug, to.Add(-time.Hour), 30)
+		assertUploads(t, a.stats(tr.Slug, from, to).Stats, 30, 20, 10)
 	})
 	t.Run("single point: zero delta", func(t *testing.T) {
 		a := newTestApp(t)
 		tr := a.seedTracker("sta", true)
-		a.uploadAt(tr.ID, from.Add(time.Hour), 20)
-		assertUploads(t, a.stats(tr.ID, from, to).Stats, 20, 20, 0)
+		a.uploadAt(tr.Slug, from.Add(time.Hour), 20)
+		assertUploads(t, a.stats(tr.Slug, from, to).Stats, 20, 20, 0)
 	})
 	t.Run("all time: earliest overall", func(t *testing.T) {
 		a := newTestApp(t)
 		tr := a.seedTracker("sta", true)
-		a.uploadAt(tr.ID, from.Add(-48*time.Hour), 5)
-		a.uploadAt(tr.ID, to.Add(-time.Hour), 30)
-		assertUploads(t, a.stats(tr.ID, time.Time{}, to).Stats, 30, 5, 25)
+		a.uploadAt(tr.Slug, from.Add(-48*time.Hour), 5)
+		a.uploadAt(tr.Slug, to.Add(-time.Hour), 30)
+		assertUploads(t, a.stats(tr.Slug, time.Time{}, to).Stats, 30, 5, 25)
 	})
 	t.Run("current fields are backfilled", func(t *testing.T) {
 		a := newTestApp(t)
 		tr := a.seedTracker("sta", true)
-		a.seedPoint(&domain.DataPoint{TrackerID: tr.ID, Timestamp: from.Add(time.Hour), DataSource: domain.APISource, Upload: new(int64(20)), Download: new(int64(7))})
-		a.seedPoint(&domain.DataPoint{TrackerID: tr.ID, Timestamp: from.Add(2 * time.Hour), DataSource: domain.UserscriptSource, Upload: new(int64(25))})
-		s := a.stats(tr.ID, from, to).Stats
+		a.seedPoint(&domain.DataPoint{TrackerSlug: tr.Slug, Timestamp: from.Add(time.Hour), DataSource: domain.APISource, Upload: new(int64(20)), Download: new(int64(7))})
+		a.seedPoint(&domain.DataPoint{TrackerSlug: tr.Slug, Timestamp: from.Add(2 * time.Hour), DataSource: domain.UserscriptSource, Upload: new(int64(25))})
+		s := a.stats(tr.Slug, from, to).Stats
 		if s == nil || s.Current.Download == nil || *s.Current.Download != 7 {
 			t.Errorf("current download = %v, want 7 carried from the earlier point", s)
 		}
@@ -94,18 +94,18 @@ func TestListStatsPreviousPoint(t *testing.T) {
 func TestListStatsWithoutData(t *testing.T) {
 	a := newTestApp(t)
 	tr := a.seedTracker("sta", true)
-	a.seedSource(tr.ID, domain.APISource, 3600)
+	a.seedSource(tr.Slug, domain.APISource, 3600)
 	defs := map[string]domain.MetricType{"karma": domain.FloatMT}
-	if err := a.custom.Upsert(a.ctx, tr.ID, "karma", 1.5, defs); err != nil {
+	if err := a.custom.Upsert(a.ctx, tr.Slug, "karma", 1.5, defs); err != nil {
 		t.Fatalf("Upsert: %v", err)
 	}
 
-	s := a.stats(tr.ID, baseTime, baseTime.Add(time.Hour))
+	s := a.stats(tr.Slug, baseTime, baseTime.Add(time.Hour))
 	if s.Stats != nil {
 		t.Errorf("stats = %+v, want nil", s.Stats)
 	}
-	if s.Tracker == nil || s.Tracker.ID != tr.ID {
-		t.Errorf("tracker = %+v, want %d", s.Tracker, tr.ID)
+	if s.Tracker == nil || s.Tracker.Slug != tr.Slug {
+		t.Errorf("tracker = %+v, want %s", s.Tracker, tr.Slug)
 	}
 	if len(s.Sources) != 1 || s.Sources[0].Source != domain.APISource {
 		t.Errorf("sources = %+v, want api", s.Sources)
@@ -118,22 +118,22 @@ func TestListStatsWithoutData(t *testing.T) {
 func TestListTrackerWithStatsIncludesEveryTracker(t *testing.T) {
 	a := newTestApp(t)
 	withData, without := a.seedTracker("one", true), a.seedTracker("two", false)
-	a.uploadAt(withData.ID, baseTime.Add(time.Hour), 20)
+	a.uploadAt(withData.Slug, baseTime.Add(time.Hour), 20)
 
 	list, err := a.dataPoints.ListTrackerWithStats(a.ctx, domain.DataPointFilter{From: baseTime, To: baseTime.Add(24 * time.Hour), Order: "DESC"})
 	if err != nil {
 		t.Fatalf("ListTrackerWithStats: %v", err)
 	}
-	got := map[int64]*domain.TrackerWithStats{}
+	got := map[string]*domain.TrackerWithStats{}
 	for _, s := range list {
-		got[s.Tracker.ID] = s
+		got[s.Tracker.Slug] = s
 	}
 	if len(got) != 2 {
 		t.Fatalf("listed %d trackers, want 2", len(got))
 	}
-	assertUploads(t, got[withData.ID].Stats, 20, 20, 0)
-	if got[without.ID].Stats != nil {
-		t.Errorf("tracker without data has stats %+v", got[without.ID].Stats)
+	assertUploads(t, got[withData.Slug].Stats, 20, 20, 0)
+	if got[without.Slug].Stats != nil {
+		t.Errorf("tracker without data has stats %+v", got[without.Slug].Stats)
 	}
 }
 
@@ -156,17 +156,17 @@ func progressionFixture(t *testing.T, groups ...domain.UserGroup) (*testApp, *do
 	if err := a.trackerRepo.Update(a.ctx, tr); err != nil {
 		t.Fatalf("set join date: %v", err)
 	}
-	a.seedPoint(&domain.DataPoint{TrackerID: tr.ID, Timestamp: baseTime, DataSource: domain.APISource, BonusPoints: new(10.0)})
-	a.seedPoint(&domain.DataPoint{TrackerID: tr.ID, Timestamp: baseTime.Add(time.Hour), DataSource: domain.APISource, Upload: new(int64(2000)), Download: new(int64(1000))})
+	a.seedPoint(&domain.DataPoint{TrackerSlug: tr.Slug, Timestamp: baseTime, DataSource: domain.APISource, BonusPoints: new(10.0)})
+	a.seedPoint(&domain.DataPoint{TrackerSlug: tr.Slug, Timestamp: baseTime.Add(time.Hour), DataSource: domain.APISource, Upload: new(int64(2000)), Download: new(int64(1000))})
 
 	defs := map[string]domain.MetricType{"unique_uploads": domain.IntMT, "karma": domain.FloatMT, "freeleech": domain.ByteMT}
 	for k, v := range map[string]any{"unique_uploads": 15, "karma": 7.5, "freeleech": int64(2048)} {
-		if err := a.custom.Upsert(a.ctx, tr.ID, k, v, defs); err != nil {
+		if err := a.custom.Upsert(a.ctx, tr.Slug, k, v, defs); err != nil {
 			t.Fatalf("Upsert %s: %v", k, err)
 		}
 	}
 
-	tr = a.mustTracker(tr.ID)
+	tr = a.mustTracker(tr.Slug)
 	tr.Definition = domain.Definition{CustomMetrics: defs, UserGroups: groups}
 	return a, tr
 }

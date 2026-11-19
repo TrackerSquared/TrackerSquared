@@ -264,7 +264,7 @@ func (e *testEnv) seedTrackerWithURL(slug, url string, active bool) *domain.Trac
 	if err := e.trackers.AddTracker(e.ctx, tr); err != nil {
 		e.t.Fatalf("seed tracker %s: %v", slug, err)
 	}
-	return e.mustTracker(tr.ID)
+	return e.mustTracker(tr.Slug)
 }
 
 // seedTrackerWithoutDefinition stores a tracker straight in the database with no matching
@@ -275,30 +275,30 @@ func (e *testEnv) seedTrackerWithoutDefinition(slug string, active bool) *domain
 	if err := e.trackerRepo.Create(e.ctx, tr); err != nil {
 		e.t.Fatalf("seed tracker %s: %v", slug, err)
 	}
-	return e.mustTracker(tr.ID)
+	return e.mustTracker(tr.Slug)
 }
 
-func (e *testEnv) mustTracker(id int64) *domain.Tracker {
+func (e *testEnv) mustTracker(slug string) *domain.Tracker {
 	e.t.Helper()
-	tr, err := e.trackers.GetTrackerByID(e.ctx, id)
+	tr, err := e.trackers.GetTracker(e.ctx, slug)
 	if err != nil {
-		e.t.Fatalf("get tracker %d: %v", id, err)
+		e.t.Fatalf("get tracker %s: %v", slug, err)
 	}
 	return tr
 }
 
 // seedSource enables a source directly in the repository, without creating a sync job.
-func (e *testEnv) seedSource(trackerID int64, source domain.DataSource, frequencySeconds int64) {
+func (e *testEnv) seedSource(trackerSlug string, source domain.DataSource, frequencySeconds int64) {
 	e.t.Helper()
-	if err := e.sourcesRepo.EnableSource(e.ctx, trackerID, source, frequencySeconds); err != nil {
-		e.t.Fatalf("seed source %s for tracker %d: %v", source, trackerID, err)
+	if err := e.sourcesRepo.EnableSource(e.ctx, trackerSlug, source, frequencySeconds); err != nil {
+		e.t.Fatalf("seed source %s for tracker %s: %v", source, trackerSlug, err)
 	}
 }
 
 func (e *testEnv) seedCreds(creds domain.Credentials) {
 	e.t.Helper()
 	if err := e.credRepo.Create(e.ctx, &creds); err != nil {
-		e.t.Fatalf("seed creds for tracker %d: %v", creds.TrackerID, err)
+		e.t.Fatalf("seed creds for tracker %s: %v", creds.TrackerSlug, err)
 	}
 }
 
@@ -473,7 +473,7 @@ func TestHarness(t *testing.T) {
 	e := newTestEnv(t)
 	tr := e.seedTracker("abc", true)
 
-	rec := e.do(http.MethodGet, fmt.Sprintf("/api/trackers/%d", tr.ID), nil)
+	rec := e.do(http.MethodGet, fmt.Sprintf("/api/trackers/%s", tr.Slug), nil)
 	assertStatus(t, rec, http.StatusOK)
 	if got := decodeJSON[domain.Tracker](t, rec); got.Slug != "abc" {
 		t.Errorf("slug = %q, want abc", got.Slug)

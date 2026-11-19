@@ -52,12 +52,12 @@ func TestIngestGroupReturnsNotificationForChanges(t *testing.T) {
 			t.Errorf("%s: notification = %q / %q, want title containing %q and message containing %q",
 				s.name, notif.Title, notif.Message, s.wantTitle, s.wantMsg)
 		}
-		if notif.TrackerID == nil || *notif.TrackerID != tr.ID {
-			t.Errorf("%s: notification tracker = %v, want %d", s.name, notif.TrackerID, tr.ID)
+		if notif.TrackerSlug == nil || *notif.TrackerSlug != tr.Slug {
+			t.Errorf("%s: notification tracker = %v, want %s", s.name, notif.TrackerSlug, tr.Slug)
 		}
 	}
 
-	if n := a.rowCount("user_group_events", "tracker_id = ?", tr.ID); n != 3 {
+	if n := a.rowCount("user_group_events", "tracker_slug = ?", tr.Slug); n != 3 {
 		t.Errorf("group events = %d, want 3 (initial, promotion, demotion)", n)
 	}
 	if n := a.rowCount("notifications", ""); n != 0 {
@@ -86,7 +86,7 @@ func TestIngestGroupEqualTierIsPromotion(t *testing.T) {
 	if notif == nil || notif.Type != domain.TargetMet || !strings.Contains(notif.Title, "Promotion") || !strings.Contains(notif.Message, "from Uploader to Seeder") {
 		t.Errorf("notification = %+v, want a promotion from Uploader to Seeder", notif)
 	}
-	if n := a.rowCount("user_group_events", "tracker_id = ? AND event_type = ?", tr.ID, domain.PromotionEvent); n != 1 {
+	if n := a.rowCount("user_group_events", "tracker_slug = ? AND event_type = ?", tr.Slug, domain.PromotionEvent); n != 1 {
 		t.Errorf("promotion events = %d, want 1", n)
 	}
 }
@@ -112,7 +112,7 @@ func TestIngestGroupRecordsEventsAtTheGivenTimestamp(t *testing.T) {
 		t.Fatalf("IngestGroup Member: %v", err)
 	}
 
-	events, err := a.groupsRepo.ListTrackerEvents(a.ctx, tr.ID)
+	events, err := a.groupsRepo.ListTrackerEvents(a.ctx, tr.Slug)
 	if err != nil {
 		t.Fatalf("ListTrackerEvents: %v", err)
 	}

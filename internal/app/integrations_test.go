@@ -12,15 +12,15 @@ import (
 
 // --- qui links ---------------------------------------------------------------------------
 
-func quiURL(trackerID int64) string { return fmt.Sprintf("/api/trackers/%d/qui", trackerID) }
+func quiURL(trackerSlug string) string { return fmt.Sprintf("/api/trackers/%s/qui", trackerSlug) }
 
 func quiLink(urls []string, metrics ...string) map[string]any {
 	return map[string]any{"tracker_urls": urls, "sync_metrics": metrics}
 }
 
-func (e *testEnv) getQuiLink(trackerID int64) domain.QuiTracker {
+func (e *testEnv) getQuiLink(trackerSlug string) domain.QuiTracker {
 	e.t.Helper()
-	rec := e.do(http.MethodGet, quiURL(trackerID), nil)
+	rec := e.do(http.MethodGet, quiURL(trackerSlug), nil)
 	assertStatus(e.t, rec, http.StatusOK)
 	return decodeJSON[domain.QuiTracker](e.t, rec)
 }
@@ -28,25 +28,25 @@ func (e *testEnv) getQuiLink(trackerID int64) domain.QuiTracker {
 func TestQuiLink(t *testing.T) {
 	e := newTestEnv(t)
 	tr := e.seedTracker("one", true)
-	if rec := e.do(http.MethodGet, quiURL(tr.ID), nil); rec.Code != http.StatusNotFound {
+	if rec := e.do(http.MethodGet, quiURL(tr.Slug), nil); rec.Code != http.StatusNotFound {
 		t.Errorf("GET with no link = %d, want 404", rec.Code)
 	}
 
-	assertStatus(t, e.do(http.MethodPost, quiURL(tr.ID), quiLink([]string{"one.example"}, "upload")), http.StatusNoContent)
-	if got := e.getQuiLink(tr.ID); got.TrackerSlug != tr.ID || strings.Join(got.TrackerUrls, ",") != "one.example" || strings.Join(got.SyncMetrics, ",") != "upload" {
+	assertStatus(t, e.do(http.MethodPost, quiURL(tr.Slug), quiLink([]string{"one.example"}, "upload")), http.StatusNoContent)
+	if got := e.getQuiLink(tr.Slug); got.TrackerSlug != tr.Slug || strings.Join(got.TrackerUrls, ",") != "one.example" || strings.Join(got.SyncMetrics, ",") != "upload" {
 		t.Errorf("after POST = %+v", got)
 	}
-	if rec := e.do(http.MethodPost, quiURL(tr.ID), quiLink([]string{"other.example"}, "upload")); rec.Code != http.StatusConflict {
+	if rec := e.do(http.MethodPost, quiURL(tr.Slug), quiLink([]string{"other.example"}, "upload")); rec.Code != http.StatusConflict {
 		t.Errorf("second POST = %d, want 409", rec.Code)
 	}
 
-	assertStatus(t, e.do(http.MethodPut, quiURL(tr.ID), quiLink([]string{"one.example", "two.example"}, "upload", "download")), http.StatusNoContent)
-	if got := e.getQuiLink(tr.ID); strings.Join(got.TrackerUrls, ",") != "one.example,two.example" || strings.Join(got.SyncMetrics, ",") != "upload,download" {
+	assertStatus(t, e.do(http.MethodPut, quiURL(tr.Slug), quiLink([]string{"one.example", "two.example"}, "upload", "download")), http.StatusNoContent)
+	if got := e.getQuiLink(tr.Slug); strings.Join(got.TrackerUrls, ",") != "one.example,two.example" || strings.Join(got.SyncMetrics, ",") != "upload,download" {
 		t.Errorf("after PUT = %+v", got)
 	}
 
-	assertStatus(t, e.do(http.MethodDelete, quiURL(tr.ID), nil), http.StatusNoContent)
-	if rec := e.do(http.MethodGet, quiURL(tr.ID), nil); rec.Code != http.StatusNotFound {
+	assertStatus(t, e.do(http.MethodDelete, quiURL(tr.Slug), nil), http.StatusNoContent)
+	if rec := e.do(http.MethodGet, quiURL(tr.Slug), nil); rec.Code != http.StatusNotFound {
 		t.Errorf("GET after DELETE = %d, want 404", rec.Code)
 	}
 }
@@ -55,8 +55,8 @@ func TestQuiLink(t *testing.T) {
 func TestQuiLinkPutCreates(t *testing.T) {
 	e := newTestEnv(t)
 	tr := e.seedTracker("one", true)
-	assertStatus(t, e.do(http.MethodPut, quiURL(tr.ID), quiLink([]string{"one.example"}, "seeding")), http.StatusNoContent)
-	if got := e.getQuiLink(tr.ID); strings.Join(got.SyncMetrics, ",") != "seeding" {
+	assertStatus(t, e.do(http.MethodPut, quiURL(tr.Slug), quiLink([]string{"one.example"}, "seeding")), http.StatusNoContent)
+	if got := e.getQuiLink(tr.Slug); strings.Join(got.SyncMetrics, ",") != "seeding" {
 		t.Errorf("after PUT = %+v", got)
 	}
 }
@@ -72,7 +72,7 @@ func TestQuiLinkRejected(t *testing.T) {
 		{"no tracker urls", quiLink([]string{}, "upload"), "B59: "},
 		{"no sync metrics", quiLink([]string{"a.example"}), "B59: "},
 		{"unknown sync metric", quiLink([]string{"a.example"}, "karma"), "B59: "},
-		{"other tracker id", map[string]any{"tracker_id": 999, "tracker_urls": []string{"a.example"}, "sync_metrics": []string{"upload"}}, "B15: "},
+		{"other tracker slug", map[string]any{"tracker_slug": "other", "tracker_urls": []string{"a.example"}, "sync_metrics": []string{"upload"}}, "B15: "},
 	}
 	for _, c := range cases {
 		for _, method := range []string{http.MethodPost, http.MethodPut} {
@@ -80,7 +80,7 @@ func TestQuiLinkRejected(t *testing.T) {
 				e := newTestEnv(t)
 				tr := e.seedTracker("one", true)
 				before := e.snapshotTables("qui_trackers")
-				if rec := e.do(method, quiURL(tr.ID), c.body); rec.Code != http.StatusBadRequest {
+				if rec := e.do(method, quiURL(tr.Slug), c.body); rec.Code != http.StatusBadRequest {
 					t.Errorf("%sstatus = %d, want 400", c.bug, rec.Code)
 				}
 				e.assertTablesUnchanged(before)
@@ -93,22 +93,24 @@ func TestQuiLinkUnknownTrackerAndMissingLink(t *testing.T) {
 	e := newTestEnv(t)
 	tr := e.seedTracker("one", true)
 	for _, method := range []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodDelete} {
-		if rec := e.do(method, quiURL(999), quiLink([]string{"a.example"}, "upload")); rec.Code != http.StatusNotFound {
+		if rec := e.do(method, quiURL("missing"), quiLink([]string{"a.example"}, "upload")); rec.Code != http.StatusNotFound {
 			t.Errorf("%s unknown tracker = %d, want 404", method, rec.Code)
 		}
 	}
-	if rec := e.do(http.MethodDelete, quiURL(tr.ID), nil); rec.Code != http.StatusNotFound {
+	if rec := e.do(http.MethodDelete, quiURL(tr.Slug), nil); rec.Code != http.StatusNotFound {
 		t.Errorf("B58: DELETE with no link = %d, want 404", rec.Code)
 	}
 }
 
 // --- prowlarr links ----------------------------------------------------------------------
 
-func prowlarrURL(trackerID int64) string { return fmt.Sprintf("/api/trackers/%d/prowlarr", trackerID) }
+func prowlarrURL(trackerSlug string) string {
+	return fmt.Sprintf("/api/trackers/%s/prowlarr", trackerSlug)
+}
 
-func (e *testEnv) prowlarrIDs(trackerID int64) string {
+func (e *testEnv) prowlarrIDs(trackerSlug string) string {
 	e.t.Helper()
-	rows, err := e.db.Query(`SELECT prowlarr_id FROM prowlarr_indexers WHERE tracker_id = ? ORDER BY prowlarr_id`, trackerID)
+	rows, err := e.db.Query(`SELECT prowlarr_id FROM prowlarr_indexers WHERE tracker_slug = ? ORDER BY prowlarr_id`, trackerSlug)
 	if err != nil {
 		e.t.Fatalf("query prowlarr ids: %v", err)
 	}
@@ -129,25 +131,25 @@ func TestProwlarrLinks(t *testing.T) {
 	e := newTestEnv(t)
 	tr := e.seedTracker("one", true)
 	other := e.seedTracker("two", true)
-	assertStatus(t, e.do(http.MethodPost, prowlarrURL(other.ID), map[string]any{"prowlarr_ids": []int64{9}}), http.StatusNoContent)
+	assertStatus(t, e.do(http.MethodPost, prowlarrURL(other.Slug), map[string]any{"prowlarr_ids": []int64{9}}), http.StatusNoContent)
 
-	assertStatus(t, e.do(http.MethodPost, prowlarrURL(tr.ID), map[string]any{"prowlarr_ids": []int64{1, 2}}), http.StatusNoContent)
-	if got := e.prowlarrIDs(tr.ID); got != "1,2" {
+	assertStatus(t, e.do(http.MethodPost, prowlarrURL(tr.Slug), map[string]any{"prowlarr_ids": []int64{1, 2}}), http.StatusNoContent)
+	if got := e.prowlarrIDs(tr.Slug); got != "1,2" {
 		t.Errorf("after POST = %s, want 1,2", got)
 	}
-	assertStatus(t, e.do(http.MethodPost, prowlarrURL(tr.ID), map[string]any{"prowlarr_ids": []int64{3}}), http.StatusNoContent)
-	if got := e.prowlarrIDs(tr.ID); got != "1,2,3" {
+	assertStatus(t, e.do(http.MethodPost, prowlarrURL(tr.Slug), map[string]any{"prowlarr_ids": []int64{3}}), http.StatusNoContent)
+	if got := e.prowlarrIDs(tr.Slug); got != "1,2,3" {
 		t.Errorf("after adding 3 = %s, want 1,2,3", got)
 	}
-	assertStatus(t, e.do(http.MethodPut, prowlarrURL(tr.ID), map[string]any{"prowlarr_ids": []int64{5}}), http.StatusNoContent)
-	if got := e.prowlarrIDs(tr.ID); got != "5" {
+	assertStatus(t, e.do(http.MethodPut, prowlarrURL(tr.Slug), map[string]any{"prowlarr_ids": []int64{5}}), http.StatusNoContent)
+	if got := e.prowlarrIDs(tr.Slug); got != "5" {
 		t.Errorf("after PUT = %s, want 5", got)
 	}
-	assertStatus(t, e.do(http.MethodDelete, prowlarrURL(tr.ID), nil), http.StatusNoContent)
-	if got := e.prowlarrIDs(tr.ID); got != "" {
+	assertStatus(t, e.do(http.MethodDelete, prowlarrURL(tr.Slug), nil), http.StatusNoContent)
+	if got := e.prowlarrIDs(tr.Slug); got != "" {
 		t.Errorf("after DELETE = %s, want none", got)
 	}
-	if got := e.prowlarrIDs(other.ID); got != "9" {
+	if got := e.prowlarrIDs(other.Slug); got != "9" {
 		t.Errorf("other tracker's links = %s, want 9", got)
 	}
 }
@@ -157,20 +159,20 @@ func TestProwlarrLinks(t *testing.T) {
 func TestProwlarrLinkConflictsAndMissing(t *testing.T) {
 	e := newTestEnv(t)
 	tr := e.seedTracker("one", true)
-	assertStatus(t, e.do(http.MethodPost, prowlarrURL(tr.ID), map[string]any{"prowlarr_ids": []int64{1}}), http.StatusNoContent)
+	assertStatus(t, e.do(http.MethodPost, prowlarrURL(tr.Slug), map[string]any{"prowlarr_ids": []int64{1}}), http.StatusNoContent)
 	before := e.snapshotTables("prowlarr_indexers")
 	for name, ids := range map[string][]int64{"already linked": {1}, "repeated in the request": {2, 2}} {
-		if rec := e.do(http.MethodPost, prowlarrURL(tr.ID), map[string]any{"prowlarr_ids": ids}); rec.Code != http.StatusConflict && rec.Code != http.StatusBadRequest {
+		if rec := e.do(http.MethodPost, prowlarrURL(tr.Slug), map[string]any{"prowlarr_ids": ids}); rec.Code != http.StatusConflict && rec.Code != http.StatusBadRequest {
 			t.Errorf("B58: %s: status = %d, want 409 or 400", name, rec.Code)
 		}
 		e.assertTablesUnchanged(before)
 	}
-	assertStatus(t, e.do(http.MethodDelete, prowlarrURL(tr.ID), nil), http.StatusNoContent)
-	if rec := e.do(http.MethodDelete, prowlarrURL(tr.ID), nil); rec.Code != http.StatusNotFound {
+	assertStatus(t, e.do(http.MethodDelete, prowlarrURL(tr.Slug), nil), http.StatusNoContent)
+	if rec := e.do(http.MethodDelete, prowlarrURL(tr.Slug), nil); rec.Code != http.StatusNotFound {
 		t.Errorf("B58: DELETE with no links = %d, want 404", rec.Code)
 	}
 	for _, method := range []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodDelete} {
-		if rec := e.do(method, prowlarrURL(999), map[string]any{"prowlarr_ids": []int64{1}}); rec.Code != http.StatusNotFound {
+		if rec := e.do(method, prowlarrURL("missing"), map[string]any{"prowlarr_ids": []int64{1}}); rec.Code != http.StatusNotFound {
 			t.Errorf("%s unknown tracker = %d, want 404", method, rec.Code)
 		}
 	}
@@ -181,15 +183,15 @@ func TestProwlarrLinkConflictsAndMissing(t *testing.T) {
 func TestIntegrationsNotConfigured(t *testing.T) {
 	e := newTestEnv(t)
 	tr := e.seedTracker("one", true)
-	assertStatus(t, e.do(http.MethodPost, prowlarrURL(tr.ID), map[string]any{"prowlarr_ids": []int64{1}}), http.StatusNoContent)
-	for _, path := range []string{"/api/prowlarr/indexers", "/api/prowlarr/sync-profiles", prowlarrURL(tr.ID), "/api/qui/trackers-configuration"} {
+	assertStatus(t, e.do(http.MethodPost, prowlarrURL(tr.Slug), map[string]any{"prowlarr_ids": []int64{1}}), http.StatusNoContent)
+	for _, path := range []string{"/api/prowlarr/indexers", "/api/prowlarr/sync-profiles", prowlarrURL(tr.Slug), "/api/qui/trackers-configuration"} {
 		if rec := e.do(http.MethodGet, path, nil); rec.Code != http.StatusBadRequest {
 			t.Errorf("B60: GET %s = %d, want 400", path, rec.Code)
 		}
 	}
 	// with no links there's nothing to ask prowlarr
 	other := e.seedTracker("two", true)
-	rec := e.do(http.MethodGet, prowlarrURL(other.ID), nil)
+	rec := e.do(http.MethodGet, prowlarrURL(other.Slug), nil)
 	assertStatus(t, rec, http.StatusOK)
 	if body := strings.TrimSpace(rec.Body.String()); body != "[]" {
 		t.Errorf("GET with no links = %s, want []", body)

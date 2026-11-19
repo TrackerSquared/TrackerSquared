@@ -7,7 +7,7 @@ import (
 )
 
 // statusOf reads a source's status through both list functions and fails if they disagree.
-func (a *testApp) statusOf(trackerID int64, source domain.DataSource) domain.SourceStatus {
+func (a *testApp) statusOf(trackerSlug string, source domain.DataSource) domain.SourceStatus {
 	a.t.Helper()
 	find := func(sources []*domain.Source) (domain.SourceStatus, bool) {
 		for _, s := range sources {
@@ -17,7 +17,7 @@ func (a *testApp) statusOf(trackerID int64, source domain.DataSource) domain.Sou
 		}
 		return "", false
 	}
-	one, err := a.sources.ListTrackerSources(a.ctx, trackerID)
+	one, err := a.sources.ListTrackerSources(a.ctx, trackerSlug)
 	if err != nil {
 		a.t.Fatalf("ListTrackerSources: %v", err)
 	}
@@ -26,7 +26,7 @@ func (a *testApp) statusOf(trackerID int64, source domain.DataSource) domain.Sou
 		a.t.Fatalf("ListTrackersSources: %v", err)
 	}
 	s1, ok1 := find(one)
-	s2, ok2 := find(all[trackerID])
+	s2, ok2 := find(all[trackerSlug])
 	if !ok1 || !ok2 {
 		a.t.Fatalf("source %s not listed (single: %v, all: %v)", source, ok1, ok2)
 	}
@@ -37,28 +37,28 @@ func (a *testApp) statusOf(trackerID int64, source domain.DataSource) domain.Sou
 }
 
 // pointAgo stores a point synced d ago (whole seconds, so storage doesn't move it).
-func (a *testApp) pointAgo(trackerID int64, source domain.DataSource, d time.Duration) {
+func (a *testApp) pointAgo(trackerSlug string, source domain.DataSource, d time.Duration) {
 	a.t.Helper()
-	a.seedPoint(&domain.DataPoint{TrackerID: trackerID, Timestamp: time.Now().UTC().Add(-d).Truncate(time.Second), DataSource: source, Upload: new(int64(1))})
+	a.seedPoint(&domain.DataPoint{TrackerSlug: trackerSlug, Timestamp: time.Now().UTC().Add(-d).Truncate(time.Second), DataSource: source, Upload: new(int64(1))})
 }
 
 func TestSourceStatusNewWithoutData(t *testing.T) {
 	a := newTestApp(t)
 	empty := a.seedTracker("emp", true)
-	a.seedSource(empty.ID, domain.APISource, 3600)
+	a.seedSource(empty.Slug, domain.APISource, 3600)
 
 	mixed := a.seedTracker("mix", true)
-	a.seedSource(mixed.ID, domain.APISource, 3600)
-	a.seedSource(mixed.ID, domain.UserscriptSource, 3600)
-	a.pointAgo(mixed.ID, domain.UserscriptSource, time.Hour)
+	a.seedSource(mixed.Slug, domain.APISource, 3600)
+	a.seedSource(mixed.Slug, domain.UserscriptSource, 3600)
+	a.pointAgo(mixed.Slug, domain.UserscriptSource, time.Hour)
 
-	if got := a.statusOf(empty.ID, domain.APISource); got != domain.SourceNew {
+	if got := a.statusOf(empty.Slug, domain.APISource); got != domain.SourceNew {
 		t.Errorf("tracker with no data: status = %q, want new", got)
 	}
-	if got := a.statusOf(mixed.ID, domain.APISource); got != domain.SourceNew {
+	if got := a.statusOf(mixed.Slug, domain.APISource); got != domain.SourceNew {
 		t.Errorf("source with no data on a tracker with other data: status = %q, want new", got)
 	}
-	if got := a.statusOf(mixed.ID, domain.UserscriptSource); got != domain.SourceOk {
+	if got := a.statusOf(mixed.Slug, domain.UserscriptSource); got != domain.SourceOk {
 		t.Errorf("synced userscript: status = %q, want ok", got)
 	}
 }
@@ -84,9 +84,9 @@ func TestSourceStatusThresholds(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			a := newTestApp(t)
 			tr := a.seedTracker("sta", true)
-			a.seedSource(tr.ID, c.source, c.freq)
-			a.pointAgo(tr.ID, c.source, c.ago)
-			if got := a.statusOf(tr.ID, c.source); got != c.want {
+			a.seedSource(tr.Slug, c.source, c.freq)
+			a.pointAgo(tr.Slug, c.source, c.ago)
+			if got := a.statusOf(tr.Slug, c.source); got != c.want {
 				t.Errorf("status = %q, want %q", got, c.want)
 			}
 		})
@@ -96,13 +96,13 @@ func TestSourceStatusThresholds(t *testing.T) {
 func TestSourceStatusFollowsSettings(t *testing.T) {
 	a := newTestApp(t)
 	tr := a.seedTracker("sta", true)
-	a.seedSource(tr.ID, domain.UserscriptSource, 3600)
-	a.seedSource(tr.ID, domain.APISource, 3600)
-	a.pointAgo(tr.ID, domain.UserscriptSource, 2*time.Hour)
-	a.pointAgo(tr.ID, domain.APISource, 2*time.Hour)
+	a.seedSource(tr.Slug, domain.UserscriptSource, 3600)
+	a.seedSource(tr.Slug, domain.APISource, 3600)
+	a.pointAgo(tr.Slug, domain.UserscriptSource, 2*time.Hour)
+	a.pointAgo(tr.Slug, domain.APISource, 2*time.Hour)
 
 	for _, src := range []domain.DataSource{domain.UserscriptSource, domain.APISource} {
-		if got := a.statusOf(tr.ID, src); got != domain.SourceOk {
+		if got := a.statusOf(tr.Slug, src); got != domain.SourceOk {
 			t.Errorf("default settings: %s status = %q, want ok", src, got)
 		}
 	}
@@ -114,7 +114,7 @@ func TestSourceStatusFollowsSettings(t *testing.T) {
 		t.Fatalf("UpdateGeneralSettings: %v", err)
 	}
 	for _, src := range []domain.DataSource{domain.UserscriptSource, domain.APISource} {
-		if got := a.statusOf(tr.ID, src); got != domain.SourceStale {
+		if got := a.statusOf(tr.Slug, src); got != domain.SourceStale {
 			t.Errorf("1h warning / 1 failure: %s status = %q, want stale", src, got)
 		}
 	}
@@ -135,9 +135,9 @@ func TestSourceStatusUsesEffectiveFrequency(t *testing.T) {
 		t.Run(c.ago.String(), func(t *testing.T) {
 			a := newTestApp(t, withMinSyncFrequency(time.Hour))
 			tr := a.seedTracker("eff", true)
-			a.seedSource(tr.ID, domain.APISource, 600)
-			a.pointAgo(tr.ID, domain.APISource, c.ago)
-			if got := a.statusOf(tr.ID, domain.APISource); got != c.want {
+			a.seedSource(tr.Slug, domain.APISource, 600)
+			a.pointAgo(tr.Slug, domain.APISource, c.ago)
+			if got := a.statusOf(tr.Slug, domain.APISource); got != c.want {
 				t.Errorf("B11: synced %s ago with frequency 600 (effective 3600): status = %q, want %q", c.ago, got, c.want)
 			}
 		})

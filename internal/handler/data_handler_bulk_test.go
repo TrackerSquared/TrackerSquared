@@ -25,7 +25,7 @@ type bulkEnv struct {
 	mux  http.Handler
 	db   *sql.DB
 	repo *repository.DataPointRepository
-	t1   int64
+	t1   string
 }
 
 func setupBulk(t *testing.T) *bulkEnv {
@@ -36,11 +36,10 @@ func setupBulk(t *testing.T) *bulkEnv {
 	}
 	t.Cleanup(func() { db.Close() })
 
-	res, err := db.Exec(`INSERT INTO trackers (name, url, slug) VALUES ('t', 'https://t.example', 't')`)
-	if err != nil {
+	const t1 = "t"
+	if _, err := db.Exec(`INSERT INTO trackers (name, url, slug) VALUES ('t', 'https://t.example', ?)`, t1); err != nil {
 		t.Fatalf("insert tracker: %v", err)
 	}
-	t1, _ := res.LastInsertId()
 
 	registry, err := tracker.NewRegistry(t.TempDir(), t.TempDir())
 	if err != nil {
@@ -48,7 +47,7 @@ func setupBulk(t *testing.T) *bulkEnv {
 	}
 	transactor := repository.NewTransactor(db)
 	dpRepo := repository.NewDataPointRepository(db, transactor)
-	trackerSvc := service.NewTrackerService(repository.NewTrackerRepository(db), nil, registry, nil, nil)
+	trackerSvc := service.NewTrackerService(repository.NewTrackerRepository(db), nil, registry, nil, nil, nil, transactor)
 	dpSvc := service.NewDataPointService(dpRepo, trackerSvc, nil, nil, nil, nil, transactor)
 
 	mux := http.NewServeMux()
@@ -60,7 +59,7 @@ func (e *bulkEnv) create(t *testing.T, ts time.Time, source domain.DataSource) {
 	t.Helper()
 	up := int64(100)
 	err := e.repo.Create(context.Background(), &domain.DataPoint{
-		TrackerID: e.t1, Timestamp: ts, DataSource: source, Upload: &up,
+		TrackerSlug: e.t1, Timestamp: ts, DataSource: source, Upload: &up,
 	})
 	if err != nil {
 		t.Fatalf("create: %v", err)
@@ -88,8 +87,8 @@ func (e *bulkEnv) post(t *testing.T, body any) *httptest.ResponseRecorder {
 	return rec
 }
 
-func pk(trackerID int64, ts time.Time, source domain.DataSource) domain.DataPK {
-	return domain.DataPK{TrackerID: trackerID, Timestamp: ts, DataSource: source}
+func pk(trackerSlug string, ts time.Time, source domain.DataSource) domain.DataPK {
+	return domain.DataPK{TrackerSlug: trackerSlug, Timestamp: ts, DataSource: source}
 }
 
 func TestBulkDataUpdateSuccessReturnsCount(t *testing.T) {
@@ -164,19 +163,18 @@ func TestBulkDataUpdateSuccessReturnsCount(t *testing.T) {
 // or cleared field apart from "nothing happened".
 func (e *bulkEnv) rows(t *testing.T) []string {
 	t.Helper()
-	rows, err := e.db.Query(`SELECT tracker_id, timestamp, source, quote(upload) FROM data_points ORDER BY 1, 2, 3`)
+	rows, err := e.db.Query(`SELECT tracker_slug, timestamp, source, quote(upload) FROM data_points ORDER BY 1, 2, 3`)
 	if err != nil {
 		t.Fatalf("rows: %v", err)
 	}
 	defer rows.Close()
 	var out []string
 	for rows.Next() {
-		var id int64
-		var ts, source, upload string
+		var id, ts, source, upload string
 		if err := rows.Scan(&id, &ts, &source, &upload); err != nil {
 			t.Fatalf("rows scan: %v", err)
 		}
-		out = append(out, fmt.Sprintf("%d|%s|%s|%s", id, ts, source, upload))
+		out = append(out, fmt.Sprintf("%s|%s|%s|%s", id, ts, source, upload))
 	}
 	if err := rows.Err(); err != nil {
 		t.Fatalf("rows: %v", err)
@@ -286,7 +284,7 @@ func TestBulkDataUpdateFailureReturnsFailedPoint(t *testing.T) {
 			want := tt.wantPoint(e)
 			if resp.FailedPoint == nil {
 				t.Errorf("response missing failed_point: %s", rec.Body)
-			} else if fp := resp.FailedPoint; fp.TrackerID != want.TrackerID || fp.DataSource != want.DataSource || !fp.Timestamp.Equal(want.Timestamp) {
+			} else if fp := resp.FailedPoint; fp.TrackerSlug != want.TrackerSlug || fp.DataSource != want.DataSource || !fp.Timestamp.Equal(want.Timestamp) {
 				t.Errorf("failed_point = %+v, want %+v", *fp, want)
 			}
 			assertFailedPointIsKeyOnly(t, rec.Body.Bytes())
@@ -313,7 +311,7 @@ func assertFailedPointIsKeyOnly(t *testing.T, body []byte) {
 		t.Fatalf("decode %s: %v", body, err)
 	}
 	keys := slices.Sorted(maps.Keys(raw.FailedPoint))
-	if want := []string{"source", "timestamp", "tracker_id"}; !slices.Equal(keys, want) {
+	if want := []string{"source", "timestamp", "tracker_slug"}; !slices.Equal(keys, want) {
 		t.Errorf("failed_point keys = %v, want %v", keys, want)
 	}
 }

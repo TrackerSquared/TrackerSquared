@@ -23,7 +23,7 @@ import (
 func member(name string, daysAgo int, group string, groups []domain.UserGroup) domain.Snapshot {
 	joined := time.Now().UTC().Add(-time.Duration(daysAgo) * pDay)
 	tr := &domain.Tracker{
-		ID: int64(len(name)), Name: "my " + name, JoinDate: &joined,
+		Slug: name, Name: "my " + name, JoinDate: &joined,
 		Definition: domain.Definition{Name: name, UserGroups: groups},
 	}
 	if group != "" {

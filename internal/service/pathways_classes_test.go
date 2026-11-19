@@ -56,7 +56,7 @@ func TestRouteProgressionFallbackClassesNotHeld(t *testing.T) {
 
 	snap := lstSnapshot(30, "", lstPoint())
 	snap.Tracker.Definition = domain.Definition{Name: "Aither", UserGroups: def}
-	snap.Tracker.GroupEvent = &domain.GroupEvent{TrackerID: 1, ToGroup: "User"}
+	snap.Tracker.GroupEvent = &domain.GroupEvent{TrackerSlug: "lst", ToGroup: "User"}
 
 	rp := routeProgression(t, snap, domain.Route{Invite: domain.Invite{InviteForums: true}, ReqGroups: reqGroups})
 	for _, g := range rp.GroupProgression {

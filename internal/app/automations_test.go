@@ -25,10 +25,10 @@ func ratioBelow(amount string) map[string]any {
 	return map[string]any{"operator": "<", "metric": "ratio", "amount": amount}
 }
 
-func automationBody(trigger map[string]any, trackerIDs ...int64) map[string]any {
+func automationBody(trigger map[string]any, trackerSlugs ...string) map[string]any {
 	body := map[string]any{"name": "auto", "is_enabled": true, "cooldown_seconds": 3600, "trigger": trigger, "actions": []any{sendAction()}}
-	if trackerIDs != nil {
-		body["tracker_ids"] = trackerIDs
+	if trackerSlugs != nil {
+		body["tracker_slugs"] = trackerSlugs
 	}
 	return body
 }
@@ -63,10 +63,10 @@ func (e *testEnv) getAutomation(id int64) automationJSON {
 	return decodeJSON[automationJSON](e.t, rec)
 }
 
-func linkedTrackers(a automationJSON) []int64 {
-	ids := []int64{}
+func linkedTrackers(a automationJSON) []string {
+	ids := []string{}
 	for _, t := range a.Trackers {
-		ids = append(ids, t.TrackerID)
+		ids = append(ids, t.TrackerSlug)
 	}
 	slices.Sort(ids)
 	return ids
@@ -90,7 +90,7 @@ func (e *testEnv) automationJobs() []*domain.Job {
 func TestCreateAutomation(t *testing.T) {
 	e := newTestEnv(t)
 	t1, t2 := e.seedTracker("one", true), e.seedTracker("two", true)
-	created := e.createAutomation(automationBody(ratioBelow("1"), t1.ID, t2.ID))
+	created := e.createAutomation(automationBody(ratioBelow("1"), t1.Slug, t2.Slug))
 	if created.ID == 0 {
 		t.Fatalf("created automation has no id: %+v", created)
 	}
@@ -99,14 +99,14 @@ func TestCreateAutomation(t *testing.T) {
 	if got.Name != "auto" || !got.IsEnabled || got.CooldownSeconds != 3600 || got.Trigger.Metric != domain.Ratio || len(got.Actions) != 1 {
 		t.Errorf("GET = %+v, want what was posted", got)
 	}
-	if ids := linkedTrackers(got); !slices.Equal(ids, []int64{t1.ID, t2.ID}) {
-		t.Errorf("linked trackers = %v, want [%d %d]", ids, t1.ID, t2.ID)
+	if ids := linkedTrackers(got); !slices.Equal(ids, []string{t1.Slug, t2.Slug}) {
+		t.Errorf("linked trackers = %v, want [%s %s]", ids, t1.Slug, t2.Slug)
 	}
 	for _, tr := range []*domain.Tracker{t1, t2} {
-		rec := e.do(http.MethodGet, fmt.Sprintf("/api/trackers/%d/automations", tr.ID), nil)
+		rec := e.do(http.MethodGet, fmt.Sprintf("/api/trackers/%s/automations", tr.Slug), nil)
 		assertStatus(t, rec, http.StatusOK)
 		if list := decodeJSON[[]automationJSON](t, rec); len(list) != 1 || list[0].ID != created.ID {
-			t.Errorf("tracker %d automations = %+v, want just %d", tr.ID, list, created.ID)
+			t.Errorf("tracker %s automations = %+v, want just %d", tr.Slug, list, created.ID)
 		}
 	}
 	if jobs := e.automationJobs(); len(jobs) != 0 {
@@ -120,7 +120,7 @@ func TestCreateAutomationEmptyGroupIsValid(t *testing.T) {
 		t.Run(op, func(t *testing.T) {
 			e := newTestEnv(t)
 			tr := e.seedTracker("one", true)
-			e.createAutomation(automationBody(map[string]any{"operator": op, "triggers": []any{}}, tr.ID))
+			e.createAutomation(automationBody(map[string]any{"operator": op, "triggers": []any{}}, tr.Slug))
 		})
 	}
 }
@@ -130,53 +130,53 @@ func TestCreateAutomationRejected(t *testing.T) {
 	future := time.Now().UTC().Add(time.Hour).Format(time.RFC3339)
 	cases := []struct {
 		name string
-		body func(trackerID int64) any
+		body func(trackerSlug string) any
 		bug  string
 	}{
-		{"malformed json", func(int64) any { return `{"name":` }, ""},
-		{"unknown field", func(id int64) any { b := automationBody(ratioBelow("1"), id); b["colour"] = "red"; return b }, ""},
-		{"no tracker_ids", func(int64) any { return automationBody(ratioBelow("1")) }, "B16: "},
-		{"empty tracker_ids", func(int64) any { return automationBody(ratioBelow("1"), []int64{}...) }, "B16: "},
-		{"unknown tracker", func(id int64) any { return automationBody(ratioBelow("1"), id, 999) }, "B16: "},
-		{"server-set id", func(id int64) any { b := automationBody(ratioBelow("1"), id); b["id"] = 42; return b }, "B15: "},
-		{"server-set trackers", func(id int64) any {
-			b := automationBody(ratioBelow("1"), id)
-			b["trackers"] = []any{map[string]any{"tracker_id": id}}
+		{"malformed json", func(string) any { return `{"name":` }, ""},
+		{"unknown field", func(slug string) any { b := automationBody(ratioBelow("1"), slug); b["colour"] = "red"; return b }, ""},
+		{"no tracker_slugs", func(string) any { return automationBody(ratioBelow("1")) }, "B16: "},
+		{"empty tracker_slugs", func(string) any { return automationBody(ratioBelow("1"), []string{}...) }, "B16: "},
+		{"unknown tracker", func(slug string) any { return automationBody(ratioBelow("1"), slug, "missing") }, "B16: "},
+		{"server-set id", func(slug string) any { b := automationBody(ratioBelow("1"), slug); b["id"] = 42; return b }, "B15: "},
+		{"server-set trackers", func(slug string) any {
+			b := automationBody(ratioBelow("1"), slug)
+			b["trackers"] = []any{map[string]any{"tracker_slug": slug}}
 			return b
 		}, "B15: "},
-		{"unknown operator", func(id int64) any {
-			return automationBody(map[string]any{"operator": "~=", "metric": "ratio", "amount": "1"}, id)
+		{"unknown operator", func(slug string) any {
+			return automationBody(map[string]any{"operator": "~=", "metric": "ratio", "amount": "1"}, slug)
 		}, "B30: "},
-		{"unknown metric", func(id int64) any {
-			return automationBody(map[string]any{"operator": "<", "metric": "karma", "amount": "1"}, id)
+		{"unknown metric", func(slug string) any {
+			return automationBody(map[string]any{"operator": "<", "metric": "karma", "amount": "1"}, slug)
 		}, "B30: "},
-		{"comparison without amount", func(id int64) any {
-			return automationBody(map[string]any{"operator": "<", "metric": "ratio"}, id)
+		{"comparison without amount", func(slug string) any {
+			return automationBody(map[string]any{"operator": "<", "metric": "ratio"}, slug)
 		}, "B30: "},
-		{"non-numeric amount", func(id int64) any { return automationBody(ratioBelow("lots"), id) }, "B30: "},
-		{"NOT with two children", func(id int64) any {
-			return automationBody(map[string]any{"operator": "NOT", "triggers": []any{ratioBelow("1"), ratioBelow("2")}}, id)
+		{"non-numeric amount", func(slug string) any { return automationBody(ratioBelow("lots"), slug) }, "B30: "},
+		{"NOT with two children", func(slug string) any {
+			return automationBody(map[string]any{"operator": "NOT", "triggers": []any{ratioBelow("1"), ratioBelow("2")}}, slug)
 		}, "B30: "},
-		{"invalid child inside AND", func(id int64) any {
-			return automationBody(map[string]any{"operator": "AND", "triggers": []any{ratioBelow("1"), ratioBelow("lots")}}, id)
+		{"invalid child inside AND", func(slug string) any {
+			return automationBody(map[string]any{"operator": "AND", "triggers": []any{ratioBelow("1"), ratioBelow("lots")}}, slug)
 		}, "B30: "},
-		{"change without child", func(id int64) any {
-			return automationBody(map[string]any{"operator": "change", "amount": "1d"}, id)
+		{"change without child", func(slug string) any {
+			return automationBody(map[string]any{"operator": "change", "amount": "1d"}, slug)
 		}, "B30: "},
-		{"change with bad duration", func(id int64) any {
-			return automationBody(map[string]any{"operator": "change", "amount": "soon", "triggers": []any{ratioBelow("1")}}, id)
+		{"change with bad duration", func(slug string) any {
+			return automationBody(map[string]any{"operator": "change", "amount": "soon", "triggers": []any{ratioBelow("1")}}, slug)
 		}, "B30: "},
-		{"change with empty amount", func(id int64) any {
-			return automationBody(map[string]any{"operator": "change", "amount": "", "triggers": []any{ratioBelow("1")}}, id)
+		{"change with empty amount", func(slug string) any {
+			return automationBody(map[string]any{"operator": "change", "amount": "", "triggers": []any{ratioBelow("1")}}, slug)
 		}, ""},
-		{"nested change with empty amount", func(id int64) any {
-			return automationBody(map[string]any{"operator": "AND", "triggers": []any{map[string]any{"operator": "change", "amount": "", "triggers": []any{ratioBelow("1")}}}}, id)
+		{"nested change with empty amount", func(slug string) any {
+			return automationBody(map[string]any{"operator": "AND", "triggers": []any{map[string]any{"operator": "change", "amount": "", "triggers": []any{ratioBelow("1")}}}}, slug)
 		}, ""},
-		{"trigger_time with bad date", func(id int64) any {
-			return automationBody(map[string]any{"operator": ">=", "metric": "trigger_time", "amount": "tomorrow"}, id)
+		{"trigger_time with bad date", func(slug string) any {
+			return automationBody(map[string]any{"operator": ">=", "metric": "trigger_time", "amount": "tomorrow"}, slug)
 		}, "B30: "},
-		{"trigger_time as a change", func(id int64) any {
-			return automationBody(map[string]any{"operator": "change", "amount": "1d", "triggers": []any{map[string]any{"operator": ">=", "metric": "trigger_time", "amount": future}}}, id)
+		{"trigger_time as a change", func(slug string) any {
+			return automationBody(map[string]any{"operator": "change", "amount": "1d", "triggers": []any{map[string]any{"operator": ">=", "metric": "trigger_time", "amount": future}}}, slug)
 		}, "B30: "},
 	}
 	for _, c := range cases {
@@ -184,7 +184,7 @@ func TestCreateAutomationRejected(t *testing.T) {
 			e := newTestEnv(t)
 			tr := e.seedTracker("one", true)
 			before := e.snapshotTables(automationTables...)
-			rec := e.do(http.MethodPost, "/api/automations", c.body(tr.ID))
+			rec := e.do(http.MethodPost, "/api/automations", c.body(tr.Slug))
 			if rec.Code != http.StatusBadRequest && (c.name != "unknown tracker" || rec.Code != http.StatusNotFound) {
 				t.Errorf("%sstatus = %d, want 400; body: %s", c.bug, rec.Code, strings.TrimSpace(rec.Body.String()))
 			}
@@ -197,15 +197,15 @@ func TestCreateAutomationRejected(t *testing.T) {
 func TestPatchAutomation(t *testing.T) {
 	e := newTestEnv(t)
 	tr := e.seedTracker("one", true)
-	created := e.createAutomation(automationBody(ratioBelow("1"), tr.ID))
+	created := e.createAutomation(automationBody(ratioBelow("1"), tr.Slug))
 
 	assertStatus(t, e.do(http.MethodPatch, autoURL(created.ID), map[string]any{"name": "renamed"}), http.StatusNoContent)
 	got := e.getAutomation(created.ID)
 	if got.Name != "renamed" || !got.IsEnabled || got.CooldownSeconds != 3600 || got.Trigger.Metric != domain.Ratio || len(got.Actions) != 1 {
 		t.Errorf("after renaming: %+v, want only the name changed", got)
 	}
-	if ids := linkedTrackers(got); !slices.Equal(ids, []int64{tr.ID}) {
-		t.Errorf("linked trackers = %v, want [%d]", ids, tr.ID)
+	if ids := linkedTrackers(got); !slices.Equal(ids, []string{tr.Slug}) {
+		t.Errorf("linked trackers = %v, want [%s]", ids, tr.Slug)
 	}
 
 	assertStatus(t, e.do(http.MethodPatch, autoURL(created.ID), map[string]any{"is_enabled": false, "cooldown_seconds": 60}), http.StatusNoContent)
@@ -227,7 +227,7 @@ func TestPatchAutomationRejectsInvalidTrigger(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			e := newTestEnv(t)
 			tr := e.seedTracker("one", true)
-			created := e.createAutomation(automationBody(ratioBelow("1"), tr.ID))
+			created := e.createAutomation(automationBody(ratioBelow("1"), tr.Slug))
 			before := e.snapshotTables(automationTables...)
 			rec := e.do(http.MethodPatch, autoURL(created.ID), map[string]any{"trigger": trigger})
 			if rec.Code != http.StatusBadRequest {
@@ -247,7 +247,7 @@ func TestTriggerTimeAutomationJob(t *testing.T) {
 	timeTrigger := func(at time.Time) map[string]any {
 		return map[string]any{"operator": ">=", "metric": "trigger_time", "amount": at.Format(time.RFC3339)}
 	}
-	created := e.createAutomation(automationBody(timeTrigger(first), tr.ID))
+	created := e.createAutomation(automationBody(timeTrigger(first), tr.Slug))
 
 	check := func(when string, want time.Time) {
 		t.Helper()
@@ -274,8 +274,8 @@ func TestDeleteAutomation(t *testing.T) {
 	e := newTestEnv(t)
 	tr := e.seedTracker("one", true)
 	at := time.Now().UTC().Add(time.Hour).Format(time.RFC3339)
-	created := e.createAutomation(automationBody(map[string]any{"operator": ">=", "metric": "trigger_time", "amount": at}, tr.ID))
-	other := e.createAutomation(automationBody(ratioBelow("1"), tr.ID))
+	created := e.createAutomation(automationBody(map[string]any{"operator": ">=", "metric": "trigger_time", "amount": at}, tr.Slug))
+	other := e.createAutomation(automationBody(ratioBelow("1"), tr.Slug))
 
 	assertStatus(t, e.do(http.MethodDelete, autoURL(created.ID), nil), http.StatusNoContent)
 	if n := e.rowCount("automations", "id = ?", created.ID); n != 0 {
@@ -296,7 +296,7 @@ func TestDeleteAutomation(t *testing.T) {
 func TestUnknownAutomationIsNotFound(t *testing.T) {
 	e := newTestEnv(t)
 	tr := e.seedTracker("one", true)
-	e.createAutomation(automationBody(ratioBelow("1"), tr.ID))
+	e.createAutomation(automationBody(ratioBelow("1"), tr.Slug))
 	routes := []struct {
 		method, path string
 		body         any
@@ -305,9 +305,9 @@ func TestUnknownAutomationIsNotFound(t *testing.T) {
 		{http.MethodPatch, autoURL(999), map[string]any{"name": "x"}},
 		{http.MethodDelete, autoURL(999), nil},
 		{http.MethodPost, autoURL(999) + "/test", nil},
-		{http.MethodPost, autoURL(999) + "/trackers", map[string]any{"tracker_ids": []int64{tr.ID}}},
-		{http.MethodPut, autoURL(999) + "/trackers", map[string]any{"tracker_ids": []int64{tr.ID}}},
-		{http.MethodDelete, autoURL(999) + fmt.Sprintf("/trackers/%d", tr.ID), nil},
+		{http.MethodPost, autoURL(999) + "/trackers", map[string]any{"tracker_slugs": []string{tr.Slug}}},
+		{http.MethodPut, autoURL(999) + "/trackers", map[string]any{"tracker_slugs": []string{tr.Slug}}},
+		{http.MethodDelete, autoURL(999) + fmt.Sprintf("/trackers/%s", tr.Slug), nil},
 	}
 	for _, r := range routes {
 		t.Run(r.method+" "+r.path, func(t *testing.T) {
@@ -330,20 +330,20 @@ func TestUnknownAutomationIsNotFound(t *testing.T) {
 func TestAutomationTrackerLinks(t *testing.T) {
 	e := newTestEnv(t)
 	t1, t2, t3 := e.seedTracker("one", true), e.seedTracker("two", true), e.seedTracker("three", true)
-	created := e.createAutomation(automationBody(ratioBelow("1"), t1.ID))
-	links := func() []int64 { return linkedTrackers(e.getAutomation(created.ID)) }
+	created := e.createAutomation(automationBody(ratioBelow("1"), t1.Slug))
+	links := func() []string { return linkedTrackers(e.getAutomation(created.ID)) }
 
-	assertStatus(t, e.do(http.MethodPost, autoURL(created.ID)+"/trackers", map[string]any{"tracker_ids": []int64{t2.ID}}), http.StatusNoContent)
-	if got := links(); !slices.Equal(got, []int64{t1.ID, t2.ID}) {
-		t.Errorf("after adding: links = %v, want [%d %d]", got, t1.ID, t2.ID)
+	assertStatus(t, e.do(http.MethodPost, autoURL(created.ID)+"/trackers", map[string]any{"tracker_slugs": []string{t2.Slug}}), http.StatusNoContent)
+	if got := links(); !slices.Equal(got, []string{t1.Slug, t2.Slug}) {
+		t.Errorf("after adding: links = %v, want [%s %s]", got, t1.Slug, t2.Slug)
 	}
 
-	assertStatus(t, e.do(http.MethodPut, autoURL(created.ID)+"/trackers", map[string]any{"tracker_ids": []int64{t3.ID}}), http.StatusNoContent)
-	if got := links(); !slices.Equal(got, []int64{t3.ID}) {
-		t.Errorf("after replacing: links = %v, want [%d]", got, t3.ID)
+	assertStatus(t, e.do(http.MethodPut, autoURL(created.ID)+"/trackers", map[string]any{"tracker_slugs": []string{t3.Slug}}), http.StatusNoContent)
+	if got := links(); !slices.Equal(got, []string{t3.Slug}) {
+		t.Errorf("after replacing: links = %v, want [%s]", got, t3.Slug)
 	}
 
-	rec := e.do(http.MethodDelete, autoURL(created.ID)+fmt.Sprintf("/trackers/%d", t3.ID), nil)
+	rec := e.do(http.MethodDelete, autoURL(created.ID)+fmt.Sprintf("/trackers/%s", t3.Slug), nil)
 	if rec.Code < 200 || rec.Code > 299 {
 		t.Errorf("unlink status = %d, want 2xx", rec.Code)
 	}
@@ -352,15 +352,15 @@ func TestAutomationTrackerLinks(t *testing.T) {
 	}
 }
 
-// B16: replacing or adding links with one bad tracker id changes nothing.
+// B16: replacing or adding links with one unknown tracker slug changes nothing.
 func TestAutomationLinksWithUnknownTrackerChangeNothing(t *testing.T) {
 	for _, method := range []string{http.MethodPost, http.MethodPut} {
 		t.Run(method, func(t *testing.T) {
 			e := newTestEnv(t)
 			t1, t2 := e.seedTracker("one", true), e.seedTracker("two", true)
-			created := e.createAutomation(automationBody(ratioBelow("1"), t1.ID))
+			created := e.createAutomation(automationBody(ratioBelow("1"), t1.Slug))
 			before := e.snapshotTables(automationTables...)
-			rec := e.do(method, autoURL(created.ID)+"/trackers", map[string]any{"tracker_ids": []int64{t2.ID, 999}})
+			rec := e.do(method, autoURL(created.ID)+"/trackers", map[string]any{"tracker_slugs": []string{t2.Slug, "missing"}})
 			if rec.Code != http.StatusBadRequest && rec.Code != http.StatusNotFound {
 				t.Errorf("B16: status = %d, want 400 or 404", rec.Code)
 			}
@@ -373,8 +373,8 @@ func TestAutomationLinksWithUnknownTrackerChangeNothing(t *testing.T) {
 func TestTestAutomationRunsActions(t *testing.T) {
 	e := newTestEnv(t)
 	tr := e.seedTracker("one", true)
-	created := e.createAutomation(automationBody(ratioBelow("1"), tr.ID))
-	rec := e.do(http.MethodPost, autoURL(created.ID)+fmt.Sprintf("/test?tracker_id=%d", tr.ID), nil)
+	created := e.createAutomation(automationBody(ratioBelow("1"), tr.Slug))
+	rec := e.do(http.MethodPost, autoURL(created.ID)+fmt.Sprintf("/test?tracker_slug=%s", tr.Slug), nil)
 	if rec.Code < 200 || rec.Code > 299 {
 		t.Fatalf("status = %d, want 2xx; body: %s", rec.Code, rec.Body.String())
 	}
@@ -391,20 +391,20 @@ func TestTestAutomationRunsActions(t *testing.T) {
 func TestReplaceAutomationLinksKeepsLastTriggered(t *testing.T) {
 	e := newTestEnv(t)
 	t1, t2 := e.seedTracker("one", true), e.seedTracker("two", true)
-	created := e.createAutomation(automationBody(ratioBelow("1"), t1.ID))
+	created := e.createAutomation(automationBody(ratioBelow("1"), t1.Slug))
 	fired := time.Now().UTC().Add(-time.Minute).Truncate(time.Second)
 	if _, err := e.db.Exec(`UPDATE automations_trackers SET last_triggered = ? WHERE automation_id = ?`, fired.Format(time.DateTime), created.ID); err != nil {
 		t.Fatalf("set last_triggered: %v", err)
 	}
 
-	assertStatus(t, e.do(http.MethodPut, autoURL(created.ID)+"/trackers", map[string]any{"tracker_ids": []int64{t1.ID, t2.ID}}), http.StatusNoContent)
+	assertStatus(t, e.do(http.MethodPut, autoURL(created.ID)+"/trackers", map[string]any{"tracker_slugs": []string{t1.Slug, t2.Slug}}), http.StatusNoContent)
 	for _, link := range e.getAutomation(created.ID).Trackers {
 		want := time.Time{}
-		if link.TrackerID == t1.ID {
+		if link.TrackerSlug == t1.Slug {
 			want = fired
 		}
 		if !link.LastTriggered.Equal(want) {
-			t.Errorf("B48: tracker %d last_triggered = %v, want %v", link.TrackerID, link.LastTriggered, want)
+			t.Errorf("B48: tracker %s last_triggered = %v, want %v", link.TrackerSlug, link.LastTriggered, want)
 		}
 	}
 }
@@ -430,7 +430,7 @@ func TestAutomationTriggerRoundTripsThroughAPI(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			e := newTestEnv(t)
 			tr := e.seedTracker("one", true)
-			created := e.createAutomation(automationBody(trigger, tr.ID))
+			created := e.createAutomation(automationBody(trigger, tr.Slug))
 			want, _ := json.Marshal(trigger)
 			for _, got := range []automationJSON{created, e.getAutomation(created.ID)} {
 				if js, _ := json.Marshal(got.Trigger); !jsonEqual(t, js, want) {
@@ -468,10 +468,10 @@ func TestAutomationRejectsInvalidActions(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			e := newTestEnv(t)
 			tr := e.seedTracker("one", true)
-			created := e.createAutomation(automationBody(ratioBelow("1"), tr.ID))
+			created := e.createAutomation(automationBody(ratioBelow("1"), tr.Slug))
 			before := e.snapshotTables(automationTables...)
 
-			body := automationBody(ratioBelow("1"), tr.ID)
+			body := automationBody(ratioBelow("1"), tr.Slug)
 			body["actions"] = []any{sendAction(), action}
 			if rec := e.do(http.MethodPost, "/api/automations", body); rec.Code != http.StatusBadRequest {
 				t.Errorf("B51: POST status = %d, want 400", rec.Code)
@@ -489,7 +489,7 @@ func TestAutomationRejectsInvalidActions(t *testing.T) {
 func TestPatchAutomationToChangeOverOneMinute(t *testing.T) {
 	e := newTestEnv(t)
 	tr := e.seedTracker("one", true)
-	created := e.createAutomation(automationBody(ratioBelow("1"), tr.ID))
+	created := e.createAutomation(automationBody(ratioBelow("1"), tr.Slug))
 	trigger := map[string]any{"operator": "change", "amount": "1m", "triggers": []any{map[string]any{"operator": ">", "metric": "tokens", "amount": "3"}}}
 
 	assertStatus(t, e.do(http.MethodPatch, autoURL(created.ID), map[string]any{"trigger": trigger}), http.StatusNoContent)
@@ -497,7 +497,7 @@ func TestPatchAutomationToChangeOverOneMinute(t *testing.T) {
 	if js, _ := json.Marshal(e.getAutomation(created.ID).Trigger); !jsonEqual(t, js, want) {
 		t.Errorf("trigger = %s, want %s", js, want)
 	}
-	for _, url := range []string{"/api/automations", fmt.Sprintf("/api/trackers/%d/automations", tr.ID)} {
+	for _, url := range []string{"/api/automations", fmt.Sprintf("/api/trackers/%s/automations", tr.Slug)} {
 		rec := e.do(http.MethodGet, url, nil)
 		assertStatus(t, rec, http.StatusOK)
 		if list := decodeJSON[[]automationJSON](t, rec); len(list) != 1 || list[0].ID != created.ID {
@@ -511,8 +511,8 @@ func TestPatchAutomationToChangeOverOneMinute(t *testing.T) {
 func TestListAutomations(t *testing.T) {
 	e := newTestEnv(t)
 	t1, t2 := e.seedTracker("one", true), e.seedTracker("two", true)
-	a1 := e.createAutomation(automationBody(ratioBelow("1"), t1.ID))
-	a2 := e.createAutomation(automationBody(map[string]any{"operator": "change", "amount": "1d", "triggers": []any{ratioBelow("2")}}, t1.ID, t2.ID))
+	a1 := e.createAutomation(automationBody(ratioBelow("1"), t1.Slug))
+	a2 := e.createAutomation(automationBody(map[string]any{"operator": "change", "amount": "1d", "triggers": []any{ratioBelow("2")}}, t1.Slug, t2.Slug))
 
 	rec := e.do(http.MethodGet, "/api/automations", nil)
 	assertStatus(t, rec, http.StatusOK)
@@ -537,8 +537,8 @@ func TestListAutomations(t *testing.T) {
 			t.Errorf("listed automation %d = %s, want the same as GET by id: %s", want.ID, gotJS, singleJS)
 		}
 	}
-	if ids := linkedTrackers(byID[a2.ID]); !slices.Equal(ids, []int64{t1.ID, t2.ID}) {
-		t.Errorf("listed automation %d trackers = %v, want [%d %d]", a2.ID, ids, t1.ID, t2.ID)
+	if ids := linkedTrackers(byID[a2.ID]); !slices.Equal(ids, []string{t1.Slug, t2.Slug}) {
+		t.Errorf("listed automation %d trackers = %v, want [%s %s]", a2.ID, ids, t1.Slug, t2.Slug)
 	}
 }
 

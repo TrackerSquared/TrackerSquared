@@ -187,9 +187,9 @@ func TestAPIKeysScopedKeyIsForbiddenElsewhere(t *testing.T) {
 	e := newKeysEnv(t)
 	tr := e.seedTracker("abc", true)
 	_, key := e.mustKey(domain.TrackersReadScope)
-	assertStatus(t, e.doWithKey(key, http.MethodDelete, fmt.Sprintf("/api/trackers/%d", tr.ID), nil), http.StatusForbidden)
+	assertStatus(t, e.doWithKey(key, http.MethodDelete, fmt.Sprintf("/api/trackers/%s", tr.Slug), nil), http.StatusForbidden)
 	assertStatus(t, e.doWithKey(key, http.MethodGet, "/api/settings", nil), http.StatusForbidden)
-	if _, err := e.trackers.GetTrackerByID(e.ctx, tr.ID); err != nil {
+	if _, err := e.trackers.GetTracker(e.ctx, tr.Slug); err != nil {
 		t.Errorf("tracker removed by a read-only key: %v", err)
 	}
 }
@@ -208,8 +208,8 @@ func TestAPIKeysIngestKeyReachesNothingElse(t *testing.T) {
 	for name, key := range map[string]string{"userscript key": userscriptKey, "manual ingest key": manualKey} {
 		for _, c := range []struct{ method, path string }{
 			{http.MethodGet, "/api/trackers"},
-			{http.MethodGet, fmt.Sprintf("/api/trackers/%d", tr.ID)},
-			{http.MethodDelete, fmt.Sprintf("/api/trackers/%d", tr.ID)},
+			{http.MethodGet, fmt.Sprintf("/api/trackers/%s", tr.Slug)},
+			{http.MethodDelete, fmt.Sprintf("/api/trackers/%s", tr.Slug)},
 			{http.MethodGet, "/api/settings"},
 			{http.MethodGet, "/api/auth/me"},
 		} {
@@ -218,7 +218,7 @@ func TestAPIKeysIngestKeyReachesNothingElse(t *testing.T) {
 			})
 		}
 	}
-	if _, err := e.trackers.GetTrackerByID(e.ctx, tr.ID); err != nil {
+	if _, err := e.trackers.GetTracker(e.ctx, tr.Slug); err != nil {
 		t.Errorf("tracker removed by an ingest key: %v", err)
 	}
 }
@@ -257,7 +257,7 @@ func TestAPIKeysBadKeyWithSessionIsUnauthorized(t *testing.T) {
 func TestIngestKeyForAnotherTrackerIsForbidden(t *testing.T) {
 	e := newIngestEnv(t)
 	other := e.seedTracker("other", true)
-	e.seedSource(other.ID, domain.UserscriptSource, 3600)
+	e.seedSource(other.Slug, domain.UserscriptSource, 3600)
 
 	rec := e.doWithKey(e.key, http.MethodPost, "/api/trackers/other/ingest", success(ingestBase, nil))
 	assertStatus(t, rec, http.StatusForbidden)
@@ -299,7 +299,7 @@ func TestIngestRefusesSessionCookie(t *testing.T) {
 func TestDownloadedUserscriptKeyCanIngest(t *testing.T) {
 	e := newKeysEnv(t)
 	tr := e.seedTracker("blutopia", true)
-	e.seedSource(tr.ID, domain.UserscriptSource, 3600)
+	e.seedSource(tr.Slug, domain.UserscriptSource, 3600)
 
 	rec := e.withSession(http.MethodPost, "/api/auth/keys/userscripts", map[string]string{"slug": "blutopia"})
 	assertStatus(t, rec, http.StatusCreated)
