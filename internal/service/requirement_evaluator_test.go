@@ -654,7 +654,7 @@ func TestProgressionUserGroupFromGroupEvents(t *testing.T) {
 		{Name: "User perks", Tier: 5, Requirements: domain.Requirements{UserGroup: new("User")}},
 	}
 	a, tr := progressionFixture(t, groups...)
-	if _, err := a.groups.IngestGroup(a.ctx, "Member", tr); err != nil {
+	if _, err := a.groups.IngestGroup(a.ctx, "Member", tr, time.Now()); err != nil {
 		t.Fatalf("IngestGroup: %v", err)
 	}
 	def := tr.Definition

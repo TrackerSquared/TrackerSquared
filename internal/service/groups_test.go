@@ -4,6 +4,7 @@ import (
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 	"strings"
 	"testing"
+	"time"
 )
 
 // IngestGroup records the group change and hands back the notification for the caller to
@@ -30,8 +31,10 @@ func TestIngestGroupReturnsNotificationForChanges(t *testing.T) {
 		{"promotion", "Member", "Promotion", "from User to Member"},
 		{"demotion", "User", "Demotion", "from Member to User"},
 	}
-	for _, s := range steps {
-		notif, err := a.groups.IngestGroup(a.ctx, s.group, tr)
+	// Each step is an hour after the last, so "latest event" is never a tie.
+	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	for i, s := range steps {
+		notif, err := a.groups.IngestGroup(a.ctx, s.group, tr, start.Add(time.Duration(i)*time.Hour))
 		if err != nil {
 			t.Fatalf("%s: IngestGroup: %v", s.name, err)
 		}
@@ -72,10 +75,11 @@ func TestIngestGroupEqualTierIsPromotion(t *testing.T) {
 			{Name: "Seeder", Tier: 2, Track: new("seeders")},
 		},
 	}
-	if _, err := a.groups.IngestGroup(a.ctx, "Uploader", tr); err != nil {
+	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	if _, err := a.groups.IngestGroup(a.ctx, "Uploader", tr, start); err != nil {
 		t.Fatalf("IngestGroup: %v", err)
 	}
-	notif, err := a.groups.IngestGroup(a.ctx, "Seeder", tr)
+	notif, err := a.groups.IngestGroup(a.ctx, "Seeder", tr, start.Add(time.Hour))
 	if err != nil {
 		t.Fatalf("IngestGroup: %v", err)
 	}
@@ -84,5 +88,41 @@ func TestIngestGroupEqualTierIsPromotion(t *testing.T) {
 	}
 	if n := a.rowCount("user_group_events", "tracker_id = ? AND event_type = ?", tr.ID, domain.PromotionEvent); n != 1 {
 		t.Errorf("promotion events = %d, want 1", n)
+	}
+}
+
+// Group events are dated when the group was observed, not when IngestGroup runs, so
+// late or backfilled data lands at the right point in the history.
+func TestIngestGroupRecordsEventsAtTheGivenTimestamp(t *testing.T) {
+	a := newTestApp(t)
+	tr := a.seedTracker("grp", true)
+	tr.Definition = domain.Definition{
+		UserGroups: []domain.UserGroup{
+			{Name: "User", Tier: 0},
+			{Name: "Member", Tier: 1},
+		},
+	}
+	joined := time.Date(2025, 3, 1, 12, 0, 0, 0, time.UTC)
+	promoted := joined.Add(30 * 24 * time.Hour)
+
+	if _, err := a.groups.IngestGroup(a.ctx, "User", tr, joined); err != nil {
+		t.Fatalf("IngestGroup User: %v", err)
+	}
+	if _, err := a.groups.IngestGroup(a.ctx, "Member", tr, promoted); err != nil {
+		t.Fatalf("IngestGroup Member: %v", err)
+	}
+
+	events, err := a.groupsRepo.ListTrackerEvents(a.ctx, tr.ID)
+	if err != nil {
+		t.Fatalf("ListTrackerEvents: %v", err)
+	}
+	want := map[string]time.Time{"User": joined, "Member": promoted}
+	if len(events) != len(want) {
+		t.Fatalf("events = %d, want %d", len(events), len(want))
+	}
+	for _, e := range events {
+		if !e.Timestamp.Equal(want[e.ToGroup]) {
+			t.Errorf("%s event timestamp = %v, want %v", e.ToGroup, e.Timestamp, want[e.ToGroup])
+		}
 	}
 }

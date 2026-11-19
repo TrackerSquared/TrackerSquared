@@ -182,7 +182,7 @@ func alphaRatioMember(t *testing.T, groups []domain.UserGroup, milestones []doma
 	}
 	if group != "" {
 		tr = a.mustTracker(tr.ID)
-		if _, err := a.groups.IngestGroup(a.ctx, group, tr); err != nil {
+		if _, err := a.groups.IngestGroup(a.ctx, group, tr, time.Now()); err != nil {
 			t.Fatalf("IngestGroup: %v", err)
 		}
 	}

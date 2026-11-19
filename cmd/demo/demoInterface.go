@@ -287,6 +287,10 @@ func (d *Demo) generateTrackerData(ctx context.Context, r *rand.Rand, startDate 
 		data.PolledAt = currentTime
 		simulateInterval(r, rate, &data, interval)
 		res.Body.Close()
+		err = d.setHighestMetGroup(ctx, tracker, &data)
+		if err != nil {
+			slog.Error("failed to set highest met group", "error", err)
+		}
 	}
 	return nil
 }
@@ -406,6 +410,40 @@ func NewTrackerRates(r *rand.Rand, interval time.Duration) *trackerRates {
 			SD:   LogNormal{Mean: 0.1, SD: 0.1}.Sample(r) / ir,
 		},
 	}
+}
+
+func (d *Demo) setHighestMetGroup(ctx context.Context, tracker domain.Tracker, data *domain.TrackerData) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, d.addr()+"/api/trackers/"+tracker.Slug+"/progression", nil)
+	if err != nil {
+		return err
+	}
+	res, err := d.sendRequest(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	var groupProgression []domain.GroupProgression
+	decoder := json.NewDecoder(res.Body)
+	err = decoder.Decode(&groupProgression)
+	if err != nil {
+		return err
+	}
+	var highestGroup *domain.GroupProgression
+	for _, g := range groupProgression {
+		if g.IsMet {
+			if highestGroup == nil {
+				highestGroup = &g
+				continue
+			}
+			if g.Tier > highestGroup.Tier {
+				highestGroup = &g
+			}
+		}
+	}
+	if highestGroup != nil {
+		data.UserGroup = &highestGroup.Name
+	}
+	return nil
 }
 
 func randate(r *rand.Rand) time.Time {

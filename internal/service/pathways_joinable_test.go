@@ -44,7 +44,7 @@ func joinableAppGroups(t *testing.T, groups []domain.UserGroup, daysAgo int, gro
 	}
 	if group != "" {
 		tr = a.mustTracker(tr.ID)
-		if _, err := a.groups.IngestGroup(a.ctx, group, tr); err != nil {
+		if _, err := a.groups.IngestGroup(a.ctx, group, tr, time.Now()); err != nil {
 			t.Fatalf("IngestGroup: %v", err)
 		}
 		if tr = a.mustTracker(tr.ID); tr.GroupEvent == nil || tr.GroupEvent.ToGroup != group {
