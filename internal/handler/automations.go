@@ -40,8 +40,8 @@ func (h *automationHandler) RegisterRoutes(mux *MuxWithScope) {
 	mux.HandleFunc("PUT /api/automations/{id}/trackers", domain.AutomationWriteScope, h.replaceAutomationsTrackers)
 	mux.HandleFunc("DELETE /api/automations/{a_id}/trackers/{id}", domain.AutomationWriteScope, h.deleteTrackerLink)
 
-	mux.HandleFunc("GET /api/trackers/{id}/automations", domain.AutomationReadScope, h.getTrackerAutomations)
-	mux.HandleFunc("DELETE /api/trackers/{id}/automations/{a_id}", domain.AutomationWriteScope, h.deleteTrackerLink)
+	mux.HandleFunc("GET /api/trackers/{slug}/automations", domain.AutomationReadScope, h.getTrackerAutomations)
+	mux.HandleFunc("DELETE /api/trackers/{slug}/automations/{id}", domain.AutomationWriteScope, h.deleteTrackerLink)
 }
 
 func (h *automationHandler) getAutomations(w http.ResponseWriter, r *http.Request) {
@@ -182,14 +182,13 @@ func (h *automationHandler) testAutomation(w http.ResponseWriter, r *http.Reques
 }
 
 func (h *automationHandler) getTrackerAutomations(w http.ResponseWriter, r *http.Request) {
-	trackerID := r.PathValue("id")
-	tID, err := h.trackerFinder.GetID(r.Context(), trackerID)
+	trackerID, err := h.trackerFinder.GetID(r.Context(), r.PathValue("slug"))
 	if err != nil {
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return
 	}
 
-	automations, err := h.automationService.GetTrackerAutomations(r.Context(), tID)
+	automations, err := h.automationService.GetTrackerAutomations(r.Context(), trackerID)
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
 			http.Error(w, "not found", http.StatusNotFound)
@@ -266,15 +265,14 @@ func (h *automationHandler) replaceAutomationsTrackers(w http.ResponseWriter, r 
 }
 
 func (h *automationHandler) deleteTrackerLink(w http.ResponseWriter, r *http.Request) {
-	trackerID := r.PathValue("id")
-	tID, err := h.trackerFinder.GetID(r.Context(), trackerID)
+	trackerID, err := h.trackerFinder.GetID(r.Context(), r.PathValue("slug"))
 	if err != nil {
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return
 	}
 
-	automationID := r.PathValue("a_id")
-	err = h.automationService.DeleteLink(r.Context(), automationID, tID)
+	automationID := r.PathValue("id")
+	err = h.automationService.DeleteLink(r.Context(), automationID, trackerID)
 	if err != nil {
 		if errors.Is(err, domain.ErrAutomationNotFound) {
 			http.Error(w, "couldn't find automation", http.StatusNotFound)

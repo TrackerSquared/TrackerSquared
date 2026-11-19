@@ -32,11 +32,11 @@ func NewDataHandler(
 }
 
 func (h *DataHandler) RegisterRoutes(mux *MuxWithScope) {
-	mux.HandleFunc("GET /api/trackers/{id}/data", domain.DataReadScope, h.getTrackerDataPoints)
-	mux.HandleFunc("POST /api/trackers/{id}/data", domain.DataWriteScope, h.addTrackerDataPoint)
-	mux.HandleFunc("PUT /api/trackers/{id}/data", domain.DataWriteScope, h.updateDataPoint)
-	mux.HandleFunc("DELETE /api/trackers/{id}/data", domain.DataWriteScope, h.deleteDataPoint)
-	mux.HandleFunc("POST /api/trackers/{id}/ingest", domain.IngestScope, requireSlug("id", h.ingestDataPoint))
+	mux.HandleFunc("GET /api/trackers/{slug}/data", domain.DataReadScope, h.getTrackerDataPoints)
+	mux.HandleFunc("POST /api/trackers/{slug}/data", domain.DataWriteScope, h.addTrackerDataPoint)
+	mux.HandleFunc("PUT /api/trackers/{slug}/data", domain.DataWriteScope, h.updateDataPoint)
+	mux.HandleFunc("DELETE /api/trackers/{slug}/data", domain.DataWriteScope, h.deleteDataPoint)
+	mux.HandleFunc("POST /api/trackers/{slug}/ingest", domain.IngestScope, requireSlug("slug", h.ingestDataPoint))
 
 	mux.HandleFunc("GET /api/data", domain.DataReadScope, h.getDataPoints)
 	mux.HandleFunc("GET /api/data/count", domain.DataReadScope, h.getCount)
@@ -139,8 +139,7 @@ func (h *DataHandler) parseFilter(w http.ResponseWriter, r *http.Request) (*doma
 }
 
 func (h *DataHandler) getTrackerDataPoints(w http.ResponseWriter, r *http.Request) {
-	trackerID := r.PathValue("id")
-	tID, err := h.trackerFinder.GetID(r.Context(), trackerID)
+	trackerID, err := h.trackerFinder.GetID(r.Context(), r.PathValue("slug"))
 	if err != nil {
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return
@@ -151,7 +150,7 @@ func (h *DataHandler) getTrackerDataPoints(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	if filter.TrackerID != nil && *filter.TrackerID != tID {
+	if filter.TrackerID != nil && *filter.TrackerID != trackerID {
 		http.Error(w, "tracker ID does not match", http.StatusBadRequest)
 		return
 	}
@@ -169,7 +168,7 @@ func (h *DataHandler) getTrackerDataPoints(w http.ResponseWriter, r *http.Reques
 			return
 		}
 
-		dp, err := h.dataPointService.GetDataPoint(r.Context(), tID, timestamp, filter.DataSource)
+		dp, err := h.dataPointService.GetDataPoint(r.Context(), trackerID, timestamp, filter.DataSource)
 		if err != nil {
 			if errors.Is(err, domain.ErrNotFound) {
 				http.Error(w, "could not find item", http.StatusNotFound)
@@ -182,7 +181,7 @@ func (h *DataHandler) getTrackerDataPoints(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	dataPoints, err := h.dataPointService.ListTrackerDataPoints(r.Context(), tID, *filter)
+	dataPoints, err := h.dataPointService.ListTrackerDataPoints(r.Context(), trackerID, *filter)
 	if err != nil {
 		http.Error(w, "failed to list datapoints", http.StatusInternalServerError)
 		return
@@ -192,8 +191,7 @@ func (h *DataHandler) getTrackerDataPoints(w http.ResponseWriter, r *http.Reques
 }
 
 func (h *DataHandler) addTrackerDataPoint(w http.ResponseWriter, r *http.Request) {
-	trackerID := r.PathValue("id")
-	tracker, err := h.trackerFinder.GetTracker(r.Context(), trackerID)
+	tracker, err := h.trackerFinder.GetTracker(r.Context(), r.PathValue("slug"))
 	if err != nil {
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return
@@ -236,8 +234,7 @@ func (h *DataHandler) addTrackerDataPoint(w http.ResponseWriter, r *http.Request
 }
 
 func (h *DataHandler) ingestDataPoint(w http.ResponseWriter, r *http.Request) {
-	trackerID := r.PathValue("id")
-	tracker, err := h.trackerFinder.GetTracker(r.Context(), trackerID)
+	tracker, err := h.trackerFinder.GetTracker(r.Context(), r.PathValue("slug"))
 	if err != nil {
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return
@@ -296,8 +293,7 @@ func (h *DataHandler) ingestDataPoint(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *DataHandler) deleteDataPoint(w http.ResponseWriter, r *http.Request) {
-	trackerID := r.PathValue("id")
-	tracker, err := h.trackerFinder.GetTracker(r.Context(), trackerID)
+	tracker, err := h.trackerFinder.GetTracker(r.Context(), r.PathValue("slug"))
 	if err != nil {
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return
@@ -356,8 +352,7 @@ func (h *DataHandler) getDataPoints(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *DataHandler) updateDataPoint(w http.ResponseWriter, r *http.Request) {
-	trackerID := r.PathValue("id")
-	tID, err := h.trackerFinder.GetID(r.Context(), trackerID)
+	tID, err := h.trackerFinder.GetID(r.Context(), r.PathValue("slug"))
 	if err != nil {
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return

@@ -29,8 +29,8 @@ func NewGroupsHandler(
 }
 
 func (h *GroupsHandler) RegisterRoutes(mux *MuxWithScope) {
-	mux.HandleFunc("GET /api/trackers/{id}/group-events", domain.GroupsReadScope, h.getTrackerGroupEvents)
-	mux.HandleFunc("GET /api/trackers/{id}/progression", domain.GroupsReadScope, h.getProgression)
+	mux.HandleFunc("GET /api/trackers/{slug}/group-events", domain.GroupsReadScope, h.getTrackerGroupEvents)
+	mux.HandleFunc("GET /api/trackers/{slug}/progression", domain.GroupsReadScope, h.getProgression)
 
 	mux.HandleFunc("GET /api/group-events", domain.GroupsReadScope, h.getEvents)
 	mux.HandleFunc("PUT /api/group-events/{gID}", domain.GroupsWriteScope, h.updateGroupEvent)
@@ -38,8 +38,8 @@ func (h *GroupsHandler) RegisterRoutes(mux *MuxWithScope) {
 }
 
 func (h *GroupsHandler) getTrackerGroupEvents(w http.ResponseWriter, r *http.Request) {
-	trackerID := r.PathValue("id")
-	tID, err := h.trackerFinder.GetID(r.Context(), trackerID)
+	slug := r.PathValue("slug")
+	tID, err := h.trackerFinder.GetID(r.Context(), slug)
 	if err != nil {
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return
@@ -86,8 +86,8 @@ func (h *GroupsHandler) getEvents(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *GroupsHandler) getProgression(w http.ResponseWriter, r *http.Request) {
-	rawTrackerID := r.PathValue("id")
-	tracker, err := h.trackerFinder.GetTracker(r.Context(), rawTrackerID)
+	slug := r.PathValue("slug")
+	tracker, err := h.trackerFinder.GetTracker(r.Context(), slug)
 	if err != nil {
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return
@@ -114,7 +114,7 @@ func (h *GroupsHandler) updateGroupEvent(w http.ResponseWriter, r *http.Request)
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
 
-	if err := dec.Decode(&groupEvent); err != nil {
+	if err = dec.Decode(&groupEvent); err != nil {
 		slog.Debug("invalid request body", "error", err)
 		http.Error(w, "Invalid request body", http.StatusBadRequest)
 		return

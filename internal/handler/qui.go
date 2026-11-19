@@ -29,10 +29,10 @@ func NewQuiHandler(
 
 func (h *quiHandler) RegisterRoutes(mux *MuxWithScope) {
 	mux.HandleFunc("GET /api/qui/trackers-configuration", domain.IntegrationsReadScope, h.getTrackerConfigurations)
-	mux.HandleFunc("GET /api/trackers/{id}/qui", domain.IntegrationsReadScope, h.getTrackerQui)
-	mux.HandleFunc("POST /api/trackers/{id}/qui", domain.IntegrationsWriteScope, h.addTrackerQui)
-	mux.HandleFunc("PUT /api/trackers/{id}/qui", domain.IntegrationsWriteScope, h.putTrackerQui)
-	mux.HandleFunc("DELETE /api/trackers/{id}/qui", domain.IntegrationsWriteScope, h.removeTrackerQui)
+	mux.HandleFunc("GET /api/trackers/{slug}/qui", domain.IntegrationsReadScope, h.getTrackerQui)
+	mux.HandleFunc("POST /api/trackers/{slug}/qui", domain.IntegrationsWriteScope, h.addTrackerQui)
+	mux.HandleFunc("PUT /api/trackers/{slug}/qui", domain.IntegrationsWriteScope, h.putTrackerQui)
+	mux.HandleFunc("DELETE /api/trackers/{slug}/qui", domain.IntegrationsWriteScope, h.removeTrackerQui)
 
 	mux.HandleFunc("GET /api/qui/credentials", domain.CredentialsReadScope, h.getQuiCredentials)
 	mux.HandleFunc("PUT /api/qui/credentials", domain.CredentialsWriteScope, h.updateQuiCredentials)
@@ -55,8 +55,8 @@ func (h *quiHandler) getTrackerConfigurations(w http.ResponseWriter, r *http.Req
 }
 
 func (h *quiHandler) getTrackerQui(w http.ResponseWriter, r *http.Request) {
-	trackerID := r.PathValue("id")
-	tID, err := h.trackerFinder.GetID(r.Context(), trackerID)
+	slug := r.PathValue("slug")
+	tID, err := h.trackerFinder.GetID(r.Context(), slug)
 	if err != nil {
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return
@@ -74,8 +74,8 @@ func (h *quiHandler) getTrackerQui(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *quiHandler) addTrackerQui(w http.ResponseWriter, r *http.Request) {
-	trackerID := r.PathValue("id")
-	tID, err := h.trackerFinder.GetID(r.Context(), trackerID)
+	slug := r.PathValue("slug")
+	tID, err := h.trackerFinder.GetID(r.Context(), slug)
 	if err != nil {
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return
@@ -123,8 +123,8 @@ func (h *quiHandler) addTrackerQui(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *quiHandler) putTrackerQui(w http.ResponseWriter, r *http.Request) {
-	trackerID := r.PathValue("id")
-	tID, err := h.trackerFinder.GetID(r.Context(), trackerID)
+	slug := r.PathValue("slug")
+	tID, err := h.trackerFinder.GetID(r.Context(), slug)
 	if err != nil {
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return
@@ -172,8 +172,8 @@ func (h *quiHandler) putTrackerQui(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *quiHandler) removeTrackerQui(w http.ResponseWriter, r *http.Request) {
-	trackerID := r.PathValue("id")
-	tID, err := h.trackerFinder.GetID(r.Context(), trackerID)
+	slug := r.PathValue("slug")
+	tID, err := h.trackerFinder.GetID(r.Context(), slug)
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
 			http.Error(w, "tracker not found", http.StatusNotFound)

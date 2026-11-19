@@ -27,9 +27,9 @@ func NewTrackerHandler(
 func (h *trackerHandler) RegisterRoutes(mux *MuxWithScope) {
 	mux.HandleFunc("GET /api/trackers", domain.TrackersReadScope, h.getTrackers)
 	mux.HandleFunc("POST /api/trackers", domain.TrackersWriteScope, h.addTracker)
-	mux.HandleFunc("GET /api/trackers/{id}", domain.TrackersReadScope, h.getTracker)
-	mux.HandleFunc("PATCH /api/trackers/{id}", domain.TrackersWriteScope, h.updateTracker)
-	mux.HandleFunc("DELETE /api/trackers/{id}", domain.TrackersWriteScope, h.deleteTracker)
+	mux.HandleFunc("GET /api/trackers/{slug}", domain.TrackersReadScope, h.getTracker)
+	mux.HandleFunc("PATCH /api/trackers/{slug}", domain.TrackersWriteScope, h.updateTracker)
+	mux.HandleFunc("DELETE /api/trackers/{slug}", domain.TrackersWriteScope, h.deleteTracker)
 }
 
 func (h *trackerHandler) getTrackers(w http.ResponseWriter, r *http.Request) {
@@ -102,11 +102,11 @@ func (h *trackerHandler) addTracker(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *trackerHandler) getTracker(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
+	slug := r.PathValue("slug")
 	shouldIncludeStats := r.URL.Query().Get("include_stats") == "true"
-	tracker, err := h.trackerService.GetTracker(r.Context(), id)
+	tracker, err := h.trackerService.GetTracker(r.Context(), slug)
 	if err != nil {
-		slog.Error("failed to get tracker", "id", id, "shouldIncludeStats", shouldIncludeStats, "error", err)
+		slog.Error("failed to get tracker", "slug", slug, "shouldIncludeStats", shouldIncludeStats, "error", err)
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return
 	}
@@ -132,9 +132,9 @@ func (h *trackerHandler) getTracker(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *trackerHandler) updateTracker(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
+	slug := r.PathValue("slug")
 
-	tracker, err := h.trackerService.GetTracker(r.Context(), id)
+	tracker, err := h.trackerService.GetTracker(r.Context(), slug)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusNotFound)
 		return
@@ -175,9 +175,9 @@ func (h *trackerHandler) updateTracker(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *trackerHandler) deleteTracker(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
+	slug := r.PathValue("slug")
 
-	err := h.trackerService.DeleteTracker(r.Context(), id)
+	err := h.trackerService.DeleteTracker(r.Context(), slug)
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
 			http.Error(w, "tracker not found", http.StatusNotFound)

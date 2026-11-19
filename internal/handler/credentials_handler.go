@@ -25,14 +25,14 @@ func NewCredentialHandler(
 }
 
 func (h *CredentialsHandler) RegisterRoutes(mux *MuxWithScope) {
-	mux.HandleFunc("GET /api/trackers/{id}/credentials", domain.CredentialsReadScope, h.getCredentials)
-	mux.HandleFunc("PATCH /api/trackers/{id}/credentials", domain.CredentialsWriteScope, h.updateCredentials)
-	mux.HandleFunc("POST /api/trackers/{id}/credentials/test", domain.CredentialsWriteScope, h.testCredentials)
+	mux.HandleFunc("GET /api/trackers/{slug}/credentials", domain.CredentialsReadScope, h.getCredentials)
+	mux.HandleFunc("PATCH /api/trackers/{slug}/credentials", domain.CredentialsWriteScope, h.updateCredentials)
+	mux.HandleFunc("POST /api/trackers/{slug}/credentials/test", domain.CredentialsWriteScope, h.testCredentials)
 }
 
 func (h *CredentialsHandler) getCredentials(w http.ResponseWriter, r *http.Request) {
-	trackerID := r.PathValue("id")
-	tID, err := h.trackerFinder.GetID(r.Context(), trackerID)
+	slug := r.PathValue("slug")
+	tID, err := h.trackerFinder.GetID(r.Context(), slug)
 	if err != nil {
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return
@@ -49,8 +49,8 @@ func (h *CredentialsHandler) getCredentials(w http.ResponseWriter, r *http.Reque
 }
 
 func (h *CredentialsHandler) updateCredentials(w http.ResponseWriter, r *http.Request) {
-	trackerID := r.PathValue("id")
-	tracker, err := h.trackerFinder.GetTracker(r.Context(), trackerID)
+	slug := r.PathValue("slug")
+	tracker, err := h.trackerFinder.GetTracker(r.Context(), slug)
 	if err != nil {
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return
@@ -65,7 +65,7 @@ func (h *CredentialsHandler) updateCredentials(w http.ResponseWriter, r *http.Re
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
 
-	if err := dec.Decode(&credsReq); err != nil {
+	if err = dec.Decode(&credsReq); err != nil {
 		http.Error(w, "Invalid request body", http.StatusBadRequest)
 		return
 	}
@@ -74,7 +74,7 @@ func (h *CredentialsHandler) updateCredentials(w http.ResponseWriter, r *http.Re
 
 	err = h.credentialsService.UpdateCredentials(r.Context(), tracker.ID, credParams)
 	if err != nil {
-		slog.Warn("error with updating credentials", "tracker_id", trackerID, "error", err)
+		slog.Warn("error with updating credentials", "tracker_slug", slug, "error", err)
 		if errors.Is(err, domain.ErrNotFound) {
 			http.Error(w, "not found", http.StatusNotFound)
 			return
@@ -103,8 +103,8 @@ func (h *CredentialsHandler) updateCredentials(w http.ResponseWriter, r *http.Re
 }
 
 func (h *CredentialsHandler) testCredentials(w http.ResponseWriter, r *http.Request) {
-	trackerID := r.PathValue("id")
-	tracker, err := h.trackerFinder.GetTracker(r.Context(), trackerID)
+	slug := r.PathValue("slug")
+	tracker, err := h.trackerFinder.GetTracker(r.Context(), slug)
 	if err != nil {
 		http.Error(w, "failed to get tracker", http.StatusNotFound)
 		return
@@ -119,7 +119,7 @@ func (h *CredentialsHandler) testCredentials(w http.ResponseWriter, r *http.Requ
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
 
-	if err := dec.Decode(&credsReq); err != nil {
+	if err = dec.Decode(&credsReq); err != nil {
 		http.Error(w, "Invalid request body", http.StatusBadRequest)
 		return
 	}
@@ -128,7 +128,7 @@ func (h *CredentialsHandler) testCredentials(w http.ResponseWriter, r *http.Requ
 
 	err = h.credentialsService.TestCredentials(r.Context(), tracker.ID, credParams)
 	if err != nil {
-		slog.Warn("error with testing credentials", "tracker_id", trackerID, "error", err)
+		slog.Warn("error with testing credentials", "tracker_slug", slug, "error", err)
 		if errors.Is(err, domain.ErrNotFound) {
 			http.Error(w, "not found", http.StatusNotFound)
 			return

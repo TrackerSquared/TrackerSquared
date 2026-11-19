@@ -26,7 +26,7 @@ func NewActionHandler(
 }
 
 func (h *actionHandler) RegisterRoutes(mux *MuxWithScope) {
-	mux.HandleFunc("GET /api/trackers/{id}/actions", domain.ActionsReadScope, h.getActions)
+	mux.HandleFunc("GET /api/trackers/{slug}/actions", domain.ActionsReadScope, h.getActions)
 	mux.HandleFunc("POST /api/actions/execute", domain.ActionsExecuteScope, h.performAction)
 }
 
@@ -78,8 +78,7 @@ func (h *actionHandler) performAction(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *actionHandler) getActions(w http.ResponseWriter, r *http.Request) {
-	trackerID := r.PathValue("id")
-	actions, err := h.actionService.ListTrackerActions(r.Context(), trackerID)
+	actions, err := h.actionService.ListTrackerActions(r.Context(), r.PathValue("slug"))
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
 			http.Error(w, "tracker not found", http.StatusNotFound)

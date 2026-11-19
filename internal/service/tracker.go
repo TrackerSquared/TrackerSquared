@@ -43,13 +43,7 @@ func (s *TrackerService) GetID(ctx context.Context, trackerID string) (int64, er
 }
 
 func (s *TrackerService) GetTracker(ctx context.Context, trackerID string) (*domain.Tracker, error) {
-	var tracker *domain.Tracker
-	trackerIDInt, err := strconv.ParseInt(trackerID, 10, 64)
-	if err == nil {
-		tracker, err = s.repo.GetByID(ctx, trackerIDInt)
-	} else {
-		tracker, err = s.repo.GetBySlug(ctx, trackerID)
-	}
+	tracker, err := s.repo.GetBySlug(ctx, trackerID)
 	if err != nil {
 		return nil, err
 	}

@@ -73,7 +73,7 @@ func (s *SyncService) fetchTrackerSource(ctx context.Context, tracker *domain.Tr
 	return stats, nil
 }
 
-func (s *SyncService) SyncTrackerStatsByID(ctx context.Context, trackerID string, source domain.DataSource) error {
+func (s *SyncService) SyncTrackerStatsByID(ctx context.Context, trackerID int64, source domain.DataSource) error {
 	tracker, err := s.trackerService.GetTracker(ctx, trackerID)
 	if err != nil {
 		return err
