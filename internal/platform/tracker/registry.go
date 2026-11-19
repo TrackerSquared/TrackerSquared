@@ -73,7 +73,7 @@ func (r *Registry) Add(def *domain.Definition) error {
 		}
 	}
 	r.mu.RUnlock()
-	
+
 	defMarshalled, err := yaml.Marshal(def)
 	if err != nil {
 		return err

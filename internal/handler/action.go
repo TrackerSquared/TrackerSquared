@@ -47,7 +47,6 @@ func (h *actionHandler) performAction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-
 	err = h.actionDispatcher.Dispatch(r.Context(), &action)
 	if err != nil {
 		if errors.Is(err, domain.ErrActionRejected) {

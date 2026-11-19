@@ -38,7 +38,7 @@ func main() {
 		return
 	}
 
-	pathwaysRaw, err := json.MarshalIndent(pathways,  "", "  ")
+	pathwaysRaw, err := json.MarshalIndent(pathways, "", "  ")
 	if err != nil {
 		slog.Error("failed to marshal pathways", "error", err)
 		return

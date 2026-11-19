@@ -1,8 +1,8 @@
 package pathways
 
 import (
-	"slices"
 	"encoding/json"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"

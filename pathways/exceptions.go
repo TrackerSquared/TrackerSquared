@@ -1,5 +1,5 @@
 // Package pathways contains exceptions to rules
-package pathways 
+package pathways
 
 import _ "embed"
 

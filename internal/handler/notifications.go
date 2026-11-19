@@ -38,7 +38,7 @@ func (h *NotificationsHandler) getNotifications(w http.ResponseWriter, r *http.R
 	unreadOnly := r.URL.Query().Get("unread_only")
 	var notifications []*domain.Notification
 	var err error
-	if unreadOnly == "true"{
+	if unreadOnly == "true" {
 		notifications, err = h.notificationsRepo.GetUnread(r.Context())
 	} else if unreadOnly == "false" || unreadOnly == "" {
 		notifications, err = h.notificationsRepo.GetAll(r.Context())

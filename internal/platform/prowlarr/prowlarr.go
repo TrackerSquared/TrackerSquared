@@ -143,7 +143,6 @@ func (p *Prowlarr) GetIndexers(ctx context.Context) ([]domain.Indexer, error) {
 	}
 	defer resp.Body.Close()
 
-
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
 		slog.Error("credentials rejected by prowlarr")
 		return nil, domain.ErrInvalidCredentials
@@ -194,7 +193,6 @@ func (p *Prowlarr) GetTrackers(ctx context.Context) ([]*domain.Tracker, []*domai
 		return nil, nil, domain.ErrUpstreamUnreachable
 	}
 	defer resp.Body.Close()
-
 
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
 		slog.Error("credentials rejected by prowlarr")
@@ -255,7 +253,6 @@ func (p *Prowlarr) GetSyncProfiles(ctx context.Context) ([]domain.SyncProfile, e
 		return nil, domain.ErrUpstreamUnreachable
 	}
 	defer resp.Body.Close()
-
 
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
 		slog.Error("credentials rejected by prowlarr")

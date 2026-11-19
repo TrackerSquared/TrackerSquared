@@ -13,16 +13,14 @@ type automationDTO struct {
 	Actions []domain.Action `json:"actions"`
 }
 
-
-
 func (a *automationDTO) toAutomation() (domain.Automation, error) {
 	node, err := a.Trigger.ToNode()
 	if err != nil {
 		return domain.Automation{}, err
 	}
 	auto := domain.Automation{
-		Name: a.Name,
-		IsEnabled: a.IsEnabled,
+		Name:            a.Name,
+		IsEnabled:       a.IsEnabled,
 		CooldownSeconds: a.CooldownSeconds,
 
 		Trigger: node,

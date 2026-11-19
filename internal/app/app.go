@@ -33,9 +33,9 @@ type Config struct {
 	BuiltinIconsDir       string
 	UserscriptsDir        string
 
-	BcryptCost int
+	BcryptCost    int
 	HostRateLimit time.Duration
-	Frontend fs.FS
+	Frontend      fs.FS
 }
 
 func (c Config) validate() error {
