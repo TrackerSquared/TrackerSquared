@@ -3,7 +3,6 @@ package tracker
 import (
 	"fmt"
 	"log/slog"
-	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -17,7 +16,6 @@ import (
 type Registry struct {
 	mu        sync.RWMutex
 	bySlug    map[string]*domain.Definition
-	byHost    map[string]*domain.Definition
 	customDir string
 }
 
@@ -28,7 +26,6 @@ func NewRegistry(baseDir, customDir string) (*Registry, error) {
 	}
 	registry := &Registry{
 		bySlug:    make(map[string]*domain.Definition),
-		byHost:    make(map[string]*domain.Definition),
 		customDir: customDirBase,
 	}
 
@@ -86,19 +83,7 @@ func (r *Registry) Add(def *domain.Definition) error {
 }
 
 func (r *Registry) addDefToReg(def *domain.Definition) {
-	if existing, isOk := r.bySlug[strings.ToLower(def.Slug)]; isOk {
-		for _, rawURL := range existing.DefaultURLs {
-			if u, err := url.Parse(rawURL); err == nil && u.Host != "" {
-				delete(r.byHost, u.Host)
-			}
-		}
-	}
 	r.bySlug[strings.ToLower(def.Slug)] = def
-	for _, rawURL := range def.DefaultURLs {
-		if u, err := url.Parse(rawURL); err == nil && u.Host != "" {
-			r.byHost[u.Host] = def
-		}
-	}
 }
 
 func (r *Registry) LoadDir(dirPath string) error {
@@ -149,17 +134,11 @@ func (r *Registry) LoadDir(dirPath string) error {
 	return nil
 }
 
-func (r *Registry) Find(trackerURL, abbr string) (*domain.Definition, bool) {
+func (r *Registry) Find(slug string) (*domain.Definition, bool) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 
-	if u, err := url.Parse(trackerURL); err == nil && u.Host != "" {
-		if def, ok := r.byHost[u.Host]; ok {
-			return def, true
-		}
-	}
-
-	if def, ok := r.bySlug[strings.ToLower(abbr)]; ok {
+	if def, ok := r.bySlug[strings.ToLower(slug)]; ok {
 		return def, true
 	}
 
@@ -172,7 +151,7 @@ func (r *Registry) GetName(name string) (*domain.Definition, bool) {
 
 	lower := strings.ToLower(name)
 
-	for _, d := range r.byHost {
+	for _, d := range r.bySlug {
 		if strings.ToLower(d.Name) == lower {
 			return d, true
 		}
