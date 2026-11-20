@@ -99,7 +99,8 @@ func newUserscriptEnv(t *testing.T, scripts map[string]string, slugs ...string) 
 		t.Fatalf("Login: %v", err)
 	}
 	mux := http.NewServeMux()
-	scoped := &MuxWithScope{mux, RequireAuth(auth)}
+	cop := http.NewCrossOriginProtection()
+	scoped := &MuxWithScope{mux, RequireAuth(auth, cop), cop}
 	NewUserscriptsHandler(service.NewUserscriptService(storage, auth, service.NewDefinitionService(registry), userscriptBaseURL)).RegisterRoutes(scoped)
 	NewAuthHandler(auth, true).RegisterRoutes(scoped)
 	return &userscriptEnv{t: t, auth: auth, db: db, server: mux, session: &http.Cookie{Name: "session", Value: token}, slugs: slugs}

@@ -51,7 +51,7 @@ func setupBulk(t *testing.T) *bulkEnv {
 	dpSvc := service.NewDataPointService(dpRepo, trackerSvc, nil, nil, nil, nil, transactor)
 
 	mux := http.NewServeMux()
-	NewDataHandler(dpSvc, nil, nil).RegisterRoutes(&MuxWithScope{mux, asSession})
+	NewDataHandler(dpSvc, nil, nil).RegisterRoutes(&MuxWithScope{mux, asSession, http.NewCrossOriginProtection()})
 	return &bulkEnv{mux: mux, db: db, repo: dpRepo, t1: t1}
 }
 

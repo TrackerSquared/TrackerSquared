@@ -61,11 +61,9 @@ func StartDemo(ctx context.Context, port int) (*Demo, error) {
 		return nil, err
 	}
 
-	cop := http.NewCrossOriginProtection()
-
 	server := http.Server{
 		Addr:         ":" + strconv.Itoa(port),
-		Handler:      cop.Handler(trackerSquared.Handler()),
+		Handler:      trackerSquared.Handler(),
 		ReadTimeout:  10 * time.Second,
 		WriteTimeout: 10 * time.Second,
 		IdleTimeout:  120 * time.Second,

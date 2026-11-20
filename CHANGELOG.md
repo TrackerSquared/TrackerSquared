@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Cross Origin Protection unnecessarily blocked API key requests
+
 ## [0.2.0] - 2026-11-20
 
 ### Added

@@ -14,7 +14,7 @@ type userIDKey struct{}
 type scopeKey struct{}
 type slugKey struct{}
 
-func RequireAuth(auth *service.AuthService) func(http.Handler) http.Handler {
+func RequireAuth(auth *service.AuthService, cop *http.CrossOriginProtection) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		handleKey := func(w http.ResponseWriter, r *http.Request, key string) {
 			scope, slug, err := auth.ValidateKey(r.Context(), key)
@@ -39,6 +39,12 @@ func RequireAuth(auth *service.AuthService) func(http.Handler) http.Handler {
 		}
 
 		handleSession := func(w http.ResponseWriter, r *http.Request) {
+			err := cop.Check(r)
+			if err != nil {
+				copDeny(w, r)
+				return
+			}
+
 			cookie, err := r.Cookie("session")
 			if err != nil {
 				http.Error(w, "not logged in", http.StatusUnauthorized)

@@ -2,6 +2,7 @@ package handler
 
 import (
 	"io/fs"
+	"log/slog"
 	"net/http"
 
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
@@ -15,8 +16,10 @@ type Routes interface {
 func NewRouter(auth *service.AuthService, distFS fs.FS, routes ...Routes) (http.Handler, error) {
 	mux := http.NewServeMux()
 
+	cop := http.NewCrossOriginProtection()
+	cop.SetDenyHandler(http.HandlerFunc(copDeny))
 	for _, r := range routes {
-		r.RegisterRoutes(&MuxWithScope{mux, RequireAuth(auth)})
+		r.RegisterRoutes(&MuxWithScope{mux, RequireAuth(auth, cop), cop})
 	}
 
 	frontend, err := newFrontendHandler(distFS)
@@ -35,6 +38,7 @@ func NewRouter(auth *service.AuthService, distFS fs.FS, routes ...Routes) (http.
 type MuxWithScope struct {
 	mux         *http.ServeMux
 	requireAuth func(http.Handler) http.Handler
+	cop         *http.CrossOriginProtection
 }
 
 func (m *MuxWithScope) HandleFunc(route string, scope domain.KeyScope, handler func(w http.ResponseWriter, r *http.Request)) {
@@ -46,5 +50,15 @@ func (m *MuxWithScope) HandleFuncSessionOnly(route string, handler func(w http.R
 }
 
 func (m *MuxWithScope) HandleFuncPublic(route string, handler func(w http.ResponseWriter, r *http.Request)) {
-	m.mux.HandleFunc(route, handler)
+	m.mux.Handle(route, m.cop.Handler(http.HandlerFunc(handler)))
+}
+
+func copDeny(w http.ResponseWriter, r *http.Request) {
+	slog.Warn("cross origin protection triggered", "method", r.Method, "path", r.URL.Path, "origin", r.Header.Get("Origin"))
+	httpError(w, http.StatusForbidden)
+	return
+}
+
+func httpError(w http.ResponseWriter, code int) {
+	http.Error(w, http.StatusText(code), code)
 }
