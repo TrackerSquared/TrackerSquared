@@ -1,4 +1,4 @@
-import { matchPath } from "react-router-dom";
+import { matchParams } from "./routeParams.ts";
 
 // What each page is called, and the page its Back link falls back to when
 // there's no history to return through (a new tab or a bookmark). Pages
@@ -32,8 +32,8 @@ const ROUTES: readonly RouteMeta[] = [
 
 function find(pathname: string) {
     for (const route of ROUTES) {
-        const match = matchPath(route.path, pathname);
-        if (match) return { route, params: match.params };
+        const params = matchParams(route.path, pathname);
+        if (params) return { route, params };
     }
     return null;
 }

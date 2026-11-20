@@ -1,5 +1,4 @@
 import { lazy, type ComponentType } from "react";
-import { matchPath } from "react-router-dom";
 import type { QueryClient } from "@tanstack/react-query";
 import { queries } from "./api/queries";
 import type { QueryRange } from "./types/tracker";
@@ -7,6 +6,7 @@ import type { UserSettings as Settings } from "./types/settings";
 import { TRACKERS_VIEWS, type TrackersView } from "./components/trackers/metricValues";
 import { analyticsRangeParam, presetRangeParam, rangeFromSetting, trackerRangeParam } from "./utils/ranges";
 import { oneOfParam } from "./utils/viewState";
+import { matchParams } from "./utils/routeParams";
 
 /**
  * Every page, with what it needs before it can show anything useful.
@@ -174,11 +174,11 @@ export const NotFoundPage = lazyPage(() => import("./pages/NotFound"), (m) => m.
 export function matchRoute(pathname: string): { route: AppRoute; params: Record<string, string | undefined> } | null {
     let best: { route: AppRoute; params: Record<string, string | undefined>; score: number } | null = null;
     for (const route of ROUTES) {
-        const match = matchPath(route.path, pathname);
-        if (!match) continue;
+        const params = matchParams(route.path, pathname);
+        if (!params) continue;
         // Static segments beat dynamic ones.
         const score = route.path.split("/").filter((s) => s && !s.startsWith(":")).length;
-        if (!best || score > best.score) best = { route, params: match.params, score };
+        if (!best || score > best.score) best = { route, params, score };
     }
     return best && { route: best.route, params: best.params };
 }
