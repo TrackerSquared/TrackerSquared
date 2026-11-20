@@ -23,6 +23,7 @@
 - Widgets on dashboard had weird formatting when the number of items was low
 - Out of date indexers for prowlarr would break the entire widget
 - Prowlarr disable all would fail incorrectly
+- Fix clicking on the tracker detail graph wouldn't link to datapoint
 
 ## [0.1.3] - 2026-11-07
 

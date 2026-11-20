@@ -131,17 +131,18 @@ export function TrackerHistoryChart({ data, metrics, bonusConversion, isZoomed =
         new Date(tick).toLocaleDateString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
 
     return (
-        <div className="w-full select-none" style={{ height }}>
+        <div className={`w-full select-none ${onPointClick ? "cursor-pointer" : ""}`} style={{ height }}>
             <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart
                     data={chartData}
                     margin={{ top: 12, right: axes.length > 1 ? 15 : 5, left: -5, bottom: 0 }}
                     onClick={(state) => {
-                        if (!onPointClick || !state) return
-                        const index = typeof state.activeIndex === "number" ? state.activeIndex : typeof state.activeTooltipIndex === "number" ? state.activeTooltipIndex : -1
-                        if (index >= 0 && index < chartData.length) {
-                            onPointClick({ timestamp: chartData[index].timestamp, source: chartData[index].source })
-                        }
+                        // Recharts 3 gives the index as a string, or null when
+                        // nothing is active (and Number(null) would be 0).
+                        if (!onPointClick || state?.activeTooltipIndex == null) return
+                        const index = Number(state.activeTooltipIndex)
+                        const point = Number.isInteger(index) ? chartData[index] : undefined
+                        if (point) onPointClick({ timestamp: point.timestamp, source: point.source })
                     }}
                 >
                     <defs>
