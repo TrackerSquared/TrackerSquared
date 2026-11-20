@@ -197,6 +197,8 @@ func byNameIgnoringCase(a, b string) int {
 func TestGetTrackersOrdered(t *testing.T) {
 	e := newTestEnv(t)
 
+	// Costs include remaining account age, which ticks down with the wall clock, so a
+	// second boundary between calls changes them. Only the order must stay the same.
 	var first []string
 	for i := range 5 {
 		rec := e.do(http.MethodGet, "/api/pathways/trackers", nil)
@@ -227,6 +229,8 @@ func TestGetRoutesOrdered(t *testing.T) {
 		e.pathwaysMember(name)
 	}
 
+	// Costs include remaining account age, which ticks down with the wall clock, so a
+	// second boundary between calls changes them. Only the order must stay the same.
 	var first []string
 	for i := range 5 {
 		rec := e.do(http.MethodGet, "/api/pathways/routes?to=ReelFliX", nil)
@@ -238,7 +242,7 @@ func TestGetRoutesOrdered(t *testing.T) {
 
 		var got []string
 		for _, r := range routes {
-			got = append(got, fmt.Sprintf("%s (%g)", r.Routes[0].From, r.TotalCost))
+			got = append(got, r.Routes[0].From)
 		}
 		if i == 0 {
 			first = got
@@ -246,7 +250,11 @@ func TestGetRoutesOrdered(t *testing.T) {
 				return cmp.Or(cmp.Compare(a.TotalCost, b.TotalCost), byNameIgnoringCase(a.Routes[0].From, b.Routes[0].From))
 			})
 			if !sorted {
-				t.Errorf("routes are not sorted by cost then origin: %v", got)
+				var withCosts []string
+				for _, r := range routes {
+					withCosts = append(withCosts, fmt.Sprintf("%s (%g)", r.Routes[0].From, r.TotalCost))
+				}
+				t.Errorf("routes are not sorted by cost then origin: %v", withCosts)
 			}
 			continue
 		}
