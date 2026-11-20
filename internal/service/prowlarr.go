@@ -2,10 +2,12 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"strconv"
+
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 	"github.com/TrackerSquared/TrackerSquared/internal/platform/prowlarr"
-	"strconv"
 )
 
 type ProwlarrService struct {
@@ -158,7 +160,7 @@ func (s *ProwlarrService) AddTracker(ctx context.Context, trackerSlug string, pr
 
 func (s *ProwlarrService) PutTracker(ctx context.Context, trackerSlug string, prowlarrIds []int64) error {
 	err := s.RemoveTracker(ctx, trackerSlug)
-	if err != nil {
+	if err != nil && !errors.Is(err, domain.ErrNotFound) {
 		return err
 	}
 

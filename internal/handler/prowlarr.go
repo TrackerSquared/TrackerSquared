@@ -119,6 +119,7 @@ func (h *prowlarrHandler) addTrackerIndexers(w http.ResponseWriter, r *http.Requ
 			http.Error(w, "prowlarr id already exists for tracker", http.StatusConflict)
 			return
 		}
+		slog.Error("failed to add prowlarr ids", "error", err)
 		http.Error(w, "failed to add prowlarr ids", http.StatusInternalServerError)
 		return
 	}
@@ -150,6 +151,7 @@ func (h *prowlarrHandler) putTrackerIndexers(w http.ResponseWriter, r *http.Requ
 			http.Error(w, "prowlarr id already exists for tracker", http.StatusConflict)
 			return
 		}
+		slog.Error("failed to add prowlarr ids", "error", err)
 		http.Error(w, "failed to add prowlarr ids", http.StatusInternalServerError)
 		return
 	}
