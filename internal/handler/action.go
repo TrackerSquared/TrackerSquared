@@ -43,6 +43,7 @@ func (h *actionHandler) performAction(w http.ResponseWriter, r *http.Request) {
 
 	err := h.actionDispatcher.Validate(r.Context(), &action)
 	if err != nil {
+		slog.Warn("bad action request", "error", err)
 		http.Error(w, "bad action", http.StatusBadRequest)
 		return
 	}
@@ -57,6 +58,10 @@ func (h *actionHandler) performAction(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "no credentials for tracker", http.StatusBadRequest)
 			return
 		}
+		if errors.Is(err, domain.ErrTrackerNotFound) {
+			http.Error(w, "tracker not found", http.StatusNotFound)
+			return
+		}
 		if errors.Is(err, domain.ErrNotFound) {
 			http.Error(w, err.Error(), http.StatusNotFound)
 			return
@@ -67,6 +72,14 @@ func (h *actionHandler) performAction(w http.ResponseWriter, r *http.Request) {
 		}
 		if errors.Is(err, domain.ErrUpstreamUnreachable) {
 			http.Error(w, "Upstream tracker unreachable", http.StatusBadGateway)
+			return
+		}
+		if errors.Is(err, domain.ErrBadAction) {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		if errors.Is(err, domain.ErrBadRequest) {
+			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
 		http.Error(w, err.Error(), http.StatusInternalServerError)

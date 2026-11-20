@@ -22,6 +22,7 @@
 - Some styling issues where colours did not look right, mainly on tracker detail page.
 - Widgets on dashboard had weird formatting when the number of items was low
 - Out of date indexers for prowlarr would break the entire widget
+- Prowlarr disable all would fail incorrectly
 
 ## [0.1.3] - 2026-11-07
 
