@@ -8,7 +8,9 @@ import { startCachePersistence } from './lib/persistence.ts'
 import { migrateStorage } from './utils/storageMigrations.ts'
 import { matchRoute, prefetchLink } from './routes.ts'
 import { loadUserSettings } from './types/settings.ts'
+import { reloadOnStaleBuild } from './utils/staleBuild.ts'
 
+reloadOnStaleBuild()
 migrateStorage()
 
 // Dev only: the dynamic import keeps the devtools out of production builds.
