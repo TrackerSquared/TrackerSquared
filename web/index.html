@@ -42,7 +42,32 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <!--
+      React replaces this placeholder when it mounts. If the app's script
+      never loads (a reverse proxy rewriting paths, a blocking extension),
+      it stays on screen so the page isn't left blank. The hint fades in
+      after a few seconds so a normal load never flashes it. The colours
+      come from the theme tokens when the stylesheet loads, and fall back to
+      the browser defaults when it doesn't.
+    -->
+    <style>
+      .boot { padding: 2rem 1rem; text-align: center; font-family: system-ui, sans-serif; color: var(--fg-muted, inherit); }
+      .boot-hint { font-size: 0.875rem; color: var(--fg-subtle, inherit); opacity: 0; animation: boot-reveal 0.3s 5s forwards; }
+      @keyframes boot-reveal { to { opacity: 1; } }
+    </style>
+    <noscript><style>.boot-loading { display: none; }</style></noscript>
+    <div id="root">
+      <div class="boot">
+        <noscript><p>Tracker² needs JavaScript enabled to run.</p></noscript>
+        <div class="boot-loading">
+          <p>Loading Tracker²…</p>
+          <p class="boot-hint">
+            If this doesn't go away, the app's script failed to load. Check
+            the browser console, and any reverse proxy in front of the server.
+          </p>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
