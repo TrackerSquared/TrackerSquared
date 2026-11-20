@@ -162,8 +162,6 @@ func (h *SourcesHandler) syncSource(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "tracker not found", http.StatusNotFound)
 		return
 	}
-	if err != nil {
-	}
 	source := domain.DataSource(r.PathValue("source"))
 	if !source.Validate() {
 		http.Error(w, "bad source", http.StatusBadRequest)

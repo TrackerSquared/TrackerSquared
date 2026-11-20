@@ -6,7 +6,7 @@ import { LinkIndexersDrawer } from "./LinkIndexersDrawer"
 import { IntegrationLogo } from "../../components/ui/IntegrationLogo"
 import { CountBadge, SectionCard, SectionEmpty, SectionSkeleton } from "../../components/ui/SectionCard"
 import { Button } from "../../components/ui/Button"
-import { PencilIcon, PlusIcon } from "../../components/ui/icons"
+import { PencilIcon, PlusIcon, WarningIcon } from "../../components/ui/icons"
 import { RefreshButton } from "../../components/common/RefreshButton"
 import { ErrorBanner } from "../../components/ui/ErrorBanner"
 
@@ -19,6 +19,7 @@ interface TrackerProwlarrSectionProps {
 export function TrackerProwlarrSection({ trackerSlug, trackerName, trackerUrl }: TrackerProwlarrSectionProps) {
     const {
         indexers,
+        missingIds,
         syncProfiles,
         syncProfilesMap,
         isLoading,
@@ -74,7 +75,7 @@ export function TrackerProwlarrSection({ trackerSlug, trackerName, trackerUrl }:
 
     const handleUnlink = async (indexerId: number) => {
         const indexer = indexers.find((i) => i.id === indexerId)
-        const name = indexer?.name || `Indexer #${indexerId}`
+        const name = indexer?.name || `indexer #${indexerId}`
         const result = await unlinkIndexer(indexerId)
         if (result.success) {
             toast.success(`Removed ${name} from this tracker.`)
@@ -85,7 +86,9 @@ export function TrackerProwlarrSection({ trackerSlug, trackerName, trackerUrl }:
     }
 
     const handleSaveLinks = async (selectedIds: number[]) => {
-        const result = await linkIndexers(selectedIds)
+        // Saving replaces every link, so the missing ones are kept unless
+        // they've been unlinked.
+        const result = await linkIndexers([...selectedIds, ...missingIds])
         if (result.success) {
             toast.success(`Successfully linked ${selectedIds.length} indexer${selectedIds.length === 1 ? "" : "s"}.`)
         } else {
@@ -97,25 +100,47 @@ export function TrackerProwlarrSection({ trackerSlug, trackerName, trackerUrl }:
     const anyActive = indexers.some((i) => i.enable)
     const isToggleAllRunning = runningActionId === "tracker-active"
     const hasIndexers = indexers.length > 0
+    const hasLinks = hasIndexers || missingIds.length > 0
+    const missingLabel = `${missingIds.length} linked indexer${missingIds.length === 1 ? " no longer exists" : "s no longer exist"} in Prowlarr`
 
     return (
         <>
             <SectionCard
                 title="Prowlarr"
                 icon={<IntegrationLogo name="prowlarr" size="xs" />}
-                badge={hasIndexers && <CountBadge count={indexers.length} noun="indexer" />}
+                badge={
+                    hasLinks && (
+                        <span className="inline-flex items-center gap-1.5">
+                            {hasIndexers && <CountBadge count={indexers.length} noun="indexer" />}
+                            {missingIds.length > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() => setIsLinkModalOpen(true)}
+                                    title={`${missingLabel}. Open Manage Indexers to unlink.`}
+                                    aria-label={missingLabel}
+                                    className="inline-flex items-center gap-1 text-2xs font-semibold text-warning-strong bg-warning-soft ring-1 ring-warning-line px-1.5 py-0.5 rounded-full hover:ring-warning cursor-pointer"
+                                >
+                                    <WarningIcon className="w-3 h-3" />
+                                    <span>{missingIds.length}</span>
+                                </button>
+                            )}
+                        </span>
+                    )
+                }
                 actions={
-                    hasIndexers && (
+                    hasLinks && (
                         <>
                             {/* Enable All is the main action only when everything is off */}
-                            <Button
-                                variant={anyActive ? "secondary" : "primary"}
-                                onClick={handleToggleAll}
-                                disabled={runningActionId !== null && !isToggleAllRunning}
-                                busy={isToggleAllRunning}
-                            >
-                                {anyActive ? "Disable All" : "Enable All"}
-                            </Button>
+                            {hasIndexers && (
+                                <Button
+                                    variant={anyActive ? "secondary" : "primary"}
+                                    onClick={handleToggleAll}
+                                    disabled={runningActionId !== null && !isToggleAllRunning}
+                                    busy={isToggleAllRunning}
+                                >
+                                    {anyActive ? "Disable All" : "Enable All"}
+                                </Button>
+                            )}
                             <Button onClick={() => setIsLinkModalOpen(true)}>
                                 <PencilIcon />
                                 <span>Manage Indexers</span>
@@ -125,9 +150,9 @@ export function TrackerProwlarrSection({ trackerSlug, trackerName, trackerUrl }:
                     )
                 }
             >
-                {isLoading && !hasIndexers ? (
+                {isLoading && !hasLinks ? (
                     <SectionSkeleton />
-                ) : !hasIndexers ? (
+                ) : !hasLinks ? (
                     <SectionEmpty
                         message="Link this tracker's Prowlarr indexers to see their sync profiles and RSS, and switch them on or off."
                         action={
@@ -141,6 +166,12 @@ export function TrackerProwlarrSection({ trackerSlug, trackerName, trackerUrl }:
                     <>
                         {error && (
                             <ErrorBanner message={`Failed to refresh Prowlarr data: ${error.message}`} onAction={refetch} />
+                        )}
+
+                        {!hasIndexers && (
+                            <p className="text-sm text-fg-muted">
+                                {missingLabel}. Open Manage Indexers to unlink {missingIds.length === 1 ? "it" : "them"} or link others.
+                            </p>
                         )}
 
                         <div className="space-y-3">
@@ -165,6 +196,8 @@ export function TrackerProwlarrSection({ trackerSlug, trackerName, trackerUrl }:
                 isOpen={isLinkModalOpen}
                 onClose={() => setIsLinkModalOpen(false)}
                 alreadyLinkedIds={indexers.map((i) => i.id)}
+                missingIds={missingIds}
+                onUnlinkMissing={handleUnlink}
                 onSave={handleSaveLinks}
                 trackerName={trackerName}
                 trackerUrl={trackerUrl}

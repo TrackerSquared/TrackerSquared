@@ -5,12 +5,14 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
-	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 	"log/slog"
 	"net/http"
 	"sync"
 	"time"
+
+	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 )
 
 type Prowlarr struct {
@@ -107,6 +109,10 @@ func (p *Prowlarr) GetIndexer(ctx context.Context, indexerID int64) (*domain.Ind
 		slog.Error("credentials rejected by prowlarr")
 		return nil, domain.ErrInvalidCredentials
 	}
+	if resp.StatusCode == http.StatusNotFound {
+		slog.Error("indexer not found", "indexer_id", indexerID)
+		return nil, fmt.Errorf("indexer not found: %w", domain.ErrNotFound)
+	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		slog.Error("unexpected response code", "error", err)
 		return nil, fmt.Errorf("%w: status %d", domain.ErrUpstreamUnreachable, resp.StatusCode)
@@ -159,14 +165,19 @@ func (p *Prowlarr) GetIndexers(ctx context.Context) ([]domain.Indexer, error) {
 	return indexers, nil
 }
 
-func (p *Prowlarr) GetIndexersFromTrackerID(ctx context.Context, indexerIDs []int64) ([]*domain.Indexer, error) {
-	var indexers []*domain.Indexer
+func (p *Prowlarr) GetIndexersFromTrackerID(ctx context.Context, indexerIDs []int64) (domain.IndexerWithFailedIDs, error) {
+	indexers := domain.IndexerWithFailedIDs{Indexers: []*domain.Indexer{}, MissingIDs: []int64{}}
 	for _, pID := range indexerIDs {
 		indexer, err := p.GetIndexer(ctx, pID)
 		if err != nil {
-			return nil, err
+			if errors.Is(err, domain.ErrNotFound) {
+				indexers.MissingIDs = append(indexers.MissingIDs, pID)
+				continue
+			}
+			slog.Warn("failed to get prowlarr indexer", "indexer_id", pID, "error", err)
+			return domain.IndexerWithFailedIDs{}, fmt.Errorf("%w: %w", err, domain.ErrIntegrationFailed)
 		}
-		indexers = append(indexers, indexer)
+		indexers.Indexers = append(indexers.Indexers, indexer)
 	}
 	return indexers, nil
 }

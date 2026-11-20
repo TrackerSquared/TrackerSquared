@@ -1,6 +1,6 @@
 import apiClient, { isAxiosError } from "./client"
 import { prowlarrIndexersChanged, prowlarrSettingsChanged } from "./invalidation"
-import type { ProwlarrIndexer, ProwlarrSyncProfile, ProwlarrActionPayload, ProwlarrCredentials } from "../types/prowlarr"
+import type { ProwlarrIndexer, ProwlarrSyncProfile, ProwlarrActionPayload, ProwlarrCredentials, TrackerIndexers } from "../types/prowlarr"
 
 const api = apiClient
 
@@ -25,14 +25,11 @@ export async function getAllIndexers(): Promise<ProwlarrIndexer[]> {
     }
 }
 
-export async function getTrackerIndexers(trackerSlug: string): Promise<ProwlarrIndexer[]> {
+export async function getTrackerIndexers(trackerSlug: string): Promise<TrackerIndexers> {
     try {
-        const { data } = await api.get<ProwlarrIndexer[]>(`/trackers/${trackerSlug}/prowlarr`)
-        return Array.isArray(data) ? data : [];
+        const { data } = await api.get<TrackerIndexers>(`/trackers/${trackerSlug}/prowlarr`)
+        return data
     } catch (err) {
-        if (isAxiosError(err) && err.response?.status === 404) {
-            return []
-        }
         console.error(`Failed to fetch indexers for tracker ${trackerSlug}`, err)
         throw err
     }

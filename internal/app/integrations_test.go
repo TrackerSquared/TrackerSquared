@@ -193,8 +193,79 @@ func TestIntegrationsNotConfigured(t *testing.T) {
 	other := e.seedTracker("two", true)
 	rec := e.do(http.MethodGet, prowlarrURL(other.Slug), nil)
 	assertStatus(t, rec, http.StatusOK)
-	if body := strings.TrimSpace(rec.Body.String()); body != "[]" {
-		t.Errorf("GET with no links = %s, want []", body)
+	if body := strings.TrimSpace(rec.Body.String()); body != `{"indexers":[],"missing_ids":[]}` {
+		t.Errorf("GET with no links = %s, want no indexers and no missing ids", body)
+	}
+}
+
+// fakeProwlarrAPI has indexer 1, has lost indexer 2 (404), and fails on indexer 3.
+// The api key is "key".
+func fakeProwlarrAPI(t *testing.T) *httptest.Server {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("X-Api-Key") != "key" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		switch r.URL.Path {
+		case "/api/v1/indexer/1":
+			fmt.Fprint(w, `{"id":1,"name":"One","enable":true,"appProfileId":1}`)
+		case "/api/v1/indexer/3":
+			w.WriteHeader(http.StatusInternalServerError)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+// A link to an indexer Prowlarr no longer has is reported as missing; the rest still
+// show. Any other failure from Prowlarr fails the request rather than being hidden.
+func TestProwlarrTrackerIndexersMissing(t *testing.T) {
+	e := newTestEnv(t)
+	prowlarr := fakeProwlarrAPI(t)
+	assertStatus(t, e.do(http.MethodPut, "/api/prowlarr/credentials", map[string]any{"url": prowlarr.URL, "api_key": "key"}), http.StatusNoContent)
+
+	tr := e.seedTracker("one", true)
+	assertStatus(t, e.do(http.MethodPost, prowlarrURL(tr.Slug), map[string]any{"prowlarr_ids": []int64{1, 2}}), http.StatusNoContent)
+	rec := e.do(http.MethodGet, prowlarrURL(tr.Slug), nil)
+	assertStatus(t, rec, http.StatusOK)
+	got := decodeJSON[struct {
+		Indexers []struct {
+			ID   int64  `json:"id"`
+			Name string `json:"name"`
+		} `json:"indexers"`
+		MissingIDs []int64 `json:"missing_ids"`
+	}](t, rec)
+	if len(got.Indexers) != 1 || got.Indexers[0].ID != 1 || got.Indexers[0].Name != "One" {
+		t.Errorf("indexers = %+v, want just indexer 1", got.Indexers)
+	}
+	if len(got.MissingIDs) != 1 || got.MissingIDs[0] != 2 {
+		t.Errorf("missing_ids = %v, want [2]", got.MissingIDs)
+	}
+	if ids := e.prowlarrIDs(tr.Slug); ids != "1,2" {
+		t.Errorf("links after GET = %s, want 1,2 (reading doesn't unlink)", ids)
+	}
+
+	// Prowlarr erroring is its fault, not ours: a bad gateway, not a partial list.
+	broken := e.seedTracker("two", true)
+	assertStatus(t, e.do(http.MethodPost, prowlarrURL(broken.Slug), map[string]any{"prowlarr_ids": []int64{1, 3}}), http.StatusNoContent)
+	if rec := e.do(http.MethodGet, prowlarrURL(broken.Slug), nil); rec.Code != http.StatusBadGateway {
+		t.Errorf("Prowlarr erroring on an indexer = %d %s, want 502", rec.Code, strings.TrimSpace(rec.Body.String()))
+	}
+}
+
+// With Prowlarr unreachable, a tracker's indexers are a bad gateway, not missing.
+func TestProwlarrTrackerIndexersUnreachable(t *testing.T) {
+	e := newTestEnv(t)
+	closed := httptest.NewServer(http.NotFoundHandler())
+	closed.Close()
+	assertStatus(t, e.do(http.MethodPut, "/api/prowlarr/credentials", map[string]any{"url": closed.URL, "api_key": "key"}), http.StatusNoContent)
+
+	tr := e.seedTracker("one", true)
+	assertStatus(t, e.do(http.MethodPost, prowlarrURL(tr.Slug), map[string]any{"prowlarr_ids": []int64{1}}), http.StatusNoContent)
+	if rec := e.do(http.MethodGet, prowlarrURL(tr.Slug), nil); rec.Code != http.StatusBadGateway {
+		t.Errorf("Prowlarr unreachable = %d %s, want 502", rec.Code, strings.TrimSpace(rec.Body.String()))
 	}
 }
 

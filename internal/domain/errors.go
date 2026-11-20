@@ -53,6 +53,8 @@ var (
 	ErrUnmodified = errors.New("resource is unmodified")
 
 	ErrNoRoute = errors.New("no route found")
+
+	ErrIntegrationFailed = errors.New("integration service failed")
 )
 
 type DataPointError struct {

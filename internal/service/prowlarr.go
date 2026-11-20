@@ -182,6 +182,6 @@ func (s *ProwlarrService) FetchIndexers(ctx context.Context) ([]domain.Indexer, 
 	return s.prowlarr.GetIndexers(ctx)
 }
 
-func (s *ProwlarrService) FetchIndexersFromTrackerID(ctx context.Context, indexerIDs []int64) ([]*domain.Indexer, error) {
+func (s *ProwlarrService) FetchIndexersFromTrackerID(ctx context.Context, indexerIDs []int64) (domain.IndexerWithFailedIDs, error) {
 	return s.prowlarr.GetIndexersFromTrackerID(ctx, indexerIDs)
 }

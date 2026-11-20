@@ -84,12 +84,12 @@ func (h *prowlarrHandler) getTrackerIndexers(w http.ResponseWriter, r *http.Requ
 			http.Error(w, "prowlarr not configured", http.StatusBadRequest)
 			return
 		}
+		if errors.Is(err, domain.ErrIntegrationFailed) {
+			http.Error(w, "prowlarr request failed", http.StatusBadGateway)
+			return
+		}
 		http.Error(w, "failed to get indexers", http.StatusInternalServerError)
 		return
-	}
-
-	if indexers == nil {
-		indexers = []*domain.Indexer{}
 	}
 
 	sendJSON(w, http.StatusOK, indexers)

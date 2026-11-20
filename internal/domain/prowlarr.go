@@ -8,7 +8,7 @@ type TrackerGetter interface {
 	GetTrackers(ctx context.Context) ([]*Tracker, []*Credentials, error)
 	GetSyncProfiles(ctx context.Context) ([]SyncProfile, error)
 	GetIndexers(ctx context.Context) ([]Indexer, error)
-	GetIndexersFromTrackerID(ctx context.Context, indexerIDs []int64) ([]*Indexer, error)
+	GetIndexersFromTrackerID(ctx context.Context, indexerIDs []int64) (IndexerWithFailedIDs, error)
 }
 
 type SyncProfile struct {
@@ -26,6 +26,11 @@ type Indexer struct {
 	Enable       bool     `json:"enable"`
 	Urls         []string `json:"indexerUrls"`
 	AppProfileID int      `json:"appProfileId"`
+}
+
+type IndexerWithFailedIDs struct {
+	Indexers   []*Indexer `json:"indexers"`
+	MissingIDs []int64    `json:"missing_ids"`
 }
 
 type ProwlarrRepository interface {

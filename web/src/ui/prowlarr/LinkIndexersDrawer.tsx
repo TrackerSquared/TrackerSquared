@@ -8,6 +8,10 @@ interface LinkIndexersDrawerProps {
     isOpen: boolean
     onClose: () => void
     alreadyLinkedIds: number[]
+    // Linked IDs Prowlarr no longer has. They aren't in Prowlarr's list, so
+    // they're shown separately and unlinked straight away.
+    missingIds: number[]
+    onUnlinkMissing: (indexerId: number) => Promise<{ success: boolean; message?: string }>
     onSave: (selectedIds: number[]) => Promise<void>
     trackerName?: string
     trackerUrl?: string
@@ -16,7 +20,7 @@ interface LinkIndexersDrawerProps {
 import { normalizeHost, hostsMatch } from "../../utils/trackerMatching"
 import { IntegrationLogo } from "../../components/ui/IntegrationLogo"
 import { Button } from "../../components/ui/Button";
-import { LinkIcon, SearchIcon, SpinnerIcon } from "../../components/ui/icons";
+import { LinkIcon, SearchIcon, SpinnerIcon, WarningIcon } from "../../components/ui/icons";
 import { Alert } from "../../components/ui/Alert";
 import { PROWLARR_COLOR, toneStyle } from "../../utils/theme";
 import { inputClass } from "../../components/ui/formStyles";
@@ -69,6 +73,8 @@ export function LinkIndexersDrawer(props: LinkIndexersDrawerProps) {
 function LinkIndexersContent({
     onClose,
     alreadyLinkedIds,
+    missingIds,
+    onUnlinkMissing,
     onSave,
     trackerUrl,
 }: LinkIndexersDrawerProps) {
@@ -271,6 +277,9 @@ function LinkIndexersContent({
                     {error && (
                         <Alert tone="error">{error}</Alert>
                     )}
+                    {missingIds.length > 0 && (
+                        <MissingIndexers ids={missingIds} onUnlink={onUnlinkMissing} disabled={isSaving} />
+                    )}
 
                     {isLoading ? (
                         <div className="py-12 flex flex-col items-center justify-center gap-3 text-fg-muted">
@@ -359,5 +368,51 @@ function LinkIndexersContent({
                     </div>
                 </div>
         </>
+    )
+}
+
+// Links to indexers Prowlarr no longer has, each with its own Unlink.
+function MissingIndexers({ ids, onUnlink, disabled }: {
+    ids: number[]
+    onUnlink: (indexerId: number) => Promise<{ success: boolean; message?: string }>
+    disabled: boolean
+}) {
+    const [unlinkingId, setUnlinkingId] = useState<number | null>(null)
+
+    const handleUnlink = async (id: number) => {
+        setUnlinkingId(id)
+        try {
+            await onUnlink(id)
+        } finally {
+            setUnlinkingId(null)
+        }
+    }
+
+    return (
+        <Alert
+            tone="warning"
+            icon={<WarningIcon />}
+            title={ids.length === 1 ? "A linked indexer is missing from Prowlarr" : `${ids.length} linked indexers are missing from Prowlarr`}
+        >
+            <p className="text-xs">
+                {ids.length === 1 ? "It was" : "They were"} probably deleted in Prowlarr. Unlink {ids.length === 1 ? "it" : "them"} to clear this warning.
+            </p>
+            <ul className="mt-2 space-y-1.5">
+                {ids.map((id) => (
+                    <li key={id} className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold">Indexer #{id}</span>
+                        <Button
+                            size="sm"
+                            variant="danger"
+                            busy={unlinkingId === id}
+                            disabled={disabled || (unlinkingId !== null && unlinkingId !== id)}
+                            onClick={() => handleUnlink(id)}
+                        >
+                            Unlink
+                        </Button>
+                    </li>
+                ))}
+            </ul>
+        </Alert>
     )
 }

@@ -15,6 +15,13 @@ export interface ProwlarrIndexer {
     appProfileId: number
 }
 
+// A tracker's linked indexers. missing_ids are links to indexers that no
+// longer exist in Prowlarr, so there's nothing to show for them but the ID.
+export interface TrackerIndexers {
+    indexers: ProwlarrIndexer[]
+    missing_ids: number[]
+}
+
 export type ProwlarrActionTarget = "set_indexer_active" | "set_tracker_active" | "set_sync_profile"
 
 export interface ProwlarrActionPayload {

@@ -33,7 +33,7 @@ export function SummaryStep({ tracker, details, definition, sources, hasCredenti
     const qui = useTrackerQui(tracker.slug);
     const indexersQuery = useQuery(queries.tracker.prowlarrIndexers(tracker.slug));
     const quiDomains = qui.isLoading ? null : qui.quiTracker?.tracker_urls?.length ?? 0;
-    const indexerCount = indexersQuery.data?.length ?? null;
+    const indexerCount = indexersQuery.data?.indexers.length ?? null;
 
     const api = sourceItem(sources, "api", "API sync");
     const userscript = sourceItem(sources, "userscript", "Userscript sync");
