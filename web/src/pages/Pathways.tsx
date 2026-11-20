@@ -84,12 +84,7 @@ function PathwaysDashboard() {
             <PageHeader
                 back
                 title="Pathways"
-                subtitle={
-                    <>
-                        Find the fastest way into a tracker through official invite threads, using your progress on the trackers you're in.
-                        {status && <> Data from trackerpathways, generated {formatDate(status.generated_at)}.</>}
-                    </>
-                }
+                subtitle="Find the fastest way into a tracker through official invite threads, using your progress on the trackers you're in."
             />
 
             <Card className="p-4 sm:p-5 space-y-2">
@@ -205,6 +200,19 @@ function PathwaysDashboard() {
                     )}
                 </SectionCard>
             </div>
+
+            <p className="text-center text-xs text-fg-subtle">
+                Invite data from{" "}
+                <a
+                    href="https://github.com/handokota/trackerpathways"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-semibold hover:text-accent-fg hover:underline"
+                >
+                    Tracker Pathways
+                </a>{" "}
+                {status && <> · updated {formatDate(status.generated_at)}</>}
+            </p>
         </PageShell>
     );
 }

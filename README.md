@@ -221,7 +221,7 @@ Set a goal per tracker, such as a user class, a milestone or an unlock.
 <summary>Pathways</summary>
 Pathways shows how trackers recruit from each other through official invite forums.
 
-Invite data comes from [trackerpathways](https://github.com/handokota/trackerpathways), with thanks to its maintainers.
+Invite data comes from [Tracker Pathways](https://github.com/handokota/trackerpathways) (MIT License).
 
 <p align="center">
   <picture>
