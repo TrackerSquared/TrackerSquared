@@ -68,12 +68,13 @@ type App struct {
 
 	Auth *service.AuthService
 
-	registry  *tracker.Registry
-	notifier  *notification.Notifier
-	trackers  *service.TrackerService
-	sources   *service.SourcesService
-	jobs      *service.JobsService
-	scheduler *service.SchedulerService
+	registry           *tracker.Registry
+	notifier           *notification.Notifier
+	trackers           *service.TrackerService
+	sources            *service.SourcesService
+	jobs               *service.JobsService
+	scheduler          *service.SchedulerService
+	notificationBroker *service.NotificationBroker
 }
 
 func New(ctx context.Context, cfg Config) (*App, error) {
@@ -222,15 +223,16 @@ func build(ctx context.Context, cfg Config, db *sql.DB, sender domain.Shoutrrr) 
 	}
 
 	return &App{
-		db:        db,
-		handler:   router,
-		Auth:      auth,
-		registry:  defRegistry,
-		notifier:  notifier,
-		trackers:  trackerService,
-		sources:   sourcesService,
-		jobs:      jobsService,
-		scheduler: schedulerService,
+		db:                 db,
+		handler:            router,
+		Auth:               auth,
+		registry:           defRegistry,
+		notifier:           notifier,
+		trackers:           trackerService,
+		sources:            sourcesService,
+		jobs:               jobsService,
+		scheduler:          schedulerService,
+		notificationBroker: notificationBroker,
 	}, nil
 }
 
@@ -279,6 +281,10 @@ func (a *App) Start(ctx context.Context) error {
 	go a.scheduler.Start(ctx)
 	slog.Info("scheduler started")
 	return nil
+}
+
+func (a *App) StopStreams() {
+	a.notificationBroker.Close()
 }
 
 func (a *App) Close() error {

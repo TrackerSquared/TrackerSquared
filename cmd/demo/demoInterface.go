@@ -68,6 +68,7 @@ func StartDemo(ctx context.Context, port int) (*Demo, error) {
 		WriteTimeout: 10 * time.Second,
 		IdleTimeout:  120 * time.Second,
 	}
+	server.RegisterOnShutdown(trackerSquared.StopStreams)
 
 	ln, err := net.Listen("tcp", server.Addr)
 	if err != nil {

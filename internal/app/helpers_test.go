@@ -62,6 +62,8 @@ type testEnv struct {
 	t   *testing.T
 	ctx context.Context
 	db  *sql.DB
+	// app is the wired app, for what main.go calls on it directly (StopStreams).
+	app *App
 	// mux is the router as a signed-in user reaches it (see signedIn).
 	mux http.Handler
 	// server is the router with no credentials added, as main.go serves it.
@@ -131,6 +133,7 @@ func newTestEnv(t *testing.T) *testEnv {
 		t:        t,
 		ctx:      ctx,
 		db:       a.db,
+		app:      a,
 		mux:      signedIn(a.Handler(), session),
 		server:   a.Handler(),
 		session:  session,

@@ -88,6 +88,7 @@ func main() {
 		WriteTimeout: 10 * time.Second,
 		IdleTimeout:  120 * time.Second,
 	}
+	server.RegisterOnShutdown(trackerSquared.StopStreams)
 
 	serverErr := make(chan error, 1)
 	go func() {
