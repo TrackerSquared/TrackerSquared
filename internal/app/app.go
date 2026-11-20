@@ -195,7 +195,7 @@ func build(ctx context.Context, cfg Config, db *sql.DB, sender domain.Shoutrrr) 
 		return nil, fmt.Errorf("start pathways service: %w", err)
 	}
 
-	router := handler.NewRouter(auth,
+	router, err := handler.NewRouter(auth,
 		cfg.Frontend,
 		handler.NewTrackerHandler(trackerService, dataPointService),
 		handler.NewCredentialHandler(credsService, trackerService),
@@ -217,6 +217,9 @@ func build(ctx context.Context, cfg Config, db *sql.DB, sender domain.Shoutrrr) 
 		handler.NewPathwaysHandler(pathwaysService),
 		handler.NewAuthHandler(auth, cfg.AllowInsecureCookies),
 	)
+	if err != nil {
+		return nil, fmt.Errorf("build router: %w", err)
+	}
 
 	return &App{
 		db:        db,

@@ -82,7 +82,10 @@ func newEmptyAuthTestEnv(t *testing.T, allowInsecure bool) *authEnv {
 		"assets/app.js": {Data: []byte("console.log(1)")},
 	}
 	whoami := &whoamiRoutes{}
-	router := NewRouter(svc, dist, NewAuthHandler(svc, allowInsecure), whoami)
+	router, err := NewRouter(svc, dist, NewAuthHandler(svc, allowInsecure), whoami)
+	if err != nil {
+		t.Fatalf("NewRouter: %v", err)
+	}
 
 	return &authEnv{t: t, db: db, svc: svc, whoami: whoami, server: router}
 }
@@ -485,7 +488,7 @@ func TestChangePasswordRequiresSession(t *testing.T) {
 func TestLoginIsRateLimited(t *testing.T) {
 	e := newAuthTestEnv(t, false)
 	got429 := false
-	for i := 0; i < 20; i++ {
+	for range 20 {
 		rec := e.request(http.MethodPost, "/api/auth/login", loginBody(authTestUser, "wrong password"))
 		if rec.Code == http.StatusTooManyRequests {
 			got429 = true
@@ -506,7 +509,7 @@ func TestLoginIsRateLimited(t *testing.T) {
 func TestLoginRateLimitDoesNotAffectSessions(t *testing.T) {
 	e := newAuthTestEnv(t, false)
 	cookie := e.login()
-	for i := 0; i < 20; i++ {
+	for range 20 {
 		e.request(http.MethodPost, "/api/auth/login", loginBody(authTestUser, "wrong password"))
 	}
 	assertStatus(t, e.request(http.MethodGet, "/api/test/whoami", "", cookie), http.StatusOK)
