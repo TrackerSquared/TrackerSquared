@@ -182,4 +182,11 @@ describe("compactAge", () => {
       ["45s", "12m", "20h", "3d", "5w", "4mo", "2y"]
     );
   });
+
+  it("never goes over three characters, showing 10 and 11 months as 1y", () => {
+    assert.deepEqual(
+      [299 * 86400_000, 300 * 86400_000, 340 * 86400_000, 364 * 86400_000, 365 * 86400_000].map(compactAge),
+      ["9mo", "1y", "1y", "1y", "1y"]
+    );
+  });
 });

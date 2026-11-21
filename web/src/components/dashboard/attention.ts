@@ -154,6 +154,7 @@ export function ageFraction(ageMs: number, maxAgeMs: number): number {
 }
 
 // A compact age for labels: "45s", "12m", "20h", "3d", "5w", "4mo", "2y".
+// Never more than three characters, so 10 and 11 months show as "1y".
 export function compactAge(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));
   if (s < 60) return `${s}s`;
@@ -164,6 +165,6 @@ export function compactAge(ms: number): string {
   const d = Math.floor(h / 24);
   if (d < 14) return `${d}d`;
   if (d < 60) return `${Math.floor(d / 7)}w`;
-  if (d < 365) return `${Math.floor(d / 30)}mo`;
-  return `${Math.floor(d / 365)}y`;
+  if (d < 300) return `${Math.floor(d / 30)}mo`;
+  return `${Math.max(1, Math.floor(d / 365))}y`;
 }

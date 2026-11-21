@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Changed
+- Add tracker website button to sync status widget
+
 ## [0.2.1] - 2026-11-20
 
 ### Fixed

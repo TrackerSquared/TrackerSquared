@@ -53,34 +53,59 @@ function sourceTitle(s: SourceSync): string {
   return `${SOURCE_LABELS[s.source]}: ${compactAge(s.ageMs)} ago${s.status === "error" ? ", last sync failed" : s.status === "stale" ? ", stale" : ""}`;
 }
 
-// The status on the right of a row. Which source has the problem shows as
-// the marker on its bar, so the text leaves it out to fit.
-function statusText({ state, newestAgeMs, oldestAgeMs }: SyncRow): string | null {
-  if (state === "error") return "Failing";
-  if (state === "stale") return oldestAgeMs != null ? `Stale: ${compactAge(oldestAgeMs)}` : "Stale";
-  if (state === "none") return "No sources";
-  if (state === "waiting" && newestAgeMs == null) return "Waiting";
-  return null;
+// The age on a row's pill: its stalest source's, without "ago" to keep the
+// pill narrow. A dash when nothing has arrived yet (waiting, no sources).
+function pillText({ oldestAgeMs }: SyncRow): string {
+  return oldestAgeMs != null ? compactAge(oldestAgeMs) : "–";
 }
 
-// A tracker's sources as bars, with its status on the right.
+const PILL = "w-14 h-7 shrink-0 inline-flex items-center gap-0.5 px-2 rounded-full bg-muted text-2xs font-medium tabular-nums";
+
+// A tracker's sources as bars, with the age of its stalest data in a pill on
+// the right. The row opens the tracker's page here and the pill opens its
+// site, so the two are links side by side, as links can't nest. A failing or
+// stale tracker gets a stripe at the tile's left edge.
 function SyncRowLine({ row, maxAgeMs }: { row: SyncRow; maxAgeMs: number }) {
-  const { tracker, sources, oldestAgeMs, state } = row;
-  const status = statusText(row);
-  const statusClass = state === "error" || state === "stale" ? PROBLEM_ACCENT[state].text : "text-fg-muted";
+  const { tracker, sources, state } = row;
+  const problem = state === "error" || state === "stale" ? state : null;
+  const age = pillText(row);
   return (
-    <Link
-      to={trackerPath(tracker)}
-      className="flex items-center gap-2.5 min-w-0 w-full text-xs group"
-      title={sources.map(sourceTitle).join("\n")}
-    >
-      <TrackerAvatar slug={tracker.slug} name={tracker.name} label={tracker.definition?.abbr} size="2xs" />
-      <span className="w-11 shrink-0 font-semibold text-fg-secondary truncate group-hover:underline">{trackerLabel(tracker)}</span>
-      <SourceBars sources={sources} maxAgeMs={maxAgeMs} />
-      <span className={`w-24 shrink-0 text-right text-2xs truncate ${status ? statusClass : "text-fg-muted"}`}>
-        {status ?? (oldestAgeMs != null && `${compactAge(oldestAgeMs)} ago`)}
-      </span>
-    </Link>
+    <div className="relative self-stretch flex items-center gap-2 min-w-0 w-full text-xs">
+      {problem && (
+        // Out over the list row's px-3.5, to sit on the tile's edge.
+        <span className={`absolute -left-3.5 top-1.5 bottom-1.5 w-0.75 rounded-r-full ${PROBLEM_ACCENT[problem].bar}`} aria-hidden />
+      )}
+      <Link
+        to={trackerPath(tracker)}
+        className="self-stretch flex items-center gap-2.5 min-w-0 flex-1 group"
+        title={sources.map(sourceTitle).join("\n")}
+      >
+        <TrackerAvatar slug={tracker.slug} name={tracker.name} label={tracker.definition?.abbr} size="2xs" />
+        <span className="w-11 shrink-0 font-semibold text-fg-secondary truncate group-hover:underline">{trackerLabel(tracker)}</span>
+        <SourceBars sources={sources} maxAgeMs={maxAgeMs} />
+      </Link>
+      {tracker.url ? (
+        <a
+          href={tracker.url}
+          target="_blank"
+          rel="noreferrer"
+          className={`${PILL} text-fg-secondary hover:bg-accent-soft hover:text-accent-fg active:bg-accent-soft transition-colors`}
+          title={`Visit ${tracker.name}`}
+          aria-label={`Visit ${tracker.name}`}
+        >
+          <span className="flex-1 min-w-0 text-left truncate">{age}</span>
+          <span className="w-2.5 shrink-0 text-center text-fg-subtle" aria-hidden>
+            ↗
+          </span>
+        </a>
+      ) : (
+        // No site to open: the same pill without the arrow, so the ages line up.
+        <span className={`${PILL} text-fg-muted`}>
+          <span className="flex-1 min-w-0 text-left truncate">{age}</span>
+          <span className="w-2.5 shrink-0" aria-hidden />
+        </span>
+      )}
+    </div>
   );
 }
 
