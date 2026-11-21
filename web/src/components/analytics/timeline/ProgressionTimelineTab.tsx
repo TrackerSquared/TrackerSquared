@@ -19,7 +19,7 @@ import { useQuery } from "@tanstack/react-query";
 import { trackerLabel } from "../../../utils/trackers";
 import { newPerks } from "../../../utils/groupUtils";
 import { Button } from "../../ui/Button";
-import { ClockIcon } from "../../ui/icons";
+import { ClockIcon, XIcon } from "../../ui/icons";
 import { ErrorBanner } from "../../ui/ErrorBanner";
 import { CountBadge, SectionCard } from "../../ui/SectionCard";
 import { StatCard } from "../../ui/StatCard";
@@ -288,15 +288,11 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
     return map;
   }, [allTimelineEvents]);
 
-  // The tracker filter takes other trackers off the canvas, which also
-  // thins out a crowded timeline. A type card only highlights its events
-  // and dims the rest, so the cards stay where they are.
-  const filteredEvents = useMemo(
-    () => allTimelineEvents.filter((ev) => selectedTrackerSlug === "" || ev.trackerSlug === selectedTrackerSlug),
-    [allTimelineEvents, selectedTrackerSlug]
-  );
-  const matchesCategory = useCallback(
+  // The tracker and type filters only highlight their events and dim the
+  // rest, so the timeline and its cards stay where they are.
+  const isHighlighted = useCallback(
     (ev: TimelineEvent) => {
+      if (selectedTrackerSlug !== "" && ev.trackerSlug !== selectedTrackerSlug) return false;
       switch (selectedCategory) {
         case "promotions":
           return ev.type === "promotion" || ev.type === "initial";
@@ -310,7 +306,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
           return true;
       }
     },
-    [selectedCategory]
+    [selectedTrackerSlug, selectedCategory]
   );
   const toggleCategory = (c: TimelineCategoryFilter) => setSelectedCategory(selectedCategory === c ? "all" : c);
   const isFiltered = selectedTrackerSlug !== "" || selectedCategory !== "all";
@@ -362,6 +358,21 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
         subtitle={timelineSubtitle}
         actions={
           <>
+            {/* Always rendered so its space is kept and nothing shifts when a filter is picked. */}
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<XIcon className="w-4 h-4" />}
+              className={isFiltered ? "" : "invisible"}
+              disabled={!isFiltered}
+              aria-hidden={!isFiltered}
+              onClick={() => {
+                setSelectedTrackerSlug("");
+                setSelectedCategory("all");
+              }}
+            >
+              Clear
+            </Button>
             <TrackerSelect
               value={selectedTrackerSlug}
               onChange={(v) => setSelectedTrackerSlug(String(v))}
@@ -377,18 +388,6 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
               size="sm"
               aria-label="Filter by tracker"
             />
-            {isFiltered && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setSelectedTrackerSlug("");
-                  setSelectedCategory("all");
-                }}
-              >
-                Clear filters
-              </Button>
-            )}
             <Button size="sm" icon={<ClockIcon className="w-4 h-4" />} onClick={() => setIsHistoryDrawerOpen(true)}>
               Event history
               <span className="text-3xs font-bold text-fg-subtle">{groupEvents.length}</span>
@@ -401,7 +400,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
         <div className="h-96 rounded-2xl bg-well animate-skeleton" />
       ) : error ? (
         <ErrorBanner message={error} onAction={retryLoad} />
-      ) : filteredEvents.length === 0 ? (
+      ) : allTimelineEvents.length === 0 ? (
         /* Empty State */
         <motion.div
           initial={{ opacity: 0, scale: 0.98 }}
@@ -417,34 +416,18 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
               No progression events recorded yet
             </h3>
             <p className="text-xs text-fg-muted leading-relaxed">
-              {selectedTrackerSlug !== ""
-                ? "This tracker has no events yet. Clear the filter to see every tracker."
-                : "Promotions, demotions, target achievements, and tracker join dates will automatically plot along the continuous timeline as your trackers progress."}
+              Promotions, demotions, target achievements, and tracker join dates will automatically plot along the continuous timeline as your trackers progress.
             </p>
           </div>
-
-          {selectedTrackerSlug !== "" && (
-            <div className="flex items-center justify-center gap-2 pt-2">
-              <Button
-                size="sm"
-                onClick={() => {
-                  setSelectedTrackerSlug("");
-                  setSelectedCategory("all");
-                }}
-              >
-                Clear Filters
-              </Button>
-            </div>
-          )}
         </motion.div>
       ) : (
         /* Continuous Horizontal Timeline Canvas */
         <HorizontalTimelineCanvas
-          events={filteredEvents}
+          events={allTimelineEvents}
           startDate={startDate}
           endDate={endDate}
           onDeleteEvent={handleDeleteGroupEvent}
-          isHighlighted={selectedCategory === "all" ? undefined : matchesCategory}
+          isHighlighted={isFiltered ? isHighlighted : undefined}
         />
       )}
       </SectionCard>

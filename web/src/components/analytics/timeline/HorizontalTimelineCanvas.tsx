@@ -18,7 +18,7 @@ interface HorizontalTimelineCanvasProps {
   endDate: Date;
   onDeleteEvent?: (eventId: number) => Promise<void>;
   // Events that don't match are dimmed rather than removed, so the layout
-  // stays put while a filter card is selected.
+  // stays put while a tracker or type filter is active.
   isHighlighted?: (event: TimelineEvent) => boolean;
 }
 

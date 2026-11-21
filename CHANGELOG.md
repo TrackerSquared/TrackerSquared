@@ -4,6 +4,7 @@
 
 ### Changed
 - Add tracker website button to sync status widget
+- Timeline highlights trackers when filtering rather than hiding others
 
 ### Fixed
 - timeline perks show only new perks unlocked rather than all
