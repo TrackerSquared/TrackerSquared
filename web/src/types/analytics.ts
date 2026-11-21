@@ -19,7 +19,7 @@ export interface TimelineEvent {
     fromGroup?: string | null;
     toGroup?: string;
     tier?: number;
-    // What the new group or milestone unlocks, as the definition lists it.
+    // Perks gained by a promotion or milestone, or lost by a demotion, compared with the previous group.
     perks?: Unlock[];
     // The tracker's definition name, so Invite Forums can link to Pathways.
     definitionName?: string;

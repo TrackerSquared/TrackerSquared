@@ -5,6 +5,9 @@
 ### Changed
 - Add tracker website button to sync status widget
 
+### Fixed
+- timeline perks show only new perks unlocked rather than all
+
 ## [0.2.1] - 2026-11-20
 
 ### Fixed

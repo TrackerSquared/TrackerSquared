@@ -340,7 +340,7 @@ export const TimelineEventCard: FC<TimelineEventCardProps> = ({
                 <div className="space-y-1 pt-0.5">
                   <div className="flex items-center gap-1 text-3xs font-semibold text-fg-muted">
                     <PerkUnlockIcon className="w-3 h-3 text-warning" />
-                    <span>Perks unlocked</span>
+                    <span>{event.type === "demotion" ? "Perks lost" : "Perks unlocked"}</span>
                   </div>
                   {/* The shared perk pill: Invite Forums links to the tracker's Pathways page. */}
                   <div className="flex flex-wrap gap-1">

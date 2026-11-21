@@ -17,6 +17,7 @@ import { TrackerSelect } from "../../common/TrackerSelect";
 import { springTransition } from "./timelineVariants";
 import { useQuery } from "@tanstack/react-query";
 import { trackerLabel } from "../../../utils/trackers";
+import { newPerks } from "../../../utils/groupUtils";
 import { Button } from "../../ui/Button";
 import { ClockIcon } from "../../ui/icons";
 import { ErrorBanner } from "../../ui/ErrorBanner";
@@ -167,10 +168,13 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
       const trackerAbbr = trackerInfo ? trackerLabel(trackerInfo.tracker) : trackerName;
       const color = colors.get(ev.tracker_slug) ?? "var(--fg-muted)";
 
-      // Look up target user group in tracker definition for perks/tier
-      const targetGroupDef = trackerInfo?.tracker.definition?.user_groups?.find(
-        (g) => g.name.toLowerCase() === ev.to_group.toLowerCase()
-      );
+      // Look up both groups in the tracker definition for tier and the perks that changed
+      const findGroup = (name?: string | null) =>
+        name
+          ? trackerInfo?.tracker.definition?.user_groups?.find((g) => g.name.toLowerCase() === name.toLowerCase())
+          : undefined;
+      const targetGroupDef = findGroup(ev.to_group);
+      const fromGroupDef = findGroup(ev.from_group);
 
       let eventType: TimelineEventType = "promotion";
       let title = `Promoted to ${ev.to_group}`;
@@ -179,7 +183,11 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
         title = `Demoted to ${ev.to_group}`;
       }
 
-      const perks = targetGroupDef?.unlocks;
+      // A promotion shows what the new group adds; a demotion shows what the old group gave that's now gone.
+      const perks =
+        eventType === "demotion"
+          ? newPerks(targetGroupDef?.unlocks, fromGroupDef?.unlocks)
+          : newPerks(fromGroupDef?.unlocks, targetGroupDef?.unlocks);
 
       list.push({
         id: `ge-${ev.id}`,

@@ -1,3 +1,5 @@
+import type { Unlock } from "../types/tracker";
+
 export interface GroupTypeInfo {
   isSpecial: boolean;
   title: string;
@@ -39,4 +41,19 @@ export function getGroupTypeInfo(group?: { type?: string; note?: string; tier?: 
     };
   }
   return null;
+}
+
+/**
+ * The perks in `to` that `from` doesn't already give. Groups list their perks in full,
+ * so a perk counts as new unless `from` has the same one with the same count and terms.
+ * Passing the groups the other way round gives the perks a demotion takes away.
+ */
+export function newPerks(from: readonly Unlock[] | undefined, to: readonly Unlock[] | undefined): Unlock[] {
+  const had = from ?? [];
+  return (to ?? []).filter(
+    (u) =>
+      !had.some(
+        (h) => h.type === u.type && (h.count ?? null) === (u.count ?? null) && !!h.one_time === !!u.one_time
+      )
+  );
 }
