@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Changed
+- update pathways dashboard, reorganised placement of section, updated content of each section so invite forum access includes 'can get you into'
 - Add tracker website button to sync status widget
 - Timeline highlights trackers when filtering rather than hiding others
 

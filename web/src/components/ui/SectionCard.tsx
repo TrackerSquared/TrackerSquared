@@ -22,7 +22,9 @@ export function SectionCard({ title, icon, iconClassName = "text-accent-fg", bad
     return (
         <Card as="section" className={`p-6 sm:p-7 space-y-4 ${className}`}>
             <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-line-subtle">
-                <div className="min-w-0">
+                {/* Grows to fill the row and wraps a long subtitle, so the actions
+                    only drop to their own line once the title would be squeezed. */}
+                <div className="min-w-0 flex-1 basis-64">
                     <div className="flex items-center gap-2">
                         {icon && (
                             <span className={`shrink-0 flex items-center ${iconClassName} [&>svg]:w-4 [&>svg]:h-4`}>

@@ -350,11 +350,13 @@ export function formatDetailedDuration(seconds: number | null | undefined): stri
     return parts.slice(0, 2).join(", ") || "0 seconds";
 }
 
-export function formatShortDuration(seconds: number | null | undefined): string {
+// `decimals` sets the rounding, e.g. 0 for "4M" rather than "3.9M".
+export function formatShortDuration(seconds: number | null | undefined, decimals = 1): string {
     if (seconds == null || !Number.isFinite(seconds) || seconds < 0) return "—";
     if (seconds === 0) return "0s";
 
     const s = Math.round(seconds);
+    const round = (n: number) => Math.round(n * 10 ** decimals) / 10 ** decimals;
     const minute = 60;
     const hour = 3600;
     const day = 86400;
@@ -363,7 +365,7 @@ export function formatShortDuration(seconds: number | null | undefined): string 
 
     // Check years (roughly >= 345 days)
     if (s >= 345 * day) {
-        const y = Math.round((s / year) * 10) / 10;
+        const y = round(s / year);
         return `${y}Y`;
     }
 
@@ -372,7 +374,7 @@ export function formatShortDuration(seconds: number | null | undefined): string 
         if (Math.round(s / day) === 28) {
             return "4W";
         }
-        const m = Math.round((s / month) * 10) / 10;
+        const m = round(s / month);
         return `${m}M`;
     }
 
@@ -385,19 +387,19 @@ export function formatShortDuration(seconds: number | null | undefined): string 
         if (totalDays < 14) {
             return `${totalDays}D`;
         }
-        const w = Math.round((s / (7 * day)) * 10) / 10;
+        const w = round(s / (7 * day));
         return `${w}W`;
     }
 
     // Check days (>= 1 day)
     if (s >= day) {
-        const d = Math.round((s / day) * 10) / 10;
+        const d = round(s / day);
         return `${d}D`;
     }
 
     // Check hours (>= 1 hour)
     if (s >= hour) {
-        const h = Math.round((s / hour) * 10) / 10;
+        const h = round(s / hour);
         return `${h}H`;
     }
 
@@ -424,5 +426,6 @@ export function formatDeltaDuration(
     }
     return { text: `-${formatDuration(Math.abs(delta))}`, isPositive: false, isNegative: true, isZero: false }
 }
+
 
 

@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { CHIP_CLASS } from "../ui/chipStyles";
+import { InviteForumsIcon } from "../tracker/ProgressionIcons";
 import { isStale } from "../../utils/pathwayRequirements";
 import { trackerPath } from "../../utils/trackers";
 
@@ -21,6 +22,16 @@ export function InviteForumsChip() {
     return (
         <span className={`${CHIP_CLASS} ${EMERALD}`} title="Your current class has invite forum access">
             Invite forums
+        </span>
+    );
+}
+
+// The same fact as InviteForumsChip as a small icon, for tight lists.
+export function InviteForumsMark() {
+    const title = "Your current class has invite forum access";
+    return (
+        <span className="shrink-0 flex items-center text-success-fg" title={title}>
+            <InviteForumsIcon className="w-3.5 h-3.5" aria-label={title} role="img" />
         </span>
     );
 }
