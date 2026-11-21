@@ -295,7 +295,7 @@ func (r *DataPointRepository) GetBackfilledDataPoint(ctx context.Context, tracke
         FIRST_VALUE(tokens) OVER (ORDER BY (tokens IS NULL), timestamp %[1]s) AS tokens,
         FIRST_VALUE(required_ratio) OVER (ORDER BY (required_ratio IS NULL), timestamp %[1]s) AS required_ratio,
         FIRST_VALUE(average_seedtime) OVER (ORDER BY (average_seedtime IS NULL), timestamp %[1]s) AS average_seedtime,
-        "aggregated" AS source
+        'aggregated' AS source
     FROM data_points
     WHERE tracker_slug = ?
 	`, filter.Order)
