@@ -63,5 +63,5 @@ func (s *QuiService) RemoveTrackerQui(ctx context.Context, trackerSlug string) e
 
 func (s *QuiService) TestCredentials(url, apiKey string) error {
 	testQui := qui.NewQui(url, apiKey)
-	return testQui.Test(context.Background())
+	return testQui.CheckVersion(context.Background())
 }

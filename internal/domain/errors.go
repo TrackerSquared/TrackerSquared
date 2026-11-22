@@ -55,6 +55,8 @@ var (
 	ErrNoRoute = errors.New("no route found")
 
 	ErrIntegrationFailed = errors.New("integration service failed")
+
+	ErrBadVersion = errors.New("version does not meet requirements")
 )
 
 type DataPointError struct {
