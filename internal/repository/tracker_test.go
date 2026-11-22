@@ -28,7 +28,7 @@ func seedTrackerChildren(t *testing.T, db *sql.DB, trackerSlug string, automatio
 		args  []any
 	}{
 		{`INSERT INTO data_points (tracker_slug, timestamp, source, upload) VALUES (?, ?, 'api', 1)`, []any{trackerSlug, ts}},
-		{`INSERT INTO qui_trackers (tracker_slug, tracker_urls, sync_metrics) VALUES (?, '[]', '[]')`, []any{trackerSlug}},
+		{`INSERT INTO qui_trackers (tracker_slug, group_name, sync_metrics) VALUES (?, 'Group', '[]')`, []any{trackerSlug}},
 		{`INSERT INTO prowlarr_indexers (tracker_slug, prowlarr_id) VALUES (?, 7)`, []any{trackerSlug}},
 		{`INSERT INTO automations_trackers (tracker_slug, automation_id, last_triggered) VALUES (?, ?, ?)`, []any{trackerSlug, automationID, ts}},
 		{`INSERT INTO tracker_custom_metrics (tracker_slug, metric_key, value, type) VALUES (?, 'k', '1', 'int')`, []any{trackerSlug}},

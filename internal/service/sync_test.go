@@ -10,16 +10,16 @@ import (
 	"time"
 )
 
-// newFakeQui serves one instance whose torrents report transfers for host
-// "qui-tracker.example" (upload 5000, download 2000, size 9000, 4 torrents).
+// newFakeQui serves one instance with a tracker group "QuiTracker" (size 9000,
+// 4 torrents, uploaded 5000).
 func newFakeQui(t *testing.T) *httptest.Server {
 	t.Helper()
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/instances", func(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprint(w, `[{"id":1}]`)
 	})
-	mux.HandleFunc("GET /api/instances/1/torrents", func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprint(w, `{"counts":{"trackerTransfers":{"qui-tracker.example":{"uploaded":5000,"downloaded":2000,"totalSize":9000,"count":4}}}}`)
+	mux.HandleFunc("GET /api/instances/1/tracker-groups", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `{"groups":[{"group":"QuiTracker","torrents":4,"size":9000,"uploaded":5000},{"group":"Other","torrents":0,"size":0,"uploaded":0}]}`)
 	})
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
@@ -33,8 +33,8 @@ func TestSyncQuiStoresOnlySelectedMetrics(t *testing.T) {
 	tr := a.seedTracker("qui", true)
 	a.seedSource(tr.Slug, domain.QuiSource, 3600)
 	if err := a.qui.AddTrackerQui(a.ctx, tr.Slug, domain.QuiTracker{
-		TrackerUrls: []string{"qui-tracker.example"},
-		SyncMetrics: []string{"upload", "seeding"},
+		GroupName:   "QuiTracker",
+		SyncMetrics: []string{"seeding"},
 	}); err != nil {
 		t.Fatalf("AddTrackerQui: %v", err)
 	}
@@ -56,11 +56,14 @@ func TestSyncQuiStoresOnlySelectedMetrics(t *testing.T) {
 	if dp.DataSource != domain.QuiSource {
 		t.Errorf("source = %s, want qui", dp.DataSource)
 	}
-	if dp.Upload == nil || *dp.Upload != 5000 || dp.Seeding == nil || *dp.Seeding != 4 {
-		t.Errorf("upload/seeding = %v/%v, want 5000/4", dp.Upload, dp.Seeding)
+	if dp.Seeding == nil || *dp.Seeding != 4 {
+		t.Errorf("seeding = %v, want 4", dp.Seeding)
 	}
-	if dp.Download != nil || dp.Seedsize != nil {
-		t.Errorf("download/seedsize = %v/%v, want nil (not selected)", dp.Download, dp.Seedsize)
+	if dp.Seedsize != nil {
+		t.Errorf("seedsize = %v, want nil (not selected)", dp.Seedsize)
+	}
+	if dp.Upload != nil || dp.Download != nil {
+		t.Errorf("upload/download = %v/%v, want nil (qui never supplies them)", dp.Upload, dp.Download)
 	}
 	assertNear(t, "timestamp", dp.Timestamp, before, after)
 }
@@ -86,7 +89,7 @@ func TestSyncQuiFromCacheIsSkippedQuietly(t *testing.T) {
 	a := newTestApp(t, withQui(quiSrv.URL, "qui-key"))
 	tr := a.seedTracker("qui", true)
 	a.seedSource(tr.Slug, domain.QuiSource, 3600)
-	if err := a.qui.AddTrackerQui(a.ctx, tr.Slug, domain.QuiTracker{TrackerUrls: []string{"qui-tracker.example"}, SyncMetrics: []string{"upload"}}); err != nil {
+	if err := a.qui.AddTrackerQui(a.ctx, tr.Slug, domain.QuiTracker{GroupName: "QuiTracker", SyncMetrics: []string{"seedsize"}}); err != nil {
 		t.Fatalf("AddTrackerQui: %v", err)
 	}
 	id := tr.Slug
@@ -106,13 +109,13 @@ func TestSyncQuiFromCacheIsSkippedQuietly(t *testing.T) {
 	}
 }
 
-// B46: a qui link whose tracker URL qui doesn't report fails the sync and stores nothing.
-func TestSyncQuiMissingTrackerURLFails(t *testing.T) {
+// B46: a qui link whose group qui doesn't report fails the sync and stores nothing.
+func TestSyncQuiMissingGroupFails(t *testing.T) {
 	quiSrv := newFakeQui(t)
 	a := newTestApp(t, withQui(quiSrv.URL, "qui-key"))
 	tr := a.seedTracker("qui", true)
 	a.seedSource(tr.Slug, domain.QuiSource, 3600)
-	if err := a.qui.AddTrackerQui(a.ctx, tr.Slug, domain.QuiTracker{TrackerUrls: []string{"missing.example"}, SyncMetrics: []string{"upload"}}); err != nil {
+	if err := a.qui.AddTrackerQui(a.ctx, tr.Slug, domain.QuiTracker{GroupName: "Missing", SyncMetrics: []string{"seedsize"}}); err != nil {
 		t.Fatalf("AddTrackerQui: %v", err)
 	}
 	before := a.snapshotTables(mutableTables...)

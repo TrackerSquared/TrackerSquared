@@ -14,8 +14,8 @@ import (
 
 func quiURL(trackerSlug string) string { return fmt.Sprintf("/api/trackers/%s/qui", trackerSlug) }
 
-func quiLink(urls []string, metrics ...string) map[string]any {
-	return map[string]any{"tracker_urls": urls, "sync_metrics": metrics}
+func quiLink(group string, metrics ...string) map[string]any {
+	return map[string]any{"group_name": group, "sync_metrics": metrics}
 }
 
 func (e *testEnv) getQuiLink(trackerSlug string) domain.QuiTracker {
@@ -32,16 +32,17 @@ func TestQuiLink(t *testing.T) {
 		t.Errorf("GET with no link = %d, want 404", rec.Code)
 	}
 
-	assertStatus(t, e.do(http.MethodPost, quiURL(tr.Slug), quiLink([]string{"one.example"}, "upload")), http.StatusNoContent)
-	if got := e.getQuiLink(tr.Slug); got.TrackerSlug != tr.Slug || strings.Join(got.TrackerUrls, ",") != "one.example" || strings.Join(got.SyncMetrics, ",") != "upload" {
+	assertStatus(t, e.do(http.MethodPost, quiURL(tr.Slug), quiLink("One", "seedsize")), http.StatusNoContent)
+	if got := e.getQuiLink(tr.Slug); got.TrackerSlug != tr.Slug || got.GroupName != "One" || strings.Join(got.SyncMetrics, ",") != "seedsize" {
 		t.Errorf("after POST = %+v", got)
 	}
-	if rec := e.do(http.MethodPost, quiURL(tr.Slug), quiLink([]string{"other.example"}, "upload")); rec.Code != http.StatusConflict {
+	if rec := e.do(http.MethodPost, quiURL(tr.Slug), quiLink("Other", "seedsize")); rec.Code != http.StatusConflict {
 		t.Errorf("second POST = %d, want 409", rec.Code)
 	}
 
-	assertStatus(t, e.do(http.MethodPut, quiURL(tr.Slug), quiLink([]string{"one.example", "two.example"}, "upload", "download")), http.StatusNoContent)
-	if got := e.getQuiLink(tr.Slug); strings.Join(got.TrackerUrls, ",") != "one.example,two.example" || strings.Join(got.SyncMetrics, ",") != "upload,download" {
+	// the group name comes back exactly as sent, spaces and punctuation included
+	assertStatus(t, e.do(http.MethodPut, quiURL(tr.Slug), quiLink(`Two "HD" Trackers`, "seedsize", "seeding")), http.StatusNoContent)
+	if got := e.getQuiLink(tr.Slug); got.GroupName != `Two "HD" Trackers` || strings.Join(got.SyncMetrics, ",") != "seedsize,seeding" {
 		t.Errorf("after PUT = %+v", got)
 	}
 
@@ -55,7 +56,7 @@ func TestQuiLink(t *testing.T) {
 func TestQuiLinkPutCreates(t *testing.T) {
 	e := newTestEnv(t)
 	tr := e.seedTracker("one", true)
-	assertStatus(t, e.do(http.MethodPut, quiURL(tr.Slug), quiLink([]string{"one.example"}, "seeding")), http.StatusNoContent)
+	assertStatus(t, e.do(http.MethodPut, quiURL(tr.Slug), quiLink("One", "seeding")), http.StatusNoContent)
 	if got := e.getQuiLink(tr.Slug); strings.Join(got.SyncMetrics, ",") != "seeding" {
 		t.Errorf("after PUT = %+v", got)
 	}
@@ -67,12 +68,16 @@ func TestQuiLinkRejected(t *testing.T) {
 		body any
 		bug  string
 	}{
-		{"malformed json", `{"tracker_urls":`, ""},
-		{"unknown field", map[string]any{"tracker_urls": []string{"a.example"}, "sync_metrics": []string{"upload"}, "colour": "red"}, ""},
-		{"no tracker urls", quiLink([]string{}, "upload"), "B59: "},
-		{"no sync metrics", quiLink([]string{"a.example"}), "B59: "},
-		{"unknown sync metric", quiLink([]string{"a.example"}, "karma"), "B59: "},
-		{"other tracker slug", map[string]any{"tracker_slug": "other", "tracker_urls": []string{"a.example"}, "sync_metrics": []string{"upload"}}, "B15: "},
+		{"malformed json", `{"group_name":`, ""},
+		{"unknown field", map[string]any{"group_name": "A", "sync_metrics": []string{"seedsize"}, "colour": "red"}, ""},
+		{"old tracker_urls field", map[string]any{"tracker_urls": []string{"a.example"}, "sync_metrics": []string{"seedsize"}}, ""},
+		{"no group name", map[string]any{"sync_metrics": []string{"seedsize"}}, "B59: "},
+		{"empty group name", quiLink("", "seedsize"), "B59: "},
+		{"no sync metrics", quiLink("A"), "B59: "},
+		{"unknown sync metric", quiLink("A", "karma"), "B59: "},
+		{"upload is no longer a qui metric", quiLink("A", "upload"), ""},
+		{"download is no longer a qui metric", quiLink("A", "seedsize", "download"), ""},
+		{"other tracker slug", map[string]any{"tracker_slug": "other", "group_name": "A", "sync_metrics": []string{"seedsize"}}, "B15: "},
 	}
 	for _, c := range cases {
 		for _, method := range []string{http.MethodPost, http.MethodPut} {
@@ -93,7 +98,7 @@ func TestQuiLinkUnknownTrackerAndMissingLink(t *testing.T) {
 	e := newTestEnv(t)
 	tr := e.seedTracker("one", true)
 	for _, method := range []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodDelete} {
-		if rec := e.do(method, quiURL("missing"), quiLink([]string{"a.example"}, "upload")); rec.Code != http.StatusNotFound {
+		if rec := e.do(method, quiURL("missing"), quiLink("A", "seedsize")); rec.Code != http.StatusNotFound {
 			t.Errorf("%s unknown tracker = %d, want 404", method, rec.Code)
 		}
 	}
@@ -184,7 +189,7 @@ func TestIntegrationsNotConfigured(t *testing.T) {
 	e := newTestEnv(t)
 	tr := e.seedTracker("one", true)
 	assertStatus(t, e.do(http.MethodPost, prowlarrURL(tr.Slug), map[string]any{"prowlarr_ids": []int64{1}}), http.StatusNoContent)
-	for _, path := range []string{"/api/prowlarr/indexers", "/api/prowlarr/sync-profiles", prowlarrURL(tr.Slug), "/api/qui/trackers-configuration"} {
+	for _, path := range []string{"/api/prowlarr/indexers", "/api/prowlarr/sync-profiles", prowlarrURL(tr.Slug), "/api/qui/groups"} {
 		if rec := e.do(http.MethodGet, path, nil); rec.Code != http.StatusBadRequest {
 			t.Errorf("B60: GET %s = %d, want 400", path, rec.Code)
 		}
@@ -338,8 +343,10 @@ func TestIntegrationCredentialsRejected(t *testing.T) {
 	}
 }
 
-// fakeQuiAPI answers /api/version and /api/tracker-customizations for api key "key".
-func fakeQuiAPI(t *testing.T) *httptest.Server {
+// fakeQuiAPI answers /api/version (reporting version), /api/instances and each
+// instance's tracker groups for api key "key". It has two instances that both seed
+// group "One".
+func fakeQuiAPI(t *testing.T, version string) *httptest.Server {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("X-Api-Key") != "key" {
 			w.WriteHeader(http.StatusUnauthorized)
@@ -347,9 +354,13 @@ func fakeQuiAPI(t *testing.T) *httptest.Server {
 		}
 		switch r.URL.Path {
 		case "/api/version":
-			fmt.Fprint(w, `{"version":"1.0.0"}`)
-		case "/api/tracker-customizations":
-			fmt.Fprint(w, `[{"id":1,"displayName":"One","domains":["one.example","one.org"]},{"id":2,"displayName":"Empty","domains":[]}]`)
+			fmt.Fprintf(w, `{"version":%q,"updateAvailable":false}`, version)
+		case "/api/instances":
+			fmt.Fprint(w, `[{"id":1},{"id":2}]`)
+		case "/api/instances/1/tracker-groups":
+			fmt.Fprint(w, `{"groups":[{"group":"One","torrents":2,"size":1000,"uploaded":50},{"group":"Empty","torrents":0,"size":0,"uploaded":0}]}`)
+		case "/api/instances/2/tracker-groups":
+			fmt.Fprint(w, `{"groups":[{"group":"One","torrents":1,"size":24,"uploaded":5}]}`)
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}
@@ -360,7 +371,7 @@ func fakeQuiAPI(t *testing.T) *httptest.Server {
 
 func TestQuiCredentialsTestAndUse(t *testing.T) {
 	e := newTestEnv(t)
-	qui := fakeQuiAPI(t)
+	qui := fakeQuiAPI(t, "v1.36.0")
 	closed := httptest.NewServer(http.NotFoundHandler())
 	closed.Close()
 
@@ -378,21 +389,51 @@ func TestQuiCredentialsTestAndUse(t *testing.T) {
 	for _, c := range cases {
 		before := e.snapshotTables("app_settings")
 		if rec := e.do(http.MethodPost, "/api/qui/credentials/test", c.body); rec.Code != c.want {
-			t.Errorf("%s%s: status = %d, want %d", c.bug, c.name, rec.Code, c.want)
+			t.Errorf("%s%s: status = %d %s, want %d", c.bug, c.name, rec.Code, strings.TrimSpace(rec.Body.String()), c.want)
 		}
 		e.assertTablesUnchanged(before)
 	}
 
 	// once saved, the new credentials are used straight away
 	assertStatus(t, e.do(http.MethodPut, "/api/qui/credentials", map[string]any{"url": qui.URL, "api_key": "key"}), http.StatusNoContent)
-	rec := e.do(http.MethodGet, "/api/qui/trackers-configuration", nil)
+	rec := e.do(http.MethodGet, "/api/qui/groups", nil)
 	assertStatus(t, rec, http.StatusOK)
-	got := decodeJSON[map[string][]string](t, rec)
-	if len(got) != 1 || strings.Join(got["One"], ",") != "one.example,one.org" {
-		t.Errorf("trackers configuration = %v, want One's domains only", got)
+	got := decodeJSON[map[string]struct {
+		Group    string `json:"group"`
+		Torrents int    `json:"torrents"`
+		Size     int64  `json:"size"`
+	}](t, rec)
+	if len(got) != 2 || got["One"].Group != "One" || got["One"].Torrents != 3 || got["One"].Size != 1024 {
+		t.Errorf("groups = %+v, want One (3 torrents, 1024 bytes, summed over both instances) and Empty", got)
+	}
+	if g, ok := got["Empty"]; !ok || g.Torrents != 0 {
+		t.Errorf("Empty group = %+v (present %v), want listed with 0 torrents", g, ok)
+	}
+	if strings.Contains(rec.Body.String(), "upload") {
+		t.Errorf("groups = %s, want no upload figures", rec.Body.String())
 	}
 	// testing with no key uses the stored one
 	if rec := e.do(http.MethodPost, "/api/qui/credentials/test", map[string]any{"url": qui.URL}); rec.Code != http.StatusOK {
 		t.Errorf("test with the stored key = %d, want 200", rec.Code)
+	}
+}
+
+// Testing credentials against a qui older than 1.36.0 is the user's problem to fix, so it
+// is a 4xx that says the version is the issue, not a server error.
+func TestQuiCredentialsTestOldVersion(t *testing.T) {
+	for _, version := range []string{"v1.35.0", "v1.0.0"} {
+		t.Run(version, func(t *testing.T) {
+			e := newTestEnv(t)
+			qui := fakeQuiAPI(t, version)
+			before := e.snapshotTables("app_settings")
+			rec := e.do(http.MethodPost, "/api/qui/credentials/test", map[string]any{"url": qui.URL, "api_key": "key"})
+			if rec.Code < 400 || rec.Code >= 500 || rec.Code == http.StatusForbidden {
+				t.Errorf("status = %d, want a 4xx other than bad credentials", rec.Code)
+			}
+			if !strings.Contains(strings.ToLower(rec.Body.String()), "version") {
+				t.Errorf("body = %q, want it to mention the version", strings.TrimSpace(rec.Body.String()))
+			}
+			e.assertTablesUnchanged(before)
+		})
 	}
 }

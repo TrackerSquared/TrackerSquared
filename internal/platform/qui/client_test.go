@@ -14,22 +14,38 @@ import (
 	"time"
 )
 
-// fakeQui serves instances, each reporting per-host tracker transfers.
+// group is one entry of qui's tracker-groups response, written in qui's own field names
+// so the tests exercise the real wire format rather than our struct tags.
+type group struct {
+	Group    string `json:"group"`
+	Torrents int    `json:"torrents"`
+	Size     int64  `json:"size"`
+	Uploaded int64  `json:"uploaded"`
+}
+
+// fakeQui serves instances, each reporting its tracker groups, plus /api/version.
 type fakeQui struct {
 	srv       *httptest.Server
 	requests  atomic.Int32
 	status    atomic.Int32 // non-zero: every request answers with this status
-	instances map[int]map[string]trackerGroup
-	// entered/release, when set, park torrents requests: entered gets a value as one
-	// arrives, and the response waits until release is closed.
+	version   atomic.Value // string served by /api/version
+	instances map[int][]group
+	// entered/release, when set, park tracker-groups requests: entered gets a value as
+	// one arrives, and the response waits until release is closed.
 	entered chan struct{}
 	release chan struct{}
+	// noGroupsEndpoint makes tracker-groups 404, as a qui older than 1.36.0 does.
+	noGroupsEndpoint atomic.Bool
 }
 
-func newFakeQui(t *testing.T, instances map[int]map[string]trackerGroup) *fakeQui {
+func newFakeQui(t *testing.T, instances map[int][]group) *fakeQui {
 	t.Helper()
 	f := &fakeQui{instances: instances}
+	f.version.Store("v1.36.0")
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/version", func(w http.ResponseWriter, r *http.Request) {
+		json.NewEncoder(w).Encode(map[string]any{"version": f.version.Load(), "updateAvailable": false})
+	})
 	mux.HandleFunc("GET /api/instances", func(w http.ResponseWriter, r *http.Request) {
 		var out []instance
 		for id := range f.instances {
@@ -37,20 +53,22 @@ func newFakeQui(t *testing.T, instances map[int]map[string]trackerGroup) *fakeQu
 		}
 		json.NewEncoder(w).Encode(out)
 	})
-	mux.HandleFunc("GET /api/instances/{id}/torrents", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /api/instances/{id}/tracker-groups", func(w http.ResponseWriter, r *http.Request) {
+		if f.noGroupsEndpoint.Load() {
+			http.NotFound(w, r)
+			return
+		}
 		if f.entered != nil {
 			f.entered <- struct{}{}
 			<-f.release
 		}
 		var id int
 		fmt.Sscan(r.PathValue("id"), &id)
-		var body struct {
-			Counts struct {
-				Data map[string]trackerGroup `json:"trackerTransfers"`
-			} `json:"counts"`
+		groups := f.instances[id]
+		if groups == nil {
+			groups = []group{}
 		}
-		body.Counts.Data = f.instances[id]
-		json.NewEncoder(w).Encode(body)
+		json.NewEncoder(w).Encode(map[string]any{"groups": groups})
 	})
 	f.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		f.requests.Add(1)
@@ -68,11 +86,11 @@ func newFakeQui(t *testing.T, instances map[int]map[string]trackerGroup) *fakeQu
 	return f
 }
 
-var allMetrics = []string{"upload", "download", "seedsize", "seeding"}
+var allMetrics = []string{"seedsize", "seeding"}
 
-func fetch(t *testing.T, q *Qui, urls []string, metrics []string) *domain.TrackerData {
+func fetch(t *testing.T, q *Qui, groupName string, metrics []string) *domain.TrackerData {
 	t.Helper()
-	data, err := NewClient(q, domain.QuiTracker{TrackerUrls: urls, SyncMetrics: metrics}).FetchStats(context.Background())
+	data, err := NewClient(q, domain.QuiTracker{GroupName: groupName, SyncMetrics: metrics}).FetchStats(context.Background())
 	if err != nil {
 		t.Fatalf("FetchStats: %v", err)
 	}
@@ -80,6 +98,13 @@ func fetch(t *testing.T, q *Qui, urls []string, metrics []string) *domain.Tracke
 }
 
 func i64[T ~int64](p T) int64 { return int64(p) }
+
+func seeding(d *domain.TrackerData) any {
+	if d.Seeding == nil {
+		return nil
+	}
+	return *d.Seeding
+}
 
 // within fails the test if fn hasn't returned after d, so a deadlock fails instead of
 // hanging until the package timeout.
@@ -97,45 +122,79 @@ func within(t *testing.T, d time.Duration, fn func()) {
 	}
 }
 
-func TestFetchStatsCombinesURLsAndInstances(t *testing.T) {
-	f := newFakeQui(t, map[int]map[string]trackerGroup{
+// A group's seedsize and torrent count are summed across every qui instance, and other
+// groups don't leak in.
+func TestFetchStatsSumsGroupAcrossInstances(t *testing.T) {
+	f := newFakeQui(t, map[int][]group{
 		1: {
-			"a.example":     {Upload: 100, Download: 10, TotalSize: 1000, Count: 2},
-			"b.example":     {Upload: 50, Download: 5, TotalSize: 500, Count: 1},
-			"other.example": {Upload: 9999, Download: 9999, TotalSize: 9999, Count: 99},
+			{Group: "Alpha", Torrents: 2, Size: 1000, Uploaded: 100},
+			{Group: "Other", Torrents: 99, Size: 9999, Uploaded: 9999},
 		},
-		2: {"a.example": {Upload: 1, Download: 1, TotalSize: 1, Count: 1}},
+		2: {{Group: "Alpha", Torrents: 1, Size: 1, Uploaded: 1}},
+		3: {},
 	})
-	data := fetch(t, NewQui(f.srv.URL, "key"), []string{"a.example", "b.example"}, allMetrics)
+	data := fetch(t, NewQui(f.srv.URL, "key"), "Alpha", allMetrics)
 
 	if data.DataSource != domain.QuiSource {
 		t.Errorf("source = %s, want qui", data.DataSource)
 	}
-	if data.Upload == nil || i64(*data.Upload) != 151 || data.Download == nil || i64(*data.Download) != 16 {
-		t.Errorf("upload/download = %v/%v, want 151/16", data.Upload, data.Download)
+	if data.Seedsize == nil || i64(*data.Seedsize) != 1001 || data.Seeding == nil || *data.Seeding != 3 {
+		t.Errorf("seedsize/seeding = %v/%v, want 1001/3", data.Seedsize, seeding(data))
 	}
-	if data.Seedsize == nil || i64(*data.Seedsize) != 1501 || data.Seeding == nil || *data.Seeding != 4 {
-		t.Errorf("seedsize/seeding = %v/%v, want 1501/4", data.Seedsize, data.Seeding)
+}
+
+// qui's upload figure only covers torrents still in the client, so it is never used.
+func TestFetchStatsNeverReportsUploadOrDownload(t *testing.T) {
+	f := newFakeQui(t, map[int][]group{1: {{Group: "Alpha", Torrents: 2, Size: 1000, Uploaded: 100}}})
+	data := fetch(t, NewQui(f.srv.URL, "key"), "Alpha", allMetrics)
+	if data.Upload != nil || data.Download != nil {
+		t.Errorf("upload/download = %v/%v, want nil", data.Upload, data.Download)
 	}
 }
 
 func TestFetchStatsKeepsOnlySelectedMetrics(t *testing.T) {
-	f := newFakeQui(t, map[int]map[string]trackerGroup{1: {"a.example": {Upload: 100, Download: 10, TotalSize: 1000, Count: 2}}})
-	data := fetch(t, NewQui(f.srv.URL, "key"), []string{"a.example"}, []string{"upload"})
-	if data.Upload == nil || i64(*data.Upload) != 100 {
-		t.Errorf("upload = %v, want 100", data.Upload)
+	f := newFakeQui(t, map[int][]group{1: {{Group: "Alpha", Torrents: 2, Size: 1000}}})
+	data := fetch(t, NewQui(f.srv.URL, "key"), "Alpha", []string{"seeding"})
+	if data.Seeding == nil || *data.Seeding != 2 {
+		t.Errorf("seeding = %v, want 2", seeding(data))
 	}
-	if data.Download != nil || data.Seedsize != nil || data.Seeding != nil {
-		t.Errorf("unselected metrics kept: download %v seedsize %v seeding %v", data.Download, data.Seedsize, data.Seeding)
+	if data.Seedsize != nil {
+		t.Errorf("unselected seedsize kept: %v", data.Seedsize)
+	}
+}
+
+// A group with no torrents is a real reading of zero, not missing.
+func TestFetchStatsEmptyGroupIsZero(t *testing.T) {
+	f := newFakeQui(t, map[int][]group{1: {{Group: "Alpha"}}})
+	data := fetch(t, NewQui(f.srv.URL, "key"), "Alpha", allMetrics)
+	if data.Seedsize == nil || i64(*data.Seedsize) != 0 || data.Seeding == nil || *data.Seeding != 0 {
+		t.Errorf("seedsize/seeding = %v/%v, want 0/0", data.Seedsize, seeding(data))
+	}
+}
+
+// B46: a group qui knows nothing about is not found, not a point full of zeros.
+func TestFetchStatsMissingGroupIsNotFound(t *testing.T) {
+	f := newFakeQui(t, map[int][]group{1: {{Group: "Alpha", Torrents: 2, Size: 1000}}})
+	for name, groupName := range map[string]string{
+		"unknown group":    "Missing",
+		"different case":   "alpha",
+		"empty group name": "",
+	} {
+		t.Run(name, func(t *testing.T) {
+			c := NewClient(NewQui(f.srv.URL, "key"), domain.QuiTracker{GroupName: groupName, SyncMetrics: allMetrics})
+			if _, err := c.FetchStats(context.Background()); !errors.Is(err, domain.ErrNotFound) {
+				t.Errorf("B46: err = %v, want ErrNotFound", err)
+			}
+		})
 	}
 }
 
 func TestFetchStatsErrors(t *testing.T) {
 	ctx := context.Background()
 	client := func(q *Qui) *Client {
-		return NewClient(q, domain.QuiTracker{TrackerUrls: []string{"a.example"}, SyncMetrics: allMetrics})
+		return NewClient(q, domain.QuiTracker{GroupName: "Alpha", SyncMetrics: allMetrics})
 	}
-	f := newFakeQui(t, map[int]map[string]trackerGroup{1: {}})
+	f := newFakeQui(t, map[int][]group{1: {{Group: "Alpha"}}})
 
 	if _, err := client(NewQui("", "")).FetchStats(ctx); !errors.Is(err, domain.ErrNotConfigured) {
 		t.Errorf("unconfigured: err = %v, want ErrNotConfigured", err)
@@ -149,14 +208,51 @@ func TestFetchStatsErrors(t *testing.T) {
 	}
 }
 
+// A qui older than 1.36.0 has no tracker-groups endpoint. That is an unsupported version,
+// so the sync status can say "update qui" rather than a vague upstream failure.
+func TestFetchStatsOldQuiIsBadVersion(t *testing.T) {
+	f := newFakeQui(t, map[int][]group{1: {{Group: "Alpha"}}})
+	f.noGroupsEndpoint.Store(true)
+	c := NewClient(NewQui(f.srv.URL, "key"), domain.QuiTracker{GroupName: "Alpha", SyncMetrics: allMetrics})
+	if _, err := c.FetchStats(context.Background()); !errors.Is(err, domain.ErrBadVersion) {
+		t.Errorf("tracker-groups 404: err = %v, want ErrBadVersion", err)
+	}
+}
+
+// GetGroups lists every group by name, summed across instances, including empty ones.
+func TestGetGroupsListsAllGroups(t *testing.T) {
+	f := newFakeQui(t, map[int][]group{
+		1: {{Group: "Alpha", Torrents: 2, Size: 1000}, {Group: "Empty"}},
+		2: {{Group: "Alpha", Torrents: 1, Size: 5}, {Group: "Beta", Torrents: 4, Size: 40}},
+	})
+	groups, err := NewQui(f.srv.URL, "key").GetGroups(context.Background())
+	if err != nil {
+		t.Fatalf("GetGroups: %v", err)
+	}
+	want := map[string][2]int64{"Alpha": {3, 1005}, "Beta": {4, 40}, "Empty": {0, 0}}
+	if len(groups) != len(want) {
+		t.Errorf("groups = %v, want %v", groups, want)
+	}
+	for name, w := range want {
+		g, ok := groups[name]
+		if !ok {
+			t.Errorf("group %q missing", name)
+			continue
+		}
+		if int64(g.Count) != w[0] || g.TotalSize != w[1] {
+			t.Errorf("%s = %d torrents / %d bytes, want %d / %d", name, g.Count, g.TotalSize, w[0], w[1])
+		}
+	}
+}
+
 // B17: polled_at is when qui's data was fetched, so a cached result keeps its time and
 // the server isn't asked again inside the cache window.
 func TestFetchStatsPolledAtIsFetchTime(t *testing.T) {
-	f := newFakeQui(t, map[int]map[string]trackerGroup{1: {"a.example": {Upload: 100}}})
+	f := newFakeQui(t, map[int][]group{1: {{Group: "Alpha", Torrents: 1}}})
 	q := NewQui(f.srv.URL, "key")
 
 	before := time.Now().UTC()
-	first := fetch(t, q, []string{"a.example"}, allMetrics)
+	first := fetch(t, q, "Alpha", allMetrics)
 	after := time.Now().UTC()
 	if first.PolledAt.Before(before.Truncate(time.Second)) || first.PolledAt.After(after) {
 		t.Errorf("B17: first polled_at = %v, want between %v and %v", first.PolledAt, before, after)
@@ -164,7 +260,7 @@ func TestFetchStatsPolledAtIsFetchTime(t *testing.T) {
 	requests := f.requests.Load()
 
 	time.Sleep(1100 * time.Millisecond)
-	second := fetch(t, q, []string{"a.example"}, allMetrics)
+	second := fetch(t, q, "Alpha", allMetrics)
 	if n := f.requests.Load(); n != requests {
 		t.Errorf("cached fetch made %d more requests, want 0", n-requests)
 	}
@@ -176,31 +272,27 @@ func TestFetchStatsPolledAtIsFetchTime(t *testing.T) {
 // B17: new credentials point at a different qui; the old instance's cached data must not
 // be served for it.
 func TestNewCredentialsDropsCache(t *testing.T) {
-	oldQui := newFakeQui(t, map[int]map[string]trackerGroup{1: {"a.example": {Upload: 1}}})
-	newQui := newFakeQui(t, map[int]map[string]trackerGroup{1: {"a.example": {Upload: 2}}})
+	oldQui := newFakeQui(t, map[int][]group{1: {{Group: "Alpha", Torrents: 1}}})
+	newQui := newFakeQui(t, map[int][]group{1: {{Group: "Alpha", Torrents: 2}}})
 	q := NewQui(oldQui.srv.URL, "key")
-	fetch(t, q, []string{"a.example"}, allMetrics)
+	fetch(t, q, "Alpha", allMetrics)
 
 	q.NewCredentials(newQui.srv.URL, "key")
-	data := fetch(t, q, []string{"a.example"}, allMetrics)
-	if data.Upload == nil || i64(*data.Upload) != 2 {
-		got := any(nil)
-		if data.Upload != nil {
-			got = i64(*data.Upload)
-		}
-		t.Errorf("B17: upload after NewCredentials = %v, want 2 from the new instance", got)
+	data := fetch(t, q, "Alpha", allMetrics)
+	if data.Seeding == nil || *data.Seeding != 2 {
+		t.Errorf("B17: seeding after NewCredentials = %v, want 2 from the new instance", seeding(data))
 	}
 }
 
 // B17: clients share one Qui and every sync builds a new one, so building and using them
 // concurrently must not race on the Qui. Only shows up under -race.
 func TestConcurrentClients(t *testing.T) {
-	f := newFakeQui(t, map[int]map[string]trackerGroup{1: {"a.example": {Upload: 1}}})
+	f := newFakeQui(t, map[int][]group{1: {{Group: "Alpha", Torrents: 1}}})
 	q := NewQui(f.srv.URL, "key")
 	var wg sync.WaitGroup
 	for range 4 {
 		wg.Go(func() {
-			c := NewClient(q, domain.QuiTracker{TrackerUrls: []string{"a.example"}, SyncMetrics: allMetrics})
+			c := NewClient(q, domain.QuiTracker{GroupName: "Alpha", SyncMetrics: allMetrics})
 			if _, err := c.FetchStats(context.Background()); err != nil {
 				t.Errorf("FetchStats: %v", err)
 			}
@@ -212,14 +304,14 @@ func TestConcurrentClients(t *testing.T) {
 // Credentials changed while a refresh is in flight: the refresh's results came from the
 // old qui, so they must not be returned or cached for the new one.
 func TestNewCredentialsDuringRefresh(t *testing.T) {
-	oldQui := newFakeQui(t, map[int]map[string]trackerGroup{1: {"a.example": {Upload: 1}}})
-	newQui := newFakeQui(t, map[int]map[string]trackerGroup{1: {"a.example": {Upload: 2}}})
+	oldQui := newFakeQui(t, map[int][]group{1: {{Group: "Alpha", Torrents: 1}}})
+	newQui := newFakeQui(t, map[int][]group{1: {{Group: "Alpha", Torrents: 2}}})
 	oldQui.entered = make(chan struct{})
 	oldQui.release = make(chan struct{})
 	q := NewQui(oldQui.srv.URL, "key")
 
 	result := make(chan *domain.TrackerData, 1)
-	go func() { result <- fetch(t, q, []string{"a.example"}, allMetrics) }()
+	go func() { result <- fetch(t, q, "Alpha", allMetrics) }()
 
 	select {
 	case <-oldQui.entered:
@@ -231,25 +323,25 @@ func TestNewCredentialsDuringRefresh(t *testing.T) {
 
 	var data *domain.TrackerData
 	within(t, 5*time.Second, func() { data = <-result })
-	if data.Upload == nil || i64(*data.Upload) != 2 {
-		t.Errorf("upload = %v, want 2 from the new qui", data.Upload)
+	if data.Seeding == nil || *data.Seeding != 2 {
+		t.Errorf("seeding = %v, want 2 from the new qui", seeding(data))
 	}
 
 	requests := newQui.requests.Load()
-	cached := fetch(t, q, []string{"a.example"}, allMetrics)
+	cached := fetch(t, q, "Alpha", allMetrics)
 	if n := newQui.requests.Load(); n != requests {
 		t.Errorf("follow-up fetch made %d requests, want 0 (served from cache)", n-requests)
 	}
-	if cached.Upload == nil || i64(*cached.Upload) != 2 {
-		t.Errorf("cached upload = %v, want 2 from the new qui", cached.Upload)
+	if cached.Seeding == nil || *cached.Seeding != 2 {
+		t.Errorf("cached seeding = %v, want 2 from the new qui", seeding(cached))
 	}
 }
 
 // Syncs keep running while credentials are being changed. Under -race this checks the
 // cache and credential locking; the timeout catches a deadlock between them.
 func TestConcurrentFetchAndNewCredentials(t *testing.T) {
-	a := newFakeQui(t, map[int]map[string]trackerGroup{1: {"a.example": {Upload: 1}}})
-	b := newFakeQui(t, map[int]map[string]trackerGroup{1: {"a.example": {Upload: 2}}})
+	a := newFakeQui(t, map[int][]group{1: {{Group: "Alpha", Torrents: 1}}})
+	b := newFakeQui(t, map[int][]group{1: {{Group: "Alpha", Torrents: 2}}})
 	q := NewQui(a.srv.URL, "key")
 
 	within(t, 10*time.Second, func() {
@@ -257,7 +349,7 @@ func TestConcurrentFetchAndNewCredentials(t *testing.T) {
 		for range 4 {
 			wg.Go(func() {
 				for range 10 {
-					c := NewClient(q, domain.QuiTracker{TrackerUrls: []string{"a.example"}, SyncMetrics: allMetrics})
+					c := NewClient(q, domain.QuiTracker{GroupName: "Alpha", SyncMetrics: allMetrics})
 					if _, err := c.FetchStats(context.Background()); err != nil {
 						t.Errorf("FetchStats: %v", err)
 					}
@@ -277,18 +369,68 @@ func TestConcurrentFetchAndNewCredentials(t *testing.T) {
 	})
 }
 
-// B46: a tracker URL qui knows nothing about is an error, not a point full of zeros.
-func TestFetchStatsMissingTrackerURLIsAnError(t *testing.T) {
-	f := newFakeQui(t, map[int]map[string]trackerGroup{1: {"a.example": {Upload: 100, Download: 10, TotalSize: 1000, Count: 2}}})
-	for name, urls := range map[string][]string{
-		"only url missing":    {"missing.example"},
-		"one of urls missing": {"a.example", "missing.example"},
-	} {
-		t.Run(name, func(t *testing.T) {
-			c := NewClient(NewQui(f.srv.URL, "key"), domain.QuiTracker{TrackerUrls: urls, SyncMetrics: allMetrics})
-			if _, err := c.FetchStats(context.Background()); err == nil {
-				t.Errorf("B46: FetchStats returned no error, want one for missing.example")
+// CheckVersion accepts qui 1.36.0 and newer, in the form qui reports it ("v1.36.0"), and
+// rejects anything older as ErrBadVersion.
+func TestCheckVersion(t *testing.T) {
+	cases := []struct {
+		version string
+		wantErr error // nil: accepted
+	}{
+		{"v1.36.0", nil},
+		{"v1.36.1", nil},
+		{"v1.40.0", nil},
+		{"v2.0.0", nil},
+		{"v1.35.9", domain.ErrBadVersion},
+		{"v1.9.0", domain.ErrBadVersion},
+		{"v0.0.0-dev", domain.ErrBadVersion},
+	}
+	for _, c := range cases {
+		t.Run(c.version, func(t *testing.T) {
+			f := newFakeQui(t, nil)
+			f.version.Store(c.version)
+			err := NewQui(f.srv.URL, "key").CheckVersion(context.Background())
+			if c.wantErr == nil && err != nil {
+				t.Errorf("CheckVersion(%q) = %v, want accepted", c.version, err)
+			}
+			if c.wantErr != nil && !errors.Is(err, c.wantErr) {
+				t.Errorf("CheckVersion(%q) = %v, want %v", c.version, err, c.wantErr)
 			}
 		})
+	}
+}
+
+// A version that can't be read is an error, never a pass.
+func TestCheckVersionUnreadable(t *testing.T) {
+	for _, v := range []string{"", "latest", "one.two.three", "0.0.0-dev"} {
+		t.Run(fmt.Sprintf("%q", v), func(t *testing.T) {
+			f := newFakeQui(t, nil)
+			f.version.Store(v)
+			if err := NewQui(f.srv.URL, "key").CheckVersion(context.Background()); err == nil {
+				t.Errorf("CheckVersion(%q) = nil, want an error", v)
+			}
+		})
+	}
+}
+
+// CheckVersion is also the credential test, so it must still reject a bad key and report
+// an unreachable or failing qui.
+func TestCheckVersionErrors(t *testing.T) {
+	ctx := context.Background()
+	f := newFakeQui(t, nil)
+
+	if err := NewQui("", "").CheckVersion(ctx); !errors.Is(err, domain.ErrNotConfigured) {
+		t.Errorf("unconfigured: err = %v, want ErrNotConfigured", err)
+	}
+	if err := NewQui(f.srv.URL, "wrong").CheckVersion(ctx); !errors.Is(err, domain.ErrInvalidCredentials) {
+		t.Errorf("bad key: err = %v, want ErrInvalidCredentials", err)
+	}
+	closed := httptest.NewServer(http.NotFoundHandler())
+	closed.Close()
+	if err := NewQui(closed.URL, "key").CheckVersion(ctx); !errors.Is(err, domain.ErrUpstreamUnreachable) {
+		t.Errorf("unreachable: err = %v, want ErrUpstreamUnreachable", err)
+	}
+	f.status.Store(http.StatusInternalServerError)
+	if err := NewQui(f.srv.URL, "key").CheckVersion(ctx); !errors.Is(err, domain.ErrUpstreamUnreachable) {
+		t.Errorf("500: err = %v, want ErrUpstreamUnreachable", err)
 	}
 }
