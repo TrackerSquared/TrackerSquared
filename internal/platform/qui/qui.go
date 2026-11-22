@@ -81,7 +81,7 @@ func (p *Qui) getInstanceGroups(ctx context.Context, instanceID int) (map[string
 
 	resp, err := p.httpClient.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, domain.ErrUpstreamUnreachable
 	}
 	defer resp.Body.Close()
 

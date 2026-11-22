@@ -43,8 +43,20 @@ func (h *quiHandler) RegisterRoutes(mux *MuxWithScope) {
 func (h *quiHandler) getQuiGroups(w http.ResponseWriter, r *http.Request) {
 	configurations, err := h.quiService.GetQui().GetGroups(r.Context())
 	if err != nil {
+		if errors.Is(err, domain.ErrBadVersion) {
+			http.Error(w, "bad version, want >="+domain.MinQuiVersion, http.StatusBadRequest)
+			return
+		}
 		if errors.Is(err, domain.ErrNotConfigured) {
 			http.Error(w, "qui not configured", http.StatusBadRequest)
+			return
+		}
+		if errors.Is(err, domain.ErrInvalidCredentials) {
+			http.Error(w, "bad credentials", http.StatusForbidden)
+			return
+		}
+		if errors.Is(err, domain.ErrUpstreamUnreachable) {
+			http.Error(w, "Upstream tracker unreachable", http.StatusBadGateway)
 			return
 		}
 		http.Error(w, "failed to get tracker configurations", http.StatusInternalServerError)
