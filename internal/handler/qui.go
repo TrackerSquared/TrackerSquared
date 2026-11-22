@@ -28,7 +28,7 @@ func NewQuiHandler(
 }
 
 func (h *quiHandler) RegisterRoutes(mux *MuxWithScope) {
-	mux.HandleFunc("GET /api/qui/trackers-configuration", domain.IntegrationsReadScope, h.getTrackerConfigurations)
+	mux.HandleFunc("GET /api/qui/groups", domain.IntegrationsReadScope, h.getQuiGroups)
 	mux.HandleFunc("GET /api/trackers/{slug}/qui", domain.IntegrationsReadScope, h.getTrackerQui)
 	mux.HandleFunc("POST /api/trackers/{slug}/qui", domain.IntegrationsWriteScope, h.addTrackerQui)
 	mux.HandleFunc("PUT /api/trackers/{slug}/qui", domain.IntegrationsWriteScope, h.putTrackerQui)
@@ -40,8 +40,8 @@ func (h *quiHandler) RegisterRoutes(mux *MuxWithScope) {
 	mux.HandleFunc("POST /api/qui/credentials/test", domain.CredentialsWriteScope, h.testQuiCredentials)
 }
 
-func (h *quiHandler) getTrackerConfigurations(w http.ResponseWriter, r *http.Request) {
-	configurations, err := h.quiService.GetQui().GetTrackerURLs(r.Context())
+func (h *quiHandler) getQuiGroups(w http.ResponseWriter, r *http.Request) {
+	configurations, err := h.quiService.GetQui().GetGroups(r.Context())
 	if err != nil {
 		if errors.Is(err, domain.ErrNotConfigured) {
 			http.Error(w, "qui not configured", http.StatusBadRequest)
@@ -62,10 +62,11 @@ func (h *quiHandler) getTrackerQui(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	quiTracker, err := h.quiService.GetTrackerQui(r.Context(), trackerSlug)
-	if errors.Is(err, domain.ErrNotConfigured) {
-		http.Error(w, "qui tracker not found", http.StatusNotFound)
-		return
-	} else if err != nil {
+	if err != nil {
+		if errors.Is(err, domain.ErrNotConfigured) {
+			http.Error(w, "qui tracker not found", http.StatusNotFound)
+			return
+		}
 		http.Error(w, "failed to get tracker configurations", http.StatusInternalServerError)
 		return
 	}
@@ -94,8 +95,8 @@ func (h *quiHandler) addTrackerQui(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "query tracker slug and body do not match", http.StatusBadRequest)
 		return
 	}
-	if len(payload.TrackerUrls) == 0 {
-		http.Error(w, "no tracker urls given", http.StatusBadRequest)
+	if payload.GroupName == "" {
+		http.Error(w, "no group name given", http.StatusBadRequest)
 		return
 	}
 	if len(payload.SyncMetrics) == 0 {
@@ -143,8 +144,8 @@ func (h *quiHandler) putTrackerQui(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "query tracker slug and body do not match", http.StatusBadRequest)
 		return
 	}
-	if len(payload.TrackerUrls) == 0 {
-		http.Error(w, "no tracker urls given", http.StatusBadRequest)
+	if payload.GroupName == "" {
+		http.Error(w, "no group name given", http.StatusBadRequest)
 		return
 	}
 	if len(payload.SyncMetrics) == 0 {
