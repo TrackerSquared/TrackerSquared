@@ -91,6 +91,9 @@ func (p *Qui) getInstanceGroups(ctx context.Context, instanceID int) (map[string
 		slog.Error("credentials rejected by Qui")
 		return nil, domain.ErrInvalidCredentials
 	}
+	if resp.StatusCode == 404 {
+		return nil, fmt.Errorf("%s+ required: %w", minVersion, domain.ErrBadVersion)
+	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		slog.Error("unexpected response code", "error", err)
 		return nil, fmt.Errorf("%w: status %d", domain.ErrUpstreamUnreachable, resp.StatusCode)
@@ -103,12 +106,12 @@ func (p *Qui) getInstanceGroups(ctx context.Context, instanceID int) (map[string
 		return nil, err
 	}
 	now := time.Now().UTC()
-	transfers := make(map[string]trackerGroup, len(data.Groups))
+	groups := make(map[string]trackerGroup, len(data.Groups))
 	for _, v := range data.Groups {
 		v.PolledAt = now
-		transfers[v.Group] = v
+		groups[v.Group] = v
 	}
-	return transfers, nil
+	return groups, nil
 }
 
 func (p *Qui) GetGroups(ctx context.Context) (map[string]trackerGroup, error) {

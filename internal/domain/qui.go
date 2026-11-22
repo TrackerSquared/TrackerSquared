@@ -18,8 +18,6 @@ type QuiTracker struct {
 }
 
 var ValidSyncMetrics = map[string]bool{
-	"upload":   true,
-	"download": true,
 	"seedsize": true,
 	"seeding":  true,
 }

@@ -89,17 +89,13 @@ func (r *QuiRepository) Update(ctx context.Context, quiTracker domain.QuiTracker
 		WHERE tracker_slug = ?
 	`
 
-	urls, err := json.Marshal(quiTracker.GroupName)
-	if err != nil {
-		return err
-	}
 	metrics, err := json.Marshal(quiTracker.SyncMetrics)
 	if err != nil {
 		return err
 	}
 
 	result, err := conn(ctx, r.db).ExecContext(ctx, query,
-		urls,
+		quiTracker.GroupName,
 		metrics,
 		quiTracker.TrackerSlug,
 	)

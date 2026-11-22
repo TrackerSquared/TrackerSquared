@@ -3,7 +3,6 @@ module github.com/TrackerSquared/TrackerSquared
 go 1.26.5
 
 require (
-	github.com/Masterminds/semver v1.5.0
 	github.com/containrrr/shoutrrr v0.8.0
 	github.com/golang-migrate/migrate/v4 v4.19.1
 	github.com/joho/godotenv v1.5.1

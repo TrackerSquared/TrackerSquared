@@ -12,7 +12,7 @@ type instance struct {
 
 type trackerGroup struct {
 	PolledAt  time.Time `json:"-"`
-	Group   string    `json:"group"`
+	Group     string    `json:"group"`
 	TotalSize int64     `json:"size"`
 	Count     int       `json:"torrents"`
 }
