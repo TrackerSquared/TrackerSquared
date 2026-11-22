@@ -2,7 +2,7 @@ import { queryKeys } from "../../api/queryKeys";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getSyncProfiles, getAllIndexers, getProwlarrCredentials } from "../../api/prowlarr";
-import { getQuiCredentials, getQuiGroups } from "../../api/qui";
+import { getQuiCredentials, getQuiGroups, quiErrorMessage } from "../../api/qui";
 import type { ProwlarrSyncProfile, ProwlarrIndexer, ProwlarrCredentials } from "../../types/prowlarr";
 import type { QuiCredentials, QuiGroups } from "../../types/qui";
 import { ProwlarrConfigDrawer } from "./ProwlarrConfigDrawer";
@@ -51,8 +51,7 @@ async function loadQuiStatus(): Promise<QuiStatus> {
         const groups = await getQuiGroups();
         return { credentials, connected: true, groups, errorMessage: null };
     } catch (err: unknown) {
-        const errorMessage = err instanceof Error ? err.message : "Unable to reach qui instance";
-        return { credentials, connected: false, groups: {}, errorMessage };
+        return { credentials, connected: false, groups: {}, errorMessage: quiErrorMessage(err) };
     }
 }
 

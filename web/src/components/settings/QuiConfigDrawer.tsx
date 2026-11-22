@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { updateQuiCredentials, deleteQuiCredentials, testQuiCredentials, getQuiGroups } from "../../api/qui";
+import { updateQuiCredentials, deleteQuiCredentials, testQuiCredentials, getQuiGroups, quiErrorMessage } from "../../api/qui";
 import type { QuiGroups } from "../../types/qui";
 import { sortQuiGroups } from "../../utils/qui";
 import { IntegrationCredentialsForm } from "./IntegrationCredentialsForm";
@@ -54,10 +54,9 @@ export function QuiConfigDrawer({
             });
         } catch (err: unknown) {
             console.error("Test qui connection failed", err);
-            const msg = (err as Error)?.message || "Failed to reach qui API";
             setFeedback({
                 type: "error",
-                message: `Connection failed: ${msg}. Verify URL and API key.`,
+                message: `Connection failed: ${quiErrorMessage(err)}`,
             });
         } finally {
             setIsTesting(false);

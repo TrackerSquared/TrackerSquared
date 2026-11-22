@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { describeQuiGroup, sortQuiGroups } from "./qui.ts";
+import { describeQuiGroup, quiErrorText, sortQuiGroups } from "./qui.ts";
 
 describe("qui group helpers", () => {
     it("sorts groups with torrents first, then empty ones, each by name", () => {
@@ -22,5 +22,22 @@ describe("qui group helpers", () => {
     it("describes a group by torrent count and size", () => {
         assert.match(describeQuiGroup({ group: "A", torrents: 1, size: 0 }), /^1 torrent · 0 B$/);
         assert.match(describeQuiGroup({ group: "A", torrents: 2, size: 0 }), /^2 torrents · /);
+    });
+});
+
+describe("quiErrorText", () => {
+    it("shows the server's reason for a 400", () => {
+        assert.equal(quiErrorText(400, "qui requires >=v1.36.0\n"), "qui requires >=v1.36.0");
+        assert.equal(quiErrorText(400, ""), "qui rejected the request.");
+    });
+
+    it("explains a rejected key and an unreachable qui", () => {
+        assert.match(quiErrorText(403, "bad credentials"), /API key/);
+        assert.match(quiErrorText(502, "Upstream tracker unreachable"), /Couldn't reach qui/);
+    });
+
+    it("doesn't pass a server error's text through", () => {
+        assert.equal(quiErrorText(500, "failed to get tracker configurations"), "Something went wrong talking to qui.");
+        assert.equal(quiErrorText(undefined, "Network Error"), "Something went wrong talking to qui.");
     });
 });

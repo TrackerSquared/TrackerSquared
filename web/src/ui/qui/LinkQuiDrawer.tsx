@@ -1,4 +1,5 @@
 import { queries } from "../../api/queries";
+import { quiErrorMessage } from "../../api/qui";
 import React, { useEffect, useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { QuiSyncMetric } from "../../types/qui";
@@ -171,7 +172,7 @@ function LinkQuiContent({
                         </Alert>
                     )}
                     {groupsQuery.error && (
-                        <Alert tone="error">Failed to load qui tracker groups. Please ensure qui is reachable.</Alert>
+                        <Alert tone="error">Couldn't load qui's tracker groups: {quiErrorMessage(groupsQuery.error)}</Alert>
                     )}
 
                     {/* Section 1: Tracker group from qui */}

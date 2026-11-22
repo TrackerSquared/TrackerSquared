@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { queries } from "../../api/queries";
+import { quiErrorMessage } from "../../api/qui";
 import { describeQuiGroup } from "../../utils/qui";
 import { useTrackerSources } from "../../hooks/useTrackerSources";
 import { useTrackerQui } from "../../hooks/useTrackerQui";
@@ -136,9 +137,9 @@ export function TrackerQuiSection({ trackerSlug, trackerName, onSourceChange }: 
                                     <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium bg-raised text-accent-strong border border-accent-line shadow-2xs">
                                         {quiTracker!.group_name}
                                     </span>
-                                    <p className="text-xs font-mono text-fg-subtle">
+                                    <p className={groupsQuery.error ? "text-xs text-danger-fg" : "text-xs font-mono text-fg-subtle"}>
                                         {groupsQuery.error
-                                            ? "Couldn't load qui's numbers"
+                                            ? quiErrorMessage(groupsQuery.error)
                                             : linkedGroup === undefined
                                             ? "Loading…"
                                             : linkedGroup === null

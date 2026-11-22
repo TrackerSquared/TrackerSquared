@@ -1,6 +1,7 @@
 import apiClient, { isAxiosError } from "./client"
 import { quiSettingsChanged, trackerQuiChanged } from "./invalidation"
 import type { QuiCredentials, QuiGroups, QuiTracker } from "../types/qui"
+import { quiErrorText } from "../utils/qui"
 
 const api = apiClient
 
@@ -87,4 +88,10 @@ export async function deleteTrackerQui(trackerSlug: string): Promise<void> {
         console.error(`Failed to delete qui settings for tracker ${trackerSlug}`, err)
         throw err
     }
+}
+
+// A failed qui request as a sentence for the user. See quiErrorText.
+export function quiErrorMessage(err: unknown): string {
+    const status = isAxiosError(err) ? err.response?.status : undefined
+    return quiErrorText(status, err instanceof Error ? err.message : undefined)
 }
