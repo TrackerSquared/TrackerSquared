@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { queries } from "../../api/queries";
+import { describeQuiGroup } from "../../utils/qui";
 import { useTrackerSources } from "../../hooks/useTrackerSources";
 import { useTrackerQui } from "../../hooks/useTrackerQui";
 import { useToast } from "../../context/ToastContext";
@@ -16,7 +19,6 @@ import { Alert } from "../../components/ui/Alert";
 interface TrackerQuiSectionProps {
     trackerSlug: string;
     trackerName?: string;
-    trackerUrl?: string;
     // Called after the qui sync switch changes, so the page can refresh.
     onSourceChange?: () => void;
 }
@@ -24,11 +26,9 @@ interface TrackerQuiSectionProps {
 const METRIC_LABELS: Record<QuiSyncMetric, { label: string; desc: string }> = {
     seedsize: { label: "Seed Size", desc: "Active torrent bytes in client" },
     seeding: { label: "Seeding Count", desc: "Active torrent count in client" },
-    upload: { label: "Upload Traffic", desc: "Client uploaded bytes" },
-    download: { label: "Download Traffic", desc: "Client downloaded bytes" },
 };
 
-export function TrackerQuiSection({ trackerSlug, trackerName, trackerUrl, onSourceChange }: TrackerQuiSectionProps) {
+export function TrackerQuiSection({ trackerSlug, trackerName, onSourceChange }: TrackerQuiSectionProps) {
     const {
         quiTracker,
         isLoading,
@@ -45,12 +45,10 @@ export function TrackerQuiSection({ trackerSlug, trackerName, trackerUrl, onSour
     const sourcesQuery = useTrackerSources(trackerSlug);
     const quiSource = sourcesQuery.data?.find((s) => s.source === "qui") ?? null;
 
-    const handleSave = async (data: { tracker_urls: string[]; sync_metrics: QuiSyncMetric[] }) => {
+    const handleSave = async (data: { group_name: string; sync_metrics: QuiSyncMetric[] }) => {
         const result = await saveQui(data);
         if (result.success) {
-            toast.success(`Successfully linked ${data.tracker_urls.length} announce domain${
-                data.tracker_urls.length === 1 ? "" : "s"
-            } to ${trackerName || "this tracker"}.`);
+            toast.success(`Linked ${trackerName || "this tracker"} to qui group ${data.group_name}.`);
         } else {
             toast.error(result.message || "An error occurred while communicating with qui.");
             throw new Error(result.message);
@@ -67,7 +65,11 @@ export function TrackerQuiSection({ trackerSlug, trackerName, trackerUrl, onSour
         }
     };
 
-    const isLinked = Boolean(quiTracker && quiTracker.tracker_urls && quiTracker.tracker_urls.length > 0);
+    const isLinked = Boolean(quiTracker?.group_name);
+
+    // qui's live numbers for the linked group, and whether it still exists.
+    const groupsQuery = useQuery({ ...queries.qui.groups(), enabled: isLinked });
+    const linkedGroup = isLinked && groupsQuery.data ? groupsQuery.data[quiTracker!.group_name] ?? null : undefined;
 
     return (
         <>
@@ -90,7 +92,7 @@ export function TrackerQuiSection({ trackerSlug, trackerName, trackerUrl, onSour
                             />
                             <Button onClick={() => setIsLinkModalOpen(true)}>
                                 <PencilIcon />
-                                <span>Manage Domains & Metrics</span>
+                                <span>Edit link</span>
                             </Button>
                             <RefreshButton onClick={refetch} busy={isLoading} what="qui settings" />
                         </>
@@ -116,34 +118,33 @@ export function TrackerQuiSection({ trackerSlug, trackerName, trackerUrl, onSour
                             <ErrorBanner message={`Failed to refresh qui data: ${error.message}`} onAction={refetch} />
                         )}
 
-                        {/* Multi-Domain Warning Banner */}
-                        {quiTracker!.tracker_urls.length > 1 && (
+                        {/* The linked group has gone from qui, e.g. renamed there */}
+                        {linkedGroup === null && (
                             <Alert tone="warning">
-                                You probably only want to select 1 URL. Announce stats will be summed across all selected URLs.
+                                qui no longer has a tracker group called “{quiTracker!.group_name}”, so syncing will fail. Edit the link to pick another.
                             </Alert>
                         )}
 
-                        {/* Body Grid: Tracked Domains and Active Metrics */}
+                        {/* Body Grid: Linked Group and Active Metrics */}
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {/* Tracked Announce Domains Card */}
+                            {/* Linked qui Group Card */}
                             <div className="p-4 rounded-xl bg-well border border-line space-y-2">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-2xs font-bold text-fg-muted uppercase tracking-wider">
-                                        Tracked Announce Domains
+                                <span className="text-2xs font-bold text-fg-muted uppercase tracking-wider block">
+                                    qui Tracker Group
+                                </span>
+                                <div className="pt-1 space-y-1">
+                                    <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium bg-raised text-accent-strong border border-accent-line shadow-2xs">
+                                        {quiTracker!.group_name}
                                     </span>
-                                    <span className="text-xs font-mono text-fg-subtle">
-                                        {quiTracker!.tracker_urls.length} active
-                                    </span>
-                                </div>
-                                <div className="flex flex-wrap gap-1.5 pt-1">
-                                    {quiTracker!.tracker_urls.map((url) => (
-                                        <span
-                                            key={url}
-                                            className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-raised text-accent-strong border border-accent-line shadow-2xs"
-                                        >
-                                            {url}
-                                        </span>
-                                    ))}
+                                    <p className="text-xs font-mono text-fg-subtle">
+                                        {groupsQuery.error
+                                            ? "Couldn't load qui's numbers"
+                                            : linkedGroup === undefined
+                                            ? "Loading…"
+                                            : linkedGroup === null
+                                            ? "Not found in qui"
+                                            : describeQuiGroup(linkedGroup)}
+                                    </p>
                                 </div>
                             </div>
 
@@ -188,10 +189,10 @@ export function TrackerQuiSection({ trackerSlug, trackerName, trackerUrl, onSour
                 onSave={handleSave}
                 onUnlink={isLinked ? handleUnlink : undefined}
                 isAlreadyLinked={isLinked}
-                initialUrls={quiTracker?.tracker_urls || []}
+                initialGroup={quiTracker?.group_name || ""}
                 initialMetrics={quiTracker?.sync_metrics || []}
                 trackerName={trackerName}
-                trackerUrl={trackerUrl}
+                trackerSlug={trackerSlug}
             />
         </>
     );

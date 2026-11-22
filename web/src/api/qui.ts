@@ -1,15 +1,15 @@
 import apiClient, { isAxiosError } from "./client"
 import { quiSettingsChanged, trackerQuiChanged } from "./invalidation"
-import type { QuiCredentials, QuiConfigurations, QuiTracker } from "../types/qui"
+import type { QuiCredentials, QuiGroups, QuiTracker } from "../types/qui"
 
 const api = apiClient
 
-export async function getQuiConfigurations(): Promise<QuiConfigurations> {
+export async function getQuiGroups(): Promise<QuiGroups> {
     try {
-        const { data } = await api.get<QuiConfigurations>("/qui/trackers-configuration")
+        const { data } = await api.get<QuiGroups>("/qui/groups")
         return data && typeof data === "object" ? data : {}
     } catch (err) {
-        console.error("Failed to fetch qui tracker configurations", err)
+        console.error("Failed to fetch qui tracker groups", err)
         throw err
     }
 }

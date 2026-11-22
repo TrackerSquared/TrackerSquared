@@ -933,7 +933,6 @@ function TrackerDetailView({ slug }: { slug: string }) {
             <TrackerQuiSection
                 trackerSlug={tracker.slug}
                 trackerName={tracker.name}
-                trackerUrl={tracker.url}
                 onSourceChange={() => refetch()}
             />
 

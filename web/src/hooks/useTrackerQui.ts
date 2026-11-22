@@ -8,7 +8,7 @@ export interface UseTrackerQuiResult {
     quiTracker: QuiTracker | null
     isLoading: boolean
     error: Error | null
-    saveQui: (data: { tracker_urls: string[]; sync_metrics: QuiSyncMetric[] }) => Promise<{ success: boolean; message?: string }>
+    saveQui: (data: { group_name: string; sync_metrics: QuiSyncMetric[] }) => Promise<{ success: boolean; message?: string }>
     unlinkQui: () => Promise<{ success: boolean; message?: string }>
     refetch: () => void
 }
@@ -27,11 +27,11 @@ export function useTrackerQui(trackerSlug: string): UseTrackerQuiResult {
     }, [refetchQuery])
 
     const saveQui = useCallback(
-        async (data: { tracker_urls: string[]; sync_metrics: QuiSyncMetric[] }): Promise<{ success: boolean; message?: string }> => {
+        async (data: { group_name: string; sync_metrics: QuiSyncMetric[] }): Promise<{ success: boolean; message?: string }> => {
             try {
                 const payload: QuiTracker = {
                     tracker_slug: trackerSlug,
-                    tracker_urls: data.tracker_urls,
+                    group_name: data.group_name,
                     sync_metrics: data.sync_metrics,
                 }
                 await saveTrackerQui(trackerSlug, payload)

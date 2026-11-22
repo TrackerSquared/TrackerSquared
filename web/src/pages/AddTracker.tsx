@@ -365,7 +365,6 @@ export function AddTracker() {
                                 <TrackerQuiSection
                                     trackerSlug={tracker.slug}
                                     trackerName={tracker.name}
-                                    trackerUrl={tracker.url}
                                     onSourceChange={refreshSources}
                                 />
                             )}

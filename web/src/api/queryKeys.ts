@@ -150,7 +150,7 @@ export const queryKeys = {
         all: ["qui"] as const,
         status: () => ["qui", "status"] as const,
         configured: () => ["qui", "configured"] as const,
-        configurations: () => ["qui", "configurations"] as const,
+        groups: () => ["qui", "groups"] as const,
     },
 
     pathways: {

@@ -8,7 +8,7 @@ import { getCredentials, getTrackerActions, getTrackerData, getTrackers, getTrac
 import { getSources } from "./sources";
 import { getAutomations, getTrackerAutomations } from "./automation";
 import { getAllGroupEvents, getAllTargets, getTrackerGroupEvents, getTrackerProgression, getTrackerTargets } from "./progression";
-import { getQuiConfigurations, getQuiCredentials, getTrackerQui } from "./qui";
+import { getQuiCredentials, getQuiGroups, getTrackerQui } from "./qui";
 import { getAllIndexers, getProwlarrCredentials, getSyncProfiles, getTrackerIndexers } from "./prowlarr";
 import { getDefinitions } from "./definitions";
 import { getDataPointsCount, listDataPoints } from "./datapoints";
@@ -197,8 +197,8 @@ export const queries = {
                 queryKey: queryKeys.qui.configured(),
                 queryFn: () => getQuiCredentials().then((c) => Boolean(c?.url), () => true),
             }),
-        configurations: () =>
-            queryOptions({ queryKey: queryKeys.qui.configurations(), queryFn: () => getQuiConfigurations(), staleTime: LIVE_STALE }),
+        groups: () =>
+            queryOptions({ queryKey: queryKeys.qui.groups(), queryFn: () => getQuiGroups(), staleTime: LIVE_STALE }),
     },
 
     pathways: {

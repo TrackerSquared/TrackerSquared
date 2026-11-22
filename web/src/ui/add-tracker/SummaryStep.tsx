@@ -32,7 +32,7 @@ export function SummaryStep({ tracker, details, definition, sources, hasCredenti
     // there show here.
     const qui = useTrackerQui(tracker.slug);
     const indexersQuery = useQuery(queries.tracker.prowlarrIndexers(tracker.slug));
-    const quiDomains = qui.isLoading ? null : qui.quiTracker?.tracker_urls?.length ?? 0;
+    const quiGroup = qui.isLoading ? null : qui.quiTracker?.group_name ?? "";
     const indexerCount = indexersQuery.data?.indexers.length ?? null;
 
     const api = sourceItem(sources, "api", "API sync");
@@ -82,13 +82,13 @@ export function SummaryStep({ tracker, details, definition, sources, hasCredenti
                     </SummaryCard>
                 )}
                 <SummaryCard title="Integrations" onEdit={() => onEdit("integrations")}>
-                    <SummaryItem state={qui.error ? "warn" : quiDomains ? "done" : quiSync.state === "done" ? "warn" : "off"}>
+                    <SummaryItem state={qui.error ? "warn" : quiGroup ? "done" : quiSync.state === "done" ? "warn" : "off"}>
                         {qui.error
                             ? "Couldn't check qui"
-                            : quiDomains === null
+                            : quiGroup === null
                             ? "Checking qui…"
-                            : quiDomains > 0
-                            ? `qui linked (${quiDomains} domain${quiDomains === 1 ? "" : "s"})`
+                            : quiGroup
+                            ? `qui linked (${quiGroup})`
                             : "qui not linked"}
                     </SummaryItem>
                     <SummaryItem state={quiSync.state}>{quiSync.text}</SummaryItem>

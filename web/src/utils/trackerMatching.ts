@@ -35,3 +35,30 @@ export function matchesTrackerUrl(candidateUrls: string[] | undefined | null, tr
         return candidateHost ? hostsMatch(candidateHost, targetHost) : false;
     });
 }
+
+// Lowercase letters and digits only, so "Torrent Leech" and "torrentleech" compare equal.
+function squash(s: string): string {
+    return s.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+/**
+ * Picks the qui tracker group that most likely belongs to a tracker: an exact
+ * match on its name or slug, otherwise the only group whose name contains (or
+ * is contained in) the tracker's name. Returns null when there is no single
+ * candidate, so nothing is preselected on a guess.
+ */
+export function suggestQuiGroup(groupNames: string[], trackerName?: string, trackerSlug?: string): string | null {
+    const wanted = [trackerName, trackerSlug].map((s) => squash(s ?? "")).filter(Boolean);
+    if (wanted.length === 0) return null;
+
+    const exact = groupNames.find((g) => wanted.includes(squash(g)));
+    if (exact) return exact;
+
+    const name = squash(trackerName ?? "");
+    if (!name) return null;
+    const partial = groupNames.filter((g) => {
+        const group = squash(g);
+        return group !== "" && (group.includes(name) || name.includes(group));
+    });
+    return partial.length === 1 ? partial[0] : null;
+}

@@ -2,9 +2,9 @@ import { queryKeys } from "../../api/queryKeys";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getSyncProfiles, getAllIndexers, getProwlarrCredentials } from "../../api/prowlarr";
-import { getQuiCredentials, getQuiConfigurations } from "../../api/qui";
+import { getQuiCredentials, getQuiGroups } from "../../api/qui";
 import type { ProwlarrSyncProfile, ProwlarrIndexer, ProwlarrCredentials } from "../../types/prowlarr";
-import type { QuiCredentials, QuiConfigurations } from "../../types/qui";
+import type { QuiCredentials, QuiGroups } from "../../types/qui";
 import { ProwlarrConfigDrawer } from "./ProwlarrConfigDrawer";
 import { QuiConfigDrawer } from "./QuiConfigDrawer";
 import { RefreshButton } from "../common/RefreshButton";
@@ -24,7 +24,7 @@ interface ProwlarrStatus {
 interface QuiStatus {
     credentials: QuiCredentials | null;
     connected: boolean;
-    configurations: QuiConfigurations;
+    groups: QuiGroups;
     errorMessage: string | null;
 }
 
@@ -45,14 +45,14 @@ async function loadProwlarrStatus(): Promise<ProwlarrStatus> {
 async function loadQuiStatus(): Promise<QuiStatus> {
     const credentials = await getQuiCredentials();
     if (!credentials?.url) {
-        return { credentials, connected: false, configurations: {}, errorMessage: null };
+        return { credentials, connected: false, groups: {}, errorMessage: null };
     }
     try {
-        const configurations = await getQuiConfigurations();
-        return { credentials, connected: true, configurations, errorMessage: null };
+        const groups = await getQuiGroups();
+        return { credentials, connected: true, groups, errorMessage: null };
     } catch (err: unknown) {
         const errorMessage = err instanceof Error ? err.message : "Unable to reach qui instance";
-        return { credentials, connected: false, configurations: {}, errorMessage };
+        return { credentials, connected: false, groups: {}, errorMessage };
     }
 }
 
@@ -76,7 +76,7 @@ export function IntegrationsSettingsPanel({ embedded = false }: { embedded?: boo
     const quiLoading = quiQuery.isLoading;
     const quiCredentials = quiQuery.data?.credentials ?? null;
     const quiConnected = quiQuery.data?.connected ?? (quiQuery.error ? false : null);
-    const quiConfigurations = quiQuery.data?.configurations ?? {};
+    const quiGroups = quiQuery.data?.groups ?? {};
     const quiErrorMessage = quiQuery.error?.message ?? quiQuery.data?.errorMessage ?? null;
 
     const handleRefresh = () => {
@@ -133,7 +133,7 @@ export function IntegrationsSettingsPanel({ embedded = false }: { embedded?: boo
             <IntegrationCard
                 logo="qui"
                 name="qui"
-                description="Reads seeding size, torrent counts and traffic from your qBittorrent clients."
+                description="Reads seeding size and torrent counts from your qBittorrent clients."
                 state={{
                     loading: quiLoading,
                     configured: isQuiConfigured,
@@ -148,8 +148,7 @@ export function IntegrationsSettingsPanel({ embedded = false }: { embedded?: boo
                     currentUrl={quiCredentials?.url || ""}
                     hasExistingCredentials={isQuiConfigured}
                     connected={quiConnected}
-                    configurationsCount={Object.keys(quiConfigurations).length}
-                    configurations={quiConfigurations}
+                    groups={quiGroups}
                     onSaveSuccess={async () => {
                         await quiQuery.refetch();
                     }}

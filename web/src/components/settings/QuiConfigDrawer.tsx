@@ -1,14 +1,14 @@
 import React, { useState } from "react";
-import { updateQuiCredentials, deleteQuiCredentials, testQuiCredentials, getQuiConfigurations } from "../../api/qui";
-import type { QuiConfigurations } from "../../types/qui";
+import { updateQuiCredentials, deleteQuiCredentials, testQuiCredentials, getQuiGroups } from "../../api/qui";
+import type { QuiGroups } from "../../types/qui";
+import { sortQuiGroups } from "../../utils/qui";
 import { IntegrationCredentialsForm } from "./IntegrationCredentialsForm";
 
 interface QuiConfigDrawerProps {
     currentUrl: string;
     hasExistingCredentials: boolean;
     connected: boolean | null;
-    configurationsCount: number;
-    configurations: QuiConfigurations;
+    groups: QuiGroups;
     onSaveSuccess: () => Promise<void> | void;
     onDeleteSuccess: () => Promise<void> | void;
     onCollapse: () => void;
@@ -18,8 +18,7 @@ export function QuiConfigDrawer({
     currentUrl,
     hasExistingCredentials,
     connected,
-    configurationsCount,
-    configurations,
+    groups,
     onSaveSuccess,
     onDeleteSuccess,
     onCollapse,
@@ -47,11 +46,11 @@ export function QuiConfigDrawer({
                 url: cleanUrl || currentUrl,
                 api_key: cleanKey || undefined,
             });
-            const configs = await getQuiConfigurations().catch(() => ({}));
-            const count = Object.keys(configs).length;
+            const found = await getQuiGroups().catch(() => ({}));
+            const count = Object.keys(found).length;
             setFeedback({
                 type: "success",
-                message: `Connection to qui successful! Loaded ${count} tracker preset configurations.`,
+                message: `Connected to qui. Found ${count} tracker group${count === 1 ? "" : "s"}.`,
             });
         } catch (err: unknown) {
             console.error("Test qui connection failed", err);
@@ -110,7 +109,7 @@ export function QuiConfigDrawer({
         }
     };
 
-    const configurationKeys = Object.keys(configurations);
+    const groupList = sortQuiGroups(Object.values(groups));
 
     return (
         <IntegrationCredentialsForm
@@ -133,26 +132,28 @@ export function QuiConfigDrawer({
             onDelete={handleDelete}
             onCollapse={onCollapse}
         >
-            {/* Presets summary when connected */}
+            {/* qui's tracker groups when connected */}
             {connected && (
                 <div className="p-4 rounded-xl bg-well border border-line space-y-3">
                     <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-fg-secondary">Available qui Tracker Presets</span>
+                        <span className="text-xs font-bold text-fg-secondary">qui Tracker Groups</span>
                         <span className="text-2xs text-fg-muted font-medium">
-                            {configurationsCount} preset{configurationsCount === 1 ? "" : "s"} loaded
+                            {groupList.length} group{groupList.length === 1 ? "" : "s"}
                         </span>
                     </div>
 
-                    {configurationKeys.length === 0 ? (
-                        <p className="text-xs text-fg-subtle italic">No tracker presets configured in qui.</p>
+                    {groupList.length === 0 ? (
+                        <p className="text-xs text-fg-subtle italic">No tracker groups set up in qui.</p>
                     ) : (
                         <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-1">
-                            {configurationKeys.map((key) => (
+                            {groupList.map((g) => (
                                 <span
-                                    key={key}
-                                    className="inline-flex items-center px-2 py-0.5 rounded-md bg-raised border border-line-strong text-2xs font-medium text-fg-secondary shadow-2xs font-mono"
+                                    key={g.group}
+                                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-raised border border-line-strong text-2xs font-medium text-fg-secondary shadow-2xs font-mono"
+                                    title={`${g.torrents} torrent${g.torrents === 1 ? "" : "s"}`}
                                 >
-                                    {key}
+                                    {g.group}
+                                    <span className="text-fg-subtle">{g.torrents}</span>
                                 </span>
                             ))}
                         </div>

@@ -1,4 +1,4 @@
-export type QuiSyncMetric = "seedsize" | "seeding" | "upload" | "download"
+export type QuiSyncMetric = "seedsize" | "seeding"
 
 export interface QuiCredentials {
     url: string
@@ -7,8 +7,16 @@ export interface QuiCredentials {
 
 export interface QuiTracker {
     tracker_slug: string
-    tracker_urls: string[]
+    group_name: string
     sync_metrics: QuiSyncMetric[]
 }
 
-export type QuiConfigurations = Record<string, string[]>
+// One of qui's tracker groups, summed across its instances.
+export interface QuiGroup {
+    group: string
+    torrents: number
+    size: number
+}
+
+// qui's tracker groups by name.
+export type QuiGroups = Record<string, QuiGroup>

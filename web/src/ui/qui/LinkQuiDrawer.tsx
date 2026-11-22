@@ -2,37 +2,32 @@ import { queries } from "../../api/queries";
 import React, { useEffect, useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { QuiSyncMetric } from "../../types/qui";
+import { suggestQuiGroup } from "../../utils/trackerMatching";
+import { describeQuiGroup, sortQuiGroups } from "../../utils/qui";
+import { Drawer } from "../../components/common/Drawer";
+import { CustomSelect, type CustomSelectOption } from "../../components/common/CustomSelect";
+import { IntegrationLogo } from "../../components/ui/IntegrationLogo";
+import { Button } from "../../components/ui/Button";
+import { Alert } from "../../components/ui/Alert";
 
 interface LinkQuiDrawerProps {
     isOpen: boolean;
     onClose: () => void;
-    onSave: (data: { tracker_urls: string[]; sync_metrics: QuiSyncMetric[] }) => Promise<void>;
+    onSave: (data: { group_name: string; sync_metrics: QuiSyncMetric[] }) => Promise<void>;
     onUnlink?: () => Promise<void>;
     isAlreadyLinked: boolean;
-    initialUrls?: string[];
+    initialGroup?: string;
     initialMetrics?: QuiSyncMetric[];
     trackerName?: string;
-    trackerUrl?: string;
+    trackerSlug?: string;
 }
-
-import { normalizeHost, hostsMatch } from "../../utils/trackerMatching";
-import { Drawer } from "../../components/common/Drawer";
-import { CustomSelect } from "../../components/common/CustomSelect";
-import { IntegrationLogo } from "../../components/ui/IntegrationLogo";
-import { Button, IconButton } from "../../components/ui/Button";
-import { PlusIcon, XIcon } from "../../components/ui/icons";
-import { Alert } from "../../components/ui/Alert";
-import { inputClass } from "../../components/ui/formStyles";
 
 const ALL_SYNC_METRICS: { key: QuiSyncMetric; label: string }[] = [
     { key: "seedsize", label: "Seed Size" },
     { key: "seeding", label: "Seeding Count" },
-    { key: "upload", label: "Upload (Bytes)" },
-    { key: "download", label: "Download (Bytes)" },
 ];
 
-
-// Link a tracker to qui: which announce domains to match and which metrics to
+// Link a tracker to one of qui's tracker groups and choose which metrics to
 // ingest. The drawer stays mounted so it can slide out; the content only
 // mounts while open, so it starts from the saved link each time.
 export function LinkQuiDrawer(props: LinkQuiDrawerProps) {
@@ -42,7 +37,7 @@ export function LinkQuiDrawer(props: LinkQuiDrawerProps) {
             onClose={props.onClose}
             width="lg"
             title="Link qui"
-            description={props.trackerName ?? "Choose announce domains and metrics to ingest."}
+            description={props.trackerName ?? "Choose the qui tracker group and metrics to ingest."}
             icon={<IntegrationLogo name="qui" size="md" />}
             iconTile={false}
         >
@@ -56,33 +51,25 @@ function LinkQuiContent({
     onSave,
     onUnlink,
     isAlreadyLinked,
-    initialUrls = [],
+    initialGroup = "",
     initialMetrics = [],
     trackerName,
-    trackerUrl,
+    trackerSlug,
 }: LinkQuiDrawerProps) {
     // qui's own list, which can change outside this app, so kept briefly.
-    const configurationsQuery = useQuery(queries.qui.configurations());
-    const configurations = useMemo(() => configurationsQuery.data ?? {}, [configurationsQuery.data]);
-    const isLoading = configurationsQuery.isLoading;
+    const groupsQuery = useQuery(queries.qui.groups());
+    const groups = useMemo(() => sortQuiGroups(Object.values(groupsQuery.data ?? {})), [groupsQuery.data]);
+    const isLoading = groupsQuery.isLoading;
     const [isSaving, setIsSaving] = useState(false);
     const [isUnlinking, setIsUnlinking] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    // Selected tracker URLs - DO NOT autoselect any by default if not already linked
-    const [selectedUrls, setSelectedUrls] = useState<Set<string>>(
-        () => (isAlreadyLinked ? new Set(initialUrls) : new Set())
-    );
+    const [selectedGroup, setSelectedGroup] = useState<string>(isAlreadyLinked ? initialGroup : "");
 
     // Selected metrics - NO auto selecting by default
     const [selectedMetrics, setSelectedMetrics] = useState<Set<QuiSyncMetric>>(
         () => (isAlreadyLinked ? new Set(initialMetrics) : new Set())
     );
-
-    // Selected customization tab / dropdown
-    const [selectedPreset, setSelectedPreset] = useState<string>("");
-    const [customUrlInput, setCustomUrlInput] = useState("");
-    const [customUrls, setCustomUrls] = useState<string[]>([]);
 
     // Lock background body scroll while modal is open
     useEffect(() => {
@@ -93,83 +80,29 @@ function LinkQuiContent({
         };
     }, []);
 
-    // Once the presets are in, keep saved domains that aren't in any preset as
-    // custom ones and suggest the preset that matches this tracker.
+    // Once the groups are in, suggest the one that matches this tracker. Only
+    // for a new link; an existing one keeps what was saved.
     const [seeded, setSeeded] = useState(false);
-    if (!seeded && configurationsQuery.data) {
+    if (!seeded && groupsQuery.data) {
         setSeeded(true);
-        const data = configurationsQuery.data;
-
-        // Populate custom URLs from initialUrls if they aren't part of any preset
-        const allPresetDomains = new Set<string>();
-        Object.values(data).forEach((domains) => domains.forEach((d) => allPresetDomains.add(d)));
-        const customs = initialUrls.filter((u) => !allPresetDomains.has(u));
-        if (customs.length > 0) {
-            setCustomUrls(customs);
-        }
-
-        // Auto-suggest preset based on tracker name or url match
-        const keys = Object.keys(data);
-        if (keys.length > 0) {
-            const host = normalizeHost(trackerUrl || "");
-            const nameLower = (trackerName || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-
-            const matchedKey = keys.find((k) => {
-                const kLower = k.toLowerCase().replace(/[^a-z0-9]/g, "");
-                if (nameLower && (kLower.includes(nameLower) || nameLower.includes(kLower))) {
-                    return true;
-                }
-                if (host) {
-                    const domains = data[k] || [];
-                    return domains.some((d) => hostsMatch(d, host));
-                }
-                return false;
-            });
-
-            if (matchedKey) {
-                setSelectedPreset(matchedKey);
-            } else {
-                setSelectedPreset(keys[0]);
-            }
+        if (!isAlreadyLinked) {
+            const suggestion = suggestQuiGroup(groups.map((g) => g.group), trackerName, trackerSlug);
+            if (suggestion) setSelectedGroup(suggestion);
         }
     }
 
-    const activePresetDomains = useMemo(() => {
-        if (!selectedPreset || !configurations[selectedPreset]) return [];
-        return configurations[selectedPreset];
-    }, [selectedPreset, configurations]);
+    // The saved group may have been renamed or removed in qui since.
+    const savedGroupMissing = Boolean(
+        groupsQuery.data && isAlreadyLinked && initialGroup && !groupsQuery.data[initialGroup]
+    );
 
-    const toggleUrl = (url: string) => {
-        setSelectedUrls((prev) => {
-            const next = new Set(prev);
-            if (next.has(url)) {
-                next.delete(url);
-            } else {
-                next.add(url);
-            }
-            return next;
-        });
-    };
-
-    const handleAddCustomUrl = (e: React.FormEvent) => {
-        e.preventDefault();
-        const trimmed = customUrlInput.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
-        if (!trimmed) return;
-        if (!customUrls.includes(trimmed)) {
-            setCustomUrls((prev) => [...prev, trimmed]);
+    const options = useMemo(() => {
+        const list: CustomSelectOption[] = groups.map((g) => ({ value: g.group, label: g.group, meta: describeQuiGroup(g) }));
+        if (savedGroupMissing) {
+            list.unshift({ value: initialGroup, label: initialGroup, meta: "not found in qui" });
         }
-        setSelectedUrls((prev) => new Set(prev).add(trimmed));
-        setCustomUrlInput("");
-    };
-
-    const handleRemoveCustomUrl = (urlToRemove: string) => {
-        setCustomUrls((prev) => prev.filter((u) => u !== urlToRemove));
-        setSelectedUrls((prev) => {
-            const next = new Set(prev);
-            next.delete(urlToRemove);
-            return next;
-        });
-    };
+        return list;
+    }, [groups, savedGroupMissing, initialGroup]);
 
     const toggleMetric = (metric: QuiSyncMetric) => {
         setSelectedMetrics((prev) => {
@@ -187,8 +120,8 @@ function LinkQuiContent({
         e.preventDefault();
         setError(null);
 
-        if (selectedUrls.size === 0) {
-            setError("Please select at least one announce domain URL to track.");
+        if (!selectedGroup) {
+            setError("Please select a qui tracker group.");
             return;
         }
 
@@ -200,7 +133,7 @@ function LinkQuiContent({
         setIsSaving(true);
         try {
             await onSave({
-                tracker_urls: Array.from(selectedUrls),
+                group_name: selectedGroup,
                 sync_metrics: Array.from(selectedMetrics),
             });
             onClose();
@@ -227,8 +160,6 @@ function LinkQuiContent({
         }
     };
 
-    const presetKeys = Object.keys(configurations);
-
     return (
         <>
                 {/* Body Content */}
@@ -239,140 +170,42 @@ function LinkQuiContent({
                             {error}
                         </Alert>
                     )}
-                    {configurationsQuery.error && (
-                        <Alert tone="error">Failed to load qui tracker configurations. Please ensure qui is reachable.</Alert>
+                    {groupsQuery.error && (
+                        <Alert tone="error">Failed to load qui tracker groups. Please ensure qui is reachable.</Alert>
                     )}
 
-                    {/* Section 1: Presets from qui */}
+                    {/* Section 1: Tracker group from qui */}
                     <div className="space-y-2.5">
                         <label className="text-xs font-bold text-fg uppercase tracking-wider block">
-                            1. Select Announce Domain(s)
+                            1. Select qui Tracker Group
                         </label>
 
                         {isLoading ? (
-                            <div className="h-20 bg-well rounded-xl border border-line-subtle animate-skeleton" />
-                        ) : presetKeys.length > 0 ? (
-                            <div className="space-y-3">
-                                {/* Preset Selector Dropdown */}
-                                <div className="space-y-1">
-                                    <span className="text-xs font-semibold text-fg-secondary">qui Customization Preset:</span>
-                                    <CustomSelect
-                                        value={selectedPreset}
-                                        onChange={setSelectedPreset}
-                                        options={presetKeys.map((key) => ({ value: key, label: key, meta: `${configurations[key]?.length || 0} domains` }))}
-                                        className="w-full"
-                                    />
-                                </div>
+                            <div className="h-10 bg-well rounded-xl border border-line-subtle animate-skeleton" />
+                        ) : options.length > 0 ? (
+                            <CustomSelect
+                                value={selectedGroup}
+                                onChange={setSelectedGroup}
+                                options={options}
+                                placeholder="Choose a tracker group"
+                                aria-label="qui tracker group"
+                                searchable
+                                size="md"
+                                className="w-full"
+                            />
+                        ) : !groupsQuery.error ? (
+                            <p className="text-xs text-fg-muted">No tracker groups found in qui.</p>
+                        ) : null}
 
-                                {/* Domain Checkboxes for Selected Preset */}
-                                {activePresetDomains.length > 0 ? (
-                                    <div className="space-y-1.5 pt-1">
-                                        <span className="text-2xs font-medium text-fg-muted">
-                                            Preset domains for {selectedPreset}:
-                                        </span>
-                                        <div className="grid grid-cols-1 gap-1.5">
-                                            {activePresetDomains.map((domain) => {
-                                                const isChecked = selectedUrls.has(domain);
-                                                return (
-                                                    <label
-                                                        key={domain}
-                                                        className={`flex items-center justify-between p-2.5 rounded-xl border cursor-pointer transition-all ${
-                                                            isChecked
-                                                                ? "bg-accent-soft/70 border-accent-line text-accent-strong shadow-2xs"
-                                                                : "bg-raised border-line-strong text-fg-secondary hover:bg-muted"
-                                                        }`}
-                                                    >
-                                                        <div className="flex items-center gap-2.5 min-w-0">
-                                                            <input
-                                                                type="checkbox"
-                                                                checked={isChecked}
-                                                                onChange={() => toggleUrl(domain)}
-                                                                className="w-4 h-4 rounded text-accent-fg focus:ring-focus border-line-emphasis bg-raised cursor-pointer"
-                                                            />
-                                                            <span className="font-mono text-xs truncate">{domain}</span>
-                                                        </div>
-                                                    </label>
-                                                );
-                                            })}
-                                        </div>
-                                    </div>
-                                ) : (
-                                    <p className="text-xs text-fg-subtle">No announce domains configured for this preset.</p>
-                                )}
-                            </div>
-                        ) : (
-                            <p className="text-xs text-fg-muted">
-                                No qui tracker customizations available. You can enter custom announce domain URLs below.
-                            </p>
-                        )}
-
-                        {/* Custom URL Input & List */}
-                        <div className="pt-2 space-y-2">
-                            <span className="text-2xs font-medium text-fg-muted block">
-                                Or add a custom announce domain:
-                            </span>
-                            <form onSubmit={handleAddCustomUrl} className="flex items-center gap-2">
-                                <input
-                                    type="text"
-                                    value={customUrlInput}
-                                    onChange={(e) => setCustomUrlInput(e.target.value)}
-                                    placeholder="e.g. tracker.torrentleech.org"
-                                    className={`${inputClass("md")} flex-1 font-mono`}
-                                />
-                                <Button
-                                    size="sm"
-                                    icon={<PlusIcon />}
-                                    type="submit"
-                                    disabled={!customUrlInput.trim()}
-                                >
-                                    Add
-                                </Button>
-                            </form>
-
-                            {/* Added Custom Domains */}
-                            {customUrls.length > 0 && (
-                                <div className="space-y-1.5 pt-1">
-                                    {customUrls.map((cUrl) => {
-                                        const isChecked = selectedUrls.has(cUrl);
-                                        return (
-                                            <div
-                                                key={cUrl}
-                                                className={`flex items-center justify-between p-2 rounded-xl border text-xs transition-all ${
-                                                    isChecked
-                                                        ? "bg-accent-soft/70 border-accent-line text-accent-strong"
-                                                        : "bg-raised border-line-strong text-fg-secondary"
-                                                }`}
-                                            >
-                                                <label className="flex items-center gap-2 cursor-pointer flex-1 min-w-0 font-mono">
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={isChecked}
-                                                        onChange={() => toggleUrl(cUrl)}
-                                                        className="w-4 h-4 rounded text-accent-fg focus:ring-focus border-line-emphasis bg-raised cursor-pointer"
-                                                    />
-                                                    <span className="truncate">{cUrl}</span>
-                                                </label>
-                                                <IconButton
-                                                    variant="danger-ghost"
-                                                    size="sm"
-                                                    aria-label="Remove custom domain"
-                                                    icon={<XIcon />}
-                                                    onClick={() => handleRemoveCustomUrl(cUrl)}
-                                                    title="Remove custom domain"
-                                                  />
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            )}
-                        </div>
-
-                        {/* Warning Message: Only visible when multiple URLs are selected */}
-                        {selectedUrls.size > 1 && (
+                        {savedGroupMissing && selectedGroup === initialGroup && (
                             <Alert tone="warning">
-                                You probably only want to select 1 URL. Announce stats will be summed across all selected URLs.
+                                qui no longer has a tracker group called “{initialGroup}”, so syncing will fail. Pick another group.
                             </Alert>
                         )}
+
+                        <p className="text-2xs text-fg-muted">
+                            Not listed? Create a tracker group for it in qui, then reopen this drawer.
+                        </p>
                     </div>
 
                     {/* Section 2: Metrics to Synchronize */}
@@ -436,7 +269,7 @@ function LinkQuiContent({
                             variant="primary"
                             busy={isSaving}
                             onClick={handleSave}
-                            disabled={isSaving || selectedUrls.size === 0 || selectedMetrics.size === 0}
+                            disabled={isSaving || !selectedGroup || selectedMetrics.size === 0}
                         >
                             {isAlreadyLinked ? "Update Link" : "Save Link"}
                         </Button>
