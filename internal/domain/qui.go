@@ -4,6 +4,8 @@ import (
 	"context"
 )
 
+const MinQuiVersion = "v1.36.0"
+
 type QuiRepository interface {
 	GetByTrackerSlug(ctx context.Context, trackerSlug string) (*QuiTracker, error)
 	Create(ctx context.Context, quiTracker QuiTracker) error

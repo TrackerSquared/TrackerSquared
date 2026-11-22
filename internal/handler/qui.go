@@ -321,10 +321,15 @@ func (h *quiHandler) testQuiCredentials(w http.ResponseWriter, r *http.Request) 
 
 	err := h.quiService.TestCredentials(quiDTO.URL, quiDTO.APIKey)
 	if err != nil {
+		if errors.Is(err, domain.ErrBadVersion) {
+			http.Error(w, "bad version, want >="+domain.MinQuiVersion, http.StatusBadRequest)
+			return
+		}
 		if errors.Is(err, domain.ErrNotConfigured) {
 			http.Error(w, "qui not configured", http.StatusBadRequest)
 			return
-		} else if errors.Is(err, domain.ErrInvalidCredentials) {
+		}
+		if errors.Is(err, domain.ErrInvalidCredentials) {
 			http.Error(w, "bad credentials", http.StatusForbidden)
 			return
 		}

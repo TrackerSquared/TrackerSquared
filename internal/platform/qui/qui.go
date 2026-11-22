@@ -17,8 +17,6 @@ import (
 
 const cacheTime = time.Minute * 15
 
-const minVersion = "v1.36.0"
-
 type Qui struct {
 	url        string
 	apiKey     string
@@ -92,7 +90,7 @@ func (p *Qui) getInstanceGroups(ctx context.Context, instanceID int) (map[string
 		return nil, domain.ErrInvalidCredentials
 	}
 	if resp.StatusCode == 404 {
-		return nil, fmt.Errorf("%s+ required: %w", minVersion, domain.ErrBadVersion)
+		return nil, fmt.Errorf("%s+ required: %w", domain.MinQuiVersion, domain.ErrBadVersion)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		slog.Error("unexpected response code", "error", err)
@@ -237,7 +235,7 @@ func (p *Qui) CheckVersion(ctx context.Context) error {
 	if !semver.IsValid(version.Version) {
 		return fmt.Errorf("invalid version returned from qui")
 	}
-	if semver.Compare(version.Version, minVersion) < 0 {
+	if semver.Compare(version.Version, domain.MinQuiVersion) < 0 {
 		return domain.ErrBadVersion
 	}
 
