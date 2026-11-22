@@ -25,17 +25,17 @@ func NewQuiRepository(db *sql.DB) *QuiRepository {
 
 func (r *QuiRepository) GetByTrackerSlug(ctx context.Context, trackerSlug string) (*domain.QuiTracker, error) {
 	query := `
-		SELECT tracker_slug, tracker_urls, sync_metrics
+		SELECT tracker_slug, group_name, sync_metrics
 		FROM qui_trackers
 		WHERE tracker_slug = ?
 	`
 
-	var urlsRaw, syncMetricsRaw string
+	var syncMetricsRaw string
 
 	var quiTracker domain.QuiTracker
 	err := conn(ctx, r.db).QueryRowContext(ctx, query, trackerSlug).Scan(
 		&quiTracker.TrackerSlug,
-		&urlsRaw,
+		&quiTracker.GroupName,
 		&syncMetricsRaw,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -44,10 +44,6 @@ func (r *QuiRepository) GetByTrackerSlug(ctx context.Context, trackerSlug string
 		return nil, err
 	}
 
-	err = json.Unmarshal([]byte(urlsRaw), &quiTracker.TrackerUrls)
-	if err != nil {
-		return nil, err
-	}
 	err = json.Unmarshal([]byte(syncMetricsRaw), &quiTracker.SyncMetrics)
 	if err != nil {
 		return nil, err
@@ -58,14 +54,10 @@ func (r *QuiRepository) GetByTrackerSlug(ctx context.Context, trackerSlug string
 
 func (r *QuiRepository) Create(ctx context.Context, quiTracker domain.QuiTracker) error {
 	query := `
-	INSERT INTO qui_trackers(tracker_slug, tracker_urls, sync_metrics)
+	INSERT INTO qui_trackers(tracker_slug, group_name, sync_metrics)
 	VALUES (?, ?, ?)
 	`
 
-	urls, err := json.Marshal(quiTracker.TrackerUrls)
-	if err != nil {
-		return err
-	}
 	metrics, err := json.Marshal(quiTracker.SyncMetrics)
 	if err != nil {
 		return err
@@ -73,7 +65,7 @@ func (r *QuiRepository) Create(ctx context.Context, quiTracker domain.QuiTracker
 
 	_, err = conn(ctx, r.db).ExecContext(ctx, query,
 		quiTracker.TrackerSlug,
-		urls,
+		quiTracker.GroupName,
 		metrics,
 	)
 	if err != nil {
@@ -93,11 +85,11 @@ func (r *QuiRepository) Create(ctx context.Context, quiTracker domain.QuiTracker
 func (r *QuiRepository) Update(ctx context.Context, quiTracker domain.QuiTracker) error {
 	query := `
 		UPDATE qui_trackers
-		SET tracker_urls = ?, sync_metrics = ?
+		SET group_name = ?, sync_metrics = ?
 		WHERE tracker_slug = ?
 	`
 
-	urls, err := json.Marshal(quiTracker.TrackerUrls)
+	urls, err := json.Marshal(quiTracker.GroupName)
 	if err != nil {
 		return err
 	}
