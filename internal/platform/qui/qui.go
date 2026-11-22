@@ -8,19 +8,16 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"regexp"
-	"strconv"
 	"sync"
 	"time"
 
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+	"golang.org/x/mod/semver"
 )
 
 const cacheTime = time.Minute * 15
 
-const minMajor = 1
-const minMinor = 36
-var versionRegex = regexp.MustCompile(`^v(\d+).(\d+).(\d+)$`)
+const minVersion = "v1.36.0"
 
 type Qui struct {
 	url        string
@@ -234,25 +231,11 @@ func (p *Qui) CheckVersion(ctx context.Context) error {
 		return err
 	}
 
-	match := versionRegex.FindStringSubmatch(version.Version)
-	
-	if len(match) != 4 {
-		return fmt.Errorf("incorrect number of matches, wanted %v, got %v", 4, len(match))
+	if !semver.IsValid(version.Version) {
+		return fmt.Errorf("invalid version returned from qui")
 	}
-
-	major, err := strconv.Atoi(match[1])
-	if err != nil {
-		return err
-	}
-	minor, err := strconv.Atoi(match[2])
-	if err != nil {
-		return err
-	}
-	if major < minMajor {
-		return fmt.Errorf("versioon too low, wanted %d.%d.X", minMajor, minMinor)
-	}
-	if minor < minMinor {
-		return fmt.Errorf("versioon too low, wanted %d.%d.X", minMajor, minMinor)
+	if semver.Compare(version.Version, minVersion) < 0 {
+		return domain.ErrBadVersion
 	}
 
 	return nil
