@@ -19,22 +19,15 @@ func NewClient(qui *Qui, quiTracker domain.QuiTracker) *Client {
 }
 
 func (c *Client) FetchStats(ctx context.Context) (*domain.TrackerData, error) {
-	transfers, err := c.qui.GetTrackerTransfers(ctx)
+	groups, err := c.qui.GetGroups(ctx)
 	if err != nil {
 		return nil, err
 	}
-	combined := trackerTransfers{}
-	found := 0
-	for _, u := range c.quiTracker.TrackerUrls {
-		if t, isOk := transfers[u]; isOk {
-			t.addTo(&combined)
-			found += 1
-		}
+	group, ok := groups[c.quiTracker.GroupName]
+	if !ok {
+		return nil, fmt.Errorf("tracker group name (%s) not found, %w", c.quiTracker.GroupName, domain.ErrNotFound)
 	}
-	if found != len(c.quiTracker.TrackerUrls) {
-		return nil, fmt.Errorf("tracker url(s) not found, found: %d, wanted: %d: %w", found, len(c.quiTracker.TrackerUrls), domain.ErrNotFound)
-	}
-	data := combined.toTrackerData()
+	data := group.toTrackerData()
 	data.KeepFields(c.quiTracker.SyncMetrics...)
 	data.DataSource = domain.QuiSource
 	return &data, nil

@@ -28,7 +28,7 @@ type Qui struct {
 
 type dataCache struct {
 	UpdatedAt time.Time
-	Data      map[string]trackerTransfers
+	Data      map[string]trackerGroup
 }
 
 func NewQui(url string, apiKey string) *Qui {
@@ -62,65 +62,13 @@ func (p *Qui) creds() (string, string, error) {
 	return p.url, p.apiKey, nil
 }
 
-func (p *Qui) GetTrackerURLs(ctx context.Context) (map[string][]string, error) {
+func (p *Qui) getInstanceGroups(ctx context.Context, instanceID int) (map[string]trackerGroup, error) {
 	url, apiKey, err := p.creds()
 	if err != nil {
 		return nil, err
 	}
 
-	reqURL := fmt.Sprintf("%s/api/tracker-customizations", url)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, reqURL, nil)
-	if err != nil {
-		return nil, err
-	}
-
-	req.Header.Add("Content-Type", "application/json")
-	req.Header.Add("X-Api-Key", apiKey)
-
-	resp, err := p.httpClient.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		slog.Error("credentials rejected by Qui")
-		return nil, domain.ErrInvalidCredentials
-	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		slog.Error("unexpected response code", "error", err)
-		return nil, fmt.Errorf("%w: status %d", domain.ErrUpstreamUnreachable, resp.StatusCode)
-	}
-
-	var data []struct {
-		ID              int      `json:"id"`
-		Name            string   `json:"displayName"`
-		Domains         []string `json:"domains"`
-		IncludedInStats []string `json:"includedInStats"`
-	}
-	if err := json.NewDecoder(resp.Body).Decode(&data); err != nil {
-		return nil, err
-	}
-
-	urls := map[string][]string{}
-	for _, d := range data {
-		if len(d.Domains) < 1 {
-			continue
-		}
-		urls[d.Name] = d.Domains
-	}
-
-	return urls, nil
-}
-
-func (p *Qui) getInstanceTransfers(ctx context.Context, instanceID int) (map[string]trackerTransfers, error) {
-	url, apiKey, err := p.creds()
-	if err != nil {
-		return nil, err
-	}
-
-	reqURL := fmt.Sprintf("%s/api/instances/%d/torrents?page=0&limit=1&sort=added_on&order=desc", url, instanceID)
+	reqURL := fmt.Sprintf("%s/api/instances/%d/tracker-groups", url, instanceID)
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, reqURL, nil)
 	if err != nil {
@@ -146,23 +94,21 @@ func (p *Qui) getInstanceTransfers(ctx context.Context, instanceID int) (map[str
 	}
 
 	var data struct {
-		Counts struct {
-			Data map[string]trackerTransfers `json:"trackerTransfers"`
-		} `json:"counts"`
+		Groups []trackerGroup `json:"groups"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&data); err != nil {
 		return nil, err
 	}
 	now := time.Now().UTC()
-	transfers := make(map[string]trackerTransfers, len(data.Counts.Data))
-	for k, v := range data.Counts.Data {
+	transfers := make(map[string]trackerGroup, len(data.Groups))
+	for _, v := range data.Groups {
 		v.PolledAt = now
-		transfers[k] = v
+		transfers[v.Group] = v
 	}
 	return transfers, nil
 }
 
-func (p *Qui) GetTrackerTransfers(ctx context.Context) (map[string]trackerTransfers, error) {
+func (p *Qui) GetGroups(ctx context.Context) (map[string]trackerGroup, error) {
 	p.cacheMu.RLock()
 	credCounter := p.credCount
 	if time.Now().UTC().Before(p.cache.UpdatedAt.Add(cacheTime)) {
@@ -175,9 +121,9 @@ func (p *Qui) GetTrackerTransfers(ctx context.Context) (map[string]trackerTransf
 		return nil, err
 	}
 
-	transfers := map[string]trackerTransfers{}
+	transfers := map[string]trackerGroup{}
 	for _, i := range instances {
-		data, err := p.getInstanceTransfers(ctx, i)
+		data, err := p.getInstanceGroups(ctx, i)
 		if err != nil {
 			return nil, err
 		}
@@ -195,7 +141,7 @@ func (p *Qui) GetTrackerTransfers(ctx context.Context) (map[string]trackerTransf
 	currentCredCount := p.credCount
 	if currentCredCount != credCounter {
 		p.cacheMu.Unlock()
-		return p.GetTrackerTransfers(ctx)
+		return p.GetGroups(ctx)
 	}
 	p.cache.Data = transfers
 	p.cache.UpdatedAt = time.Now().UTC()

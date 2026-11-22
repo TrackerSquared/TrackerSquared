@@ -19,14 +19,14 @@ type fakeQui struct {
 	srv       *httptest.Server
 	requests  atomic.Int32
 	status    atomic.Int32 // non-zero: every request answers with this status
-	instances map[int]map[string]trackerTransfers
+	instances map[int]map[string]trackerGroup
 	// entered/release, when set, park torrents requests: entered gets a value as one
 	// arrives, and the response waits until release is closed.
 	entered chan struct{}
 	release chan struct{}
 }
 
-func newFakeQui(t *testing.T, instances map[int]map[string]trackerTransfers) *fakeQui {
+func newFakeQui(t *testing.T, instances map[int]map[string]trackerGroup) *fakeQui {
 	t.Helper()
 	f := &fakeQui{instances: instances}
 	mux := http.NewServeMux()
@@ -46,7 +46,7 @@ func newFakeQui(t *testing.T, instances map[int]map[string]trackerTransfers) *fa
 		fmt.Sscan(r.PathValue("id"), &id)
 		var body struct {
 			Counts struct {
-				Data map[string]trackerTransfers `json:"trackerTransfers"`
+				Data map[string]trackerGroup `json:"trackerTransfers"`
 			} `json:"counts"`
 		}
 		body.Counts.Data = f.instances[id]
@@ -98,7 +98,7 @@ func within(t *testing.T, d time.Duration, fn func()) {
 }
 
 func TestFetchStatsCombinesURLsAndInstances(t *testing.T) {
-	f := newFakeQui(t, map[int]map[string]trackerTransfers{
+	f := newFakeQui(t, map[int]map[string]trackerGroup{
 		1: {
 			"a.example":     {Upload: 100, Download: 10, TotalSize: 1000, Count: 2},
 			"b.example":     {Upload: 50, Download: 5, TotalSize: 500, Count: 1},
@@ -120,7 +120,7 @@ func TestFetchStatsCombinesURLsAndInstances(t *testing.T) {
 }
 
 func TestFetchStatsKeepsOnlySelectedMetrics(t *testing.T) {
-	f := newFakeQui(t, map[int]map[string]trackerTransfers{1: {"a.example": {Upload: 100, Download: 10, TotalSize: 1000, Count: 2}}})
+	f := newFakeQui(t, map[int]map[string]trackerGroup{1: {"a.example": {Upload: 100, Download: 10, TotalSize: 1000, Count: 2}}})
 	data := fetch(t, NewQui(f.srv.URL, "key"), []string{"a.example"}, []string{"upload"})
 	if data.Upload == nil || i64(*data.Upload) != 100 {
 		t.Errorf("upload = %v, want 100", data.Upload)
@@ -135,7 +135,7 @@ func TestFetchStatsErrors(t *testing.T) {
 	client := func(q *Qui) *Client {
 		return NewClient(q, domain.QuiTracker{TrackerUrls: []string{"a.example"}, SyncMetrics: allMetrics})
 	}
-	f := newFakeQui(t, map[int]map[string]trackerTransfers{1: {}})
+	f := newFakeQui(t, map[int]map[string]trackerGroup{1: {}})
 
 	if _, err := client(NewQui("", "")).FetchStats(ctx); !errors.Is(err, domain.ErrNotConfigured) {
 		t.Errorf("unconfigured: err = %v, want ErrNotConfigured", err)
@@ -152,7 +152,7 @@ func TestFetchStatsErrors(t *testing.T) {
 // B17: polled_at is when qui's data was fetched, so a cached result keeps its time and
 // the server isn't asked again inside the cache window.
 func TestFetchStatsPolledAtIsFetchTime(t *testing.T) {
-	f := newFakeQui(t, map[int]map[string]trackerTransfers{1: {"a.example": {Upload: 100}}})
+	f := newFakeQui(t, map[int]map[string]trackerGroup{1: {"a.example": {Upload: 100}}})
 	q := NewQui(f.srv.URL, "key")
 
 	before := time.Now().UTC()
@@ -176,8 +176,8 @@ func TestFetchStatsPolledAtIsFetchTime(t *testing.T) {
 // B17: new credentials point at a different qui; the old instance's cached data must not
 // be served for it.
 func TestNewCredentialsDropsCache(t *testing.T) {
-	oldQui := newFakeQui(t, map[int]map[string]trackerTransfers{1: {"a.example": {Upload: 1}}})
-	newQui := newFakeQui(t, map[int]map[string]trackerTransfers{1: {"a.example": {Upload: 2}}})
+	oldQui := newFakeQui(t, map[int]map[string]trackerGroup{1: {"a.example": {Upload: 1}}})
+	newQui := newFakeQui(t, map[int]map[string]trackerGroup{1: {"a.example": {Upload: 2}}})
 	q := NewQui(oldQui.srv.URL, "key")
 	fetch(t, q, []string{"a.example"}, allMetrics)
 
@@ -195,7 +195,7 @@ func TestNewCredentialsDropsCache(t *testing.T) {
 // B17: clients share one Qui and every sync builds a new one, so building and using them
 // concurrently must not race on the Qui. Only shows up under -race.
 func TestConcurrentClients(t *testing.T) {
-	f := newFakeQui(t, map[int]map[string]trackerTransfers{1: {"a.example": {Upload: 1}}})
+	f := newFakeQui(t, map[int]map[string]trackerGroup{1: {"a.example": {Upload: 1}}})
 	q := NewQui(f.srv.URL, "key")
 	var wg sync.WaitGroup
 	for range 4 {
@@ -212,8 +212,8 @@ func TestConcurrentClients(t *testing.T) {
 // Credentials changed while a refresh is in flight: the refresh's results came from the
 // old qui, so they must not be returned or cached for the new one.
 func TestNewCredentialsDuringRefresh(t *testing.T) {
-	oldQui := newFakeQui(t, map[int]map[string]trackerTransfers{1: {"a.example": {Upload: 1}}})
-	newQui := newFakeQui(t, map[int]map[string]trackerTransfers{1: {"a.example": {Upload: 2}}})
+	oldQui := newFakeQui(t, map[int]map[string]trackerGroup{1: {"a.example": {Upload: 1}}})
+	newQui := newFakeQui(t, map[int]map[string]trackerGroup{1: {"a.example": {Upload: 2}}})
 	oldQui.entered = make(chan struct{})
 	oldQui.release = make(chan struct{})
 	q := NewQui(oldQui.srv.URL, "key")
@@ -248,8 +248,8 @@ func TestNewCredentialsDuringRefresh(t *testing.T) {
 // Syncs keep running while credentials are being changed. Under -race this checks the
 // cache and credential locking; the timeout catches a deadlock between them.
 func TestConcurrentFetchAndNewCredentials(t *testing.T) {
-	a := newFakeQui(t, map[int]map[string]trackerTransfers{1: {"a.example": {Upload: 1}}})
-	b := newFakeQui(t, map[int]map[string]trackerTransfers{1: {"a.example": {Upload: 2}}})
+	a := newFakeQui(t, map[int]map[string]trackerGroup{1: {"a.example": {Upload: 1}}})
+	b := newFakeQui(t, map[int]map[string]trackerGroup{1: {"a.example": {Upload: 2}}})
 	q := NewQui(a.srv.URL, "key")
 
 	within(t, 10*time.Second, func() {
@@ -279,7 +279,7 @@ func TestConcurrentFetchAndNewCredentials(t *testing.T) {
 
 // B46: a tracker URL qui knows nothing about is an error, not a point full of zeros.
 func TestFetchStatsMissingTrackerURLIsAnError(t *testing.T) {
-	f := newFakeQui(t, map[int]map[string]trackerTransfers{1: {"a.example": {Upload: 100, Download: 10, TotalSize: 1000, Count: 2}}})
+	f := newFakeQui(t, map[int]map[string]trackerGroup{1: {"a.example": {Upload: 100, Download: 10, TotalSize: 1000, Count: 2}}})
 	for name, urls := range map[string][]string{
 		"only url missing":    {"missing.example"},
 		"one of urls missing": {"a.example", "missing.example"},

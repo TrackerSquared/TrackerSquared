@@ -13,7 +13,7 @@ type QuiRepository interface {
 
 type QuiTracker struct {
 	TrackerSlug string   `json:"tracker_slug"`
-	TrackerUrls []string `json:"tracker_urls"`
+	GroupName   string   `json:"group_name"`
 	SyncMetrics []string `json:"sync_metrics"`
 }
 
