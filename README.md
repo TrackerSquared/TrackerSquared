@@ -165,18 +165,22 @@ The following userscript clients have been tested.
 
 #### Prowlarr
 
+<sub>tested on 2.7.0.5723+</sub>
+
 Connect [Prowlarr](https://github.com/prowlarr/prowlarr) in **Settings** with its URL and API key. Each tracker can be linked to multiple indexers in Prowlarr.
 
 Indexers can be managed from Tracker Squared, and via Automations which can run Prowlarr actions when certain conditions are met.
 
 #### Qui
 
-> [!NOTE]
+<sub>requires >=v1.36.0</sub>
+
+> [!TIP]
 > Qui should only be used as a last resort. Tracker Squared was designed to use trackers as the source of truth, only use Qui if no other option is available. Do not use a metric from Qui when it is also available via another source, as it is not guaranteed they match.
 
 Connect [Qui](https://github.com/autobrr/qui) in **Settings** with its URL and API key.
 
-Only `Upload`, `Download`, `Seeding Count` and `Seed Size` are available via qui.
+Only `Seeding Count` and `Seed Size` are available via qui.
 
 ### Responsible Use
 

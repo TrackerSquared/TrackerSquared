@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+- **Breaking:** With the release of qui v1.36.0, the way qui reports tracker stats changed. It's now based on group names setup in qui rather than tracker announce URLs. Simplifies UX in Tracker Squared. Works identically. 
+- **Breaking:** Removed support for Download and Upload data from qui since the data was inconsistent and messy.
+
 ## [0.2.2] - 2026-11-21
 
 ### Changed
