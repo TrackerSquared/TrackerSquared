@@ -3,13 +3,12 @@ package handler
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
-	"github.com/TrackerSquared/TrackerSquared/internal/domain"
-	"github.com/TrackerSquared/TrackerSquared/internal/service"
 	"log/slog"
 	"net/http"
 	"strings"
-	"time"
+
+	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+	"github.com/TrackerSquared/TrackerSquared/internal/service"
 )
 
 type SourcesHandler struct {
@@ -229,9 +228,6 @@ func (h *SourcesHandler) syncAllSources(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, "failed to get sources", http.StatusInternalServerError)
 		return
 	}
-
-	rc := http.NewResponseController(w)
-	_ = rc.SetWriteDeadline(time.Time{})
 
 	resultChan := h.syncService.SyncTrackers(trackers, sources)
 	stream(r.Context().Done(), w, resultChan)

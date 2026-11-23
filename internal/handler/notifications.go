@@ -109,9 +109,6 @@ func (h *NotificationsHandler) deleteNotification(w http.ResponseWriter, r *http
 }
 
 func (h *NotificationsHandler) streamNotifications(w http.ResponseWriter, r *http.Request) {
-	rc := http.NewResponseController(w)
-	_ = rc.SetWriteDeadline(time.Time{})
-
 	clientChan := h.notificationBroker.Subscribe()
 	defer h.notificationBroker.Unsubscribe(clientChan)
 

@@ -5,9 +5,13 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"time"
 )
 
-func stream(ctxChan <-chan struct{}, w http.ResponseWriter, dataChan <-chan any) {
+func stream[T any](ctxChan <-chan struct{}, w http.ResponseWriter, dataChan <-chan T) {
+	rc := http.NewResponseController(w)
+	_ = rc.SetWriteDeadline(time.Time{})
+
 	flusher, ok := w.(http.Flusher)
 	if !ok {
 		http.Error(w, "streaming unsupported", http.StatusInternalServerError)
