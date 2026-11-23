@@ -109,37 +109,11 @@ func (h *NotificationsHandler) deleteNotification(w http.ResponseWriter, r *http
 }
 
 func (h *NotificationsHandler) streamNotifications(w http.ResponseWriter, r *http.Request) {
-	flusher, ok := w.(http.Flusher)
-	if !ok {
-		http.Error(w, "streaming unsupported", http.StatusInternalServerError)
-		return
-	}
-
 	rc := http.NewResponseController(w)
 	_ = rc.SetWriteDeadline(time.Time{})
-
-	w.Header().Set("Content-Type", "text/event-stream")
-	w.Header().Set("Cache-Control", "no-cache")
-	w.Header().Set("Connection", "keep-alive")
-	w.Header().Set("X-Accel-Buffering", "no")
 
 	clientChan := h.notificationBroker.Subscribe()
 	defer h.notificationBroker.Unsubscribe(clientChan)
 
-	for {
-		select {
-		case <-r.Context().Done():
-			return
-		case n, ok := <-clientChan:
-			if !ok {
-				return
-			}
-			data, err := json.Marshal(n)
-			if err != nil {
-				continue
-			}
-			fmt.Fprintf(w, "data: %s\n\n", data)
-			flusher.Flush()
-		}
-	}
+	stream(r.Context().Done(), w, clientChan)
 }

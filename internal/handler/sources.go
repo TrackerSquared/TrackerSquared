@@ -230,40 +230,9 @@ func (h *SourcesHandler) syncAllSources(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	flusher, ok := w.(http.Flusher)
-	if !ok {
-		http.Error(w, "streaming unsupported", http.StatusInternalServerError)
-		return
-	}
-
 	rc := http.NewResponseController(w)
 	_ = rc.SetWriteDeadline(time.Time{})
 
-	w.Header().Set("Content-Type", "text/event-stream")
-	w.Header().Set("Cache-Control", "no-cache")
-	w.Header().Set("Connection", "keep-alive")
-	w.Header().Set("X-Accel-Buffering", "no")
-	flusher.Flush()
-
 	resultChan := h.syncService.SyncTrackers(trackers, sources)
-	for {
-		select {
-		case <-r.Context().Done():
-			return
-		case res, isOk := <-resultChan:
-			if !isOk {
-				fmt.Fprintf(w, "event: done\n")
-				fmt.Fprintf(w, "data: %s\n\n", "{}")
-				flusher.Flush()
-				return
-			}
-			data, err := json.Marshal(res)
-			if err != nil {
-				slog.Error("failed to marshal sync result", "error", err)
-				continue
-			}
-			fmt.Fprintf(w, "data: %s\n\n", data)
-			flusher.Flush()
-		}
-	}
+	stream(r.Context().Done(), w, resultChan)
 }
