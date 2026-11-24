@@ -12,13 +12,13 @@ import (
 type NotificationService struct {
 	notificationRepo   domain.NotificationRepository
 	notifier           domain.Shoutrrr
-	notificationBroker *NotificationBroker
+	notificationBroker *EventBroker[domain.Notification]
 }
 
 func NewNotificationService(
 	notificationRepo domain.NotificationRepository,
 	notifier domain.Shoutrrr,
-	notificationBroker *NotificationBroker,
+	notificationBroker *EventBroker[domain.Notification],
 ) *NotificationService {
 	return &NotificationService{
 		notificationRepo:   notificationRepo,

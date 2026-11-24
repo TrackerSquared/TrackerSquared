@@ -37,6 +37,7 @@ func (h *SourcesHandler) RegisterRoutes(mux *MuxWithScope) {
 	mux.HandleFunc("DELETE /api/trackers/{slug}/sources/{source}", domain.SourcesWriteScope, h.disableSource)
 	mux.HandleFunc("POST /api/trackers/{slug}/sources/{source}/sync", domain.SourcesWriteScope, h.syncSource)
 	mux.HandleFunc("POST /api/trackers/sync", domain.SourcesWriteScope, h.syncAllSources)
+	mux.HandleFunc("GET /api/trackers/events", domain.SourcesReadScope, h.streamSourceEvents)
 }
 
 func (h *SourcesHandler) getSources(w http.ResponseWriter, r *http.Request) {
@@ -231,4 +232,8 @@ func (h *SourcesHandler) syncAllSources(w http.ResponseWriter, r *http.Request) 
 
 	resultChan := h.syncService.SyncTrackers(trackers, sources)
 	stream(r.Context().Done(), w, resultChan)
+}
+
+func (h *SourcesHandler) streamSourceEvents(w http.ResponseWriter, r *http.Request) {
+
 }

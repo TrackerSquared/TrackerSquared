@@ -74,7 +74,7 @@ type App struct {
 	sources            *service.SourcesService
 	jobs               *service.JobsService
 	scheduler          *service.SchedulerService
-	notificationBroker *service.NotificationBroker
+	notificationBroker *service.EventBroker[domain.Notification]
 }
 
 func New(ctx context.Context, cfg Config) (*App, error) {
@@ -166,7 +166,7 @@ func build(ctx context.Context, cfg Config, db *sql.DB, sender domain.Shoutrrr) 
 	if err != nil {
 		return nil, fmt.Errorf("start auth service: %w", err)
 	}
-	notificationBroker := service.NewNotificationBroker()
+	notificationBroker := service.NewEventBroker[domain.Notification]()
 	jobsService := service.NewJobsService(jobsRepo, cfg.MinimumSyncFrequency)
 	quiService := service.NewQuiService(quiRepo, quiClient)
 	notifService := service.NewNotificationService(notificationRepo, sender, notificationBroker)

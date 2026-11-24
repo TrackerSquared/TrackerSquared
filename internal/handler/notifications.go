@@ -3,23 +3,22 @@ package handler
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
-	"github.com/TrackerSquared/TrackerSquared/internal/domain"
-	"github.com/TrackerSquared/TrackerSquared/internal/service"
 	"log/slog"
 	"net/http"
 	"strconv"
-	"time"
+
+	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+	"github.com/TrackerSquared/TrackerSquared/internal/service"
 )
 
 type NotificationsHandler struct {
 	notificationsRepo  domain.NotificationRepository
-	notificationBroker *service.NotificationBroker
+	notificationBroker *service.EventBroker[domain.Notification]
 }
 
 func NewNotificationsHandler(
 	notificationsRepo domain.NotificationRepository,
-	notificationBroker *service.NotificationBroker,
+	notificationBroker *service.EventBroker[domain.Notification],
 ) *NotificationsHandler {
 	return &NotificationsHandler{
 		notificationsRepo:  notificationsRepo,

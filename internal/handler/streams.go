@@ -23,6 +23,8 @@ func stream[T any](ctxChan <-chan struct{}, w http.ResponseWriter, dataChan <-ch
 	w.Header().Set("Connection", "keep-alive")
 	w.Header().Set("X-Accel-Buffering", "no")
 
+	flusher.Flush()
+
 	for {
 		select {
 		case <-ctxChan:

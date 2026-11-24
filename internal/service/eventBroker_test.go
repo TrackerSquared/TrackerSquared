@@ -4,12 +4,13 @@ import (
 	"sync"
 	"testing"
 	"time"
-
-	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 )
 
+// testEvent stands in for any payload: the broker must not care what it carries.
+type testEvent struct{ Name string }
+
 // waitClosed fails unless ch is closed (drained of any buffered values) within a short wait.
-func waitClosed(t *testing.T, ch chan *domain.Notification) {
+func waitClosed[T any](t *testing.T, ch chan *T) {
 	t.Helper()
 	deadline := time.After(time.Second)
 	for {
@@ -24,23 +25,23 @@ func waitClosed(t *testing.T, ch chan *domain.Notification) {
 	}
 }
 
-// waitReceive fails unless ch delivers n within a short wait.
-func waitReceive(t *testing.T, ch chan *domain.Notification, want *domain.Notification) {
+// waitReceive fails unless ch delivers want within a short wait.
+func waitReceive[T any](t *testing.T, ch chan *T, want *T) {
 	t.Helper()
 	select {
 	case got, ok := <-ch:
 		if !ok {
-			t.Fatal("channel closed, want a notification")
+			t.Fatal("channel closed, want an event")
 		}
 		if got != want {
 			t.Fatalf("received %+v, want %+v", got, want)
 		}
 	case <-time.After(time.Second):
-		t.Fatal("no notification received")
+		t.Fatal("no event received")
 	}
 }
 
-func assertNothingReceived(t *testing.T, ch chan *domain.Notification) {
+func assertNothingReceived[T any](t *testing.T, ch chan *T) {
 	t.Helper()
 	select {
 	case n, ok := <-ch:
@@ -49,10 +50,10 @@ func assertNothingReceived(t *testing.T, ch chan *domain.Notification) {
 	}
 }
 
-func TestBroker_BroadcastReachesEverySubscriber(t *testing.T) {
-	b := NewNotificationBroker()
+func TestEventBroker_BroadcastReachesEverySubscriber(t *testing.T) {
+	b := NewEventBroker[testEvent]()
 	a, c := b.Subscribe(), b.Subscribe()
-	n := &domain.Notification{Title: "hello"}
+	n := &testEvent{Name: "hello"}
 
 	b.Broadcast(n)
 
@@ -60,35 +61,35 @@ func TestBroker_BroadcastReachesEverySubscriber(t *testing.T) {
 	waitReceive(t, c, n)
 }
 
-func TestBroker_UnsubscribeClosesAndStopsDelivery(t *testing.T) {
-	b := NewNotificationBroker()
+func TestEventBroker_UnsubscribeClosesAndStopsDelivery(t *testing.T) {
+	b := NewEventBroker[testEvent]()
 	gone, kept := b.Subscribe(), b.Subscribe()
 
 	b.Unsubscribe(gone)
 	waitClosed(t, gone)
 
-	n := &domain.Notification{Title: "after"}
+	n := &testEvent{Name: "after"}
 	b.Broadcast(n)
 	waitReceive(t, kept, n)
 }
 
-func TestBroker_UnsubscribeTwiceIsHarmless(t *testing.T) {
-	b := NewNotificationBroker()
+func TestEventBroker_UnsubscribeTwiceIsHarmless(t *testing.T) {
+	b := NewEventBroker[testEvent]()
 	ch := b.Subscribe()
 	b.Unsubscribe(ch)
 	b.Unsubscribe(ch)
 }
 
 // A subscriber whose buffer is full is skipped, so one slow client can't hold up the others.
-func TestBroker_FullSubscriberDoesNotBlockBroadcast(t *testing.T) {
-	b := NewNotificationBroker()
+func TestEventBroker_FullSubscriberDoesNotBlockBroadcast(t *testing.T) {
+	b := NewEventBroker[testEvent]()
 	slow, fast := b.Subscribe(), b.Subscribe()
 
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
 		for range 100 {
-			b.Broadcast(&domain.Notification{})
+			b.Broadcast(&testEvent{})
 			<-fast
 		}
 	}()
@@ -99,12 +100,12 @@ func TestBroker_FullSubscriberDoesNotBlockBroadcast(t *testing.T) {
 		t.Fatal("Broadcast blocked on a subscriber that isn't reading")
 	}
 	if len(slow) != cap(slow) {
-		t.Errorf("slow subscriber holds %d notifications, want its buffer (%d) filled", len(slow), cap(slow))
+		t.Errorf("slow subscriber holds %d events, want its buffer (%d) filled", len(slow), cap(slow))
 	}
 }
 
-func TestBroker_CloseClosesEverySubscriber(t *testing.T) {
-	b := NewNotificationBroker()
+func TestEventBroker_CloseClosesEverySubscriber(t *testing.T) {
+	b := NewEventBroker[testEvent]()
 	a, c := b.Subscribe(), b.Subscribe()
 
 	b.Close()
@@ -114,15 +115,15 @@ func TestBroker_CloseClosesEverySubscriber(t *testing.T) {
 }
 
 // The stream handler defers Unsubscribe, so it runs after Close has already closed the channel.
-func TestBroker_UnsubscribeAfterCloseIsHarmless(t *testing.T) {
-	b := NewNotificationBroker()
+func TestEventBroker_UnsubscribeAfterCloseIsHarmless(t *testing.T) {
+	b := NewEventBroker[testEvent]()
 	ch := b.Subscribe()
 	b.Close()
 	b.Unsubscribe(ch)
 }
 
-func TestBroker_CloseTwiceIsHarmless(t *testing.T) {
-	b := NewNotificationBroker()
+func TestEventBroker_CloseTwiceIsHarmless(t *testing.T) {
+	b := NewEventBroker[testEvent]()
 	b.Subscribe()
 	b.Close()
 	b.Close()
@@ -130,8 +131,8 @@ func TestBroker_CloseTwiceIsHarmless(t *testing.T) {
 
 // A request accepted just before shutdown can subscribe after Close. It must get a channel
 // that is already closed, or its stream holds the server open.
-func TestBroker_SubscribeAfterCloseIsClosed(t *testing.T) {
-	b := NewNotificationBroker()
+func TestEventBroker_SubscribeAfterCloseIsClosed(t *testing.T) {
+	b := NewEventBroker[testEvent]()
 	b.Close()
 
 	ch := b.Subscribe()
@@ -139,35 +140,35 @@ func TestBroker_SubscribeAfterCloseIsClosed(t *testing.T) {
 	waitClosed(t, ch)
 }
 
-func TestBroker_BroadcastAfterCloseIsHarmless(t *testing.T) {
-	b := NewNotificationBroker()
+func TestEventBroker_BroadcastAfterCloseIsHarmless(t *testing.T) {
+	b := NewEventBroker[testEvent]()
 	ch := b.Subscribe()
 	b.Close()
 	waitClosed(t, ch)
 
-	b.Broadcast(&domain.Notification{})
+	b.Broadcast(&testEvent{})
 
 	late := b.Subscribe()
-	b.Broadcast(&domain.Notification{})
+	b.Broadcast(&testEvent{})
 	waitClosed(t, late)
 }
 
-// Streams come and go while notifications are sent and the server shuts down. Run with -race:
+// Streams come and go while events are sent and the server shuts down. Run with -race:
 // nothing may panic (send on or close of a closed channel) and every channel must end closed.
-func TestBroker_ConcurrentUseWithClose(t *testing.T) {
-	b := NewNotificationBroker()
+func TestEventBroker_ConcurrentUseWithClose(t *testing.T) {
+	b := NewEventBroker[testEvent]()
 
 	var wg sync.WaitGroup
 	for range 20 {
 		wg.Go(func() {
 			for range 50 {
 				ch := b.Subscribe()
-				b.Broadcast(&domain.Notification{})
+				b.Broadcast(&testEvent{})
 				b.Unsubscribe(ch)
 			}
 		})
 	}
-	held := make([]chan *domain.Notification, 20)
+	held := make([]chan *testEvent, 20)
 	for i := range held {
 		held[i] = b.Subscribe()
 	}

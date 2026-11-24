@@ -117,7 +117,7 @@ type testApp struct {
 	prowlarrRepo     *repository.ProwlarrRepository
 	notificationRepo *repository.NotificationRepository
 
-	broker      *NotificationBroker
+	broker      *EventBroker[domain.Notification]
 	settings    *SettingService
 	jobs        *JobsService
 	qui         *QuiService
@@ -192,7 +192,7 @@ func newTestApp(t *testing.T, opts ...appOption) *testApp {
 		notificationRepo: repository.NewNotificationRepository(db),
 	}
 
-	a.broker = NewNotificationBroker()
+	a.broker = NewEventBroker[domain.Notification]()
 	a.settings = NewSettingService(a.settingsRepo)
 	a.jobs = NewJobsService(a.jobsRepo, cfg.minSyncFrequency)
 	a.qui = NewQuiService(a.quiRepo, qui.NewQui(cfg.quiURL, cfg.quiKey))
