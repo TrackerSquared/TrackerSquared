@@ -6,7 +6,7 @@ MAJOR := $(shell echo $(VERSION) | sed -nE 's/^v([0-9]+)\.[0-9]+\.[0-9]+$$/\1/p'
 MINOR := $(shell echo $(VERSION) | sed -nE 's/^v([0-9]+\.[0-9]+)\.[0-9]+$$/\1/p')
 FLOATING := $(if $(MAJOR),$(MAJOR) $(MINOR) latest)
 
-.PHONY: all build push run clean test format fmt-check ci ci-go ci-web
+.PHONY: all build push build-dev push-dev run clean test format fmt-check ci ci-go ci-web
 all: build
 
 build:
@@ -18,6 +18,14 @@ build:
 push: build
 	docker push $(REGISTRY):$(VERSION)
 	$(foreach t,$(FLOATING),docker push $(REGISTRY):$(t) &&) true
+
+build-dev:
+	docker build \
+		--build-arg VERSION=$(VERSION) --build-arg COMMIT=$(COMMIT) \
+		-t $(REGISTRY):develop .
+
+push-dev: build-dev
+	docker push $(REGISTRY):develop
 
 run:
 	cd web && npm run build
