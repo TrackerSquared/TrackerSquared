@@ -90,6 +90,8 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
     const { metrics, untracked, median } = result;
     const hasBonus = metrics.some((m) => m.bonusBuffer != null);
 
+    const signed = (bytes: number) =>
+        `${bytes > 0 ? "+" : bytes < 0 ? "-" : ""}${bytesToString(Math.abs(bytes), units)}`;
     const rate = (bytes: number | null) => (bytes == null ? "—" : `${bytesToString(bytes, units)} / ${unit} / day`);
 
     const rankingNames = {
@@ -107,7 +109,7 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
             case "top_bonus":
                 return `${place(b.rank)} for bonus per ${unit}: ${rate(m.bonusRate)}, ${rangeText}`;
             case "top_buffer":
-                return `${place(b.rank)} for buffer gained: +${bytesToString(m.bufferDelta ?? 0, units)}, ${rangeText}`;
+                return `${place(b.rank)} for buffer gained: ${signed(m.bufferGained ?? 0)}, ${rangeText}`;
             case "low_yield":
                 return `Under a quarter of the median ${combined ? "upload and bonus" : "upload"} per ${unit}`;
         }
@@ -149,7 +151,7 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                 case "bonus":
                     return m.bonusRate;
                 case "buffer":
-                    return m.bufferDelta;
+                    return m.bufferGained;
                 case "name":
                     return null;
             }
@@ -163,7 +165,16 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
             return dir * (va - vb) || a.tracker.name.localeCompare(b.tracker.name);
         });
     }, [metrics, searchQuery, sortColumn, sortDirection]);
-    const columnCount = hasBonus ? 7 : 6;
+    const columnCount = 5 + (hasBonus ? 1 : 0) + (combined ? 1 : 0);
+
+    const seedsizeTitle = (m: EfficiencyMetric) =>
+        m.seedsizeAveraged
+            ? `Averaged with the start of the range: ${bytesToString(m.averageSeedsize, units)}. Rates are per this.`
+            : "No seed size at the start of the range, so rates are per the current one.";
+    const netTitle = (m: EfficiencyMetric) =>
+        m.downloadDelta == null || m.netBuffer == null
+            ? `No download data ${rangeText}`
+            : `Downloaded ${bytesToString(m.downloadDelta, units)} · Net ${signed(m.netBuffer)}, ${rangeText}`;
 
     const handleSort = (col: SortColumn) => {
         const next = nextSort({ field: sortColumn, direction: sortDirection }, col, ["name", "rank"]);
@@ -203,7 +214,7 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                 <StatCard
                     label="Most buffer gained"
                     icon={<span className={RANK_ICON_COLORS.top_buffer}>{RANK_ICONS.top_buffer}</span>}
-                    value={topBuffer ? `+${bytesToString(topBuffer.bufferDelta ?? 0, units)}` : "—"}
+                    value={topBuffer ? signed(topBuffer.bufferGained ?? 0) : "—"}
                     detail={topBuffer ? `${topBuffer.tracker.name}, ${rangeText}` : "No buffer gained in this range"}
                 />
                 <StatCard
@@ -276,7 +287,8 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                 {header("seedsize", "Seed Size")}
                                 {header("upload", "Upload", `Uploaded ${rangeText}, and per ${unit} seeded per day`)}
                                 {hasBonus && header("bonus", "Bonus Buffer", `Bonus points earned ${rangeText} as upload buffer, and per ${unit} seeded per day`)}
-                                {header("buffer", "Buffer Gained", `Upload minus download${combined ? ", plus bonus buffer" : ""}, ${rangeText}`)}
+                                {combined &&
+                                    header("buffer", "Buffer Gained", `Upload plus bonus buffer, ${rangeText}. Download isn't taken off; hover a value for the net.`)}
                                 <th scope="col" className="py-3 px-3 pr-6 sm:pr-7 text-center w-20 whitespace-nowrap">
                                     Grade
                                 </th>
@@ -331,7 +343,7 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                                 </Link>
                                             </td>
 
-                                            <td className="py-3.5 px-3 text-right whitespace-nowrap">
+                                            <td className="py-3.5 px-3 text-right whitespace-nowrap" title={seedsizeTitle(m)}>
                                                 <div className="font-bold text-fg">{bytesToString(m.seedsize, units)}</div>
                                                 <div className="text-2xs text-fg-subtle">
                                                     {m.seedingCount != null ? `${m.seedingCount.toLocaleString()} torrents` : "—"}
@@ -370,29 +382,27 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                                 </td>
                                             )}
 
-                                            <td className="py-3.5 px-3 text-right whitespace-nowrap">
-                                                <div
-                                                    className={`font-mono font-black ${
-                                                        m.bufferDelta == null || m.bufferDelta === 0
-                                                            ? "text-fg"
-                                                            : m.bufferDelta > 0
-                                                            ? "text-success-fg"
-                                                            : "text-danger-fg"
-                                                    }`}
-                                                >
-                                                    {m.bufferDelta == null
-                                                        ? "—"
-                                                        : `${m.bufferDelta > 0 ? "+" : m.bufferDelta < 0 ? "-" : ""}${bytesToString(Math.abs(m.bufferDelta), units)}`}
-                                                </div>
-                                                {combined && (
+                                            {combined && (
+                                                <td className="py-3.5 px-3 text-right whitespace-nowrap" title={netTitle(m)}>
+                                                    <div
+                                                        className={`font-mono font-black ${
+                                                            m.bufferGained == null || m.bufferGained === 0
+                                                                ? "text-fg"
+                                                                : m.bufferGained > 0
+                                                                ? "text-success-fg"
+                                                                : "text-danger-fg"
+                                                        }`}
+                                                    >
+                                                        {m.bufferGained == null ? "—" : signed(m.bufferGained)}
+                                                    </div>
                                                     <div
                                                         className="text-2xs text-fg-subtle"
                                                         title="Upload plus bonus, per seeded unit per day: the rate the grade uses"
                                                     >
                                                         {rate(m.rate)}
                                                     </div>
-                                                )}
-                                            </td>
+                                                </td>
+                                            )}
 
                                             <td className="py-3.5 px-3 pr-6 sm:pr-7 text-center whitespace-nowrap" title={gradeTitle(m)}>
                                                 {m.grade ? (
