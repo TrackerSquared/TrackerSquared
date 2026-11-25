@@ -127,6 +127,11 @@ describe("invalidation", () => {
         assert.deepEqual(stale(), sorted([...one, "t10Stats", "t10Targets"]));
     });
 
+    it("dataArrived from the server refreshes that tracker as a sync would, and no other", async () => {
+        await invalidation.dataArrived([1]);
+        assert.deepEqual(stale(), sorted(["trackersList", "t1Sources", ...DATA_FOR_T1, ...FLEET_DATA]));
+    });
+
     it("trackerActionRan refreshes the tracker and its data", async () => {
         await invalidation.trackerActionRan(1);
         for (const name of ["trackersList", "t1Credentials", ...DATA_FOR_T1, ...FLEET_DATA]) {

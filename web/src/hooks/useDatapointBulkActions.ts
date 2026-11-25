@@ -3,6 +3,7 @@ import type { TrackerDataPoint } from "../types/tracker";
 import type { BulkDataAction, DataPointKey } from "../types/datapoints";
 import { BulkDataError, bulkUpdateDataPoints } from "../api/datapoints";
 import { dataPointsChanged } from "../api/invalidation";
+import { holdDataRefresh } from "../lib/liveData";
 import { applyToList, applyToRow, isEditable, rowsEmptiedByClear, toDataPointKey } from "../utils/bulkDatapoints";
 import { SOURCE_LABELS, datapointKey } from "../utils/sources";
 
@@ -55,6 +56,17 @@ export function useDatapointBulkActions({
 
     const timers = useRef<number[]>([]);
     useEffect(() => () => timers.current.forEach(clearTimeout), []);
+    // Data events held off while an action's rows animate. Leaving the page
+    // mid-animation cancels the timers that would release them, so release
+    // them here instead.
+    const holds = useRef(new Set<() => void>());
+    useEffect(() => {
+        const pending = holds.current;
+        return () => {
+            pending.forEach((release) => release());
+            pending.clear();
+        };
+    }, []);
     const later = (ms: number, fn: () => void) => {
         timers.current.push(window.setTimeout(fn, ms));
     };
@@ -69,6 +81,15 @@ export function useDatapointBulkActions({
             setPendingKeys(keys);
             setFailedKey(null);
             setIsRunning(true);
+            // The server announces the change as soon as it commits, which can
+            // be before this response arrives. Hold that refresh until the rows
+            // have finished moving, or it would replace them mid-animation.
+            const hold = holdDataRefresh();
+            holds.current.add(hold);
+            const release = () => {
+                holds.current.delete(hold);
+                hold();
+            };
             try {
                 const count = await bulkUpdateDataPoints(
                     { ...action, points: rows.map(toDataPointKey) },
@@ -102,6 +123,7 @@ export function useDatapointBulkActions({
                     setDatapoints((prev) => (prev ?? []).filter((dp) => !leavingKeys.has(datapointKey(dp))));
                     setLeavingKeys(NONE);
                     dataPointsChanged(trackerSlugs);
+                    release();
                     later(SLIDE_MS, () => setSlide(false));
                 };
                 if (leavingKeys.size > 0) later(FADE_MS, finish);
@@ -110,6 +132,7 @@ export function useDatapointBulkActions({
                 onSuccess(successMessage(action, count, removed.length));
                 return true;
             } catch (err) {
+                release();
                 setPendingKeys(NONE);
                 const failed = err instanceof BulkDataError ? err.failedPoint : undefined;
                 if (failed) {

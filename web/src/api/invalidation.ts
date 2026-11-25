@@ -97,6 +97,15 @@ export function sourcesSynced(trackerSlugs: TrackerSlugs): Promise<void> {
     return all(sourcesChanged(trackerSlugs), dataPointsChanged(trackerSlugs));
 }
 
+/**
+ * The server says these trackers' data points changed: a userscript in
+ * another tab, a scheduled sync, another device. The same as a sync, since
+ * a stored point also moves the per-source last-sync times.
+ */
+export function dataArrived(trackerSlugs: TrackerSlugs): Promise<void> {
+    return sourcesSynced(trackerSlugs);
+}
+
 /** A tracker action ran on the server, which can change the tracker and its data. */
 export function trackerActionRan(slug: string): Promise<void> {
     return all(trackerChanged(slug), dataPointsChanged([slug]));
