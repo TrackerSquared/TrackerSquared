@@ -20,7 +20,7 @@ type IngestionService struct {
 	sourcesRepo      domain.SourcesRepository
 	recentIDs        *RecentIDs
 	transactor       domain.Transactor
-	events       *EventBroker[domain.Event]
+	events           *EventBroker[domain.Event]
 }
 
 func NewIngestionService(
@@ -46,7 +46,7 @@ func NewIngestionService(
 		sourcesRepo:      sourcesRepo,
 		recentIDs:        NewRecentIDs(),
 		transactor:       transactor,
-		events:       events,
+		events:           events,
 	}
 }
 

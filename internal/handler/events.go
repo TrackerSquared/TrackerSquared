@@ -15,7 +15,7 @@ func NewEventHandler(
 	events *service.EventBroker[domain.Event],
 ) *EventHandler {
 	return &EventHandler{
-		events:       events,
+		events: events,
 	}
 }
 

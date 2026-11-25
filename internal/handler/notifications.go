@@ -11,14 +11,14 @@ import (
 )
 
 type NotificationsHandler struct {
-	notificationsRepo  domain.NotificationRepository
+	notificationsRepo domain.NotificationRepository
 }
 
 func NewNotificationsHandler(
 	notificationsRepo domain.NotificationRepository,
 ) *NotificationsHandler {
 	return &NotificationsHandler{
-		notificationsRepo:  notificationsRepo,
+		notificationsRepo: notificationsRepo,
 	}
 }
 
