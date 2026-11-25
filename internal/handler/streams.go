@@ -12,6 +12,9 @@ func stream[T any](ctxChan <-chan struct{}, w http.ResponseWriter, dataChan <-ch
 	rc := http.NewResponseController(w)
 	_ = rc.SetWriteDeadline(time.Time{})
 
+	pingDuration := 30 * time.Second
+	pingTimer := time.NewTimer(pingDuration)
+
 	flusher, ok := w.(http.Flusher)
 	if !ok {
 		http.Error(w, "streaming unsupported", http.StatusInternalServerError)
@@ -29,6 +32,9 @@ func stream[T any](ctxChan <-chan struct{}, w http.ResponseWriter, dataChan <-ch
 		select {
 		case <-ctxChan:
 			return
+		case <-pingTimer.C:
+			fmt.Fprint(w, ": ping")
+			flusher.Flush()
 		case n, ok := <-dataChan:
 			if !ok {
 				fmt.Fprintf(w, "event: done\n")
@@ -43,6 +49,7 @@ func stream[T any](ctxChan <-chan struct{}, w http.ResponseWriter, dataChan <-ch
 			}
 			fmt.Fprintf(w, "data: %s\n\n", data)
 			flusher.Flush()
+			pingTimer.Reset(pingDuration)
 		}
 	}
 }
