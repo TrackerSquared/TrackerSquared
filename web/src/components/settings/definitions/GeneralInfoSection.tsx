@@ -27,6 +27,8 @@ interface GeneralInfoSectionProps {
     setFormSlug: (slug: string) => void;
     formAbbr: string;
     setFormAbbr: (abbr: string) => void;
+    formBufferRatio: string;
+    setFormBufferRatio: (ratio: string) => void;
     isCreatingNew: boolean;
     formName: string;
     setFormName: (name: string) => void;
@@ -51,6 +53,8 @@ export function GeneralInfoSection({
     setFormSlug,
     formAbbr,
     setFormAbbr,
+    formBufferRatio,
+    setFormBufferRatio,
     isCreatingNew,
     formName,
     setFormName,
@@ -153,6 +157,29 @@ export function GeneralInfoSection({
                         className={`${inputClass("md")} w-full font-mono`}
                     />
                     <p className="mt-1 text-3xs text-fg-subtle">Short label shown on badges. Doesn't need to be unique.</p>
+                </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                    <label htmlFor="definition-buffer-ratio" className="block text-xs font-semibold text-fg-secondary mb-1">
+                        Buffer Ratio
+                    </label>
+                    <input
+                        id="definition-buffer-ratio"
+                        type="number"
+                        inputMode="decimal"
+                        step="any"
+                        min="0"
+                        value={formBufferRatio}
+                        onChange={(e) => setFormBufferRatio(e.target.value)}
+                        placeholder="1.0"
+                        aria-describedby="definition-buffer-ratio-help"
+                        className={`${inputClass("md")} w-full font-mono`}
+                    />
+                    <p id="definition-buffer-ratio-help" className="mt-1 text-3xs text-fg-subtle">
+                        The ratio the site works buffer out against: upload ÷ ratio − download. Leave empty for 1.0.
+                    </p>
                 </div>
             </div>
 

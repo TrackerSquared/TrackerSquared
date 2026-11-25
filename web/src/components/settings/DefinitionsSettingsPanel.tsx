@@ -69,6 +69,9 @@ slug: my-tracker
 name: My Custom Tracker
 # abbr: short display label, doesn't need to be unique
 abbr: MT
+# bufferRatio: the ratio the site works buffer out against (upload / bufferRatio - download).
+# Leave it out to work buffer out at 1.0 (upload - download).
+bufferRatio: 1.0
 defaultUrls:
   - "https://tracker.example.com"
 metrics:
@@ -127,6 +130,7 @@ export function DefinitionsSettingsPanel() {
     // UI Form State: General
     const [formSlug, setFormSlug] = useState("");
     const [formAbbr, setFormAbbr] = useState("");
+    const [formBufferRatio, setFormBufferRatio] = useState("");
     const [formName, setFormName] = useState("");
     const [formUrls, setFormUrls] = useState<string[]>([]);
     const [formMetrics, setFormMetrics] = useState<StandardMetricKey[]>(["upload", "download", "bonus_points"]);
@@ -179,6 +183,8 @@ export function DefinitionsSettingsPanel() {
         // Populate Top-Level details
         setFormSlug(def.slug);
         setFormAbbr(def.abbr ?? "");
+        // The backend sends 0 when it isn't set.
+        setFormBufferRatio(def.buffer_ratio ? String(def.buffer_ratio) : "");
         setFormName(def.name || "");
         const rawUrls = def.default_urls || (def as unknown as Record<string, string[]>).defaultUrls || [];
         setFormUrls(rawUrls.length > 0 ? [...rawUrls] : [""]);
@@ -244,6 +250,7 @@ export function DefinitionsSettingsPanel() {
 
         setFormSlug("");
         setFormAbbr("");
+        setFormBufferRatio("");
         setFormName("");
         setFormUrls(["https://tracker.example.com"]);
         setFormMetrics(["upload", "download", "bonus_points"]);
@@ -484,6 +491,13 @@ export function DefinitionsSettingsPanel() {
                 }
                 if (!formName.trim()) throw new Error("Tracker Name is required");
 
+                // Empty means not set; anything else has to be a ratio buffer can be worked out against.
+                const bufferRatioText = formBufferRatio.trim();
+                const bufferRatio = bufferRatioText === "" ? undefined : Number(bufferRatioText);
+                if (bufferRatio !== undefined && !(Number.isFinite(bufferRatio) && bufferRatio > 0)) {
+                    throw new Error("Buffer ratio must be a number above 0, or left empty for 1.0");
+                }
+
                 const validUrls = formUrls.map((u) => u.trim()).filter((u) => u.length > 0);
 
                 const isMultiStep =
@@ -577,6 +591,7 @@ export function DefinitionsSettingsPanel() {
                         slug: cleanSlug,
                         name: formName.trim(),
                         abbr: formAbbr.trim() || undefined,
+                        buffer_ratio: bufferRatio,
                         default_urls: validUrls,
                         metrics: finalMetrics,
                         custom_metrics: customMetricsMap,
@@ -590,6 +605,7 @@ export function DefinitionsSettingsPanel() {
                         slug: cleanSlug,
                         name: formName.trim(),
                         abbr: formAbbr.trim() || undefined,
+                        buffer_ratio: bufferRatio,
                         default_urls: validUrls,
                         metrics: finalMetrics,
                         custom_metrics: customMetricsMap,
@@ -604,6 +620,7 @@ export function DefinitionsSettingsPanel() {
                         slug: cleanSlug,
                         name: formName.trim(),
                         abbr: formAbbr.trim() || undefined,
+                        buffer_ratio: bufferRatio,
                         default_urls: validUrls,
                         metrics: finalMetrics,
                         custom_metrics: customMetricsMap,
@@ -934,6 +951,8 @@ export function DefinitionsSettingsPanel() {
                                         setFormSlug={setFormSlug}
                                         formAbbr={formAbbr}
                                         setFormAbbr={setFormAbbr}
+                                        formBufferRatio={formBufferRatio}
+                                        setFormBufferRatio={setFormBufferRatio}
                                         isCreatingNew={isCreatingNew}
                                         formName={formName}
                                         setFormName={setFormName}
