@@ -432,13 +432,7 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                                 </div>
                                                 {combined && (
                                                     <div
-                                                        className={`text-2xs ${
-                                                            high
-                                                                ? "text-success-fg font-semibold"
-                                                                : low
-                                                                ? "text-danger-fg font-semibold"
-                                                                : "text-fg-subtle"
-                                                        }`}
+                                                        className="text-2xs text-fg-subtle"
                                                         title="Upload plus bonus, per seeded unit per day: the rate the grade uses"
                                                     >
                                                         {rate(m.rate)}
