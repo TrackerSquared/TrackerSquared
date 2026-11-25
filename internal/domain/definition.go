@@ -68,7 +68,7 @@ type Definition struct {
 	Metrics         DataMetrics           `json:"metrics" yaml:"metrics"`
 	CustomMetrics   map[string]MetricType `json:"custom_metrics,omitempty" yaml:"customMetrics,omitempty"`
 	BonusConversion *BonusConversion      `json:"bonus_conversion,omitempty" yaml:"bonusConversion,omitempty"`
-	BufferRatio     float64               `json:"buffer_ratio" yaml:"bufferRatio"`
+	BufferRatio     *float64              `json:"buffer_ratio,omitempty" yaml:"bufferRatio,omitempty"`
 	UserGroups      []UserGroup           `json:"user_groups,omitempty" yaml:"userGroups,omitempty"`
 	Milestones      []Milestone           `json:"milestones,omitempty" yaml:"milestones,omitempty"`
 
