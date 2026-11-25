@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import assert from "node:assert/strict";
-import { RETRY_MAX_MS, RETRY_MIN_MS, createEventStream, type EventSourceLike } from "./events.ts";
+import { HIDDEN_GRACE_MS, RETRY_MAX_MS, RETRY_MIN_MS, createEventStream, type EventSourceLike, type Visibility } from "./events.ts";
 
 const CONNECTING = 0;
 const OPEN = 1;
@@ -37,15 +37,39 @@ class FakeSource implements EventSourceLike {
     }
 }
 
-function setup() {
+// Stands in for document.visibilityState and its visibilitychange event.
+class FakeVisibility implements Visibility {
+    hidden = false;
+    listeners = new Set<() => void>();
+
+    isHidden() {
+        return this.hidden;
+    }
+    onChange(handler: () => void) {
+        this.listeners.add(handler);
+        return () => this.listeners.delete(handler);
+    }
+    set(hidden: boolean) {
+        this.hidden = hidden;
+        this.listeners.forEach((handler) => handler());
+    }
+}
+
+function setup({ hidden = false } = {}) {
     const sources: FakeSource[] = [];
-    const stream = createEventStream("/api/events", () => {
-        const s = new FakeSource();
-        sources.push(s);
-        return s;
-    });
+    const visibility = new FakeVisibility();
+    visibility.hidden = hidden;
+    const stream = createEventStream(
+        "/api/events",
+        () => {
+            const s = new FakeSource();
+            sources.push(s);
+            return s;
+        },
+        visibility,
+    );
     const latest = () => sources[sources.length - 1];
-    return { stream, sources, latest };
+    return { stream, sources, latest, visibility };
 }
 
 const notification = { id: 1, type: "info", title: "t", message: "m", is_read: false, created_at: "" };
@@ -209,5 +233,116 @@ describe("createEventStream", () => {
         stream.start();
         latest().open();
         assert.equal(reconnects, 0);
+    });
+
+    describe("in a hidden tab", () => {
+        it("keeps the stream through a short trip away", () => {
+            const { stream, sources, visibility } = setup();
+            let reconnects = 0;
+            stream.onReconnect(() => reconnects++);
+            stream.start();
+            sources[0].open();
+
+            visibility.set(true);
+            mock.timers.tick(HIDDEN_GRACE_MS - 1_000);
+            visibility.set(false);
+            mock.timers.tick(HIDDEN_GRACE_MS * 2);
+
+            assert.equal(sources.length, 1);
+            assert.equal(sources[0].closed, false);
+            assert.equal(reconnects, 0);
+        });
+
+        it("lets the stream go once hidden for the grace period", () => {
+            const { stream, sources, visibility } = setup();
+            stream.start();
+            sources[0].open();
+
+            visibility.set(true);
+            mock.timers.tick(HIDDEN_GRACE_MS);
+
+            assert.equal(sources[0].closed, true);
+            assert.equal(sources.length, 1);
+        });
+
+        it("opens again when shown, as a reconnect", () => {
+            const { stream, sources, latest, visibility } = setup();
+            let reconnects = 0;
+            stream.onReconnect(() => reconnects++);
+            stream.start();
+            sources[0].open();
+            visibility.set(true);
+            mock.timers.tick(HIDDEN_GRACE_MS);
+
+            visibility.set(false);
+            assert.equal(sources.length, 2);
+            latest().open();
+            assert.equal(reconnects, 1);
+        });
+
+        it("still delivers events after reopening", () => {
+            const { stream, latest, visibility } = setup();
+            const seen: unknown[] = [];
+            stream.onEvent("data", (e) => seen.push(e.trackers));
+            stream.start();
+            latest().open();
+            visibility.set(true);
+            mock.timers.tick(HIDDEN_GRACE_MS);
+            visibility.set(false);
+            latest().open();
+
+            latest().send(JSON.stringify({ type: "data", trackers: ["a"] }));
+            assert.deepEqual(seen, [["a"]]);
+        });
+
+        it("cancels a pending retry once the grace runs out", () => {
+            const { stream, sources, visibility } = setup();
+            stream.start();
+            sources[0].fail();
+            visibility.set(true);
+            mock.timers.tick(HIDDEN_GRACE_MS);
+            const count = sources.length;
+            mock.timers.tick(RETRY_MAX_MS * 2);
+            assert.equal(sources.length, count, "no retries while let go");
+            visibility.set(false);
+            assert.equal(sources.length, count + 1);
+        });
+
+        it("leaves a pending retry alone when shown again", () => {
+            const { stream, sources, visibility } = setup();
+            stream.start();
+            sources[0].fail();
+            visibility.set(true);
+            visibility.set(false);
+            assert.equal(sources.length, 1, "shown again doesn't open a second stream");
+            mock.timers.tick(RETRY_MIN_MS);
+            assert.equal(sources.length, 2);
+        });
+
+        it("doesn't connect a tab opened in the background until it's shown", () => {
+            const { stream, sources, latest, visibility } = setup({ hidden: true });
+            let reconnects = 0;
+            stream.onReconnect(() => reconnects++);
+            stream.start();
+            mock.timers.tick(HIDDEN_GRACE_MS * 2);
+            assert.equal(sources.length, 0);
+
+            visibility.set(false);
+            assert.equal(sources.length, 1);
+            latest().open();
+            assert.equal(reconnects, 0, "the first open isn't a reconnect");
+        });
+
+        it("stops listening for visibility once stopped", () => {
+            const { stream, sources, visibility } = setup();
+            stream.start();
+            sources[0].open();
+            visibility.set(true);
+            stream.stop();
+            assert.equal(visibility.listeners.size, 0);
+            visibility.set(false);
+            mock.timers.tick(HIDDEN_GRACE_MS * 2);
+            assert.equal(sources.length, 1);
+        });
     });
 });

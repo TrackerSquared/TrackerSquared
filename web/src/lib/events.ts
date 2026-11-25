@@ -10,6 +10,27 @@ const CLOSED = 2;
 export const RETRY_MIN_MS = 5_000;
 export const RETRY_MAX_MS = 60_000;
 
+/**
+ * How long a hidden tab keeps its stream. Long enough to cover a trip to a
+ * tracker's site while the userscript syncs, so the data is already fresh on
+ * the way back; short enough that background tabs don't hold connections.
+ */
+export const HIDDEN_GRACE_MS = 60_000;
+
+/** Whether the tab is hidden, and a way to hear when that changes. */
+export interface Visibility {
+    isHidden(): boolean;
+    onChange(handler: () => void): () => void;
+}
+
+const documentVisibility: Visibility = {
+    isHidden: () => document.visibilityState === "hidden",
+    onChange(handler) {
+        document.addEventListener("visibilitychange", handler);
+        return () => document.removeEventListener("visibilitychange", handler);
+    },
+};
+
 type EventOf<T extends ServerEventType> = Extract<ServerEvent, { type: T }>;
 
 export interface EventStream {
@@ -36,8 +57,17 @@ export interface EventStream {
  * backing off from RETRY_MIN_MS to RETRY_MAX_MS. A signed-out session stops
  * the retries: the next ordinary request's 401 swaps the app for the sign-in
  * screen, which unmounts whatever started the stream.
+ *
+ * Each open stream holds one of those few connections, so a tab hidden for
+ * HIDDEN_GRACE_MS lets its stream go, and opens it again when it's shown.
+ * That counts as a reconnect, so whatever it missed is refetched then. A tab
+ * opened in the background connects the first time it's shown.
  */
-export function createEventStream(url: string, openSource: (url: string) => EventSourceLike): EventStream {
+export function createEventStream(
+    url: string,
+    openSource: (url: string) => EventSourceLike,
+    visibility: Visibility = documentVisibility,
+): EventStream {
     const handlers = new Map<ServerEventType, Set<(event: ServerEvent) => void>>();
     const reconnectHandlers = new Set<() => void>();
     let users = 0;
@@ -45,6 +75,8 @@ export function createEventStream(url: string, openSource: (url: string) => Even
     let hasOpened = false;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
     let retryDelay = RETRY_MIN_MS;
+    let hiddenTimer: ReturnType<typeof setTimeout> | null = null;
+    let offVisibility: (() => void) | null = null;
 
     function dispatch(raw: string) {
         let event: ServerEvent;
@@ -92,15 +124,44 @@ export function createEventStream(url: string, openSource: (url: string) => Even
         source = null;
     }
 
+    function cancelHiddenTimer() {
+        if (hiddenTimer !== null) {
+            clearTimeout(hiddenTimer);
+            hiddenTimer = null;
+        }
+    }
+
+    // Open, or waiting to retry: either way it isn't let go.
+    const isLive = () => source !== null || retryTimer !== null;
+
+    function visibilityChanged() {
+        if (visibility.isHidden()) {
+            if (isLive() && hiddenTimer === null) {
+                hiddenTimer = setTimeout(() => {
+                    hiddenTimer = null;
+                    disconnect();
+                }, HIDDEN_GRACE_MS);
+            }
+            return;
+        }
+        cancelHiddenTimer();
+        if (!isLive()) connect();
+    }
+
     return {
         start() {
             users++;
-            if (users === 1) connect();
+            if (users > 1) return;
+            offVisibility = visibility.onChange(visibilityChanged);
+            if (!visibility.isHidden()) connect();
         },
         stop() {
             if (users === 0) return;
             users--;
             if (users > 0) return;
+            offVisibility?.();
+            offVisibility = null;
+            cancelHiddenTimer();
             disconnect();
             // A later start (signing in again) is a fresh session, not a reconnect.
             hasOpened = false;
