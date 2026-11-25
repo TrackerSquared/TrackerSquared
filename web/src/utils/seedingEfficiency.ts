@@ -50,6 +50,12 @@ export interface EfficiencyMetric {
     bonusRate: number | null;
     // The rate the grade and rank use: upload, plus bonus when combined.
     rate: number | null;
+    // The same earnings over the whole range, as a percentage of the
+    // average seed size. Not per day, so a tracker with fewer days of
+    // data than the others shows less.
+    uploadShare: number | null;
+    bonusShare: number | null;
+    share: number | null;
     // rate divided by the median rate.
     relative: number | null;
     // Position by rate, 1 being the highest.
@@ -65,6 +71,8 @@ export interface EfficiencyResult {
     untracked: Tracker[];
     // Median rate of the trackers that earned anything; null when none did.
     median: number | null;
+    // Median share, likewise.
+    medianShare: number | null;
     // Bytes in the size unit rates are per: 1 TB or 1 TiB.
     sizeUnit: number;
 }
@@ -131,6 +139,12 @@ export function calculateSeedingEfficiency(
         const bonusRate = perUnitPerDay(bonusBuffer);
         const rate = uploadRate == null ? null : uploadRate + (combineBonusAndBuffer ? bonusRate ?? 0 : 0);
 
+        const percentOfSeed = (bytes: number | null) =>
+            bytes == null || days <= 0 ? null : (Math.max(0, bytes) / averageSeedsize) * 100;
+        const uploadShare = percentOfSeed(uploadDelta);
+        const bonusShare = percentOfSeed(bonusBuffer);
+        const share = uploadShare == null ? null : uploadShare + (combineBonusAndBuffer ? bonusShare ?? 0 : 0);
+
         const bufferGained = uploadDelta == null ? null : uploadDelta + (combineBonusAndBuffer ? bonusBuffer ?? 0 : 0);
         const netBuffer = bufferGained == null || downloadDelta == null ? null : bufferGained - downloadDelta;
 
@@ -150,6 +164,9 @@ export function calculateSeedingEfficiency(
             uploadRate,
             bonusRate,
             rate,
+            uploadShare,
+            bonusShare,
+            share,
             relative: null,
             rank: null,
             grade: null,
@@ -159,6 +176,7 @@ export function calculateSeedingEfficiency(
 
     const rated = metrics.filter((m) => m.rate != null);
     const medianRate = median(rated.map((m) => m.rate!).filter((r) => r > 0));
+    const medianShare = median(rated.map((m) => m.share ?? 0).filter((s) => s > 0));
     const comparable = rated.length;
 
     for (const m of metrics) {
@@ -190,5 +208,5 @@ export function calculateSeedingEfficiency(
     }
 
     untracked.sort((a, b) => a.name.localeCompare(b.name));
-    return { metrics, untracked, median: medianRate, sizeUnit };
+    return { metrics, untracked, median: medianRate, medianShare, sizeUnit };
 }

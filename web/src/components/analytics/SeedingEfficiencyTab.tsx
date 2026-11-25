@@ -5,7 +5,7 @@ import { TrackerAvatar } from "../ui/TrackerAvatar";
 import { bytesToString } from "../../utils/format";
 import { useSettings } from "../../context/SettingsContext";
 import { trackerLabel, trackerPath } from "../../utils/trackers";
-import { rangeLabel as formatRangeLabel } from "../../utils/ranges";
+import { presetRangeDays, rangeLabel as formatRangeLabel } from "../../utils/ranges";
 import {
     badgePlaces,
     calculateSeedingEfficiency,
@@ -17,6 +17,7 @@ import {
 import { nextSort } from "../../utils/tableSort";
 import { useUrlState } from "../../hooks/useUrlState";
 import { oneOfParam, storageKey, stringParam } from "../../utils/viewState";
+import { RangePills } from "../common/RangePills";
 import { SortableHeader } from "../common/SortableHeader";
 import { CHIP_CLASS } from "../ui/chipStyles";
 import { BufferIcon, CoinIcon, SearchIcon, UploadArrowIcon } from "../ui/icons";
@@ -29,10 +30,15 @@ interface SeedingEfficiencyTabProps {
     range?: QueryRange;
 }
 
+// Earnings per size unit seeded per day, or over the whole range as a
+// percentage of seed size.
+type View = "rate" | "share";
 type SortColumn = "rank" | "name" | "seedsize" | "upload" | "bonus" | "buffer";
 
 const SORT_PARAM = oneOfParam<SortColumn>(["rank", "name", "seedsize", "upload", "bonus", "buffer"]);
 const DIR_PARAM = oneOfParam(["asc", "desc"]);
+const VIEW_PARAM = oneOfParam<View>(["rate", "share"]);
+const VIEW_KEY = storageKey("analytics", "efficiency_view");
 const SORT_KEY = storageKey("analytics", "efficiency_sort");
 const DIR_KEY = storageKey("analytics", "efficiency_dir");
 
@@ -70,6 +76,15 @@ function formatMultiple(relative: number): string {
     return `${relative >= 10 ? relative.toFixed(0) : relative.toFixed(1)}×`;
 }
 
+function formatPercent(percent: number): string {
+    const digits = percent >= 100 || percent === 0 ? 0 : percent >= 10 ? 1 : 2;
+    return `${percent.toFixed(digits)}%`;
+}
+
+// A tracker counts as covering the range when it has at least this share
+// of its days; data points don't land exactly on the range's edges.
+const FULL_COVERAGE = 0.9;
+
 export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: SeedingEfficiencyTabProps) {
     const { settings } = useSettings();
     const units = settings.unitSystem;
@@ -78,21 +93,37 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
     const isCurrent = range === "all";
     const rangeText = isCurrent ? "since tracking began" : `over ${range ? formatRangeLabel(range) : "the custom range"}`;
 
-    // Kept in the URL; the sort is also remembered between visits.
+    // Kept in the URL; the sort and view are also remembered between visits.
     const [searchQuery, setSearchQuery] = useUrlState("q", stringParam, "");
     const [sortColumn, setSortColumn] = useUrlState("sort", SORT_PARAM, "rank", { remember: SORT_KEY });
     const [sortDirection, setSortDirection] = useUrlState("dir", DIR_PARAM, "asc", { remember: DIR_KEY });
+    const [view, setView] = useUrlState("view", VIEW_PARAM, "rate", { remember: VIEW_KEY });
+    const isShare = view === "share";
 
     const result = useMemo(
         () => calculateSeedingEfficiency(trackersWithStats, { combineBonusAndBuffer: combined, unitSystem: units }),
         [trackersWithStats, combined, units]
     );
-    const { metrics, untracked, median } = result;
+    const { metrics, untracked, median, medianShare } = result;
     const hasBonus = metrics.some((m) => m.bonusBuffer != null);
 
     const signed = (bytes: number) =>
         `${bytes > 0 ? "+" : bytes < 0 ? "-" : ""}${bytesToString(Math.abs(bytes), units)}`;
     const rate = (bytes: number | null) => (bytes == null ? "—" : `${bytesToString(bytes, units)} / ${unit} / day`);
+    const share = (percent: number | null) => (percent == null ? "—" : `${formatPercent(percent)} of seed size`);
+    // The line under each earnings figure, in the chosen view.
+    const earned = (rateValue: number | null, shareValue: number | null) => (isShare ? share(shareValue) : rate(rateValue));
+    const perText = isShare ? `as a share of seed size, ${rangeText}` : `per ${unit} seeded per day`;
+
+    // Days a tracker needs to cover the range: the range's length, or for
+    // Current, the longest any tracker has been tracked.
+    const fullDays = presetRangeDays(range) ?? Math.max(0, ...metrics.map((m) => m.days));
+    const partialDays = (m: EfficiencyMetric) => fullDays > 0 && m.days < fullDays * FULL_COVERAGE;
+    const coverageText = (m: EfficiencyMetric) => {
+        if (fullDays < 2) return `${Math.round(m.days * 24)}h of ${Math.round(fullDays * 24)}h`;
+        const have = m.days < 1 ? `${Math.round(m.days * 24)}h` : `${Math.round(m.days)}`;
+        return `${have} of ${Math.round(fullDays)} days`;
+    };
 
     const rankingNames = {
         top_upload: `Top upload per ${unit} per day`,
@@ -147,9 +178,9 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                 case "seedsize":
                     return m.seedsize;
                 case "upload":
-                    return m.uploadRate;
+                    return isShare ? m.uploadShare : m.uploadRate;
                 case "bonus":
-                    return m.bonusRate;
+                    return isShare ? m.bonusShare : m.bonusRate;
                 case "buffer":
                     return m.bufferGained;
                 case "name":
@@ -164,7 +195,7 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
             if (va == null || vb == null) return va == null ? (vb == null ? 0 : 1) : -1;
             return dir * (va - vb) || a.tracker.name.localeCompare(b.tracker.name);
         });
-    }, [metrics, searchQuery, sortColumn, sortDirection]);
+    }, [metrics, searchQuery, sortColumn, sortDirection, isShare]);
     const columnCount = 5 + (hasBonus ? 1 : 0) + (combined ? 1 : 0);
 
     const seedsizeTitle = (m: EfficiencyMetric) =>
@@ -232,19 +263,31 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
             <SectionCard
                 className="overflow-hidden"
                 title="Seeding efficiency"
-                subtitle={`Upload${combined ? " and bonus" : ""} earned per ${unit} seeded per day, ${rangeText}. Grades compare each tracker with the median of your trackers.`}
+                subtitle={`Upload${combined ? " and bonus" : ""} earned ${
+                    isShare ? `as a share of average seed size, ${rangeText}` : `per ${unit} seeded per day, ${rangeText}`
+                }. Grades compare each tracker's per-day rate with the median of your trackers.`}
                 actions={
-                    <div className="relative w-full sm:w-56">
-                        <input
-                            type="text"
-                            placeholder="Filter trackers…"
-                            aria-label="Filter trackers"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            className={`${inputClass("sm")} w-full pl-8`}
+                    <>
+                        <RangePills
+                            presets={[
+                                { value: "rate", label: `Per ${unit} / day`, title: `Earned per ${unit} seeded per day` },
+                                { value: "share", label: "% of seed size", title: `Earned ${rangeText}, as a share of average seed size` },
+                            ]}
+                            value={view}
+                            onChange={setView}
                         />
-                        <SearchIcon className="w-4 h-4 text-fg-subtle absolute left-2.5 top-2" />
-                    </div>
+                        <div className="relative w-full sm:w-56">
+                            <input
+                                type="text"
+                                placeholder="Filter trackers…"
+                                aria-label="Filter trackers"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className={`${inputClass("sm")} w-full pl-8`}
+                            />
+                            <SearchIcon className="w-4 h-4 text-fg-subtle absolute left-2.5 top-2" />
+                        </div>
+                    </>
                 }
             >
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-2xs text-fg-muted">
@@ -264,7 +307,7 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                 </div>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-2xs text-fg-muted">
                     <span>
-                        Median: <span className="font-semibold text-fg-secondary">{rate(median)}</span>
+                        Median: <span className="font-semibold text-fg-secondary">{earned(median, medianShare)}</span>
                     </span>
                     <span>
                         {GRADE_BANDS.map((b) => `${b.grade} ≥ ${b.atLeast}×`).join(" · ")} · F below
@@ -285,8 +328,8 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                 />
                                 {header("name", "Tracker", undefined, "left")}
                                 {header("seedsize", "Seed Size")}
-                                {header("upload", "Upload", `Uploaded ${rangeText}, and per ${unit} seeded per day`)}
-                                {hasBonus && header("bonus", "Bonus Buffer", `Bonus points earned ${rangeText} as upload buffer, and per ${unit} seeded per day`)}
+                                {header("upload", "Upload", `Uploaded ${rangeText}, and ${perText}`)}
+                                {hasBonus && header("bonus", "Bonus Buffer", `Bonus points earned ${rangeText} as upload buffer, and ${perText}`)}
                                 {combined &&
                                     header("buffer", "Buffer Gained", `Upload plus bonus buffer, ${rangeText}. Download isn't taken off; hover a value for the net.`)}
                                 <th scope="col" className="py-3 px-3 pr-6 sm:pr-7 text-center w-20 whitespace-nowrap">
@@ -339,6 +382,14 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                                                 ))}
                                                             </div>
                                                         )}
+                                                        {isShare && partialDays(m) && (
+                                                            <div
+                                                                className="text-3xs text-fg-subtle mt-0.5 tabular-nums"
+                                                                title="Has data for less of the range than the others, so its share is lower"
+                                                            >
+                                                                {coverageText(m)}
+                                                            </div>
+                                                        )}
                                                     </div>
                                                 </Link>
                                             </td>
@@ -363,7 +414,7 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                                             : "text-fg-subtle"
                                                     }`}
                                                 >
-                                                    {rate(m.uploadRate)}
+                                                    {earned(m.uploadRate, m.uploadShare)}
                                                 </div>
                                             </td>
 
@@ -377,7 +428,7 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                                             : "—"}
                                                     </div>
                                                     <div className="text-2xs text-fg-subtle">
-                                                        {m.bonusBuffer != null ? rate(m.bonusRate) : "No conversion rate"}
+                                                        {m.bonusBuffer != null ? earned(m.bonusRate, m.bonusShare) : "No conversion rate"}
                                                     </div>
                                                 </td>
                                             )}
@@ -397,9 +448,13 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                                     </div>
                                                     <div
                                                         className="text-2xs text-fg-subtle"
-                                                        title="Upload plus bonus, per seeded unit per day: the rate the grade uses"
+                                                        title={
+                                                            isShare
+                                                                ? "Upload plus bonus, as a share of average seed size"
+                                                                : "Upload plus bonus, per seeded unit per day: the rate the grade uses"
+                                                        }
                                                     >
-                                                        {rate(m.rate)}
+                                                        {earned(m.rate, m.share)}
                                                     </div>
                                                 </td>
                                             )}
