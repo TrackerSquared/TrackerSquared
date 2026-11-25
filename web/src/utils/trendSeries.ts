@@ -153,7 +153,7 @@ export function trackerValue(known: Known, metric: TrendMetricKey, target: Bonus
         case "buffer": {
             if (upload == null || download == null) return null;
             const raw = upload - download;
-            return combine ? calculateEffectiveBuffer(raw, known.bonus_points, target, { upload, download }) : raw;
+            return combine ? calculateEffectiveBuffer(raw, known.bonus_points, target, 1, { upload, download }) : raw;
         }
         case "ratio":
             return upload == null || download == null || download <= 0 ? null : upload / download;

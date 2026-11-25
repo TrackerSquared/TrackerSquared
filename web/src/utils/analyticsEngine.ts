@@ -88,7 +88,7 @@ export function calculatePortfolioShares(
                         buffer: (stats.current.upload != null && stats.current.download != null)
                             ? stats.current.upload - stats.current.download
                             : null,
-                    }, uploadConversion.limits);
+                    }, uploadConversion.limits, 1);
 
                     if (limits.isBlocked) {
                         rawVal = 0;
@@ -202,7 +202,7 @@ export function calculateRatioSafety(
             const bp = stats?.current.bonus_points ?? null;
             const uploadConversion = tracker.definition?.bonus_conversion?.upload;
             const emergencyBPReserveBytes = (bp != null && uploadConversion != null)
-                ? calculateRedeemableBonus(bp, uploadConversion, {
+                ? calculateRedeemableBonus(bp, uploadConversion, 1, {
                     upload,
                     download,
                     buffer: upload - download,
@@ -290,8 +290,8 @@ export function calculateHeadToHead(
     const bpA = statsA?.bonus_points ?? null;
     const bpB = statsB?.bonus_points ?? null;
     // Same rule as the leaderboard table, so both show the same figure.
-    const effBufferA = calculateEffectiveBuffer(bufferA, bpA, a.tracker.definition?.bonus_conversion?.upload, { upload: upA, download: downA }) ?? bufferA;
-    const effBufferB = calculateEffectiveBuffer(bufferB, bpB, b.tracker.definition?.bonus_conversion?.upload, { upload: upB, download: downB }) ?? bufferB;
+    const effBufferA = calculateEffectiveBuffer(bufferA, bpA, a.tracker.definition?.bonus_conversion?.upload, 1, { upload: upA, download: downA }) ?? bufferA;
+    const effBufferB = calculateEffectiveBuffer(bufferB, bpB, b.tracker.definition?.bonus_conversion?.upload, 1, { upload: upB, download: downB }) ?? bufferB;
 
     const metrics: Array<{
         key: string;

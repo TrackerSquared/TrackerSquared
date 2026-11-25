@@ -219,7 +219,7 @@ export interface Definition {
     custom_metrics?: Record<string, string>;
     bonus_conversion?: BonusConversion;
     // The ratio the site works buffer out against: upload / buffer_ratio - download.
-    // 0 or missing means it isn't set, and buffer is worked out at 1.0.
+    // Missing means buffer is worked out at 1.0.
     buffer_ratio?: number;
     user_groups?: UserGroup[];
     milestones?: Milestone[];

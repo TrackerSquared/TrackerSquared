@@ -183,8 +183,7 @@ export function DefinitionsSettingsPanel() {
         // Populate Top-Level details
         setFormSlug(def.slug);
         setFormAbbr(def.abbr ?? "");
-        // The backend sends 0 when it isn't set.
-        setFormBufferRatio(def.buffer_ratio ? String(def.buffer_ratio) : "");
+        setFormBufferRatio(def.buffer_ratio != null ? String(def.buffer_ratio) : "");
         setFormName(def.name || "");
         const rawUrls = def.default_urls || (def as unknown as Record<string, string[]>).defaultUrls || [];
         setFormUrls(rawUrls.length > 0 ? [...rawUrls] : [""]);

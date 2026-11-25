@@ -1,4 +1,6 @@
 import type { BonusConversionTarget, BonusLimits, BonusTier } from "../types/tracker";
+import { bufferOf, uploadAsBuffer } from "./buffer.ts";
+import { bytesToString } from "./format.ts";
 
 export interface ExchangeLimitsResult {
     isBlocked: boolean;
@@ -40,7 +42,8 @@ export function getBestConversionRate(target?: BonusConversionTarget): number {
 }
 
 /**
- * Calculates unconstrained theoretical buffer reserve in bytes (ignoring limits).
+ * The upload, in bytes, that the points convert to at the best tier, ignoring
+ * limits. Use uploadAsBuffer to count it as buffer.
  */
 export function calculateReserveBuffer(
     bonusPoints: number | null | undefined,
@@ -55,6 +58,8 @@ export function calculateReserveBuffer(
 
 /**
  * Evaluates exchange eligibility and limit headroom (e.g. LST 10 TiB buffer cap, Retroflix ratio+upload gate).
+ * The buffer limit is on the site's buffer, so without a buffer in `stats` it's
+ * worked out from upload and download at `bufferRatio`. Headroom is in buffer bytes.
  */
 export function checkExchangeLimits(
     stats: {
@@ -62,7 +67,8 @@ export function checkExchangeLimits(
         download?: number | null;
         buffer?: number | null;
     },
-    limits?: BonusLimits
+    limits: BonusLimits | undefined,
+    bufferRatio: number
 ): ExchangeLimitsResult {
     const result: ExchangeLimitsResult = {
         isBlocked: false,
@@ -82,7 +88,7 @@ export function checkExchangeLimits(
 
     const currentUpload = stats.upload ?? null;
     const currentDownload = stats.download ?? null;
-    const currentBuffer = stats.buffer ?? (currentUpload != null && currentDownload != null ? currentUpload - currentDownload : null);
+    const currentBuffer = stats.buffer ?? bufferOf(currentUpload, currentDownload, bufferRatio);
 
     // 1. Buffer Cap Evaluation (e.g. LST 10 TiB)
     if (limits.max_buffer != null && currentBuffer != null) {
@@ -109,7 +115,7 @@ export function checkExchangeLimits(
         if (result.isRatioAbove && result.isUploadAbove) {
             result.isRatioBlocked = true;
             result.isBlocked = true;
-            result.reason = `Ineligible: Ratio > ${limits.ratio_above} and Upload > 250 GiB`;
+            result.reason = `Ineligible: Ratio > ${limits.ratio_above} and Upload > ${bytesToString(limits.upload_above)}`;
         }
     }
 
@@ -118,11 +124,13 @@ export function checkExchangeLimits(
 
 /**
  * Calculates Effective Buffer: Real Buffer + Converted Bonus Points, constrained by active tracker limits.
+ * The points convert to upload, which is worth upload / bufferRatio of buffer.
  */
 export function calculateEffectiveBuffer(
     realBuffer: number | null | undefined,
     bonusPoints: number | null | undefined,
-    target?: BonusConversionTarget,
+    target: BonusConversionTarget | undefined,
+    bufferRatio: number,
     stats?: {
         upload?: number | null;
         download?: number | null;
@@ -141,7 +149,8 @@ export function calculateEffectiveBuffer(
             download: stats?.download,
             buffer: realBuffer,
         },
-        target.limits
+        target.limits,
+        bufferRatio
     );
 
     // If compound rule (ratio + upload) is completely blocking exchange, effective buffer is just real buffer
@@ -149,7 +158,7 @@ export function calculateEffectiveBuffer(
         return realBuffer;
     }
 
-    const theoreticalReserve = calculateReserveBuffer(bonusPoints, target);
+    const theoreticalReserve = uploadAsBuffer(calculateReserveBuffer(bonusPoints, target), bufferRatio);
 
     // If tracker has a max_buffer cap (e.g. LST 10 TiB):
     if (target.limits?.max_buffer != null) {
@@ -163,11 +172,13 @@ export function calculateEffectiveBuffer(
 }
 
 /**
- * Calculates how much buffer can actually be purchased right now using current point balance and tiers.
+ * Calculates how much upload can actually be purchased right now using current point balance and tiers.
+ * The result is upload, as the store sells it, not buffer.
  */
 export function calculateRedeemableBonus(
     bonusPoints: number | null | undefined,
-    target?: BonusConversionTarget,
+    target: BonusConversionTarget | undefined,
+    bufferRatio: number,
     stats?: {
         upload?: number | null;
         download?: number | null;
@@ -178,7 +189,7 @@ export function calculateRedeemableBonus(
         return 0;
     }
 
-    const limits = checkExchangeLimits(stats || {}, target.limits);
+    const limits = checkExchangeLimits(stats || {}, target.limits, bufferRatio);
     if (limits.isBlocked) {
         return 0;
     }
@@ -197,9 +208,10 @@ export function calculateRedeemableBonus(
         }
     }
 
-    // Cap to remaining buffer headroom if a max_buffer limit is present
+    // Cap to remaining buffer headroom if a max_buffer limit is present. The
+    // headroom is buffer, and each byte of upload is worth 1 / bufferRatio of it.
     if (limits.bufferHeadroom != null) {
-        redeemableBytes = Math.min(redeemableBytes, limits.bufferHeadroom);
+        redeemableBytes = Math.min(redeemableBytes, Math.round(limits.bufferHeadroom * bufferRatio));
     }
 
     return redeemableBytes;

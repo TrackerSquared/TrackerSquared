@@ -82,12 +82,14 @@ export function BonusPointsSection({
         download: currentDownload,
         buffer: currentBufferBytes,
       },
-      uploadConversion.limits
+      uploadConversion.limits,
+      1
     );
 
     const redeemableBytes = calculateRedeemableBonus(
       currentBonus,
       uploadConversion,
+      1,
       {
         upload: currentUpload,
         download: currentDownload,

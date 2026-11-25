@@ -115,7 +115,7 @@ function buildRow(tws: TrackerWithStats): Row {
         bufferDelta: (upDelta ?? 0) - (downDelta ?? 0),
         periodRatio: ratioValue(upDelta ?? 0, downDelta ?? 0),
         periodRatioText: !upDelta && !downDelta ? "—" : formatRatio(upDelta ?? 0, downDelta ?? 0).text,
-        effBuffer: calculateEffectiveBuffer(buffer, bonusPoints, conversion, { upload: up, download: down }) ?? buffer,
+        effBuffer: calculateEffectiveBuffer(buffer, bonusPoints, conversion, 1, { upload: up, download: down }) ?? buffer,
         bonusReserve: calculateReserveBuffer(bonusPoints, conversion),
         seedsize: cur?.seedsize ?? null,
         seedsizeDelta: delta?.seedsize ?? null,

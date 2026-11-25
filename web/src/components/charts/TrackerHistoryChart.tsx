@@ -98,7 +98,7 @@ export function TrackerHistoryChart({ data, metrics, bonusConversion, isZoomed =
             data.map((dp) => {
                 const hasTraffic = dp.upload != null && dp.download != null
                 const rawBuffer = hasTraffic ? dp.upload! - dp.download! : null
-                const effective = calculateEffectiveBuffer(rawBuffer, dp.bonus_points, uploadConversion, { upload: dp.upload, download: dp.download })
+                const effective = calculateEffectiveBuffer(rawBuffer, dp.bonus_points, uploadConversion, 1, { upload: dp.upload, download: dp.download })
                 const ratio = hasTraffic ? formatRatio(dp.upload, dp.download).ratio : null
                 return {
                     timestamp: dp.timestamp,

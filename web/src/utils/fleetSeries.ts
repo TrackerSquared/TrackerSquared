@@ -26,7 +26,7 @@ function valueOf(known: Known, metric: FleetMetric, target: BonusConversionTarge
       return known.upload == null || known.download == null ? null : known.upload - known.download;
     case "effectiveBuffer":
       if (known.upload == null || known.download == null) return null;
-      return calculateEffectiveBuffer(known.upload - known.download, known.bonus, target, {
+      return calculateEffectiveBuffer(known.upload - known.download, known.bonus, target, 1, {
         upload: known.upload,
         download: known.download,
       });

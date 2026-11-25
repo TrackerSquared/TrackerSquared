@@ -22,7 +22,7 @@ function ratio(upload: number | null | undefined, download: number | null | unde
 
 function effectiveBuffer(s: Stats, bonusPoints: number | null, target?: BonusConversionTarget): number | null {
   if (s.upload == null || s.download == null) return null;
-  return calculateEffectiveBuffer(s.upload - s.download, bonusPoints, target, { upload: s.upload, download: s.download });
+  return calculateEffectiveBuffer(s.upload - s.download, bonusPoints, target, 1, { upload: s.upload, download: s.download });
 }
 
 // A metric's value at one end of the range, or null when it can't be told.

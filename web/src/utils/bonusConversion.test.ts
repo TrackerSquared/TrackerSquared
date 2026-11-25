@@ -11,6 +11,13 @@ import {
 } from "./bonusConversion.ts";
 import type { BonusConversionTarget } from "../types/tracker.ts";
 
+const GiB = 1073741824;
+const TiB = 1099511627776;
+// Buffer ratios from the definitions.
+const LST_RATIO = 0.4;
+const MAM_RATIO = 1.0;
+const RF_RATIO = 0.8;
+
 describe("bonusConversion utility engine", () => {
     const mamTarget: BonusConversionTarget = {
         tiers: [{ points: 500, value: 1073741824 }], // 1 GiB
@@ -70,34 +77,60 @@ describe("bonusConversion utility engine", () => {
         it("evaluates LST 10 TiB limit headroom and capping", () => {
             const max = 10995116277760; // 10 TiB
             const currentBuffer = 8796093022208; // 8 TiB
-            const check = checkExchangeLimits({ buffer: currentBuffer }, lstTarget.limits);
+            const check = checkExchangeLimits({ buffer: currentBuffer }, lstTarget.limits, LST_RATIO);
 
             assert.equal(check.isBufferCapped, false);
             assert.equal(check.isBlocked, false);
             assert.equal(check.bufferHeadroom, max - currentBuffer);
 
-            // With 40,000 points (100 GiB reserve), effective buffer should add full 100 GiB
-            const effective = calculateEffectiveBuffer(currentBuffer, 40000, lstTarget);
-            assert.equal(effective, currentBuffer + 107374182400);
+            // 40,000 points buy 100 GiB of upload, worth 250 GiB of buffer at 0.4.
+            const effective = calculateEffectiveBuffer(currentBuffer, 40000, lstTarget, LST_RATIO);
+            assert.equal(effective, currentBuffer + 250 * GiB);
 
             // When buffer is at 11 TiB (over limit)
             const overBuffer = 12094627905536; // 11 TiB
-            const overCheck = checkExchangeLimits({ buffer: overBuffer }, lstTarget.limits);
+            const overCheck = checkExchangeLimits({ buffer: overBuffer }, lstTarget.limits, LST_RATIO);
             assert.equal(overCheck.isBufferCapped, true);
             assert.equal(overCheck.isBlocked, true);
             assert.equal(overCheck.bufferHeadroom, 0);
             assert.equal(overCheck.bufferOverAmount, overBuffer - max);
 
             // Effective buffer is capped at current buffer (no more can be added)
-            const effectiveOver = calculateEffectiveBuffer(overBuffer, 40000, lstTarget);
+            const effectiveOver = calculateEffectiveBuffer(overBuffer, 40000, lstTarget, LST_RATIO);
             assert.equal(effectiveOver, overBuffer);
+        });
+
+        // A real account: 4.31 TiB more upload than download, which at LST's
+        // 0.4 is 11.25 TiB of buffer, over the 10 TiB limit.
+        const lstUpload = 5090738836603;
+        const lstDownload = 356621872005;
+        const lstBuffer = Math.round(lstUpload / LST_RATIO) - lstDownload;
+
+        it("works the LST limit out from upload and download at the buffer ratio", () => {
+            const check = checkExchangeLimits({ upload: lstUpload, download: lstDownload }, lstTarget.limits, LST_RATIO);
+            assert.equal(check.isBufferCapped, true);
+            assert.equal(check.isBlocked, true);
+            assert.equal(check.bufferHeadroom, 0);
+            assert.equal(check.bufferOverAmount, lstBuffer - 10 * TiB);
+            assert.ok(Math.abs((check.bufferOverAmount ?? 0) / TiB - 1.2507) < 0.001);
+        });
+
+        it("caps effective buffer at the limit when the bonus would take it past", () => {
+            // 9.9 TiB of buffer plus 250 GiB from bonus goes past 10 TiB.
+            const buffer = 9.9 * TiB;
+            assert.equal(calculateEffectiveBuffer(buffer, 40000, lstTarget, LST_RATIO), 10 * TiB);
+        });
+
+        it("adds bonus at 1:1 when the buffer ratio is 1.0", () => {
+            assert.equal(calculateEffectiveBuffer(5 * GiB, 1000, mamTarget, MAM_RATIO), 7 * GiB);
         });
 
         it("evaluates Retroflix ratio + upload compound limit", () => {
             // Case 1: ratio 4.0 but upload only 100 GiB -> Eligible
             const check1 = checkExchangeLimits(
                 { upload: 107374182400, download: 26843545600 },
-                rfTarget.limits
+                rfTarget.limits,
+                RF_RATIO
             );
             assert.equal(check1.isRatioBlocked, false);
             assert.equal(check1.isBlocked, false);
@@ -105,7 +138,8 @@ describe("bonusConversion utility engine", () => {
             // Case 2: upload 300 GiB but ratio 2.0 -> Eligible
             const check2 = checkExchangeLimits(
                 { upload: 322122547200, download: 161061273600 },
-                rfTarget.limits
+                rfTarget.limits,
+                RF_RATIO
             );
             assert.equal(check2.isRatioBlocked, false);
             assert.equal(check2.isBlocked, false);
@@ -113,14 +147,16 @@ describe("bonusConversion utility engine", () => {
             // Case 3: upload 300 GiB AND ratio 4.0 -> Blocked!
             const check3 = checkExchangeLimits(
                 { upload: 322122547200, download: 80530636800 },
-                rfTarget.limits
+                rfTarget.limits,
+                RF_RATIO
             );
             assert.equal(check3.isRatioBlocked, true);
             assert.equal(check3.isBlocked, true);
+            assert.equal(check3.reason, "Ineligible: Ratio > 3 and Upload > 250.00 GiB");
 
             // Effective buffer does not add reserve when blocked
-            const realBuffer = 322122547200 - 80530636800;
-            const effective = calculateEffectiveBuffer(realBuffer, 1000, rfTarget, {
+            const realBuffer = Math.round(322122547200 / RF_RATIO) - 80530636800;
+            const effective = calculateEffectiveBuffer(realBuffer, 1000, rfTarget, RF_RATIO, {
                 upload: 322122547200,
                 download: 80530636800,
             });
@@ -131,18 +167,33 @@ describe("bonusConversion utility engine", () => {
     describe("calculateRedeemableBonus", () => {
         it("calculates liquid buffer affordable right now", () => {
             // MAM: 1,200 points -> 2x 500 = 1,000 points = 2 GiB
-            assert.equal(calculateRedeemableBonus(1200, mamTarget), 2 * 1073741824);
+            assert.equal(calculateRedeemableBonus(1200, mamTarget, MAM_RATIO), 2 * 1073741824);
 
             // LST: 45,000 points -> 1x 40,000 (100 GiB) + 1x 3,500 (2 GiB) = 102 GiB
             assert.equal(
-                calculateRedeemableBonus(45000, lstTarget, { buffer: 1000 }),
+                calculateRedeemableBonus(45000, lstTarget, LST_RATIO, { buffer: 1000 }),
                 107374182400 + 2147483648
             );
 
             // When buffer is over 10 TiB on LST -> Redeemable is 0
             assert.equal(
-                calculateRedeemableBonus(45000, lstTarget, { buffer: 12000000000000 }),
+                calculateRedeemableBonus(45000, lstTarget, LST_RATIO, { buffer: 12000000000000 }),
                 0
+            );
+        });
+
+        it("caps upload bought at what keeps buffer under the limit", () => {
+            // 10 GiB of buffer headroom is worth 4 GiB of upload at 0.4.
+            const buffer = 10 * TiB - 10 * GiB;
+            assert.equal(calculateRedeemableBonus(45000, lstTarget, LST_RATIO, { buffer }), 4 * GiB);
+        });
+
+        it("works the limit out from upload and download when no buffer is given", () => {
+            // 1 TiB of upload and nothing downloaded is 2.5 TiB of buffer at 0.4,
+            // nowhere near the limit, so everything affordable can be bought.
+            assert.equal(
+                calculateRedeemableBonus(45000, lstTarget, LST_RATIO, { upload: TiB, download: 0 }),
+                107374182400 + 2147483648
             );
         });
     });
