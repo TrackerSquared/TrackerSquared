@@ -12,6 +12,7 @@ metrics:
   - uploads
   - snatched
   - tokens
+bufferRatio: 0.6
 customMetrics:
   adoptions: int
 bonusConversion:

@@ -11,6 +11,7 @@ metrics:
   - seeding
   - seedsize
   - average_seedtime
+bufferRatio: 0.8
 bonusConversion:
   upload:
     note: "Cannot purchase more buffer if ratio > 3 and upload > 250GiB"

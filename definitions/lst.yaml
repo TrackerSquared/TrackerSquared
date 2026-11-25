@@ -12,6 +12,7 @@ metrics:
   - snatched
   - tokens
   - average_seedtime
+bufferRatio: 0.4
 bonusConversion:
   upload:
     note: "Cannot purchase buffer if limit buffer is above 10 TiB"

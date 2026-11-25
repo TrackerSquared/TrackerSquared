@@ -10,6 +10,7 @@ metrics:
   - bonus_points
   - seeding
   - seedsize
+bufferRatio: 1.0
 bonusConversion:
   upload:
     tiers:

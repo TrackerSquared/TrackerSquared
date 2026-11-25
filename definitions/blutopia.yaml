@@ -12,6 +12,7 @@ metrics:
   - seedsize
   - snatched
   - average_seedtime
+bufferRatio: 0.4
 bonusConversion:
   upload:
     tiers:

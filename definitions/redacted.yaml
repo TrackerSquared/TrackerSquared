@@ -12,6 +12,7 @@ metrics:
   - uploads
   - snatched
   - seedsize
+bufferRatio: 0.65
 userGroups:
   - name: User
     tier: 0

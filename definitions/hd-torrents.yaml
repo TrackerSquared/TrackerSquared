@@ -12,6 +12,7 @@ metrics:
   - seeding
   - bonus_points
   - seedsize
+bufferRatio: 0.7
 bonusConversion:
   upload:
     note: "With applied discount of 10% for flag A"

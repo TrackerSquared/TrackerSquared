@@ -10,6 +10,7 @@ metrics:
   - tokens
   - seedsize
   - average_seedtime
+bufferRatio: 1.0
 userGroups:
   - name: Cesspool
     tier: 0

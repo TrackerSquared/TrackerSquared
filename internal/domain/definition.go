@@ -62,12 +62,13 @@ type ActionDef struct {
 
 type Definition struct {
 	Name            string                `json:"name" yaml:"name"`
-	Abbr            string                `json:"abbr" yaml:"abbr"`
 	Slug            string                `json:"slug" yaml:"slug"`
+	Abbr            string                `json:"abbr" yaml:"abbr"`
 	DefaultURLs     []string              `json:"default_urls" yaml:"defaultUrls"`
 	Metrics         DataMetrics           `json:"metrics" yaml:"metrics"`
 	CustomMetrics   map[string]MetricType `json:"custom_metrics,omitempty" yaml:"customMetrics,omitempty"`
 	BonusConversion *BonusConversion      `json:"bonus_conversion,omitempty" yaml:"bonusConversion,omitempty"`
+	BufferRatio     float64               `json:"buffer_ratio" yaml:"bufferRatio"`
 	UserGroups      []UserGroup           `json:"user_groups,omitempty" yaml:"userGroups,omitempty"`
 	Milestones      []Milestone           `json:"milestones,omitempty" yaml:"milestones,omitempty"`
 
