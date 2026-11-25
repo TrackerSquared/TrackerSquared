@@ -8,6 +8,7 @@ import { RootErrorBoundary } from "./components/layout/RootErrorBoundary"
 import { SettingsProvider } from "./context/SettingsProvider"
 import { NotificationProvider } from "./context/NotificationProvider"
 import { AuthGate } from "./components/auth/AuthGate"
+import { LiveEvents } from "./components/layout/LiveEvents"
 import { NotFoundPage, ROUTES } from "./routes"
 
 // Navigation runs in a transition (React Router does this), so while the next
@@ -51,6 +52,7 @@ function App() {
           {/* Honour the system's reduced-motion setting for every animation */}
           <MotionConfig reducedMotion="user">
             <AuthGate>
+              <LiveEvents />
               <NotificationProvider>
                 <BrowserRouter>
                   <NavigationTracker />

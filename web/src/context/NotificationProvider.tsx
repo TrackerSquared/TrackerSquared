@@ -13,6 +13,7 @@ import {
 import type { Action } from "../types/automation";
 import type { NotificationItem, NotificationType } from "../types/notification";
 import { NotificationPopupViewport } from "../components/notifications/NotificationPopupViewport";
+import { events } from "../lib/events";
 
 export function NotificationProvider({ children }: { children: ReactNode }) {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -202,7 +203,9 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     [dismissPopup]
   );
 
-  // Initial load & real-time SSE stream with polling fallback
+  // Initial load, then live notifications from the app's event stream (opened
+  // by LiveEvents). Anything raised while the stream was down is picked up by
+  // reloading the list when it reconnects; those don't pop up, they're old news.
   useEffect(() => {
     let ignore = false;
 
@@ -220,52 +223,31 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         }
       });
 
-    let eventSource: EventSource | null = null;
-    let fallbackInterval: number | null = null;
+    const offNotification = events.onEvent("notification", ({ notification: item }) => {
+      setNotifications((prev) => [item, ...prev.filter((n) => n.id !== item.id)]);
 
-    try {
-      eventSource = new EventSource("/api/notifications/stream");
-
-      eventSource.onmessage = (event) => {
-        try {
-          const item: NotificationItem = JSON.parse(event.data);
-          setNotifications((prev) => [item, ...prev.filter((n) => n.id !== item.id)]);
-
-          // Show in bottom-left popup viewport
-          // Sticky if actionable; auto-dismiss after 6s otherwise
-          const isSticky = Boolean(item.actions && item.actions.length > 0);
-          enqueuePopup({
-            id: `popup-${item.id}-${Date.now()}`,
-            notificationId: item.id,
-            type: item.type,
-            title: item.title,
-            message: item.message,
-            actions: item.actions,
-            duration: isSticky ? 0 : 6000,
-          });
-        } catch (err) {
-          console.error("Failed to parse SSE notification payload:", err);
-        }
-      };
-
-      eventSource.onerror = (e) => {
-        // Do not close eventSource; allow the browser to auto-reconnect using retry backoff
-        console.warn("Notification SSE stream error, reconnecting:", e);
-      };
-    } catch (e) {
-      console.warn("EventSource not supported, starting polling:", e);
-      fallbackInterval = window.setInterval(loadNotifications, 30000);
-    }
+      // Show in bottom-left popup viewport
+      // Sticky if actionable; auto-dismiss after 6s otherwise
+      const isSticky = Boolean(item.actions && item.actions.length > 0);
+      enqueuePopup({
+        id: `popup-${item.id}-${Date.now()}`,
+        notificationId: item.id,
+        type: item.type,
+        title: item.title,
+        message: item.message,
+        actions: item.actions,
+        duration: isSticky ? 0 : 6000,
+      });
+    });
+    const offReconnect = events.onReconnect(() => {
+      if (!ignore) loadNotifications();
+    });
 
     const popupTimers = popupTimersRef.current;
     return () => {
       ignore = true;
-      if (eventSource) {
-        eventSource.close();
-      }
-      if (fallbackInterval) {
-        clearInterval(fallbackInterval);
-      }
+      offNotification();
+      offReconnect();
       popupTimers.forEach((timer) => clearTimeout(timer));
       popupTimers.clear();
     };
