@@ -2,32 +2,42 @@
 
 ## [Unreleased]
 
+### Added
+
+- Add event stream to allow frontend to auto update on data change
+
 ### Changed
-- **Breaking:** With the release of qui v1.36.0, the way qui reports tracker stats changed. It's now based on group names setup in qui rather than tracker announce URLs. Simplifies UX in Tracker Squared. Works identically. 
-- **Breaking:** Removed support for Download and Upload data from qui since the data was inconsistent and messy.
+
+- **Breaking:** With the release of qui v1.36.0, the way qui reports tracker stats changed. It's now based on group names setup in qui rather than tracker announce URLs. Simplifies UX in Tracker Squared. Works identically.
+- **Breaking:** Remove support for Download and Upload data from qui since the data was inconsistent and messy.
+- **Breaking:** Remove individual stream for notifications (merged with event stream)
 
 ## [0.2.2] - 2026-11-21
 
 ### Changed
+
 - update pathways dashboard, reorganised placement of section, updated content of each section so invite forum access includes 'can get you into'
 - Add tracker website button to sync status widget
 - Timeline highlights trackers when filtering rather than hiding others
 
 ### Fixed
+
 - timeline perks show only new perks unlocked rather than all
 
 ## [0.2.1] - 2026-11-20
 
 ### Fixed
+
 - Cross Origin Protection unnecessarily blocked API key requests
 - Shutdown closes notification streams rather than timing out
 
 ## [0.2.0] - 2026-11-20
 
 ### Added
+
 - Authentication system
-    - User & login, routes are now protected
-    - API Keys added & scopes for them, userscript specific keys used too.
+  - User & login, routes are now protected
+  - API Keys added & scopes for them, userscript specific keys used too.
 - Universal styling and theme selector
 - Added new logo
 - Group Event History on dashboard opens the drawer rather than taking the user to the tracker
@@ -35,11 +45,13 @@
 - Demo system which generates fake data
 
 ### Changed
+
 - **Breaking:** userscripts now require an API key and all must be reinstalled
 - **Breaking:** Retired use of IDs for trackers, only slugs are used now.
 - Updated README, added screenshots
 
 ### Fixed
+
 - Sync status widget updated to sort by longest source and display text correctly
 - Some styling issues where colours did not look right, mainly on tracker detail page.
 - Widgets on dashboard had weird formatting when the number of items was low
@@ -50,14 +62,16 @@
 ## [0.1.3] - 2026-11-07
 
 ### Added
+
 - Improved frontend speed drastically
-    - preloading pages on hover
-    - use tanquery and better general caching
-    - smarter loading of assets and data
+  - preloading pages on hover
+  - use tanquery and better general caching
+  - smarter loading of assets and data
 
 ## [0.1.2] - 2026-11-06
 
 ### Added
+
 - Redesigned tracker analytics page
 - Updated notifications panel
 - Redesigned settings section
@@ -65,11 +79,11 @@
 ## [0.1.1] - 2026-11-05
 
 ### Added
+
 - More dynamic dashboard, includes more data, adjustable widgets
 - Redesigned tracker detail page, graphs designed so you click on metrics, header redesigned.
 - Redesigned trackers table
 - Redesigned automations page and tweaks to the automation editor
-
 
 ## [0.1.0] - 2026-11-04
 
