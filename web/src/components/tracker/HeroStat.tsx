@@ -25,10 +25,12 @@ interface HeroStatProps {
   delta: ReactNode;
   prev: ReactNode;
   chart?: ChartSelection;
+  // A tooltip on the label, saying how the figure is worked out.
+  title?: string;
 }
 
 // One of the four big cards at the top of the tracker page.
-export function HeroStat({ label, icon, color, iconState, value, valueClassName = "text-fg", delta, prev, chart }: HeroStatProps) {
+export function HeroStat({ label, icon, color, iconState, value, valueClassName = "text-fg", delta, prev, chart, title }: HeroStatProps) {
   return (
     <div
       {...selectableProps(chart, label)}
@@ -37,7 +39,7 @@ export function HeroStat({ label, icon, color, iconState, value, valueClassName 
     >
       <div className={`absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-tone to-tone/60`} />
       <div className="flex items-center justify-between">
-        <span className="text-xs font-bold text-fg-subtle uppercase tracking-wider truncate">{label}</span>
+        <span className="text-xs font-bold text-fg-subtle uppercase tracking-wider truncate" title={title}>{label}</span>
         <span
           className={`w-8 h-8 rounded-xl border shadow-2xs flex items-center justify-center shrink-0 [&>svg]:w-4 [&>svg]:h-4 ${iconState ? ICON_STATES[iconState] : TONE_ICON}`}
         >

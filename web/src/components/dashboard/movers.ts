@@ -1,5 +1,6 @@
 import type { BonusConversionTarget, Stats, Tracker, TrackerWithStats } from "../../types/tracker";
 import { calculateEffectiveBuffer } from "../../utils/bonusConversion.ts";
+import { bufferOf, bufferRatioOf } from "../../utils/buffer.ts";
 
 // "effectiveBuffer" is buffer plus bonus points converted to upload at the
 // tracker's best rate, as the summary shows it when the two are combined.
@@ -20,9 +21,10 @@ function ratio(upload: number | null | undefined, download: number | null | unde
   return upload / download;
 }
 
-function effectiveBuffer(s: Stats, bonusPoints: number | null, target?: BonusConversionTarget): number | null {
-  if (s.upload == null || s.download == null) return null;
-  return calculateEffectiveBuffer(s.upload - s.download, bonusPoints, target, 1, { upload: s.upload, download: s.download });
+function effectiveBuffer(s: Stats, bonusPoints: number | null, target: BonusConversionTarget | undefined, ratio: number): number | null {
+  const real = bufferOf(s.upload, s.download, ratio);
+  if (real == null) return null;
+  return calculateEffectiveBuffer(real, bonusPoints, target, ratio, { upload: s.upload, download: s.download });
 }
 
 // A metric's value at one end of the range, or null when it can't be told.
@@ -31,9 +33,9 @@ function valueAt(tracker: Tracker, s: Stats, bonusFallback: number | null, metri
     case "upload":
       return s.upload ?? null;
     case "buffer":
-      return s.upload == null || s.download == null ? null : s.upload - s.download;
+      return bufferOf(s.upload, s.download, bufferRatioOf(tracker.definition));
     case "effectiveBuffer":
-      return effectiveBuffer(s, s.bonus_points ?? bonusFallback, tracker.definition?.bonus_conversion?.upload);
+      return effectiveBuffer(s, s.bonus_points ?? bonusFallback, tracker.definition?.bonus_conversion?.upload, bufferRatioOf(tracker.definition));
     case "bonus":
       return s.bonus_points ?? null;
     case "ratio":
@@ -50,13 +52,13 @@ export function metricChange(tracker: Tracker, stats: TrackerWithStats["stats"],
     case "upload":
       return delta.upload ?? null;
     case "buffer":
-      if (delta.upload == null || delta.download == null) return null;
-      return delta.upload - delta.download;
+      return bufferOf(delta.upload, delta.download, bufferRatioOf(tracker.definition));
     case "effectiveBuffer": {
       // A start with no bonus figure counts as the current one, like the summary does.
       const target = tracker.definition?.bonus_conversion?.upload;
-      const now = effectiveBuffer(current, current.bonus_points ?? null, target);
-      const before = effectiveBuffer(previous, previous.bonus_points ?? current.bonus_points ?? null, target);
+      const ratio = bufferRatioOf(tracker.definition);
+      const now = effectiveBuffer(current, current.bonus_points ?? null, target, ratio);
+      const before = effectiveBuffer(previous, previous.bonus_points ?? current.bonus_points ?? null, target, ratio);
       return now == null || before == null ? null : now - before;
     }
     case "bonus":

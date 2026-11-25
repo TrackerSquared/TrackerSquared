@@ -49,6 +49,7 @@ import { useSettings } from "../context/SettingsContext"
 import { BonusPointsSection } from "../components/tracker/BonusPointsSection"
 import { UserGroupProgressionSection } from "../components/tracker/UserGroupProgressionSection"
 import { calculateEffectiveBuffer } from "../utils/bonusConversion"
+import { bufferOf, bufferRatioOf } from "../utils/buffer"
 import type { DataPointSource, QueryRange, Stats, TrackerStats } from "../types/tracker"
 import { useQueryClient } from "@tanstack/react-query"
 import { useMediaQuery } from "../hooks/useMediaQuery"
@@ -419,11 +420,10 @@ function TrackerDetailView({ slug }: { slug: string }) {
     const currentDownload = stats.current.download
     const prevDownload = stats.previous.download
 
-    // Current Buffer & Delta
-    const hasTraffic = currentUpload != null && currentDownload != null
-    const hasPrevTraffic = prevUpload != null && prevDownload != null
-    const currentBufferBytes = hasTraffic ? currentUpload! - currentDownload! : null
-    const prevBufferBytes = hasPrevTraffic ? prevUpload! - prevDownload! : null
+    // Current Buffer & Delta, at the site's buffer ratio
+    const bufferRatio = bufferRatioOf(tracker.definition)
+    const currentBufferBytes = bufferOf(currentUpload, currentDownload, bufferRatio)
+    const prevBufferBytes = bufferOf(prevUpload, prevDownload, bufferRatio)
     const deltaBufferBytes = (currentBufferBytes != null && prevBufferBytes != null) ? currentBufferBytes - prevBufferBytes : null
 
     const formatBuffer = (bytes: number | null | undefined) => {
@@ -454,11 +454,11 @@ function TrackerDetailView({ slug }: { slug: string }) {
 
     // Bonus Conversion & Effective Buffer
     const uploadConversion = tracker.definition?.bonus_conversion?.upload
-    const effectiveBuffer = calculateEffectiveBuffer(currentBufferBytes, currentBonus, uploadConversion, 1, {
+    const effectiveBuffer = calculateEffectiveBuffer(currentBufferBytes, currentBonus, uploadConversion, bufferRatio, {
         upload: currentUpload,
         download: currentDownload,
     })
-    const prevEffectiveBuffer = calculateEffectiveBuffer(prevBufferBytes, prevBonus, uploadConversion, 1, {
+    const prevEffectiveBuffer = calculateEffectiveBuffer(prevBufferBytes, prevBonus, uploadConversion, bufferRatio, {
         upload: prevUpload,
         download: prevDownload,
     })
@@ -665,7 +665,8 @@ function TrackerDetailView({ slug }: { slug: string }) {
     if (hasBonus) chartable.add("bonus_points")
     const chartMetrics = chartPrefs.metrics.filter((k) => chartable.has(k)).map((k) => HISTORY_METRICS[k])
 
-    const ratioIsGood = currentRatioNum >= 1
+    // At or above the buffer ratio, so buffer isn't negative.
+    const ratioIsGood = currentRatioNum >= bufferRatio
     const arrow = (d: { isPositive: boolean; isNegative: boolean }) => (d.isPositive ? "↑" : d.isNegative ? "↓" : "")
 
     return (
@@ -793,6 +794,7 @@ function TrackerDetailView({ slug }: { slug: string }) {
                     />
                     <HeroStat
                         label="Buffer"
+                        title={`Upload ÷ ${bufferRatio.toFixed(2)} buffer ratio − download`}
                         icon={ICON_DB}
                         color={metricColor("buffer")}
                         iconState={displayBufferBytes != null && displayBufferBytes < 0 ? "bad" : undefined}
@@ -869,6 +871,7 @@ function TrackerDetailView({ slug }: { slug: string }) {
                                 data={chartData}
                                 metrics={chartMetrics}
                                 bonusConversion={tracker.definition?.bonus_conversion}
+                                bufferRatio={bufferRatio}
                                 isZoomed={chartPrefs.zoomed}
                                 onPointClick={handlePointClick}
                             />
@@ -884,6 +887,7 @@ function TrackerDetailView({ slug }: { slug: string }) {
                 currentUpload={currentUpload}
                 currentDownload={currentDownload}
                 currentBufferBytes={currentBufferBytes}
+                bufferRatio={bufferRatio}
                 currentBonus={currentBonus}
                 prevBonus={prevBonus}
                 bonusDelta={bonusDelta}

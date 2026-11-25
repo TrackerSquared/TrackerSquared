@@ -4,7 +4,8 @@ import type { BonusConversion, DataPointSource, TrackerDataPoint } from "../../t
 import { bytesToString, formatDate, formatRatio } from "../../utils/format"
 import { useSettings } from "../../context/SettingsContext"
 import { formatUnitTick, formatUnitValue } from "../../utils/metricFormat"
-import { calculateEffectiveBuffer, getBestConversionRate } from "../../utils/bonusConversion"
+import { calculateEffectiveBuffer, calculateReserveBuffer } from "../../utils/bonusConversion"
+import { bufferOf, uploadAsBuffer } from "../../utils/buffer"
 import { CHART_AXIS_COLOR, GRID_PROPS } from "./chartTheme"
 import { axisOrder, type HistoryMetric, type HistoryMetricKey } from "../tracker/historyMetrics"
 
@@ -13,6 +14,8 @@ export interface TrackerHistoryChartProps {
     // The lines to draw, in the order they were picked.
     metrics: HistoryMetric[]
     bonusConversion?: BonusConversion
+    // The site's buffer ratio, from bufferRatioOf.
+    bufferRatio: number
     // Fit each axis to its data rather than starting it at zero.
     isZoomed?: boolean
     height?: number
@@ -84,21 +87,21 @@ function axisDomain(isZoomed: boolean) {
 // The tracker's history, one line per picked metric. Bytes share an axis and
 // ratios share an axis; every other metric is scaled on its own. The first two
 // axes picked are drawn, left then right.
-export function TrackerHistoryChart({ data, metrics, bonusConversion, isZoomed = true, height = 340, onPointClick }: TrackerHistoryChartProps) {
+export function TrackerHistoryChart({ data, metrics, bonusConversion, bufferRatio, isZoomed = true, height = 340, onPointClick }: TrackerHistoryChartProps) {
     const { settings } = useSettings()
     // Dots are filled with the card colour so they read as hollow.
     const dotFill = "var(--surface)"
 
     const uploadConversion = bonusConversion?.upload
-    const bestRate = uploadConversion ? getBestConversionRate(uploadConversion) : 0
     const combineBonus = Boolean(settings.combineBonusAndBuffer && uploadConversion)
 
     const chartData = useMemo<ChartPoint[]>(
         () =>
             data.map((dp) => {
                 const hasTraffic = dp.upload != null && dp.download != null
-                const rawBuffer = hasTraffic ? dp.upload! - dp.download! : null
-                const effective = calculateEffectiveBuffer(rawBuffer, dp.bonus_points, uploadConversion, 1, { upload: dp.upload, download: dp.download })
+                const rawBuffer = bufferOf(dp.upload, dp.download, bufferRatio)
+                const effective = calculateEffectiveBuffer(rawBuffer, dp.bonus_points, uploadConversion, bufferRatio, { upload: dp.upload, download: dp.download })
+                const bonusUpload = calculateReserveBuffer(dp.bonus_points, uploadConversion)
                 const ratio = hasTraffic ? formatRatio(dp.upload, dp.download).ratio : null
                 return {
                     timestamp: dp.timestamp,
@@ -108,7 +111,7 @@ export function TrackerHistoryChart({ data, metrics, bonusConversion, isZoomed =
                     download: dp.download,
                     buffer: settings.combineBonusAndBuffer && effective != null ? effective : rawBuffer,
                     raw_buffer: rawBuffer,
-                    bonusBuffer: dp.bonus_points != null && dp.bonus_points > 0 && bestRate > 0 ? Math.round(dp.bonus_points * bestRate) : null,
+                    bonusBuffer: bonusUpload > 0 ? uploadAsBuffer(bonusUpload, bufferRatio) : null,
                     ratio: ratio != null && Number.isFinite(ratio) ? ratio : null,
                     bonus_points: dp.bonus_points,
                     seeding: dp.seeding,
@@ -120,7 +123,7 @@ export function TrackerHistoryChart({ data, metrics, bonusConversion, isZoomed =
                     average_seedtime: dp.average_seedtime ?? null,
                 }
             }),
-        [data, bestRate, uploadConversion, settings.combineBonusAndBuffer]
+        [data, bufferRatio, uploadConversion, settings.combineBonusAndBuffer]
     )
 
     if (!chartData.length) return null

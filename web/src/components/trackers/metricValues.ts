@@ -1,5 +1,6 @@
 import type { Stats, TrackerWithStats } from "../../types/tracker";
 import { calculateEffectiveBuffer } from "../../utils/bonusConversion.ts";
+import { bufferOf as siteBuffer, bufferRatioOf } from "../../utils/buffer.ts";
 
 // What the Trackers table shows: the latest values, or how much each one
 // changed over a range.
@@ -54,12 +55,13 @@ export function ratioOf(s: Stats): number | null {
   return s.upload / s.download;
 }
 
+// Buffer at the tracker's buffer ratio, with converted bonus when combineBonus is set.
 function bufferOf(s: Stats, row: TrackerWithStats, combineBonus: boolean): number | null {
-  if (s.upload == null || s.download == null) return null;
-  const real = s.upload - s.download;
-  if (!combineBonus) return real;
+  const ratio = bufferRatioOf(row.tracker.definition);
+  const real = siteBuffer(s.upload, s.download, ratio);
+  if (real == null || !combineBonus) return real;
   const target = row.tracker.definition?.bonus_conversion?.upload;
-  return calculateEffectiveBuffer(real, s.bonus_points, target, 1, { upload: s.upload, download: s.download }) ?? real;
+  return calculateEffectiveBuffer(real, s.bonus_points, target, ratio, { upload: s.upload, download: s.download }) ?? real;
 }
 
 const change = (now: number | null, before: number | null) =>

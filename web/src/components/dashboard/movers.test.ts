@@ -59,6 +59,20 @@ describe("rankMovers", () => {
     assert.equal(rankMovers(list, "buffer", 5)[0].change, -10);
   });
 
+  it("measures buffer at the tracker's buffer ratio", () => {
+    const t = tws("Lst", { upload: 100, download: 50 }, { upload: 140, download: 60 });
+    t.tracker.definition = { buffer_ratio: 0.4 } as never;
+    // Up 40 is 100 of buffer at 0.4, less 10 downloaded.
+    assert.equal(rankMovers([t], "buffer", 5)[0].change, 90);
+  });
+
+  it("counts converted bonus at the buffer ratio", () => {
+    const t = tws("Lst", { upload: 100, download: 50, bonus_points: 10 }, { upload: 100, download: 50, bonus_points: 14 });
+    t.tracker.definition = { buffer_ratio: 0.4, bonus_conversion: { upload: { tiers: [{ points: 1, value: 10 }] } } } as never;
+    // 4 points is 40 of upload, worth 100 of buffer.
+    assert.equal(rankMovers([t], "effectiveBuffer", 5)[0].change, 100);
+  });
+
   it("measures ratio as the difference between the two ratios", () => {
     const list = [
       tws("Up", { upload: 100, download: 100 }, { upload: 300, download: 100 }),

@@ -9,6 +9,7 @@ import {
   calculateTokensConversion,
   getNextTierProgress,
 } from "../../utils/bonusConversion";
+import { uploadAsBuffer } from "../../utils/buffer";
 import { BonusTierDrawerCard } from "./BonusTierDrawerCard";
 import { StatSectionHeading } from "./StatSectionHeading";
 import { selectableClass, selectableProps, type ChartSelection } from "./selectable";
@@ -21,7 +22,9 @@ export interface BonusPointsSectionProps {
   stats?: TrackerStats;
   currentUpload?: number | null;
   currentDownload?: number | null;
+  // Buffer at the site's buffer ratio, which is also passed.
   currentBufferBytes?: number | null;
+  bufferRatio: number;
   currentBonus?: number | null;
   prevBonus?: number | null;
   bonusDelta: {
@@ -41,6 +44,7 @@ export function BonusPointsSection({
   currentUpload,
   currentDownload,
   currentBufferBytes,
+  bufferRatio,
   currentBonus,
   prevBonus,
   bonusDelta,
@@ -83,13 +87,13 @@ export function BonusPointsSection({
         buffer: currentBufferBytes,
       },
       uploadConversion.limits,
-      1
+      bufferRatio
     );
 
     const redeemableBytes = calculateRedeemableBonus(
       currentBonus,
       uploadConversion,
-      1,
+      bufferRatio,
       {
         upload: currentUpload,
         download: currentDownload,
@@ -105,7 +109,7 @@ export function BonusPointsSection({
       redeemableBytes,
       nextTier,
     };
-  }, [uploadConversion, currentBonus, currentBufferBytes, currentUpload, currentDownload]);
+  }, [uploadConversion, currentBonus, currentBufferBytes, currentUpload, currentDownload, bufferRatio]);
 
   // Best tier & rate for Upload
   const bestUploadTier = useMemo(() => {
@@ -232,7 +236,7 @@ export function BonusPointsSection({
                   </div>
                   <span
                     className="text-xs font-bold text-fg-muted uppercase tracking-wider truncate"
-                    title="Liquid buffer that can be immediately purchased with current BP balance"
+                    title="Upload you can buy right now with your current points, within the store's limits"
                   >
                     Redeemable Now
                   </span>
@@ -266,7 +270,10 @@ export function BonusPointsSection({
                   </div>
                   <span
                     className="text-xs font-bold text-fg-muted uppercase tracking-wider truncate"
-                    title="Total upload buffer if all points are converted at the best conversion tier rate"
+                    title={`Upload if all points are converted at the best tier rate, worth ${bytesToString(
+                      uploadAsBuffer(uploadData.reserveBuffer, bufferRatio),
+                      settings.unitSystem
+                    )} of buffer at a ${bufferRatio.toFixed(2)} buffer ratio`}
                   >
                     Potential Upload
                   </span>

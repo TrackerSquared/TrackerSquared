@@ -13,6 +13,7 @@ import {
 import { useSettings } from "../../context/SettingsContext";
 import { calculateHeadToHead } from "../../api/analytics";
 import { calculateReserveBuffer, calculateEffectiveBuffer } from "../../utils/bonusConversion";
+import { bufferOf, bufferRatioOf, uploadAsBuffer } from "../../utils/buffer";
 import { TrackerSelect } from "../common/TrackerSelect";
 import { RangePills } from "../common/RangePills";
 import { SortableHeader } from "../common/SortableHeader";
@@ -72,15 +73,17 @@ interface Row {
     tws: TrackerWithStats;
     up: number | null;
     down: number | null;
-    buffer: number;
+    // At the tracker's buffer ratio; null when upload or download is unknown.
+    buffer: number | null;
     ratio: number;
     ratioText: string;
     upDelta: number | null;
     downDelta: number | null;
-    bufferDelta: number;
+    bufferDelta: number | null;
     periodRatio: number;
     periodRatioText: string;
-    effBuffer: number;
+    effBuffer: number | null;
+    // Bonus points as buffer, at the best tier.
     bonusReserve: number;
     seedsize: number | null;
     seedsizeDelta: number | null;
@@ -98,7 +101,8 @@ function buildRow(tws: TrackerWithStats): Row {
     const delta = stats?.delta;
     const up = cur?.upload ?? null;
     const down = cur?.download ?? null;
-    const buffer = (up ?? 0) - (down ?? 0);
+    const bufferRatio = bufferRatioOf(tracker.definition);
+    const buffer = bufferOf(up, down, bufferRatio);
     const upDelta = delta?.upload ?? null;
     const downDelta = delta?.download ?? null;
     const conversion = tracker.definition?.bonus_conversion?.upload;
@@ -112,11 +116,11 @@ function buildRow(tws: TrackerWithStats): Row {
         ratioText: formatRatio(up ?? 0, down ?? 0).text,
         upDelta,
         downDelta,
-        bufferDelta: (upDelta ?? 0) - (downDelta ?? 0),
+        bufferDelta: bufferOf(upDelta, downDelta, bufferRatio),
         periodRatio: ratioValue(upDelta ?? 0, downDelta ?? 0),
         periodRatioText: !upDelta && !downDelta ? "—" : formatRatio(upDelta ?? 0, downDelta ?? 0).text,
-        effBuffer: calculateEffectiveBuffer(buffer, bonusPoints, conversion, 1, { upload: up, download: down }) ?? buffer,
-        bonusReserve: calculateReserveBuffer(bonusPoints, conversion),
+        effBuffer: calculateEffectiveBuffer(buffer, bonusPoints, conversion, bufferRatio, { upload: up, download: down }),
+        bonusReserve: uploadAsBuffer(calculateReserveBuffer(bonusPoints, conversion), bufferRatio),
         seedsize: cur?.seedsize ?? null,
         seedsizeDelta: delta?.seedsize ?? null,
         seeding: cur?.seeding ?? null,
@@ -190,10 +194,10 @@ export function ComparativeLeaderboardTab({ trackersWithStats, range = "1w" }: C
                 field: "buffer",
                 label: isTimeScoped ? `Buffer (${rangeLabel})` : "Buffer",
                 views: ["overview", "bandwidth"],
-                sortValue: (r) => (isTimeScoped ? r.bufferDelta : r.buffer),
+                sortValue: (r) => (isTimeScoped ? r.bufferDelta : r.buffer) ?? 0,
                 render: (r) => {
                     if (!isTimeScoped) {
-                        return <Cell main={formatBuffer(r.buffer, units)} mainClass={r.buffer >= 0 ? PLAIN : NEGATIVE} />;
+                        return <Cell main={formatBuffer(r.buffer, units)} mainClass={r.buffer == null || r.buffer >= 0 ? PLAIN : NEGATIVE} />;
                     }
                     const d = formatDeltaBytes(r.bufferDelta, units);
                     return (
@@ -246,11 +250,11 @@ export function ComparativeLeaderboardTab({ trackersWithStats, range = "1w" }: C
                 field: "effectiveBuffer",
                 label: "Effective Buffer",
                 views: ["overview"],
-                sortValue: (r) => r.effBuffer,
+                sortValue: (r) => r.effBuffer ?? 0,
                 render: (r) => (
                     <Cell
                         main={formatBuffer(r.effBuffer, units)}
-                        mainClass={r.effBuffer >= 0 ? PLAIN : NEGATIVE}
+                        mainClass={r.effBuffer == null || r.effBuffer >= 0 ? PLAIN : NEGATIVE}
                         sub={r.bonusReserve > 0 ? `+${bytesToString(r.bonusReserve, units)} from bonus` : undefined}
                         subClass="text-warning-fg"
                     />

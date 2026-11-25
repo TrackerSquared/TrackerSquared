@@ -9,7 +9,12 @@ const GiB = 1024 ** 3;
 
 // One tracker going from `previous` to `current`, with the delta the server
 // sends: current minus previous, or null when either is missing.
-function row(previous: Partial<Stats>, current: Partial<Stats>, tiers?: { points: number; value: number }[]): TrackerWithStats {
+function row(
+  previous: Partial<Stats>,
+  current: Partial<Stats>,
+  tiers?: { points: number; value: number }[],
+  bufferRatio?: number
+): TrackerWithStats {
   const prev = { ...EMPTY, ...previous };
   const cur = { ...EMPTY, ...current };
   const delta = { ...EMPTY } as Stats;
@@ -26,7 +31,10 @@ function row(previous: Partial<Stats>, current: Partial<Stats>, tiers?: { points
       join_date: null,
       is_active: true,
       last_sync: new Date(0),
-      definition: tiers ? ({ bonus_conversion: { upload: { tiers } } } as never) : undefined,
+      definition: {
+        ...(tiers ? { bonus_conversion: { upload: { tiers } } } : {}),
+        ...(bufferRatio != null ? { buffer_ratio: bufferRatio } : {}),
+      } as never,
     },
     stats: { start: new Date(0), end: new Date(0), previous: prev, current: cur, delta },
     sources: [],
@@ -81,6 +89,27 @@ describe("metricValue", () => {
     // The buffer change counts the points earned over the range.
     assert.equal(metricValue("buffer", r, "1w", false), 0);
     assert.equal(metricValue("buffer", r, "1w", true), GiB);
+  });
+
+  it("works buffer out at the tracker's buffer ratio", () => {
+    // 0.4, like LST: 40 GiB up and 60 GiB down is 40 GiB of buffer.
+    const r = row({ upload: 20 * GiB, download: 50 * GiB }, { upload: 40 * GiB, download: 60 * GiB }, undefined, 0.4);
+    assert.equal(metricValue("buffer", r, "current", false), 40 * GiB);
+    // Up 20 GiB is 50 GiB of buffer, less the 10 GiB downloaded.
+    assert.equal(metricValue("buffer", r, "1w", false), 40 * GiB);
+  });
+
+  it("counts converted bonus at the buffer ratio", () => {
+    const tiers = [{ points: 1000, value: GiB }];
+    const r = row(
+      { upload: 4 * GiB, download: 10 * GiB, bonus_points: 0 },
+      { upload: 4 * GiB, download: 10 * GiB, bonus_points: 1000 },
+      tiers,
+      0.4
+    );
+    // 1 GiB of upload from bonus is 2.5 GiB of buffer.
+    assert.equal(metricValue("buffer", r, "current", true), 2.5 * GiB);
+    assert.equal(metricValue("buffer", r, "1w", true), 2.5 * GiB);
   });
 });
 
