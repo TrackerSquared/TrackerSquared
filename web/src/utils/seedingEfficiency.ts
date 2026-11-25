@@ -14,7 +14,7 @@ export type EfficiencyBadge =
     | { kind: "top_buffer"; rank: number }
     | { kind: "low_yield" };
 
-// Grade bands, as a multiple of the median rate. Below the last band is F.
+// Grade bands, as a multiple of the baseline rate. Below the last band is F.
 export const GRADE_BANDS: readonly { grade: EfficiencyGrade; atLeast: number }[] = [
     { grade: "A+", atLeast: 3 },
     { grade: "A", atLeast: 1.5 },
@@ -50,13 +50,7 @@ export interface EfficiencyMetric {
     bonusRate: number | null;
     // The rate the grade and rank use: upload, plus bonus when combined.
     rate: number | null;
-    // The same earnings over the whole range, as a percentage of the
-    // average seed size. Not per day, so a tracker with fewer days of
-    // data than the others shows less.
-    uploadShare: number | null;
-    bonusShare: number | null;
-    share: number | null;
-    // rate divided by the median rate.
+    // rate divided by the baseline rate.
     relative: number | null;
     // Position by rate, 1 being the highest.
     rank: number | null;
@@ -71,8 +65,10 @@ export interface EfficiencyResult {
     untracked: Tracker[];
     // Median rate of the trackers that earned anything; null when none did.
     median: number | null;
-    // Median share, likewise.
-    medianShare: number | null;
+    // The rate grades are a multiple of: the target when one is set,
+    // otherwise the median.
+    baseline: number | null;
+    baselineKind: "median" | "target";
     // Bytes in the size unit rates are per: 1 TB or 1 TiB.
     sizeUnit: number;
 }
@@ -80,6 +76,9 @@ export interface EfficiencyResult {
 export interface EfficiencyOptions {
     combineBonusAndBuffer: boolean;
     unitSystem?: UnitSystemOption;
+    // A rate to grade against instead of the median, as a fraction of seed
+    // size earned per day, so it doesn't depend on TB vs TiB.
+    target?: number | null;
 }
 
 export function median(values: number[]): number | null {
@@ -89,12 +88,12 @@ export function median(values: number[]): number | null {
     return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
-// The grade for a rate, relative to the median. Needs at least two trackers
-// to compare; nothing earned is always F.
-export function gradeFor(rate: number | null, medianRate: number | null, comparable: number): EfficiencyGrade | null {
-    if (rate == null || comparable < 2) return null;
-    if (rate <= 0 || medianRate == null || medianRate <= 0) return "F";
-    const relative = rate / medianRate;
+// The grade for a rate, relative to the baseline. canGrade is false when
+// there's nothing to compare with; nothing earned is always F.
+export function gradeFor(rate: number | null, baseline: number | null, canGrade: boolean): EfficiencyGrade | null {
+    if (rate == null || !canGrade) return null;
+    if (rate <= 0 || baseline == null || baseline <= 0) return "F";
+    const relative = rate / baseline;
     return GRADE_BANDS.find((b) => relative >= b.atLeast)?.grade ?? "F";
 }
 
@@ -104,11 +103,11 @@ export function badgePlaces(comparable: number): number {
     return comparable >= 8 ? 3 : 1;
 }
 
-// Upload and bonus earned per size unit seeded per day, graded and ranked
-// against the user's other trackers.
+// Upload and bonus earned per size unit seeded per day, ranked against the
+// user's other trackers and graded against their median or a target.
 export function calculateSeedingEfficiency(
     trackersWithStats: TrackerWithStats[],
-    { combineBonusAndBuffer, unitSystem }: EfficiencyOptions
+    { combineBonusAndBuffer, unitSystem, target = null }: EfficiencyOptions
 ): EfficiencyResult {
     const sizeUnit = unitSystem === "decimal" ? 1e12 : 2 ** 40;
     const untracked: Tracker[] = [];
@@ -139,12 +138,6 @@ export function calculateSeedingEfficiency(
         const bonusRate = perUnitPerDay(bonusBuffer);
         const rate = uploadRate == null ? null : uploadRate + (combineBonusAndBuffer ? bonusRate ?? 0 : 0);
 
-        const percentOfSeed = (bytes: number | null) =>
-            bytes == null || days <= 0 ? null : (Math.max(0, bytes) / averageSeedsize) * 100;
-        const uploadShare = percentOfSeed(uploadDelta);
-        const bonusShare = percentOfSeed(bonusBuffer);
-        const share = uploadShare == null ? null : uploadShare + (combineBonusAndBuffer ? bonusShare ?? 0 : 0);
-
         const bufferGained = uploadDelta == null ? null : uploadDelta + (combineBonusAndBuffer ? bonusBuffer ?? 0 : 0);
         const netBuffer = bufferGained == null || downloadDelta == null ? null : bufferGained - downloadDelta;
 
@@ -164,9 +157,6 @@ export function calculateSeedingEfficiency(
             uploadRate,
             bonusRate,
             rate,
-            uploadShare,
-            bonusShare,
-            share,
             relative: null,
             rank: null,
             grade: null,
@@ -176,13 +166,15 @@ export function calculateSeedingEfficiency(
 
     const rated = metrics.filter((m) => m.rate != null);
     const medianRate = median(rated.map((m) => m.rate!).filter((r) => r > 0));
-    const medianShare = median(rated.map((m) => m.share ?? 0).filter((s) => s > 0));
     const comparable = rated.length;
+    // A target needs no other tracker to compare with; the median needs two.
+    const baseline = target != null ? target * sizeUnit : medianRate;
+    const canGrade = target != null ? comparable >= 1 : comparable >= 2;
 
     for (const m of metrics) {
-        m.grade = gradeFor(m.rate, medianRate, comparable);
-        m.relative = m.rate != null && medianRate ? m.rate / medianRate : null;
-        if (m.grade === "F" && comparable >= 2) m.badges.push({ kind: "low_yield" });
+        m.grade = gradeFor(m.rate, baseline, canGrade);
+        m.relative = m.rate != null && baseline ? m.rate / baseline : null;
+        if (m.grade === "F" && canGrade) m.badges.push({ kind: "low_yield" });
     }
 
     // Best rate first, then name, so ranks are stable between renders.
@@ -208,5 +200,5 @@ export function calculateSeedingEfficiency(
     }
 
     untracked.sort((a, b) => a.name.localeCompare(b.name));
-    return { metrics, untracked, median: medianRate, medianShare, sizeUnit };
+    return { metrics, untracked, median: medianRate, baseline, baselineKind: target != null ? "target" : "median", sizeUnit };
 }

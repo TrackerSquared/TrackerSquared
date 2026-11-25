@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { TrackerWithStats, QueryRange } from "../../types/tracker";
 import { TrackerAvatar } from "../ui/TrackerAvatar";
@@ -16,11 +16,14 @@ import {
 } from "../../utils/seedingEfficiency";
 import { nextSort } from "../../utils/tableSort";
 import { useUrlState } from "../../hooks/useUrlState";
+import { useStoredState } from "../../hooks/useStoredState";
 import { oneOfParam, storageKey, stringParam } from "../../utils/viewState";
+import { FilterPopover } from "../common/FilterPopover";
+import { InlineChoice } from "../common/InlineChoice";
 import { RangePills } from "../common/RangePills";
 import { SortableHeader } from "../common/SortableHeader";
 import { CHIP_CLASS } from "../ui/chipStyles";
-import { BufferIcon, CoinIcon, SearchIcon, UploadArrowIcon } from "../ui/icons";
+import { BufferIcon, CoinIcon, SearchIcon, SlidersIcon, UploadArrowIcon } from "../ui/icons";
 import { SectionCard } from "../ui/SectionCard";
 import { StatCard } from "../ui/StatCard";
 import { inputClass } from "../ui/formStyles";
@@ -30,15 +33,45 @@ interface SeedingEfficiencyTabProps {
     range?: QueryRange;
 }
 
-// Earnings per size unit seeded per day, or over the whole range as a
-// percentage of seed size.
-type View = "rate" | "share";
+// What earnings are shown as: per size unit seeded, or as a percentage of
+// seed size; and the period they're per. Both only scale every tracker by
+// the same amount, so grades and ranks don't change with them.
+type Unit = "size" | "percent";
+type Period = "day" | "week" | "month";
 type SortColumn = "rank" | "name" | "seedsize" | "upload" | "bonus" | "buffer";
 
 const SORT_PARAM = oneOfParam<SortColumn>(["rank", "name", "seedsize", "upload", "bonus", "buffer"]);
 const DIR_PARAM = oneOfParam(["asc", "desc"]);
-const VIEW_PARAM = oneOfParam<View>(["rate", "share"]);
-const VIEW_KEY = storageKey("analytics", "efficiency_view");
+const UNIT_PARAM = oneOfParam<Unit>(["size", "percent"]);
+const UNIT_KEY = storageKey("analytics", "efficiency_unit");
+const PERIOD_PARAM = oneOfParam<Period>(["day", "week", "month"]);
+// A month is 30 days, as in the range presets.
+const PERIOD_DAYS: Record<Period, number> = { day: 1, week: 7, month: 30 };
+
+// The period matching a range's length, so by default the figures are what
+// actually happened. Week for ranges without a fixed length.
+function defaultPeriod(range: QueryRange): Period {
+    const days = presetRangeDays(range);
+    return (Object.keys(PERIOD_DAYS) as Period[]).find((p) => PERIOD_DAYS[p] === days) ?? "week";
+}
+
+// What grades are a multiple of. perDay is a target as a fraction of seed
+// size earned per day, kept when switching back to the median so it isn't
+// lost; null until one is entered.
+interface GradeBasis {
+    basis: "median" | "target";
+    perDay: number | null;
+}
+const GRADE_KEY = storageKey("analytics", "efficiency_grade");
+const DEFAULT_GRADE: GradeBasis = { basis: "median", perDay: null };
+function parseGradeBasis(value: unknown): GradeBasis | undefined {
+    if (!value || typeof value !== "object") return undefined;
+    const { basis, perDay } = value as Record<string, unknown>;
+    if (basis !== "median" && basis !== "target") return undefined;
+    if (perDay !== null && !(typeof perDay === "number" && Number.isFinite(perDay) && perDay > 0)) return undefined;
+    return { basis, perDay };
+}
+
 const SORT_KEY = storageKey("analytics", "efficiency_sort");
 const DIR_KEY = storageKey("analytics", "efficiency_dir");
 
@@ -81,9 +114,9 @@ function formatPercent(percent: number): string {
     return `${percent.toFixed(digits)}%`;
 }
 
-// A tracker counts as covering the range when it has at least this share
-// of its days; data points don't land exactly on the range's edges.
-const FULL_COVERAGE = 0.9;
+function formatCount(n: number): string {
+    return n >= 10 ? Math.round(n).toLocaleString() : n.toFixed(1);
+}
 
 export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: SeedingEfficiencyTabProps) {
     const { settings } = useSettings();
@@ -93,41 +126,88 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
     const isCurrent = range === "all";
     const rangeText = isCurrent ? "since tracking began" : `over ${range ? formatRangeLabel(range) : "the custom range"}`;
 
-    // Kept in the URL; the sort and view are also remembered between visits.
+    // Kept in the URL. The sort and unit are also remembered between visits;
+    // the period isn't, so its default can follow the range.
     const [searchQuery, setSearchQuery] = useUrlState("q", stringParam, "");
     const [sortColumn, setSortColumn] = useUrlState("sort", SORT_PARAM, "rank", { remember: SORT_KEY });
     const [sortDirection, setSortDirection] = useUrlState("dir", DIR_PARAM, "asc", { remember: DIR_KEY });
-    const [view, setView] = useUrlState("view", VIEW_PARAM, "rate", { remember: VIEW_KEY });
-    const isShare = view === "share";
+    const [unitView, setUnitView] = useUrlState("unit", UNIT_PARAM, "size", { remember: UNIT_KEY });
+    const [period, setPeriod] = useUrlState("per", PERIOD_PARAM, defaultPeriod(range));
+    const isPercent = unitView === "percent";
+    const periodDays = PERIOD_DAYS[period];
+    const [grade, setGrade] = useStoredState(GRADE_KEY, DEFAULT_GRADE, parseGradeBasis);
+    const target = grade.basis === "target" ? grade.perDay : null;
 
     const result = useMemo(
-        () => calculateSeedingEfficiency(trackersWithStats, { combineBonusAndBuffer: combined, unitSystem: units }),
-        [trackersWithStats, combined, units]
+        () => calculateSeedingEfficiency(trackersWithStats, { combineBonusAndBuffer: combined, unitSystem: units, target }),
+        [trackersWithStats, combined, units, target]
     );
-    const { metrics, untracked, median, medianShare } = result;
+    const { metrics, untracked, median, baseline, baselineKind, sizeUnit } = result;
+    const baseWord = baselineKind === "target" ? "target" : "median";
     const hasBonus = metrics.some((m) => m.bonusBuffer != null);
 
     const signed = (bytes: number) =>
         `${bytes > 0 ? "+" : bytes < 0 ? "-" : ""}${bytesToString(Math.abs(bytes), units)}`;
-    const rate = (bytes: number | null) => (bytes == null ? "—" : `${bytesToString(bytes, units)} / ${unit} / day`);
-    const share = (percent: number | null) => (percent == null ? "—" : `${formatPercent(percent)} of seed size`);
-    // The line under each earnings figure, in the chosen view.
-    const earned = (rateValue: number | null, shareValue: number | null) => (isShare ? share(shareValue) : rate(rateValue));
-    const perText = isShare ? `as a share of seed size, ${rangeText}` : `per ${unit} seeded per day`;
+    // A rate per size unit per day, scaled to the chosen period and unit.
+    const amount = (ratePerDay: number) =>
+        isPercent
+            ? formatPercent(((ratePerDay * periodDays) / sizeUnit) * 100)
+            : bytesToString(ratePerDay * periodDays, units);
+    const suffix = isPercent ? ` of seed size / ${period}` : ` / ${unit} / ${period}`;
+    const earned = (ratePerDay: number | null) => (ratePerDay == null ? "—" : `${amount(ratePerDay)}${suffix}`);
+    const perText = isPercent ? `as a share of seed size per ${period}` : `per ${unit} seeded per ${period}`;
+    const cardLabel = (what: string) => (isPercent ? `Top ${what}, % of seed / ${period}` : `Top ${what} / ${unit} / ${period}`);
 
-    // Days a tracker needs to cover the range: the range's length, or for
-    // Current, the longest any tracker has been tracked.
-    const fullDays = presetRangeDays(range) ?? Math.max(0, ...metrics.map((m) => m.days));
-    const partialDays = (m: EfficiencyMetric) => fullDays > 0 && m.days < fullDays * FULL_COVERAGE;
-    const coverageText = (m: EfficiencyMetric) => {
-        if (fullDays < 2) return `${Math.round(m.days * 24)}h of ${Math.round(fullDays * 24)}h`;
-        const have = m.days < 1 ? `${Math.round(m.days * 24)}h` : `${Math.round(m.days)}`;
-        return `${have} of ${Math.round(fullDays)} days`;
+    // The target input works in what's on screen: GiB (or GB) per size unit,
+    // or percent, per the chosen period.
+    const smallUnit = sizeUnit / (units === "decimal" ? 1000 : 1024);
+    const targetToInput = (perDay: number) => (isPercent ? perDay * periodDays * 100 : (perDay * periodDays * sizeUnit) / smallUnit);
+    const inputToTarget = (value: number) => (isPercent ? value / 100 / periodDays : (value * smallUnit) / sizeUnit / periodDays);
+    const inputSuffix = isPercent ? `% of seed size / ${period}` : `${units === "decimal" ? "GB" : "GiB"} / ${unit} / ${period}`;
+
+    // The unit and period as words in a sentence, e.g. "25 GiB / TiB / week".
+    const unitChoice = (
+        <InlineChoice
+            aria-label="Show earnings"
+            value={unitView}
+            onChange={setUnitView}
+            options={[
+                { value: "size", label: unit, menuLabel: `per ${unit} seeded` },
+                { value: "percent", label: "of seed size", menuLabel: "% of seed size" },
+            ]}
+        />
+    );
+    const periodChoice = (
+        <InlineChoice
+            aria-label="Per"
+            value={period}
+            onChange={setPeriod}
+            width={120}
+            options={(Object.keys(PERIOD_DAYS) as Period[]).map((p) => ({ value: p, label: p }))}
+        />
+    );
+    const sentence = (ratePerDay: number | null) =>
+        ratePerDay == null ? (
+            <span className="font-semibold text-fg-secondary">—</span>
+        ) : (
+            <>
+                <span className="font-semibold text-fg-secondary">
+                    {isPercent ? amount(ratePerDay) : `${amount(ratePerDay)} /`}
+                </span>{" "}
+                {unitChoice} <span className="font-semibold text-fg-secondary">/</span> {periodChoice}
+            </>
+        );
+
+    const settingsActive = unitView !== "size" || period !== defaultPeriod(range) || grade.basis !== "median";
+    const resetSettings = () => {
+        setUnitView("size");
+        setPeriod(defaultPeriod(range));
+        setGrade((prev) => ({ ...prev, basis: "median" }));
     };
 
     const rankingNames = {
-        top_upload: `Top upload per ${unit} per day`,
-        top_bonus: `Top bonus per ${unit} per day`,
+        top_upload: `Top upload ${perText}`,
+        top_bonus: `Top bonus ${perText}`,
         top_buffer: "Most buffer gained",
     } as const;
 
@@ -136,13 +216,13 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
     const badgeTitle = (b: EfficiencyBadge, m: EfficiencyMetric): string => {
         switch (b.kind) {
             case "top_upload":
-                return `${place(b.rank)} for upload per ${unit}: ${rate(m.uploadRate)}, ${rangeText}`;
+                return `${place(b.rank)} for upload: ${earned(m.uploadRate)}, ${rangeText}`;
             case "top_bonus":
-                return `${place(b.rank)} for bonus per ${unit}: ${rate(m.bonusRate)}, ${rangeText}`;
+                return `${place(b.rank)} for bonus: ${earned(m.bonusRate)}, ${rangeText}`;
             case "top_buffer":
                 return `${place(b.rank)} for buffer gained: ${signed(m.bufferGained ?? 0)}, ${rangeText}`;
             case "low_yield":
-                return `Under a quarter of the median ${combined ? "upload and bonus" : "upload"} per ${unit}`;
+                return `Under a quarter of the ${baseWord} ${combined ? "upload and bonus" : "upload"} ${perText}`;
         }
     };
 
@@ -150,7 +230,7 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
         if (m.rate == null) return "Not enough data in this range";
         if (m.grade == null) return "Needs at least two trackers to compare";
         if (m.relative == null) return "Nothing earned";
-        return `${rate(m.rate)}, ${formatMultiple(m.relative)} the median of ${rate(median)}`;
+        return `${earned(m.rate)}, ${formatMultiple(m.relative)} the ${baseWord} of ${earned(baseline)}`;
     };
 
     // The headline facts: who leads each ranking, and how much seed size
@@ -178,9 +258,9 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                 case "seedsize":
                     return m.seedsize;
                 case "upload":
-                    return isShare ? m.uploadShare : m.uploadRate;
+                    return m.uploadRate;
                 case "bonus":
-                    return isShare ? m.bonusShare : m.bonusRate;
+                    return m.bonusRate;
                 case "buffer":
                     return m.bufferGained;
                 case "name":
@@ -195,17 +275,33 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
             if (va == null || vb == null) return va == null ? (vb == null ? 0 : 1) : -1;
             return dir * (va - vb) || a.tracker.name.localeCompare(b.tracker.name);
         });
-    }, [metrics, searchQuery, sortColumn, sortDirection, isShare]);
+    }, [metrics, searchQuery, sortColumn, sortDirection]);
     const columnCount = 5 + (hasBonus ? 1 : 0) + (combined ? 1 : 0);
 
     const seedsizeTitle = (m: EfficiencyMetric) =>
         m.seedsizeAveraged
             ? `Averaged with the start of the range: ${bytesToString(m.averageSeedsize, units)}. Rates are per this.`
             : "No seed size at the start of the range, so rates are per the current one.";
-    const netTitle = (m: EfficiencyMetric) =>
-        m.downloadDelta == null || m.netBuffer == null
-            ? `No download data ${rangeText}`
-            : `Downloaded ${bytesToString(m.downloadDelta, units)} · Net ${signed(m.netBuffer)}, ${rangeText}`;
+    // What Buffer Gained would come to per period at the range's pace, and
+    // what was downloaded against it.
+    const bufferTitle = (m: EfficiencyMetric) => {
+        const lines: string[] = [];
+        if (m.bufferGained != null && m.days > 0) {
+            const perPeriod = (m.bufferGained / m.days) * periodDays;
+            let line = `At this rate: ${signed(perPeriod)} / ${period}`;
+            if (perPeriod > 0) {
+                const n = m.seedsize / perPeriod;
+                line += ` · earns its seed size in ${formatCount(n)} ${period}${n === 1 ? "" : "s"}, if the seed size stays the same`;
+            }
+            lines.push(line);
+        }
+        lines.push(
+            m.downloadDelta == null || m.netBuffer == null
+                ? `No download data ${rangeText}`
+                : `Downloaded ${bytesToString(m.downloadDelta, units)} · Net ${signed(m.netBuffer)}, ${rangeText}`
+        );
+        return lines.join("\n");
+    };
 
     const handleSort = (col: SortColumn) => {
         const next = nextSort({ field: sortColumn, direction: sortDirection }, col, ["name", "rank"]);
@@ -229,16 +325,16 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
         <div className="space-y-6">
             <div className={`grid grid-cols-2 gap-4 ${hasBonus ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
                 <StatCard
-                    label={`Top upload / ${unit} / day`}
+                    label={cardLabel("upload")}
                     icon={<span className={RANK_ICON_COLORS.top_upload}>{RANK_ICONS.top_upload}</span>}
-                    value={topUpload ? bytesToString(topUpload.uploadRate ?? 0, units) : "—"}
+                    value={topUpload ? amount(topUpload.uploadRate ?? 0) : "—"}
                     detail={topUpload?.tracker.name ?? "Nothing uploaded in this range"}
                 />
                 {hasBonus && (
                     <StatCard
-                        label={`Top bonus / ${unit} / day`}
+                        label={cardLabel("bonus")}
                         icon={<span className={RANK_ICON_COLORS.top_bonus}>{RANK_ICONS.top_bonus}</span>}
-                        value={topBonus ? bytesToString(topBonus.bonusRate ?? 0, units) : "—"}
+                        value={topBonus ? amount(topBonus.bonusRate ?? 0) : "—"}
                         detail={topBonus?.tracker.name ?? "No bonus earned in this range"}
                     />
                 )}
@@ -254,7 +350,7 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                     tone={lowYield.length > 0 ? "warn" : "default"}
                     detail={
                         lowYield.length > 0
-                            ? `${lowYield.length} ${lowYield.length === 1 ? "tracker" : "trackers"} under ¼ of the median`
+                            ? `${lowYield.length} ${lowYield.length === 1 ? "tracker" : "trackers"} under ¼ of the ${baseWord}`
                             : "No tracker far below the rest"
                     }
                 />
@@ -263,19 +359,66 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
             <SectionCard
                 className="overflow-hidden"
                 title="Seeding efficiency"
-                subtitle={`Upload${combined ? " and bonus" : ""} earned ${
-                    isShare ? `as a share of average seed size, ${rangeText}` : `per ${unit} seeded per day, ${rangeText}`
-                }. Grades compare each tracker's per-day rate with the median of your trackers.`}
+                subtitle={`Upload${combined ? " and bonus" : ""} earned ${perText}, at the pace ${rangeText}. ${
+                    baselineKind === "target"
+                        ? `Grades compare each tracker with your target of ${earned(baseline)}.`
+                        : "Grades compare each tracker with the median of your trackers."
+                }`}
                 actions={
                     <>
-                        <RangePills
-                            presets={[
-                                { value: "rate", label: `Per ${unit} / day`, title: `Earned per ${unit} seeded per day` },
-                                { value: "share", label: "% of seed size", title: `Earned ${rangeText}, as a share of average seed size` },
-                            ]}
-                            value={view}
-                            onChange={setView}
-                        />
+                        <FilterPopover
+                            icon={<SlidersIcon />}
+                            heading="Options"
+                            summary={`${isPercent ? "% of seed" : `per ${unit}`} / ${period}${grade.basis === "target" ? " · target" : ""}`}
+                            active={settingsActive}
+                            onReset={resetSettings}
+                            width={320}
+                        >
+                            <div className="px-3 pb-2 space-y-3 text-xs">
+                                <SettingRow label="Show earnings">
+                                    <RangePills
+                                        presets={[
+                                            { value: "size", label: `per ${unit} seeded`, title: `What each ${unit} seeded earns` },
+                                            { value: "percent", label: "% of seed size", title: "Earnings as a share of seed size" },
+                                        ]}
+                                        value={unitView}
+                                        onChange={setUnitView}
+                                    />
+                                </SettingRow>
+                                <SettingRow label="Per">
+                                    <RangePills
+                                        presets={(Object.keys(PERIOD_DAYS) as Period[]).map((p) => ({
+                                            value: p,
+                                            label: p,
+                                            title: `At the pace ${rangeText}, scaled to a ${p}`,
+                                        }))}
+                                        value={period}
+                                        onChange={setPeriod}
+                                    />
+                                </SettingRow>
+                                <SettingRow label="Grade against">
+                                    <RangePills
+                                        presets={[
+                                            { value: "median", label: "median", title: "The median of your trackers" },
+                                            { value: "target", label: "target", title: "A rate you choose" },
+                                        ]}
+                                        value={grade.basis}
+                                        onChange={(basis) => setGrade((prev) => ({ ...prev, basis }))}
+                                    />
+                                    {grade.basis === "target" && (
+                                        <TargetInput
+                                            key={`${unitView}-${period}-${units}`}
+                                            initial={grade.perDay == null ? "" : formatInput(targetToInput(grade.perDay))}
+                                            suffix={inputSuffix}
+                                            onSave={(value) => setGrade({ basis: "target", perDay: value == null ? null : inputToTarget(value) })}
+                                        />
+                                    )}
+                                </SettingRow>
+                                <p className="pt-2 border-t border-line-subtle text-2xs text-fg-muted">
+                                    Scaled from the pace over the selected range. Ranks don't change.
+                                </p>
+                            </div>
+                        </FilterPopover>
                         <div className="relative w-full sm:w-56">
                             <input
                                 type="text"
@@ -306,11 +449,18 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                     </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-2xs text-fg-muted">
-                    <span>
-                        Median: <span className="font-semibold text-fg-secondary">{earned(median, medianShare)}</span>
+                    <span className="inline-flex flex-wrap items-center gap-x-1">
+                        {baselineKind === "target" ? (
+                            <>
+                                Target: {sentence(baseline)}
+                                <span className="text-fg-subtle">· median {earned(median)}</span>
+                            </>
+                        ) : (
+                            <>Median: {sentence(median)}</>
+                        )}
                     </span>
                     <span>
-                        {GRADE_BANDS.map((b) => `${b.grade} ≥ ${b.atLeast}×`).join(" · ")} · F below
+                        {GRADE_BANDS.map((b) => `${b.grade} ≥ ${b.atLeast}×`).join(" · ")} · F &lt; {GRADE_BANDS[GRADE_BANDS.length - 1].atLeast}×
                     </span>
                 </div>
 
@@ -382,14 +532,6 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                                                 ))}
                                                             </div>
                                                         )}
-                                                        {isShare && partialDays(m) && (
-                                                            <div
-                                                                className="text-3xs text-fg-subtle mt-0.5 tabular-nums"
-                                                                title="Has data for less of the range than the others, so its share is lower"
-                                                            >
-                                                                {coverageText(m)}
-                                                            </div>
-                                                        )}
                                                     </div>
                                                 </Link>
                                             </td>
@@ -414,7 +556,7 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                                             : "text-fg-subtle"
                                                     }`}
                                                 >
-                                                    {earned(m.uploadRate, m.uploadShare)}
+                                                    {earned(m.uploadRate)}
                                                 </div>
                                             </td>
 
@@ -428,13 +570,13 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                                             : "—"}
                                                     </div>
                                                     <div className="text-2xs text-fg-subtle">
-                                                        {m.bonusBuffer != null ? earned(m.bonusRate, m.bonusShare) : "No conversion rate"}
+                                                        {m.bonusBuffer != null ? earned(m.bonusRate) : "No conversion rate"}
                                                     </div>
                                                 </td>
                                             )}
 
                                             {combined && (
-                                                <td className="py-3.5 px-3 text-right whitespace-nowrap" title={netTitle(m)}>
+                                                <td className="py-3.5 px-3 text-right whitespace-nowrap" title={bufferTitle(m)}>
                                                     <div
                                                         className={`font-mono font-black ${
                                                             m.bufferGained == null || m.bufferGained === 0
@@ -448,13 +590,9 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                                     </div>
                                                     <div
                                                         className="text-2xs text-fg-subtle"
-                                                        title={
-                                                            isShare
-                                                                ? "Upload plus bonus, as a share of average seed size"
-                                                                : "Upload plus bonus, per seeded unit per day: the rate the grade uses"
-                                                        }
+                                                        title="Upload plus bonus: the rate the grade uses"
                                                     >
-                                                        {earned(m.rate, m.share)}
+                                                        {earned(m.rate)}
                                                     </div>
                                                 </td>
                                             )}
@@ -496,6 +634,60 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                     )}
                 </div>
             </SectionCard>
+        </div>
+    );
+}
+
+function SettingRow({ label, children }: { label: string; children: ReactNode }) {
+    return (
+        <div className="space-y-1.5">
+            <div className="text-3xs font-semibold text-fg-subtle uppercase tracking-wider">{label}</div>
+            {children}
+        </div>
+    );
+}
+
+// Enough digits to read back what was typed, without float noise.
+function formatInput(value: number): string {
+    return String(Number(value.toPrecision(4)));
+}
+
+// The target rate, typed in the units on screen. Saved as you type; cleared
+// means no target, so grades fall back to the median. Anything that isn't a
+// number above 0 is refused rather than corrected, keeping the last good
+// target. Remounted (by key) when the units change, to show the
+// stored target in the new ones.
+function TargetInput({ initial, suffix, onSave }: { initial: string; suffix: string; onSave: (value: number | null) => void }) {
+    const [draft, setDraft] = useState(initial);
+    const trimmed = draft.trim();
+    const value = Number(trimmed);
+    const invalid = trimmed !== "" && !(Number.isFinite(value) && value > 0);
+
+    return (
+        <div className="space-y-1">
+            <label className="flex items-center gap-2">
+                <input
+                    type="text"
+                    inputMode="decimal"
+                    aria-label="Target"
+                    aria-invalid={invalid}
+                    value={draft}
+                    onChange={(e) => {
+                        setDraft(e.target.value);
+                        const text = e.target.value.trim();
+                        const next = Number(text);
+                        if (text === "") onSave(null);
+                        else if (Number.isFinite(next) && next > 0) onSave(next);
+                    }}
+                    className={`${inputClass("sm")} w-24`}
+                />
+                <span className="text-fg-muted whitespace-nowrap">{suffix}</span>
+            </label>
+            {invalid ? (
+                <p className="text-2xs text-danger-fg">Enter a number above 0</p>
+            ) : (
+                trimmed === "" && <p className="text-2xs text-fg-muted">Enter a target to grade against it</p>
+            )}
         </div>
     );
 }

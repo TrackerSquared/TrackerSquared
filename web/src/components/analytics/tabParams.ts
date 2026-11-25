@@ -14,4 +14,6 @@ export const ANALYTICS_TAB_PARAMS = [
     "data",
     "tracker",
     "prev",
+    "unit",
+    "per",
 ] as const;
