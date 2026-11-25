@@ -4,30 +4,36 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/TrackerSquared/TrackerSquared/internal/domain"
-	"github.com/TrackerSquared/TrackerSquared/internal/service"
 	"log/slog"
+	"maps"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+	"github.com/TrackerSquared/TrackerSquared/internal/service"
 )
 
 type DataHandler struct {
 	dataPointService *service.DataPointService
 	trackerFinder    domain.TrackerFinder
 	ingestionService *service.IngestionService
+	dataEvents       *service.EventBroker[domain.DataEvent]
 }
 
 func NewDataHandler(
 	dataPointService *service.DataPointService,
 	trackerFinder domain.TrackerFinder,
 	ingestionService *service.IngestionService,
+	dataEvents *service.EventBroker[domain.DataEvent],
 ) *DataHandler {
 	return &DataHandler{
 		dataPointService: dataPointService,
 		trackerFinder:    trackerFinder,
 		ingestionService: ingestionService,
+		dataEvents:       dataEvents,
 	}
 }
 
@@ -41,6 +47,8 @@ func (h *DataHandler) RegisterRoutes(mux *MuxWithScope) {
 	mux.HandleFunc("GET /api/data", domain.DataReadScope, h.getDataPoints)
 	mux.HandleFunc("GET /api/data/count", domain.DataReadScope, h.getCount)
 	mux.HandleFunc("POST /api/data/bulk", domain.DataWriteScope, h.bulkDataUpdate)
+
+	mux.HandleFunc("GET /api/data/events", domain.DataReadScope, h.streamDataEvents)
 }
 
 func (h *DataHandler) parseFilter(w http.ResponseWriter, r *http.Request) (*domain.DataPointFilter, error) {
@@ -217,8 +225,9 @@ func (h *DataHandler) addTrackerDataPoint(w http.ResponseWriter, r *http.Request
 	}
 
 	dp := dataPointDTO.ToDataPoint()
+	dp.TrackerSlug = tracker.Slug
 
-	err = h.dataPointService.AddDataPointToTracker(r.Context(), &dp, tracker.Slug)
+	err = h.dataPointService.AddDataPoint(r.Context(), &dp)
 	if err != nil {
 		slog.Debug("error adding datapoint", "error", err)
 		if errors.Is(err, domain.ErrConflict) {
@@ -228,6 +237,8 @@ func (h *DataHandler) addTrackerDataPoint(w http.ResponseWriter, r *http.Request
 		http.Error(w, "could not add datapoint", http.StatusInternalServerError)
 		return
 	}
+
+	h.dataEvents.Broadcast(domain.NewDataEvent(tracker.Slug))
 
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -332,6 +343,8 @@ func (h *DataHandler) deleteDataPoint(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.dataEvents.Broadcast(domain.NewDataEvent(tracker.Slug))
+
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -402,6 +415,8 @@ func (h *DataHandler) updateDataPoint(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.dataEvents.Broadcast(domain.NewDataEvent(trackerSlug))
+
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -445,7 +460,7 @@ func (h *DataHandler) bulkDataUpdate(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "missing fields", http.StatusBadRequest)
 			return
 		}
-		if err := domain.CheckFieldValid(bulkRequest.Fields); err != nil {
+		if err = domain.CheckFieldValid(bulkRequest.Fields); err != nil {
 			http.Error(w, "bad fields", http.StatusBadRequest)
 			return
 		}
@@ -464,8 +479,7 @@ func (h *DataHandler) bulkDataUpdate(w http.ResponseWriter, r *http.Request) {
 		count, err = h.dataPointService.BulkChangeSource(r.Context(), points, *bulkRequest.Source)
 	}
 	if err != nil {
-		var dpErr *domain.DataPointError
-		if errors.As(err, &dpErr) {
+		if dpErr, ok := errors.AsType[*domain.DataPointError](err); ok {
 			code := 500
 			if errors.Is(err, domain.ErrNotFound) {
 				code = http.StatusNotFound
@@ -489,7 +503,19 @@ func (h *DataHandler) bulkDataUpdate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "failed bulk request", http.StatusInternalServerError)
 		return
 	}
+	trackerSlugs := map[string]struct{}{}
+	for _, p := range points {
+		trackerSlugs[p.TrackerSlug] = struct{}{}
+	}
+	h.dataEvents.Broadcast(&domain.DataEvent{Trackers: slices.Collect(maps.Keys(trackerSlugs))})
 	sendJSON(w, http.StatusOK, struct {
 		Count int `json:"count"`
 	}{Count: count})
+}
+
+func (h *DataHandler) streamDataEvents(w http.ResponseWriter, r *http.Request) {
+	dataEventChan := h.dataEvents.Subscribe()
+	defer h.dataEvents.Unsubscribe(dataEventChan)
+
+	stream(r.Context().Done(), w, dataEventChan)
 }

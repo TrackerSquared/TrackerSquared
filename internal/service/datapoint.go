@@ -3,9 +3,10 @@ package service
 import (
 	"context"
 	"errors"
-	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 	"log/slog"
 	"time"
+
+	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 )
 
 type DataPointService struct {
@@ -72,19 +73,11 @@ func (s *DataPointService) AddDataPoint(ctx context.Context, dataPoint *domain.D
 	if err != nil {
 		return err
 	}
-	return s.updateTrackerLatestSync(ctx, dataPoint.TrackerSlug)
-}
-
-func (s *DataPointService) AddDataPointToTracker(ctx context.Context, dataPoint *domain.DataPoint, trackerSlug string) error {
-	dataPoint.TrackerSlug = trackerSlug
-	if dataPoint.Timestamp.IsZero() {
-		dataPoint.Timestamp = time.Now().UTC()
-	}
-	err := s.dataPointRepo.Create(ctx, dataPoint)
+	err = s.updateTrackerLatestSync(ctx, dataPoint.TrackerSlug)
 	if err != nil {
 		return err
 	}
-	return s.updateTrackerLatestSync(ctx, dataPoint.TrackerSlug)
+	return nil
 }
 
 func (s *DataPointService) DeleteDataPointByTime(ctx context.Context, tracker *domain.Tracker, dpTime time.Time, source domain.DataSource) error {
@@ -253,17 +246,17 @@ func (s *DataPointService) ListStats(ctx context.Context, trackerSlug string, fi
 
 func (s *DataPointService) BulkClearFields(ctx context.Context, points []domain.DataPoint, fields []string) (int, error) {
 	var count int
+	trackerSlugs := map[string]bool{}
+	for _, p := range points {
+		trackerSlugs[p.TrackerSlug] = true
+	}
+
 	err := s.transactor.WithinTx(ctx, func(ctx context.Context) error {
 		c, err := s.dataPointRepo.BulkClearFields(ctx, points, fields)
 		if err != nil {
 			return err
 		}
 		count = c
-
-		trackerSlugs := map[string]bool{}
-		for _, p := range points {
-			trackerSlugs[p.TrackerSlug] = true
-		}
 
 		for trackerSlug := range trackerSlugs {
 			err := s.updateTrackerLatestSync(ctx, trackerSlug)
@@ -274,7 +267,10 @@ func (s *DataPointService) BulkClearFields(ctx context.Context, points []domain.
 		}
 		return nil
 	})
-	return count, err
+	if err != nil {
+		return 0, err
+	}
+	return count, nil
 }
 
 func (s *DataPointService) BulkChangeSource(ctx context.Context, points []domain.DataPoint, source domain.DataSource) (int, error) {
@@ -291,6 +287,11 @@ func (s *DataPointService) BulkChangeSource(ctx context.Context, points []domain
 }
 
 func (s *DataPointService) BulkDelete(ctx context.Context, points []domain.DataPoint) (int, error) {
+	trackerSlugs := map[string]struct{}{}
+	for _, p := range points {
+		trackerSlugs[p.TrackerSlug] = struct{}{}
+	}
+
 	var count int
 	err := s.transactor.WithinTx(ctx, func(ctx context.Context) error {
 		c, err := s.dataPointRepo.BulkDelete(ctx, points)
@@ -298,11 +299,6 @@ func (s *DataPointService) BulkDelete(ctx context.Context, points []domain.DataP
 			return err
 		}
 		count = c
-
-		trackerSlugs := map[string]bool{}
-		for _, p := range points {
-			trackerSlugs[p.TrackerSlug] = true
-		}
 
 		for trackerSlug := range trackerSlugs {
 			err := s.updateTrackerLatestSync(ctx, trackerSlug)

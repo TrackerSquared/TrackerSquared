@@ -33,8 +33,9 @@ func stream[T any](ctxChan <-chan struct{}, w http.ResponseWriter, dataChan <-ch
 		case <-ctxChan:
 			return
 		case <-pingTimer.C:
-			fmt.Fprint(w, ": ping")
+			fmt.Fprint(w, ": ping\n\n")
 			flusher.Flush()
+			pingTimer.Reset(pingDuration)
 		case n, ok := <-dataChan:
 			if !ok {
 				fmt.Fprintf(w, "event: done\n")

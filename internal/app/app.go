@@ -68,13 +68,13 @@ type App struct {
 
 	Auth *service.AuthService
 
-	registry           *tracker.Registry
-	notifier           *notification.Notifier
-	trackers           *service.TrackerService
-	sources            *service.SourcesService
-	jobs               *service.JobsService
-	scheduler          *service.SchedulerService
-	notificationBroker *service.EventBroker[domain.Notification]
+	registry  *tracker.Registry
+	notifier  *notification.Notifier
+	trackers  *service.TrackerService
+	sources   *service.SourcesService
+	jobs      *service.JobsService
+	scheduler *service.SchedulerService
+	brokers   []domain.BrokerCloser
 }
 
 func New(ctx context.Context, cfg Config) (*App, error) {
@@ -166,7 +166,10 @@ func build(ctx context.Context, cfg Config, db *sql.DB, sender domain.Shoutrrr) 
 	if err != nil {
 		return nil, fmt.Errorf("start auth service: %w", err)
 	}
+
 	notificationBroker := service.NewEventBroker[domain.Notification]()
+	dataEventBroker := service.NewEventBroker[domain.DataEvent]()
+
 	jobsService := service.NewJobsService(jobsRepo, cfg.MinimumSyncFrequency)
 	quiService := service.NewQuiService(quiRepo, quiClient)
 	notifService := service.NewNotificationService(notificationRepo, sender, notificationBroker)
@@ -188,7 +191,7 @@ func build(ctx context.Context, cfg Config, db *sql.DB, sender domain.Shoutrrr) 
 	evaluator := service.NewEvaluatorService(automationService, actionDispatcher, dataPointRepo)
 	dataPointService := service.NewDataPointService(dataPointRepo, trackerService, evaluator, customMetricService, settingService, sourcesService, transactor)
 	targetService := service.NewTargetService(targetRepo, progressionService, trackerService, notifService)
-	ingestionService := service.NewIngestionService(trackerService, dataPointService, evaluator, groupService, customMetricService, targetService, notifService, sourcesRepo, transactor)
+	ingestionService := service.NewIngestionService(trackerService, dataPointService, evaluator, groupService, customMetricService, targetService, notifService, sourcesRepo, transactor, dataEventBroker)
 	syncService := service.NewSyncService(trackerService, dataPointService, clientFactory, ingestionService, sourcesRepo, credsService)
 	schedulerService := service.NewSchedulerService(jobsService, syncService, evaluator, targetService, automationService)
 	pathwaysService, err := service.NewPathwayService(defRegistry, progressionService)
@@ -200,7 +203,7 @@ func build(ctx context.Context, cfg Config, db *sql.DB, sender domain.Shoutrrr) 
 		cfg.Frontend,
 		handler.NewTrackerHandler(trackerService, dataPointService),
 		handler.NewCredentialHandler(credsService, trackerService),
-		handler.NewDataHandler(dataPointService, trackerService, ingestionService),
+		handler.NewDataHandler(dataPointService, trackerService, ingestionService, dataEventBroker),
 		handler.NewDefinitionsHandler(definitionsService),
 		handler.NewIconsHandler(iconsService),
 		handler.NewActionHandler(actionService, actionDispatcher),
@@ -223,16 +226,16 @@ func build(ctx context.Context, cfg Config, db *sql.DB, sender domain.Shoutrrr) 
 	}
 
 	return &App{
-		db:                 db,
-		handler:            router,
-		Auth:               auth,
-		registry:           defRegistry,
-		notifier:           notifier,
-		trackers:           trackerService,
-		sources:            sourcesService,
-		jobs:               jobsService,
-		scheduler:          schedulerService,
-		notificationBroker: notificationBroker,
+		db:        db,
+		handler:   router,
+		Auth:      auth,
+		registry:  defRegistry,
+		notifier:  notifier,
+		trackers:  trackerService,
+		sources:   sourcesService,
+		jobs:      jobsService,
+		scheduler: schedulerService,
+		brokers:   []domain.BrokerCloser{notificationBroker, dataEventBroker},
 	}, nil
 }
 
@@ -284,7 +287,9 @@ func (a *App) Start(ctx context.Context) error {
 }
 
 func (a *App) StopStreams() {
-	a.notificationBroker.Close()
+	for _, b := range a.brokers {
+		b.Close()
+	}
 }
 
 func (a *App) Close() error {

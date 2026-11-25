@@ -118,6 +118,7 @@ type testApp struct {
 	notificationRepo *repository.NotificationRepository
 
 	broker      *EventBroker[domain.Notification]
+	dataEvents  *EventBroker[domain.DataEvent]
 	settings    *SettingService
 	jobs        *JobsService
 	qui         *QuiService
@@ -193,6 +194,7 @@ func newTestApp(t *testing.T, opts ...appOption) *testApp {
 	}
 
 	a.broker = NewEventBroker[domain.Notification]()
+	a.dataEvents = NewEventBroker[domain.DataEvent]()
 	a.settings = NewSettingService(a.settingsRepo)
 	a.jobs = NewJobsService(a.jobsRepo, cfg.minSyncFrequency)
 	a.qui = NewQuiService(a.quiRepo, qui.NewQui(cfg.quiURL, cfg.quiKey))
@@ -220,7 +222,7 @@ func newTestApp(t *testing.T, opts ...appOption) *testApp {
 	a.evaluator = NewEvaluatorService(a.automations, dispatch, a.dataPointRepo)
 	a.dataPoints = NewDataPointService(a.dataPointRepo, a.trackers, a.evaluator, a.custom, a.settings, a.sources, a.transactor)
 	a.targets = NewTargetService(a.targetRepo, a.progression, a.trackers, a.notif)
-	a.ingestion = NewIngestionService(a.trackers, a.dataPoints, a.evaluator, a.groups, a.custom, a.targets, a.notif, a.sourcesRepo, a.transactor)
+	a.ingestion = NewIngestionService(a.trackers, a.dataPoints, a.evaluator, a.groups, a.custom, a.targets, a.notif, a.sourcesRepo, a.transactor, a.dataEvents)
 	a.sync = NewSyncService(a.trackers, a.dataPoints, a.factory, a.ingestion, a.sourcesRepo, a.creds)
 	a.scheduler = NewSchedulerService(a.jobs, a.sync, a.evaluator, a.targets, a.automations)
 	return a
