@@ -34,7 +34,7 @@ func TestShutdownEndsNotificationStream(t *testing.T) {
 	streamEnded := make(chan struct{})
 	go func() {
 		defer close(streamEnded)
-		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+ln.Addr().String()+"/api/notifications/stream", nil)
+		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+ln.Addr().String()+"/api/events", nil)
 		resp, err := http.DefaultClient.Do(req)
 		if err != nil {
 			return

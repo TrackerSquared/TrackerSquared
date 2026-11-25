@@ -8,27 +8,22 @@ import (
 	"strconv"
 
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
-	"github.com/TrackerSquared/TrackerSquared/internal/service"
 )
 
 type NotificationsHandler struct {
 	notificationsRepo  domain.NotificationRepository
-	notificationBroker *service.EventBroker[domain.Notification]
 }
 
 func NewNotificationsHandler(
 	notificationsRepo domain.NotificationRepository,
-	notificationBroker *service.EventBroker[domain.Notification],
 ) *NotificationsHandler {
 	return &NotificationsHandler{
 		notificationsRepo:  notificationsRepo,
-		notificationBroker: notificationBroker,
 	}
 }
 
 func (h *NotificationsHandler) RegisterRoutes(mux *MuxWithScope) {
 	mux.HandleFunc("GET /api/notifications", domain.NotificationsReadScope, h.getNotifications)
-	mux.HandleFunc("GET /api/notifications/stream", domain.NotificationsReadScope, h.streamNotifications)
 	mux.HandleFunc("PUT /api/notifications/{id}/read", domain.NotificationsWriteScope, h.setIsRead)
 	mux.HandleFunc("DELETE /api/notifications/{id}", domain.NotificationsWriteScope, h.deleteNotification)
 }
@@ -105,11 +100,4 @@ func (h *NotificationsHandler) deleteNotification(w http.ResponseWriter, r *http
 		return
 	}
 	w.WriteHeader(http.StatusAccepted)
-}
-
-func (h *NotificationsHandler) streamNotifications(w http.ResponseWriter, r *http.Request) {
-	clientChan := h.notificationBroker.Subscribe()
-	defer h.notificationBroker.Unsubscribe(clientChan)
-
-	stream(r.Context().Done(), w, clientChan)
 }

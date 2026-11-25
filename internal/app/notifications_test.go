@@ -149,7 +149,7 @@ func TestNotificationStream(t *testing.T) {
 
 	lines := make(chan string, 10)
 	go func() {
-		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, srv.URL+"/api/notifications/stream", nil)
+		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, srv.URL+"/api/events", nil)
 		resp, err := http.DefaultClient.Do(req)
 		if err != nil {
 			return
@@ -177,8 +177,8 @@ func TestNotificationStream(t *testing.T) {
 	for {
 		select {
 		case line := <-lines:
-			if !strings.Contains(line, `"title":"streamed"`) {
-				t.Errorf("stream line = %s, want the streamed notification", line)
+			if !strings.Contains(line, `"type":"notification"`) || !strings.Contains(line, `"title":"streamed"`) {
+				t.Errorf("stream line = %s, want a notification event carrying the streamed notification", line)
 			}
 			return
 		case <-tick.C:

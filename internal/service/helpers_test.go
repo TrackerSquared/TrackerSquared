@@ -117,8 +117,7 @@ type testApp struct {
 	prowlarrRepo     *repository.ProwlarrRepository
 	notificationRepo *repository.NotificationRepository
 
-	broker      *EventBroker[domain.Notification]
-	dataEvents  *EventBroker[domain.DataEvent]
+	events      *EventBroker[domain.Event]
 	settings    *SettingService
 	jobs        *JobsService
 	qui         *QuiService
@@ -193,12 +192,11 @@ func newTestApp(t *testing.T, opts ...appOption) *testApp {
 		notificationRepo: repository.NewNotificationRepository(db),
 	}
 
-	a.broker = NewEventBroker[domain.Notification]()
-	a.dataEvents = NewEventBroker[domain.DataEvent]()
+	a.events = NewEventBroker[domain.Event]()
 	a.settings = NewSettingService(a.settingsRepo)
 	a.jobs = NewJobsService(a.jobsRepo, cfg.minSyncFrequency)
 	a.qui = NewQuiService(a.quiRepo, qui.NewQui(cfg.quiURL, cfg.quiKey))
-	a.notif = NewNotificationService(a.notificationRepo, a.shoutrrr, a.broker)
+	a.notif = NewNotificationService(a.notificationRepo, a.shoutrrr, a.events)
 	a.custom = NewCustomMetricService(a.customRepo)
 	a.trackers = NewTrackerService(a.trackerRepo, a.credRepo, registry, a.jobs, a.sourcesRepo, a.automationRepo, transactor)
 	a.sources = NewSourcesService(a.sourcesRepo, a.dataPointRepo, a.settings, a.jobs, a.trackers, cfg.minSyncFrequency)
@@ -222,7 +220,7 @@ func newTestApp(t *testing.T, opts ...appOption) *testApp {
 	a.evaluator = NewEvaluatorService(a.automations, dispatch, a.dataPointRepo)
 	a.dataPoints = NewDataPointService(a.dataPointRepo, a.trackers, a.evaluator, a.custom, a.settings, a.sources, a.transactor)
 	a.targets = NewTargetService(a.targetRepo, a.progression, a.trackers, a.notif)
-	a.ingestion = NewIngestionService(a.trackers, a.dataPoints, a.evaluator, a.groups, a.custom, a.targets, a.notif, a.sourcesRepo, a.transactor, a.dataEvents)
+	a.ingestion = NewIngestionService(a.trackers, a.dataPoints, a.evaluator, a.groups, a.custom, a.targets, a.notif, a.sourcesRepo, a.transactor, a.events)
 	a.sync = NewSyncService(a.trackers, a.dataPoints, a.factory, a.ingestion, a.sourcesRepo, a.creds)
 	a.scheduler = NewSchedulerService(a.jobs, a.sync, a.evaluator, a.targets, a.automations)
 	return a

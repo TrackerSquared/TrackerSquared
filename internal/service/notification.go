@@ -10,20 +10,20 @@ import (
 )
 
 type NotificationService struct {
-	notificationRepo   domain.NotificationRepository
-	notifier           domain.Shoutrrr
-	notificationBroker *EventBroker[domain.Notification]
+	notificationRepo domain.NotificationRepository
+	notifier         domain.Shoutrrr
+	events           *EventBroker[domain.Event]
 }
 
 func NewNotificationService(
 	notificationRepo domain.NotificationRepository,
 	notifier domain.Shoutrrr,
-	notificationBroker *EventBroker[domain.Notification],
+	events *EventBroker[domain.Event],
 ) *NotificationService {
 	return &NotificationService{
-		notificationRepo:   notificationRepo,
-		notifier:           notifier,
-		notificationBroker: notificationBroker,
+		notificationRepo: notificationRepo,
+		notifier:         notifier,
+		events:           events,
 	}
 }
 
@@ -104,6 +104,6 @@ func (s *NotificationService) DispatchNotification(ctx context.Context, notifica
 		return err
 	}
 	s.notifier.Send(notification)
-	s.notificationBroker.Broadcast(notification)
+	s.events.Broadcast(domain.NewNotificationEvent(notification))
 	return nil
 }

@@ -20,20 +20,20 @@ type DataHandler struct {
 	dataPointService *service.DataPointService
 	trackerFinder    domain.TrackerFinder
 	ingestionService *service.IngestionService
-	dataEvents       *service.EventBroker[domain.DataEvent]
+	events           *service.EventBroker[domain.Event]
 }
 
 func NewDataHandler(
 	dataPointService *service.DataPointService,
 	trackerFinder domain.TrackerFinder,
 	ingestionService *service.IngestionService,
-	dataEvents *service.EventBroker[domain.DataEvent],
+	events *service.EventBroker[domain.Event],
 ) *DataHandler {
 	return &DataHandler{
 		dataPointService: dataPointService,
 		trackerFinder:    trackerFinder,
 		ingestionService: ingestionService,
-		dataEvents:       dataEvents,
+		events:           events,
 	}
 }
 
@@ -47,8 +47,6 @@ func (h *DataHandler) RegisterRoutes(mux *MuxWithScope) {
 	mux.HandleFunc("GET /api/data", domain.DataReadScope, h.getDataPoints)
 	mux.HandleFunc("GET /api/data/count", domain.DataReadScope, h.getCount)
 	mux.HandleFunc("POST /api/data/bulk", domain.DataWriteScope, h.bulkDataUpdate)
-
-	mux.HandleFunc("GET /api/data/events", domain.DataReadScope, h.streamDataEvents)
 }
 
 func (h *DataHandler) parseFilter(w http.ResponseWriter, r *http.Request) (*domain.DataPointFilter, error) {
@@ -238,7 +236,7 @@ func (h *DataHandler) addTrackerDataPoint(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	h.dataEvents.Broadcast(domain.NewDataEvent(tracker.Slug))
+	h.events.Broadcast(domain.NewDataEvent(tracker.Slug))
 
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -343,7 +341,7 @@ func (h *DataHandler) deleteDataPoint(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.dataEvents.Broadcast(domain.NewDataEvent(tracker.Slug))
+	h.events.Broadcast(domain.NewDataEvent(tracker.Slug))
 
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -415,7 +413,7 @@ func (h *DataHandler) updateDataPoint(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.dataEvents.Broadcast(domain.NewDataEvent(trackerSlug))
+	h.events.Broadcast(domain.NewDataEvent(trackerSlug))
 
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -507,15 +505,8 @@ func (h *DataHandler) bulkDataUpdate(w http.ResponseWriter, r *http.Request) {
 	for _, p := range points {
 		trackerSlugs[p.TrackerSlug] = struct{}{}
 	}
-	h.dataEvents.Broadcast(&domain.DataEvent{Trackers: slices.Collect(maps.Keys(trackerSlugs))})
+	h.events.Broadcast(&domain.Event{Type: domain.DataEvent, Trackers: slices.Collect(maps.Keys(trackerSlugs))})
 	sendJSON(w, http.StatusOK, struct {
 		Count int `json:"count"`
 	}{Count: count})
-}
-
-func (h *DataHandler) streamDataEvents(w http.ResponseWriter, r *http.Request) {
-	dataEventChan := h.dataEvents.Subscribe()
-	defer h.dataEvents.Unsubscribe(dataEventChan)
-
-	stream(r.Context().Done(), w, dataEventChan)
 }

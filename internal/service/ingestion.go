@@ -20,7 +20,7 @@ type IngestionService struct {
 	sourcesRepo      domain.SourcesRepository
 	recentIDs        *RecentIDs
 	transactor       domain.Transactor
-	dataEvents       *EventBroker[domain.DataEvent]
+	events       *EventBroker[domain.Event]
 }
 
 func NewIngestionService(
@@ -33,7 +33,7 @@ func NewIngestionService(
 	notifier domain.Notifier,
 	sourcesRepo domain.SourcesRepository,
 	transactor domain.Transactor,
-	dataEvents *EventBroker[domain.DataEvent],
+	events *EventBroker[domain.Event],
 ) *IngestionService {
 	return &IngestionService{
 		trackerService:   trackerService,
@@ -46,7 +46,7 @@ func NewIngestionService(
 		sourcesRepo:      sourcesRepo,
 		recentIDs:        NewRecentIDs(),
 		transactor:       transactor,
-		dataEvents:       dataEvents,
+		events:       events,
 	}
 }
 
@@ -160,7 +160,7 @@ func (s *IngestionService) IngestData(ctx context.Context, data *domain.TrackerD
 		s.notifier.DispatchNotification(ctx, s.getErrNotification(tracker, data.DataSource, "failed to run target evaluation"))
 	}
 
-	s.dataEvents.Broadcast(domain.NewDataEvent(dp.TrackerSlug))
+	s.events.Broadcast(domain.NewDataEvent(dp.TrackerSlug))
 	return nil
 }
 

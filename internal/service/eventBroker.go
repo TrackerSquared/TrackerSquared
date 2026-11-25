@@ -19,7 +19,7 @@ func NewEventBroker[T any]() *EventBroker[T] {
 func (b *EventBroker[T]) Subscribe() chan *T {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	ch := make(chan *T, 10)
+	ch := make(chan *T, 20)
 	if b.closed {
 		close(ch)
 		return ch

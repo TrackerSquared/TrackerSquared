@@ -18,16 +18,16 @@ import (
 // them. Whatever changed the data (an edit, a userscript, a sync), each committed change
 // announces each tracker it touched once, and a change that failed announces nothing.
 
-const dataEventsURL = "/api/data/events"
+const dataEventsURL = "/api/events"
 
 // quietFor is how long a test listens for events that shouldn't arrive, and how long it
 // waits for stragglers after the expected ones.
 const quietFor = 300 * time.Millisecond
 
-// openDataEvents connects to the data events stream and returns the events it delivers.
+// openDataEvents connects to the events stream and returns the events it delivers.
 // It returns once the response headers have arrived: the handler subscribes before it
 // writes them, so anything broadcast after this reaches the stream.
-func openDataEvents(e *testEnv) <-chan domain.DataEvent {
+func openDataEvents(e *testEnv) <-chan domain.Event {
 	e.t.Helper()
 	srv := httptest.NewServer(e.mux)
 	ctx, cancel := context.WithCancel(context.Background())
@@ -45,7 +45,7 @@ func openDataEvents(e *testEnv) <-chan domain.DataEvent {
 		e.t.Fatalf("data events content-type = %q, want text/event-stream", ct)
 	}
 
-	events := make(chan domain.DataEvent, 100)
+	events := make(chan domain.Event, 100)
 	go func() {
 		defer resp.Body.Close()
 		sc := bufio.NewScanner(resp.Body)
@@ -54,8 +54,13 @@ func openDataEvents(e *testEnv) <-chan domain.DataEvent {
 			if !ok {
 				continue
 			}
-			var ev domain.DataEvent
+			var ev domain.Event
 			if err := json.Unmarshal([]byte(data), &ev); err != nil {
+				continue
+			}
+			// The stream also carries notifications (a failed sync raises one); only
+			// data events matter here. An untyped event counts as not a data event.
+			if ev.Type != domain.DataEvent {
 				continue
 			}
 			events <- ev
@@ -65,8 +70,8 @@ func openDataEvents(e *testEnv) <-chan domain.DataEvent {
 }
 
 // collectEvents gathers what the stream delivers until it has been quiet for a while.
-func collectEvents(events <-chan domain.DataEvent) []domain.DataEvent {
-	var got []domain.DataEvent
+func collectEvents(events <-chan domain.Event) []domain.Event {
+	var got []domain.Event
 	for {
 		select {
 		case ev := <-events:
@@ -78,7 +83,7 @@ func collectEvents(events <-chan domain.DataEvent) []domain.DataEvent {
 }
 
 // assertAnnounced fails unless the events, together, name exactly these trackers, each once.
-func assertAnnounced(t *testing.T, events <-chan domain.DataEvent, want ...string) {
+func assertAnnounced(t *testing.T, events <-chan domain.Event, want ...string) {
 	t.Helper()
 	got := collectEvents(events)
 	var named []string
@@ -246,4 +251,39 @@ func TestDataEventsSyncAllAnnouncesSyncedTrackers(t *testing.T) {
 
 	assertStatus(t, e.do(http.MethodPost, "/api/trackers/sync", nil), http.StatusOK)
 	assertAnnounced(t, events, site.tracker.Slug)
+}
+
+// eventsStatusWithKey opens the events stream with an API key and returns the status.
+// The stream stays open on success, so the request is cancelled once headers arrive.
+func eventsStatusWithKey(e *keysEnv, key string) int {
+	e.t.Helper()
+	srv := httptest.NewServer(e.server)
+	defer srv.Close()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, srv.URL+dataEventsURL, nil)
+	req.Header.Set("Authorization", "Bearer "+key)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		e.t.Fatalf("open events with key: %v", err)
+	}
+	resp.Body.Close()
+	return resp.StatusCode
+}
+
+// The stream carries more than data (notifications too), so it has its own scope.
+func TestEventsStreamNeedsEventsScope(t *testing.T) {
+	e := newKeysEnv(t)
+
+	_, events := e.mustKey(domain.EventsReadScope)
+	if got := eventsStatusWithKey(e, events); got != http.StatusOK {
+		t.Errorf("events:read key status = %d, want 200", got)
+	}
+	for _, scope := range []domain.KeyScope{domain.DataReadScope, domain.NotificationsReadScope} {
+		_, key := e.mustKey(scope)
+		if got := eventsStatusWithKey(e, key); got != http.StatusForbidden {
+			t.Errorf("%s key status = %d, want 403", scope, got)
+		}
+	}
 }

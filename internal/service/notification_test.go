@@ -20,8 +20,8 @@ func (a *testApp) storedNotifications() []*domain.Notification {
 // A dispatched notification is stored, sent to the webhooks and pushed to every listener.
 func TestDispatchNotification(t *testing.T) {
 	a := newTestApp(t)
-	listener := a.broker.Subscribe()
-	defer a.broker.Unsubscribe(listener)
+	listener := a.events.Subscribe()
+	defer a.events.Unsubscribe(listener)
 
 	n := &domain.Notification{Type: domain.InfoNotif, Title: "hello", Message: "world"}
 	if err := a.notif.DispatchNotification(a.ctx, n); err != nil {
@@ -35,9 +35,10 @@ func TestDispatchNotification(t *testing.T) {
 		t.Errorf("webhook sends = %+v, want one", sent)
 	}
 	select {
-	case got := <-listener:
-		if got.Title != "hello" || got.ID != stored[0].ID {
-			t.Errorf("broadcast = %+v, want the stored notification", got)
+	case ev := <-listener:
+		got := ev.Notification
+		if got == nil || got.Title != "hello" || got.ID != stored[0].ID || len(ev.Trackers) != 0 {
+			t.Errorf("broadcast = %+v, want an event carrying only the stored notification", ev)
 		}
 	case <-time.After(time.Second):
 		t.Errorf("nothing broadcast")
@@ -52,8 +53,8 @@ func TestDispatchNotificationDeduplicates(t *testing.T) {
 	if err := a.notif.DispatchNotification(a.ctx, &domain.Notification{Type: domain.AlertNotif, Title: "first", DuplicationKey: &key}); err != nil {
 		t.Fatalf("first dispatch: %v", err)
 	}
-	listener := a.broker.Subscribe()
-	defer a.broker.Unsubscribe(listener)
+	listener := a.events.Subscribe()
+	defer a.events.Unsubscribe(listener)
 
 	if err := a.notif.DispatchNotification(a.ctx, &domain.Notification{Type: domain.AlertNotif, Title: "again", DuplicationKey: &key}); err != nil {
 		t.Errorf("duplicate dispatch = %v, want nil", err)

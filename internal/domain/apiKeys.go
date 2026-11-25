@@ -26,6 +26,7 @@ const (
 	DataWriteScope          KeyScope = "data:write"
 	DefinitionsReadScope    KeyScope = "definitions:read"
 	DefinitionsWriteScope   KeyScope = "definitions:write"
+	EventsReadScope         KeyScope = "events:read"
 	GroupsReadScope         KeyScope = "groups:read"
 	GroupsWriteScope        KeyScope = "groups:write"
 	IngestScope             KeyScope = "ingest:write"
@@ -61,6 +62,7 @@ func AllScopes() KeyScopes {
 		DataWriteScope:          {},
 		DefinitionsReadScope:    {},
 		DefinitionsWriteScope:   {},
+		EventsReadScope:         {},
 		GroupsReadScope:         {},
 		GroupsWriteScope:        {},
 		IngestScope:             {},

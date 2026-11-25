@@ -68,13 +68,13 @@ type App struct {
 
 	Auth *service.AuthService
 
-	registry  *tracker.Registry
-	notifier  *notification.Notifier
-	trackers  *service.TrackerService
-	sources   *service.SourcesService
-	jobs      *service.JobsService
-	scheduler *service.SchedulerService
-	brokers   []domain.BrokerCloser
+	registry    *tracker.Registry
+	notifier    *notification.Notifier
+	trackers    *service.TrackerService
+	sources     *service.SourcesService
+	jobs        *service.JobsService
+	scheduler   *service.SchedulerService
+	eventBroker *service.EventBroker[domain.Event]
 }
 
 func New(ctx context.Context, cfg Config) (*App, error) {
@@ -167,12 +167,11 @@ func build(ctx context.Context, cfg Config, db *sql.DB, sender domain.Shoutrrr) 
 		return nil, fmt.Errorf("start auth service: %w", err)
 	}
 
-	notificationBroker := service.NewEventBroker[domain.Notification]()
-	dataEventBroker := service.NewEventBroker[domain.DataEvent]()
+	eventBroker := service.NewEventBroker[domain.Event]()
 
 	jobsService := service.NewJobsService(jobsRepo, cfg.MinimumSyncFrequency)
 	quiService := service.NewQuiService(quiRepo, quiClient)
-	notifService := service.NewNotificationService(notificationRepo, sender, notificationBroker)
+	notifService := service.NewNotificationService(notificationRepo, sender, eventBroker)
 	customMetricService := service.NewCustomMetricService(customRepo)
 	trackerService := service.NewTrackerService(trackerRepo, credRepo, defRegistry, jobsService, sourcesRepo, automationRepo, transactor)
 	sourcesService := service.NewSourcesService(sourcesRepo, dataPointRepo, settingService, jobsService, trackerService, cfg.MinimumSyncFrequency)
@@ -191,7 +190,7 @@ func build(ctx context.Context, cfg Config, db *sql.DB, sender domain.Shoutrrr) 
 	evaluator := service.NewEvaluatorService(automationService, actionDispatcher, dataPointRepo)
 	dataPointService := service.NewDataPointService(dataPointRepo, trackerService, evaluator, customMetricService, settingService, sourcesService, transactor)
 	targetService := service.NewTargetService(targetRepo, progressionService, trackerService, notifService)
-	ingestionService := service.NewIngestionService(trackerService, dataPointService, evaluator, groupService, customMetricService, targetService, notifService, sourcesRepo, transactor, dataEventBroker)
+	ingestionService := service.NewIngestionService(trackerService, dataPointService, evaluator, groupService, customMetricService, targetService, notifService, sourcesRepo, transactor, eventBroker)
 	syncService := service.NewSyncService(trackerService, dataPointService, clientFactory, ingestionService, sourcesRepo, credsService)
 	schedulerService := service.NewSchedulerService(jobsService, syncService, evaluator, targetService, automationService)
 	pathwaysService, err := service.NewPathwayService(defRegistry, progressionService)
@@ -203,7 +202,7 @@ func build(ctx context.Context, cfg Config, db *sql.DB, sender domain.Shoutrrr) 
 		cfg.Frontend,
 		handler.NewTrackerHandler(trackerService, dataPointService),
 		handler.NewCredentialHandler(credsService, trackerService),
-		handler.NewDataHandler(dataPointService, trackerService, ingestionService, dataEventBroker),
+		handler.NewDataHandler(dataPointService, trackerService, ingestionService, eventBroker),
 		handler.NewDefinitionsHandler(definitionsService),
 		handler.NewIconsHandler(iconsService),
 		handler.NewActionHandler(actionService, actionDispatcher),
@@ -216,26 +215,27 @@ func build(ctx context.Context, cfg Config, db *sql.DB, sender domain.Shoutrrr) 
 		handler.NewSystemHandler(),
 		handler.NewGroupsHandler(groupsRepo, trackerService, progressionService),
 		handler.NewTargetsHandler(targetRepo, targetService, trackerService),
-		handler.NewNotificationsHandler(notificationRepo, notificationBroker),
+		handler.NewNotificationsHandler(notificationRepo),
 		handler.NewSourcesHandler(sourcesService, trackerService, syncService),
 		handler.NewPathwaysHandler(pathwaysService),
 		handler.NewAuthHandler(auth, cfg.AllowInsecureCookies),
+		handler.NewEventHandler(eventBroker),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("build router: %w", err)
 	}
 
 	return &App{
-		db:        db,
-		handler:   router,
-		Auth:      auth,
-		registry:  defRegistry,
-		notifier:  notifier,
-		trackers:  trackerService,
-		sources:   sourcesService,
-		jobs:      jobsService,
-		scheduler: schedulerService,
-		brokers:   []domain.BrokerCloser{notificationBroker, dataEventBroker},
+		db:          db,
+		handler:     router,
+		Auth:        auth,
+		registry:    defRegistry,
+		notifier:    notifier,
+		trackers:    trackerService,
+		sources:     sourcesService,
+		jobs:        jobsService,
+		scheduler:   schedulerService,
+		eventBroker: eventBroker,
 	}, nil
 }
 
@@ -287,9 +287,7 @@ func (a *App) Start(ctx context.Context) error {
 }
 
 func (a *App) StopStreams() {
-	for _, b := range a.brokers {
-		b.Close()
-	}
+	a.eventBroker.Close()
 }
 
 func (a *App) Close() error {
