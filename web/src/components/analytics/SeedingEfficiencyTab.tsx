@@ -1,4 +1,4 @@
-import { Fragment, useMemo } from "react";
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import type { TrackerWithStats, QueryRange } from "../../types/tracker";
 import { TrackerAvatar } from "../ui/TrackerAvatar";
@@ -17,7 +17,6 @@ import {
 import { nextSort } from "../../utils/tableSort";
 import { useUrlState } from "../../hooks/useUrlState";
 import { oneOfParam, storageKey, stringParam } from "../../utils/viewState";
-import { RangePills } from "../common/RangePills";
 import { SortableHeader } from "../common/SortableHeader";
 import { CHIP_CLASS } from "../ui/chipStyles";
 import { BufferIcon, CoinIcon, SearchIcon, UploadArrowIcon } from "../ui/icons";
@@ -30,10 +29,8 @@ interface SeedingEfficiencyTabProps {
     range?: QueryRange;
 }
 
-type Filter = "all" | "top" | "low";
 type SortColumn = "rank" | "name" | "seedsize" | "upload" | "bonus" | "buffer";
 
-const FILTER_PARAM = oneOfParam<Filter>(["all", "top", "low"]);
 const SORT_PARAM = oneOfParam<SortColumn>(["rank", "name", "seedsize", "upload", "bonus", "buffer"]);
 const DIR_PARAM = oneOfParam(["asc", "desc"]);
 const SORT_KEY = storageKey("analytics", "efficiency_sort");
@@ -67,7 +64,6 @@ const RANK_ICON_COLORS = {
     top_buffer: "tone-buffer text-tone-fg",
 } as const;
 
-const isTop = (m: EfficiencyMetric) => m.badges.some((b) => b.kind !== "low_yield");
 const isLow = (m: EfficiencyMetric) => m.badges.some((b) => b.kind === "low_yield");
 
 function formatMultiple(relative: number): string {
@@ -83,7 +79,6 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
     const rangeText = isCurrent ? "since tracking began" : `over ${range ? formatRangeLabel(range) : "the custom range"}`;
 
     // Kept in the URL; the sort is also remembered between visits.
-    const [filter, setFilter] = useUrlState("category", FILTER_PARAM, "all");
     const [searchQuery, setSearchQuery] = useUrlState("q", stringParam, "");
     const [sortColumn, setSortColumn] = useUrlState("sort", SORT_PARAM, "rank", { remember: SORT_KEY });
     const [sortDirection, setSortDirection] = useUrlState("dir", DIR_PARAM, "asc", { remember: DIR_KEY });
@@ -134,14 +129,11 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
     const topBuffer = leader("top_buffer");
     const lowYield = metrics.filter(isLow);
     const lowYieldSize = lowYield.reduce((sum, m) => sum + m.seedsize, 0);
-    const topCount = metrics.filter(isTop).length;
     const places = badgePlaces(metrics.filter((m) => m.rate != null).length);
     const badgePlacesNote = places > 1 ? `Top ${places} in each, numbered by place` : "Highest tracker in each";
 
-    const tableData = useMemo(() => {
+    const rows = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
-        // Search narrows the table. A filter doesn't: its trackers move to
-        // the top and the rest stay below, dimmed, so the table keeps its size.
         const list = metrics.filter(
             (m) => !q || m.tracker.name.toLowerCase().includes(q) || trackerLabel(m.tracker).toLowerCase().includes(q)
         );
@@ -163,17 +155,14 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
             }
         };
         const dir = sortDirection === "asc" ? 1 : -1;
-        const sorted = [...list].sort((a, b) => {
+        return [...list].sort((a, b) => {
             if (sortColumn === "name") return dir * a.tracker.name.localeCompare(b.tracker.name);
             const va = value(a);
             const vb = value(b);
             if (va == null || vb == null) return va == null ? (vb == null ? 0 : 1) : -1;
             return dir * (va - vb) || a.tracker.name.localeCompare(b.tracker.name);
         });
-        const matches = (m: EfficiencyMetric) => filter === "all" || (filter === "top" ? isTop(m) : isLow(m));
-        const highlighted = sorted.filter(matches);
-        return { rows: [...highlighted, ...sorted.filter((m) => !matches(m))], highlightedCount: highlighted.length };
-    }, [metrics, filter, searchQuery, sortColumn, sortDirection]);
+    }, [metrics, searchQuery, sortColumn, sortDirection]);
     const columnCount = hasBonus ? 7 : 6;
 
     const handleSort = (col: SortColumn) => {
@@ -181,12 +170,6 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
         setSortColumn(next.field);
         setSortDirection(next.direction);
     };
-
-    const filterOptions: { value: Filter; label: string; title: string }[] = [
-        { value: "all", label: `All (${metrics.length})`, title: "Every tracker that reports a seed size" },
-        { value: "top", label: `Top (${topCount})`, title: "Trackers leading a ranking" },
-        { value: "low", label: `Low yield (${lowYield.length})`, title: "Under a quarter of the median" },
-    ];
 
     const header = (col: SortColumn, label: string, title?: string, align: "left" | "right" = "right") => (
         <SortableHeader
@@ -232,9 +215,6 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                             ? `${lowYield.length} ${lowYield.length === 1 ? "tracker" : "trackers"} under ¼ of the median`
                             : "No tracker far below the rest"
                     }
-                    title="Show these trackers in the table"
-                    onClick={lowYield.length > 0 ? () => setFilter(filter === "low" ? "all" : "low") : undefined}
-                    isPressed={filter === "low"}
                 />
             </div>
 
@@ -243,20 +223,17 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                 title="Seeding efficiency"
                 subtitle={`Upload${combined ? " and bonus" : ""} earned per ${unit} seeded per day, ${rangeText}. Grades compare each tracker with the median of your trackers.`}
                 actions={
-                    <>
-                        <RangePills presets={filterOptions} value={filter} onChange={setFilter} />
-                        <div className="relative w-full sm:w-56">
-                            <input
-                                type="text"
-                                placeholder="Filter trackers…"
-                                aria-label="Filter trackers"
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                className={`${inputClass("sm")} w-full pl-8`}
-                            />
-                            <SearchIcon className="w-4 h-4 text-fg-subtle absolute left-2.5 top-2" />
-                        </div>
-                    </>
+                    <div className="relative w-full sm:w-56">
+                        <input
+                            type="text"
+                            placeholder="Filter trackers…"
+                            aria-label="Filter trackers"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className={`${inputClass("sm")} w-full pl-8`}
+                        />
+                        <SearchIcon className="w-4 h-4 text-fg-subtle absolute left-2.5 top-2" />
+                    </div>
                 }
             >
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-2xs text-fg-muted">
@@ -306,35 +283,12 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-line-subtle">
-                            {filter !== "all" && tableData.highlightedCount === 0 && tableData.rows.length > 0 && (
-                                <tr>
-                                    <td colSpan={columnCount} className="py-4 text-center text-fg-subtle">
-                                        No trackers in this group.
-                                    </td>
-                                </tr>
-                            )}
-                            {tableData.rows.length > 0 ? (
-                                tableData.rows.map((m, index) => {
+                            {rows.length > 0 ? (
+                                rows.map((m) => {
                                     const high = m.relative != null && m.relative >= 1.5;
                                     const low = isLow(m);
-                                    const dimmed = index >= tableData.highlightedCount;
                                     return (
-                                        <Fragment key={m.tracker.slug}>
-                                        {filter !== "all" && index === tableData.highlightedCount && (
-                                            <tr>
-                                                <td
-                                                    colSpan={columnCount}
-                                                    className="pt-4 pb-1.5 px-6 sm:px-7 text-3xs font-semibold uppercase tracking-wider text-fg-subtle"
-                                                >
-                                                    Other trackers
-                                                </td>
-                                            </tr>
-                                        )}
-                                        <tr
-                                            className={`hover:bg-muted transition ${
-                                                dimmed ? "opacity-50 hover:opacity-100" : ""
-                                            }`}
-                                        >
+                                        <tr key={m.tracker.slug} className="hover:bg-muted transition">
                                             <td className="py-3.5 pl-6 sm:pl-7 pr-3 font-mono font-bold text-fg-subtle">
                                                 {m.rank != null ? `#${m.rank}` : "—"}
                                             </td>
@@ -457,7 +411,6 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                                 )}
                                             </td>
                                         </tr>
-                                        </Fragment>
                                     );
                                 })
                             ) : (
