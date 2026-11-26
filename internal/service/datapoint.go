@@ -98,16 +98,13 @@ func (s *DataPointService) DeleteDataPointByTime(ctx context.Context, tracker *d
 	if err != nil {
 		return err
 	}
-	if !dpTime.Equal(tracker.LastSync) {
-		return nil
+	if dpTime.Equal(tracker.LastSync) {
+		if err = s.updateTrackerLatestSync(ctx, tracker.Slug); err != nil {
+			return err
+		}
 	}
 
-	err = s.updateTrackerLatestSync(ctx, tracker.Slug)
-	if err != nil {
-		return err
-	}
-	_, err = s.targetService.CheckTrackerTargets(ctx, tracker.Slug)
-	if err != nil {
+	if _, err = s.targetService.CheckTrackerTargets(ctx, tracker.Slug); err != nil {
 		return err
 	}
 	return nil
