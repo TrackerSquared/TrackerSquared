@@ -129,13 +129,23 @@ func (s *TargetService) GetTarget(ctx context.Context, targetID int64) (domain.T
 }
 
 func (s *TargetService) checkTarget(ctx context.Context, target *domain.Target) (bool, error) {
-	oldTarget := *target
-	_, err := s.getTarget(ctx, target)
+	progress, err := s.getTarget(ctx, target)
 	if err != nil {
 		return false, err
 	}
-	if target.IsCompleted != oldTarget.IsCompleted {
-		err := s.setTargetCompletion(ctx, target, target.IsCompleted)
+	isCompleted := false
+	for _, g := range progress.GroupProgression {
+		if g.IsMet {
+			isCompleted = true
+		}
+	}
+	for _, m := range progress.MilestoneProgression {
+		if m.IsMet {
+			isCompleted = true
+		}
+	}
+	if target.IsCompleted != isCompleted {
+		err := s.setTargetCompletion(ctx, target, isCompleted)
 		if err != nil {
 			return false, err
 		}
