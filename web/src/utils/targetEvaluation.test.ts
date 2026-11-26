@@ -8,7 +8,7 @@ const group = (name: string, tier: number, track: string, upload: number): Group
     tier,
     track,
     requirements: { upload },
-    progression: {},
+    remaining: {},
     is_met: false,
 });
 
@@ -60,5 +60,22 @@ describe("computeTargetProgress for an unlock", () => {
         const progress = computeTargetProgress(unlockTarget([]), undefined, stats(100));
         assert.equal(progress.group, undefined);
         assert.equal(progress.progressPct, 0);
+    });
+});
+
+describe("computeTargetProgress with the server's remaining requirements", () => {
+    it("treats a requirement the server still lists as unmet, even when local stats reach it", () => {
+        const g = { ...group("G", 3, "Upload", 100), remaining: { upload: 10 } };
+        const progress = computeTargetProgress(unlockTarget([g]), undefined, stats(100));
+        const upload = progress.criteriaItems.find((i) => i.key === "upload");
+        assert.equal(upload?.isMet, false);
+        assert.equal(upload?.diffText, "10 B needed");
+        assert.equal(progress.isAllMet, false);
+    });
+
+    it("treats a requirement left out of remaining as met once local stats reach it", () => {
+        const g = { ...group("G", 3, "Upload", 100), remaining: {} };
+        const upload = computeTargetProgress(unlockTarget([g]), undefined, stats(100)).criteriaItems.find((i) => i.key === "upload");
+        assert.equal(upload?.isMet, true);
     });
 });

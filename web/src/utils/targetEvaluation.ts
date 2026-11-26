@@ -82,7 +82,7 @@ export function computeTargetProgress(
   if (target.target_type === "user_group" || target.target_type === "unlock") {
     let bestPct = -1;
     for (const group of target.group_progression ?? []) {
-      const items = formatRequirementsList(group.requirements || {}, group.progression, currentStats, unitSystem);
+      const items = formatRequirementsList(group.requirements || {}, group.remaining, currentStats, unitSystem);
       const pct = overallPct(items, group.is_met);
       if (pct > bestPct) {
         bestPct = pct;
@@ -93,7 +93,7 @@ export function computeTargetProgress(
   } else if (target.target_type === "milestone" && milestoneProg) {
     criteriaItems = formatRequirementsList(
       milestoneProg.requirements || {},
-      milestoneProg.progression,
+      milestoneProg.remaining,
       currentStats,
       unitSystem
     );

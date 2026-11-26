@@ -69,7 +69,7 @@ export function UserGroupProgressionSection({
     if (!defGroups || defGroups.length === 0) return [];
     return defGroups.map((g) => ({
       ...g,
-      progression: {},
+      remaining: {},
       is_met: false,
     }));
   }, [progression, tracker.definition?.user_groups]);
@@ -174,7 +174,7 @@ export function UserGroupProgressionSection({
     if (!activeTargetGroup) return [];
     return formatRequirementsList(
       activeTargetGroup.requirements || {},
-      activeTargetGroup.progression,
+      activeTargetGroup.remaining,
       currentStats,
       settings.unitSystem
     );

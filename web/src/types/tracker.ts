@@ -82,14 +82,16 @@ export interface GroupEvent {
     timestamp: Date;
 }
 
+// What is still needed for a group or milestone: each unmet requirement and
+// how far short it is. A met requirement is left out.
 export interface GroupProgression extends UserGroup {
-    progression: Requirements;
+    remaining: Requirements;
     is_met: boolean;
     failed_to_check?: string[];
 }
 
 export interface MilestoneProgression extends Milestone {
-    progression: Requirements;
+    remaining: Requirements;
     is_met: boolean;
     failed_to_check?: string[];
 }

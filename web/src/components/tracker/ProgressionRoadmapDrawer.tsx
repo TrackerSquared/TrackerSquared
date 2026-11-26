@@ -287,7 +287,7 @@ export function ProgressionRoadmapDrawer({
         g.name,
         formatRequirementsList(
           g.requirements || {},
-          g.progression,
+          g.remaining,
           currentStats,
           settings.unitSystem
         )
