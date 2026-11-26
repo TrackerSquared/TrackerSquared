@@ -56,7 +56,6 @@ func (m *MuxWithScope) HandleFuncPublic(route string, handler func(w http.Respon
 func copDeny(w http.ResponseWriter, r *http.Request) {
 	slog.Warn("cross origin protection triggered", "method", r.Method, "path", r.URL.Path, "origin", r.Header.Get("Origin"))
 	httpError(w, http.StatusForbidden)
-	return
 }
 
 func httpError(w http.ResponseWriter, code int) {

@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"log/slog"
 	"slices"
 
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
@@ -73,9 +74,6 @@ func (s *TargetService) getTarget(ctx context.Context, target *domain.Target) (d
 		if err != nil {
 			return domain.TargetProgression{}, err
 		}
-		if target.IsCompleted != groupProgression.IsMet {
-			s.setTargetCompletion(ctx, target, groupProgression.IsMet)
-		}
 		return domain.TargetProgression{
 			Target:           *target,
 			GroupProgression: []domain.GroupProgression{groupProgression},
@@ -89,9 +87,6 @@ func (s *TargetService) getTarget(ctx context.Context, target *domain.Target) (d
 		if err != nil {
 			return domain.TargetProgression{}, err
 		}
-		if target.IsCompleted != progress.IsMet {
-			s.setTargetCompletion(ctx, target, progress.IsMet)
-		}
 		return domain.TargetProgression{
 			Target:               *target,
 			MilestoneProgression: []domain.MilestoneProgression{{Progression: progress, Milestone: milestone}},
@@ -102,14 +97,10 @@ func (s *TargetService) getTarget(ctx context.Context, target *domain.Target) (d
 			Target:           *target,
 			GroupProgression: []domain.GroupProgression{},
 		}
-		doesOneMeet := false
 		for _, group := range lowestGroups {
 			progress, err := s.progressionService.GetRequirementProgression(ctx, tracker, group.Requirements)
 			if err != nil {
 				return domain.TargetProgression{}, err
-			}
-			if progress.IsMet {
-				doesOneMeet = true
 			}
 			groupProgress := domain.GroupProgression{UserGroup: group, Progression: progress}
 			targetProgression.GroupProgression = append(targetProgression.GroupProgression, groupProgress)
@@ -121,9 +112,6 @@ func (s *TargetService) getTarget(ctx context.Context, target *domain.Target) (d
 				cmp.Compare(a.Name, b.Name),
 			)
 		})
-		if target.IsCompleted != doesOneMeet {
-			s.setTargetCompletion(ctx, target, doesOneMeet)
-		}
 		return targetProgression, nil
 	case domain.MetricTarget:
 		return domain.TargetProgression{}, fmt.Errorf("incorrect target type")
@@ -140,6 +128,22 @@ func (s *TargetService) GetTarget(ctx context.Context, targetID int64) (domain.T
 	return s.getTarget(ctx, target)
 }
 
+func (s *TargetService) checkTarget(ctx context.Context, target *domain.Target) (bool, error) {
+	oldTarget := *target
+	_, err := s.getTarget(ctx, target)
+	if err != nil {
+		return false, err
+	}
+	if target.IsCompleted != oldTarget.IsCompleted {
+		err := s.setTargetCompletion(ctx, target, target.IsCompleted)
+		if err != nil {
+			return false, err
+		}
+		return true, nil
+	}
+	return false, nil
+}
+
 func (s *TargetService) CheckTargets(ctx context.Context) ([]domain.Target, error) {
 	targets, err := s.targetRepo.List(ctx)
 	if err != nil {
@@ -147,13 +151,13 @@ func (s *TargetService) CheckTargets(ctx context.Context) ([]domain.Target, erro
 	}
 	changedTargets := []domain.Target{}
 	for _, target := range targets {
-		newTarget := *target
-		_, err := s.getTarget(ctx, &newTarget)
+		changed, err := s.checkTarget(ctx, target)
 		if err != nil {
-			return nil, err
+			slog.Error("failed to set target as completed", "target", target, "error", err)
+			continue
 		}
-		if newTarget.IsCompleted != target.IsCompleted {
-			changedTargets = append(changedTargets, newTarget)
+		if changed {
+			changedTargets = append(changedTargets, *target)
 		}
 	}
 	return changedTargets, nil
@@ -166,13 +170,13 @@ func (s *TargetService) CheckTrackerTargets(ctx context.Context, trackerSlug str
 	}
 	changedTargets := []domain.Target{}
 	for _, target := range targets {
-		newTarget := *target
-		_, err := s.getTarget(ctx, &newTarget)
+		changed, err := s.checkTarget(ctx, target)
 		if err != nil {
-			return nil, err
+			slog.Error("failed to set target as completed", "target", target, "error", err)
+			continue
 		}
-		if newTarget.IsCompleted != target.IsCompleted {
-			changedTargets = append(changedTargets, newTarget)
+		if changed {
+			changedTargets = append(changedTargets, *target)
 		}
 	}
 	return changedTargets, nil
