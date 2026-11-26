@@ -185,3 +185,32 @@ func (e *ingestEnv) addIngestTargetDefinition() {
 		},
 	})
 }
+
+// The GET response reports completion from live progress for every target type, even
+// before a check has stored it.
+func TestGetTargetsReportsLiveCompletion(t *testing.T) {
+	e := newTestEnv(t)
+	tr := e.targetTracker("tgt")
+	ids := map[string]int64{}
+	for _, body := range []map[string]any{
+		{"target_type": "user_group", "target_ref": "Power"},
+		{"target_type": "milestone", "target_ref": "Seeder"},
+		{"target_type": "unlock", "target_ref": "invites"},
+	} {
+		ids[body["target_type"].(string)] = e.createTarget(tr.Slug, body).ID
+	}
+	e.seedPoint(&domain.DataPoint{TrackerSlug: tr.Slug, Timestamp: ingestBase, DataSource: domain.APISource, Upload: new(int64(6000))})
+
+	for kind, id := range ids {
+		got := decodeJSON[domain.TargetProgression](t, e.do(http.MethodGet, targetURL(id), nil))
+		if !got.IsCompleted {
+			t.Errorf("%s target: is_completed = false, want true from live progress", kind)
+		}
+	}
+	all := decodeJSON[[]domain.TargetProgression](t, e.do(http.MethodGet, "/api/targets", nil))
+	for _, p := range all {
+		if !p.IsCompleted {
+			t.Errorf("GET /api/targets: %s target is_completed = false, want true", p.TargetType)
+		}
+	}
+}

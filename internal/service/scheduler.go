@@ -86,7 +86,7 @@ func (s *SchedulerService) runTargetJob(ctx context.Context) {
 	go func() {
 		_, err := s.targetService.CheckTargets(ctx)
 		if err != nil {
-			slog.Error("failed to check targets")
+			slog.Error("failed to check targets", "error", err)
 		}
 	}()
 }

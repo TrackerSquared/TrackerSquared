@@ -6,6 +6,7 @@
 
 - Add buffer ratio field to definition, use in all buffer calculations so buffer calculations are tracker specific and more correct. Previously, assumption of ratio in buffer calculation was 1.0.
 - Add event stream to allow frontend to auto update on data change
+- Add target job every hour, checks target completion
 
 ### Changed
 
@@ -18,6 +19,7 @@
 ### Fixed
 
 - Closest target would return from the API in a random order, and the frontend would always display the first one. Now the backend sorts before sending, and the frontend calculates which is closer.
+- `GET /api/targets` was not idempotent, it would set target completion in the DB and send notifications (if they were complete), this has been removed, it is now idempotent.
 
 ## [0.2.2] - 2026-11-21
 

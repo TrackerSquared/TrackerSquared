@@ -95,11 +95,9 @@ func (s *TargetService) getTarget(ctx context.Context, target *domain.Target) (d
 		}, nil
 	case domain.UnlockTarget:
 		lowestGroups := domain.GetLowestUnlockPerTrack(domain.UnlockType(target.TargetRef), tracker.Definition.UserGroups)
-		targetProgression := domain.TargetProgression{
-			Target:           *target,
-			GroupProgression: []domain.GroupProgression{},
-		}
 		target.IsCompleted = false
+
+		groupProgression := []domain.GroupProgression{}
 		for _, group := range lowestGroups {
 			progress, err := s.progressionService.GetRequirementProgression(ctx, tracker, group.Requirements)
 			if err != nil {
@@ -109,7 +107,11 @@ func (s *TargetService) getTarget(ctx context.Context, target *domain.Target) (d
 				target.IsCompleted = true
 			}
 			groupProgress := domain.GroupProgression{UserGroup: group, Progression: progress}
-			targetProgression.GroupProgression = append(targetProgression.GroupProgression, groupProgress)
+			groupProgression = append(groupProgression, groupProgress)
+		}
+		targetProgression := domain.TargetProgression{
+			Target:           *target,
+			GroupProgression: groupProgression,
 		}
 		slices.SortFunc(targetProgression.GroupProgression, func(a, b domain.GroupProgression) int {
 			return cmp.Or(
