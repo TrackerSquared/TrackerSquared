@@ -4,6 +4,7 @@
 
 ### Added
 
+- Add buffer ratio field to definition, use in all buffer calculations so buffer calculations are tracker specific and more correct. Previously, assumption of ratio in buffer calculation was 1.0.
 - Add event stream to allow frontend to auto update on data change
 
 ### Changed
