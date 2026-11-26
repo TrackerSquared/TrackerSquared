@@ -89,3 +89,35 @@ func TestDataPKConversions(t *testing.T) {
 		t.Errorf("ToDataPoints(nil) len = %d", len(got))
 	}
 }
+
+func TestDataPointBuffer(t *testing.T) {
+	const GiB = int64(1) << 30
+	cases := []struct {
+		name  string
+		dp    *DataPoint
+		ratio float64
+		want  *int64
+	}{
+		// LST's own example: 400 GiB up, 500 GiB down at 0.4 is 500 GiB.
+		{"at the buffer ratio", &DataPoint{Upload: new(400 * GiB), Download: new(500 * GiB)}, 0.4, new(500 * GiB)},
+		{"upload less download at 1.0", &DataPoint{Upload: new(int64(3000)), Download: new(int64(1000))}, 1, new(int64(2000))},
+		// A 0.3 ratio on a 0.4 site.
+		{"negative below the buffer ratio", &DataPoint{Upload: new(30 * GiB), Download: new(100 * GiB)}, 0.4, new(-25 * GiB)},
+		{"no upload", &DataPoint{Download: new(int64(1000))}, 0.4, nil},
+		{"no download", &DataPoint{Upload: new(int64(1000))}, 0.4, nil},
+		{"nil point", nil, 0.4, nil},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got := c.dp.Buffer(c.ratio)
+			switch {
+			case c.want == nil && got != nil:
+				t.Errorf("Buffer(%v) = %d, want nil", c.ratio, *got)
+			case c.want != nil && got == nil:
+				t.Errorf("Buffer(%v) = nil, want %d", c.ratio, *c.want)
+			case c.want != nil && *got != *c.want:
+				t.Errorf("Buffer(%v) = %d, want %d", c.ratio, *got, *c.want)
+			}
+		})
+	}
+}

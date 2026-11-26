@@ -13,26 +13,29 @@ type Env interface {
 	GetEnv(time.Time) (Env, error)
 }
 
-func NewEnv(data DataPoint, t time.Time, getData func(time.Time) (DataPoint, error)) Env {
+func NewEnv(data DataPoint, bufferRatio float64, t time.Time, getData func(time.Time) (DataPoint, error)) Env {
 	return &dataPointEnv{
-		data:    data,
-		time:    t,
-		getData: getData,
+		data:        data,
+		bufferRatio: bufferRatio,
+		time:        t,
+		getData:     getData,
 	}
 }
 
 func NewEmptyEnv() Env {
 	return &dataPointEnv{
-		data:    DataPoint{},
-		time:    time.Time{},
-		getData: func(t time.Time) (DataPoint, error) { return DataPoint{}, ErrNotFound },
+		data:        DataPoint{},
+		bufferRatio: 0.1,
+		time:        time.Time{},
+		getData:     func(t time.Time) (DataPoint, error) { return DataPoint{}, ErrNotFound },
 	}
 }
 
 type dataPointEnv struct {
-	data    DataPoint
-	time    time.Time
-	getData func(time.Time) (DataPoint, error)
+	data        DataPoint
+	bufferRatio float64
+	time        time.Time
+	getData     func(time.Time) (DataPoint, error)
 }
 
 func (e *dataPointEnv) GetEnv(t time.Time) (Env, error) {
@@ -41,9 +44,10 @@ func (e *dataPointEnv) GetEnv(t time.Time) (Env, error) {
 		return nil, err
 	}
 	return &dataPointEnv{
-		data:    data,
-		time:    e.time,
-		getData: e.getData,
+		data:        data,
+		bufferRatio: e.bufferRatio,
+		time:        e.time,
+		getData:     e.getData,
 	}, nil
 }
 
@@ -58,10 +62,12 @@ func (e *dataPointEnv) Metric(m Metric) (any, error) {
 		}
 		return float64(*e.data.Upload) / float64(*e.data.Download), nil
 	case Buffer:
-		if e.data.Upload == nil || e.data.Download == nil {
+		buffer := e.data.Buffer(e.bufferRatio)
+		if buffer == nil {
 			return false, ErrFieldMissing
 		}
-		return *e.data.Upload - *e.data.Download, nil
+		
+		return *buffer, nil
 	case BonusPoints:
 		if e.data.BonusPoints == nil {
 			return false, ErrFieldMissing

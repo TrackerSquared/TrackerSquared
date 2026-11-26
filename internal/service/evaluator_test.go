@@ -48,7 +48,7 @@ func (a *testApp) addAutomationFor(trackerSlug string, trigger domain.Trigger, c
 func (a *testApp) evaluate(dp *domain.DataPoint) int {
 	a.t.Helper()
 	before := len(a.dispatched.Actions())
-	if err := a.evaluator.EvaluateDataPoint(a.ctx, dp); err != nil {
+	if err := a.evaluator.EvaluateDataPoint(a.ctx, dp, a.mustTracker(dp.TrackerSlug)); err != nil {
 		a.t.Fatalf("EvaluateDataPoint: %v", err)
 	}
 	return len(a.dispatched.Actions()) - before
@@ -124,6 +124,64 @@ func TestEvaluatorMetricOperators(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// seedTrackerWithBufferRatio creates a tracker whose definition sets a buffer ratio.
+func (a *testApp) seedTrackerWithBufferRatio(slug string, ratio float64) *domain.Tracker {
+	a.t.Helper()
+	a.addDefinition(&domain.Definition{Slug: slug, Name: "tracker " + slug, DefaultURLs: []string{"https://" + slug + ".example"}, BufferRatio: &ratio})
+	return a.seedTracker(slug, true)
+}
+
+// Buffer is worked out at the tracker's buffer ratio: evalPoint at 0.4 is
+// 3000 / 0.4 - 1000 = 6500, not 2000.
+func TestEvaluatorBufferUsesTrackerBufferRatio(t *testing.T) {
+	cases := []struct {
+		trigger domain.Trigger
+		want    int
+	}{
+		{leaf(domain.Buffer, domain.Eq, "6500"), 1},
+		{leaf(domain.Buffer, domain.Gt, "2000"), 1},
+		{leaf(domain.Buffer, domain.Eq, "2000"), 0},
+	}
+	for _, c := range cases {
+		t.Run(string(c.trigger.Operator)+" "+*c.trigger.Amount, func(t *testing.T) {
+			a := newTestApp(t, withRecordingDispatcher())
+			tr := a.seedTrackerWithBufferRatio("lst", 0.4)
+			a.addAutomationFor(tr.Slug, c.trigger, 0)
+			if got := a.evaluate(evalPoint(tr.Slug)); got != c.want {
+				t.Errorf("dispatched %d, want %d", got, c.want)
+			}
+		})
+	}
+}
+
+// Each tracker's automations use that tracker's buffer ratio.
+func TestEvaluatorBufferRatioIsPerTracker(t *testing.T) {
+	a := newTestApp(t, withRecordingDispatcher())
+	lst := a.seedTrackerWithBufferRatio("lst", 0.4)
+	plain := a.seedTracker("plain", true)
+	a.addAutomationFor(lst.Slug, leaf(domain.Buffer, domain.Eq, "6500"), 0)
+	a.addAutomationFor(plain.Slug, leaf(domain.Buffer, domain.Eq, "2000"), 0)
+	if got := a.evaluate(evalPoint(lst.Slug)); got != 1 {
+		t.Errorf("lst at 0.4: dispatched %d, want 1", got)
+	}
+	// No buffer ratio in the definition means 1.0.
+	if got := a.evaluate(evalPoint(plain.Slug)); got != 1 {
+		t.Errorf("tracker without a buffer ratio: dispatched %d, want 1", got)
+	}
+}
+
+// A change in buffer compares both ends at the tracker's buffer ratio.
+func TestEvaluatorBufferChangeUsesTrackerBufferRatio(t *testing.T) {
+	a := newTestApp(t, withRecordingDispatcher())
+	tr := a.seedTrackerWithBufferRatio("lst", 0.4)
+	// Two days before: 2000 / 0.4 - 1000 = 4000; evalPoint is 6500, so up by 2500.
+	a.seedPoint(&domain.DataPoint{TrackerSlug: tr.Slug, Timestamp: baseTime.Add(-48 * time.Hour), DataSource: domain.APISource, Upload: new(int64(2000)), Download: new(int64(1000))})
+	a.addAutomationFor(tr.Slug, domain.Trigger{Operator: domain.Change, Amount: new("1d"), Triggers: domain.Triggers{leaf(domain.Buffer, domain.Eq, "2500")}}, 0)
+	if got := a.evaluate(evalPoint(tr.Slug)); got != 1 {
+		t.Errorf("dispatched %d, want 1 (buffer 4000 to 6500 at 0.4)", got)
 	}
 }
 

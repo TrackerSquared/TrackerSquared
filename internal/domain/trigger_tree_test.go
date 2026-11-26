@@ -172,7 +172,14 @@ func checkPoint() DataPoint {
 	return DataPoint{TrackerSlug: "t1", Timestamp: checkTime, DataSource: APISource, Upload: new(int64(3000)), Download: new(int64(1000)), BonusPoints: new(50.5), Tokens: new(7)}
 }
 
+// check evaluates trigger against dp at a buffer ratio of 1.0, so buffer is upload - download.
 func check(t *testing.T, trigger Trigger, dp DataPoint, data *fakeData) (bool, error) {
+	t.Helper()
+	return checkAt(t, trigger, dp, data, 1)
+}
+
+// checkAt evaluates trigger against dp with the tracker's buffer ratio.
+func checkAt(t *testing.T, trigger Trigger, dp DataPoint, data *fakeData, bufferRatio float64) (bool, error) {
 	t.Helper()
 	node, err := trigger.ToNode()
 	if err != nil {
@@ -182,7 +189,7 @@ func check(t *testing.T, trigger Trigger, dp DataPoint, data *fakeData) (bool, e
 	if data == nil {
 		data = &fakeData{}
 	}
-	return node.Check(NewEnv(dp, dp.Timestamp, data.get))
+	return node.Check(NewEnv(dp, bufferRatio, dp.Timestamp, data.get))
 }
 
 // "metric op amount" holds exactly when the point's value compares that way to the amount.
@@ -345,7 +352,7 @@ func TestCheckTriggerTime(t *testing.T) {
 			if err != nil {
 				t.Fatalf("ToNode: %v", err)
 			}
-			got, err := node.Check(NewEnv(DataPoint{TrackerSlug: "t1"}, c.now, (&fakeData{}).get))
+			got, err := node.Check(NewEnv(DataPoint{TrackerSlug: "t1"}, 1, c.now, (&fakeData{}).get))
 			if err != nil || got != c.want {
 				t.Errorf("Check at %v = %v, %v; want %v", c.now, got, err, c.want)
 			}
@@ -508,4 +515,40 @@ func TestCheckChangeOverOneMinute(t *testing.T) {
 			}
 		}
 	})
+}
+
+// Buffer is upload / buffer ratio - download, the tracker's own figure.
+func TestCheckBufferAtBufferRatio(t *testing.T) {
+	// checkPoint at 0.4: 3000 / 0.4 - 1000 = 6500.
+	cases := []struct {
+		trigger Trigger
+		want    bool
+	}{
+		{cmpLeaf(Buffer, Eq, "6500"), true},
+		{cmpLeaf(Buffer, Gt, "6499"), true},
+		{cmpLeaf(Buffer, Lt, "6500"), false},
+		// Not upload - download.
+		{cmpLeaf(Buffer, Eq, "2000"), false},
+	}
+	for _, c := range cases {
+		name := string(c.trigger.Operator) + " " + *c.trigger.Amount
+		t.Run(name, func(t *testing.T) {
+			got, err := checkAt(t, c.trigger, checkPoint(), nil, 0.4)
+			if err != nil || got != c.want {
+				t.Errorf("Check = %v, %v; want %v (point: upload 3000, download 1000, buffer ratio 0.4)", got, err, c.want)
+			}
+		})
+	}
+}
+
+// A change in buffer compares both ends at the tracker's buffer ratio.
+func TestCheckBufferChangeAtBufferRatio(t *testing.T) {
+	// Two days before: 2000 / 0.4 - 1000 = 4000. Now: 6500. Up by 2500.
+	data := &fakeData{points: []DataPoint{
+		{Timestamp: checkTime.Add(-48 * time.Hour), Upload: new(int64(2000)), Download: new(int64(1000))},
+	}}
+	got, err := checkAt(t, changeOf("1d", cmpLeaf(Buffer, Eq, "2500")), checkPoint(), data, 0.4)
+	if err != nil || !got {
+		t.Errorf("Check = %v, %v; want true (buffer 4000 to 6500 at 0.4)", got, err)
+	}
 }

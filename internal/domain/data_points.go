@@ -3,6 +3,7 @@ package domain
 import (
 	"context"
 	"fmt"
+	"math"
 	"time"
 )
 
@@ -30,12 +31,15 @@ func (d *DataPoint) Ratio() *float64 {
 	return &r
 }
 
-func (d *DataPoint) Buffer() *int64 {
+func (d *DataPoint) Buffer(bufferRatio float64) *int64 {
 	if d == nil || d.Upload == nil || d.Download == nil {
 		return nil
 	}
-	r := *d.Upload - *d.Download
-	return &r
+	if bufferRatio == 0 {
+		return nil
+	}
+	buffer := math.Round(float64(*d.Upload) / bufferRatio) - float64(*d.Download)
+	return new(int64(buffer))
 }
 
 func (d *DataPoint) ToUniqueStr() string {

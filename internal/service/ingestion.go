@@ -148,7 +148,7 @@ func (s *IngestionService) IngestData(ctx context.Context, data *domain.TrackerD
 		}
 		return err
 	}
-	err = s.evaluatorService.EvaluateDataPoint(ctx, dp)
+	err = s.evaluatorService.EvaluateDataPoint(ctx, dp, tracker)
 	if err != nil {
 		slog.Warn("automation evaluation failed to run during ingestion", "error", err)
 		s.notifier.DispatchNotification(ctx, s.getErrNotification(tracker, data.DataSource, "failed to run automation evaluation"))

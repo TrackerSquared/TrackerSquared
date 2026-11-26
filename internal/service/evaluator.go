@@ -45,7 +45,7 @@ func (s *EvaluatorService) runActions(ctx context.Context, actions domain.Action
 	return nil
 }
 
-func (s *EvaluatorService) runAutomation(ctx context.Context, automation domain.Automation, data domain.DataPoint, t time.Time) {
+func (s *EvaluatorService) runAutomation(ctx context.Context, automation domain.Automation, data domain.DataPoint, t time.Time, bufferRatio float64) {
 	if !automation.IsEnabled {
 		return
 	}
@@ -66,7 +66,7 @@ func (s *EvaluatorService) runAutomation(ctx context.Context, automation domain.
 		}
 		return *dp, nil
 	}
-	env := domain.NewEnv(data, t, getData)
+	env := domain.NewEnv(data, bufferRatio, t, getData)
 	shouldActionRun, err := automation.Trigger.Check(env)
 	if err != nil {
 		slog.Warn("automation evaluation skipped", "automation_id", automation.ID, "error", err)
@@ -95,19 +95,24 @@ func (s *EvaluatorService) runAutomation(ctx context.Context, automation domain.
 	}
 }
 
-func (s *EvaluatorService) EvaluateDataPoint(ctx context.Context, dataPoint *domain.DataPoint) error {
+func (s *EvaluatorService) EvaluateDataPoint(ctx context.Context, dataPoint *domain.DataPoint, tracker *domain.Tracker) error {
 	automations, err := s.automationService.GetTrackerAutomations(ctx, dataPoint.TrackerSlug)
 	if err != nil {
 		return err
 	}
 
+	bufferRatio := 1.0
+	if tracker.Definition.BufferRatio != nil {
+		bufferRatio = *tracker.Definition.BufferRatio
+	}
+
 	for _, automation := range automations {
-		s.runAutomation(ctx, *automation, *dataPoint, dataPoint.Timestamp)
+		s.runAutomation(ctx, *automation, *dataPoint, dataPoint.Timestamp, bufferRatio)
 	}
 
 	return nil
 }
 
 func (s *EvaluatorService) RunTimeAutomation(ctx context.Context, automation domain.Automation, time time.Time, trackerSlug string) {
-	s.runAutomation(ctx, automation, domain.DataPoint{TrackerSlug: trackerSlug}, time)
+	s.runAutomation(ctx, automation, domain.DataPoint{TrackerSlug: trackerSlug}, time, 1)
 }
