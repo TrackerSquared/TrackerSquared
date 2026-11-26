@@ -279,7 +279,14 @@ func (a *App) Start(ctx context.Context) error {
 			delete(allSources, t.Slug)
 		}
 	}
-	a.jobs.SetupSyncJobs(ctx, allSources)
+	err = a.jobs.SetupSyncJobs(ctx, allSources)
+	if err != nil {
+		return err
+	}
+	err = a.jobs.SetupTargetJob(ctx)
+	if err != nil {
+		return err
+	}
 
 	go a.scheduler.Start(ctx)
 	slog.Info("scheduler started")

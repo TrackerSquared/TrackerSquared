@@ -80,6 +80,34 @@ func (s *JobsService) SetupSyncJobs(ctx context.Context, allSources map[string][
 	return nil
 }
 
+func (s *JobsService) SetupTargetJob(ctx context.Context) error {
+	jobs, err := s.jobsRepo.GetJobs(ctx)
+	if err != nil {
+		return err
+	}
+	for _, j := range jobs {
+		if j.Category == domain.TargetJob {
+			s.Remove(ctx, j.ID)
+		}
+	}
+
+	cooldownSeconds := int64(60 * 60)
+	lastRun := time.Time{}
+	nextRun := time.Now().UTC()
+
+	err = s.AddJob(ctx, &domain.Job{
+		Category: domain.TargetJob,
+		LastRun:         lastRun,
+		NextRun:         nextRun,
+		CooldownSeconds: cooldownSeconds,
+	})
+	if err != nil {
+		slog.Error("failed to add target job", "error", err)
+		return err
+	}
+	return nil
+}
+
 func (s *JobsService) AddSyncJob(ctx context.Context, trackerSlug string, source domain.Source) error {
 	if source.Source != domain.APISource && source.Source != domain.QuiSource {
 		return nil
