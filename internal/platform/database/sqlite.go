@@ -43,7 +43,7 @@ func runMigrations(db *sql.DB) error {
 }
 
 func NewDatabase(dbPath string) (*sql.DB, error) {
-	dsn := filepath.Join(dbPath, "app.db") + "?_journal_mode=WAL&_busy_timeout=5000&_synchronous=NORMAL&_cache_size=-64000&_foreign_keys=ON"
+	dsn := filepath.Join(dbPath, "app.db") + "?_journal_mode=WAL&_busy_timeout=5000&_synchronous=NORMAL&_pragma=cache_size(-64000)&_foreign_keys=ON"
 
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
