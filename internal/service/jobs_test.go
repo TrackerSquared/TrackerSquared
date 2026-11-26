@@ -182,3 +182,38 @@ func TestRemoveTrackerSyncJobs(t *testing.T) {
 		t.Errorf("t2 jobs = %v, want 1", j)
 	}
 }
+
+// SetupTargetJob leaves exactly one hourly target job that is due now, however many times
+// it runs, and leaves other jobs alone.
+func TestSetupTargetJob(t *testing.T) {
+	a := newTestApp(t)
+	if err := a.jobs.AddJob(a.ctx, &domain.Job{Category: domain.AutomationJob, Payload: domain.JobPayload{"automation_id": "1"}, NextRun: baseTime, CooldownSeconds: 60}); err != nil {
+		t.Fatalf("AddJob: %v", err)
+	}
+	for i := range 2 {
+		before := time.Now().UTC()
+		if err := a.jobs.SetupTargetJob(a.ctx); err != nil {
+			t.Fatalf("SetupTargetJob (call %d): %v", i+1, err)
+		}
+		jobs, err := a.jobs.GetJobs(a.ctx)
+		if err != nil {
+			t.Fatalf("GetJobs: %v", err)
+		}
+		var targetJobs []*domain.Job
+		for _, j := range jobs {
+			if j.Category == domain.TargetJob {
+				targetJobs = append(targetJobs, j)
+			}
+		}
+		if len(targetJobs) != 1 {
+			t.Fatalf("call %d: target jobs = %d, want 1", i+1, len(targetJobs))
+		}
+		if targetJobs[0].CooldownSeconds != 3600 {
+			t.Errorf("call %d: target job cooldown = %d, want 3600", i+1, targetJobs[0].CooldownSeconds)
+		}
+		assertNear(t, "target job next_run", targetJobs[0].NextRun, before, time.Now().UTC())
+	}
+	if n := a.rowCount("scheduled_jobs", "category = ?", domain.AutomationJob); n != 1 {
+		t.Errorf("automation jobs = %d, want 1 (kept)", n)
+	}
+}

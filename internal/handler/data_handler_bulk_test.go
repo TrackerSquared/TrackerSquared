@@ -48,7 +48,9 @@ func setupBulk(t *testing.T) *bulkEnv {
 	transactor := repository.NewTransactor(db)
 	dpRepo := repository.NewDataPointRepository(db, transactor)
 	trackerSvc := service.NewTrackerService(repository.NewTrackerRepository(db), nil, registry, nil, nil, nil, transactor)
-	dpSvc := service.NewDataPointService(dpRepo, trackerSvc, nil, nil, nil, nil, transactor)
+	// no targets exist here, so the target check after each change has nothing to evaluate
+	targetSvc := service.NewTargetService(repository.NewTargetRepository(db), nil, trackerSvc, nil)
+	dpSvc := service.NewDataPointService(dpRepo, trackerSvc, nil, nil, nil, nil, transactor, targetSvc)
 
 	mux := http.NewServeMux()
 	NewDataHandler(dpSvc, nil, nil, service.NewEventBroker[domain.Event]()).RegisterRoutes(&MuxWithScope{mux, asSession, http.NewCrossOriginProtection()})

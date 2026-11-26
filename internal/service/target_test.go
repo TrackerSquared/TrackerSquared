@@ -2,6 +2,7 @@ package service
 
 import (
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+	"github.com/TrackerSquared/TrackerSquared/internal/platform/units"
 	"slices"
 	"testing"
 	"time"
@@ -155,5 +156,73 @@ func TestUnlockTargetUsesLowestGroup(t *testing.T) {
 	}
 	if !a.storedTarget(targets["unlock"].ID).IsCompleted {
 		t.Errorf("unlock target not completed with Power reached (Elite not)")
+	}
+}
+
+// A target that is only waiting on account age completes when the targets are checked,
+// with no new data. This is what the hourly target job relies on.
+func TestCheckTargetsCompletesAccountAgeWithoutNewData(t *testing.T) {
+	a := newTestApp(t)
+	age := units.Duration((30 * 24 * time.Hour).Seconds())
+	a.addDefinition(&domain.Definition{
+		Slug: "age", Name: "Age tracker", DefaultURLs: []string{"https://age.example"},
+		Milestones: []domain.Milestone{{Name: "Veteran", Requirements: domain.Requirements{AccountAge: &age}}},
+	})
+	tr := a.seedTracker("age", true)
+	a.seedPoint(&domain.DataPoint{TrackerSlug: tr.Slug, Timestamp: baseTime, DataSource: domain.APISource, Upload: new(int64(1))})
+	target := &domain.Target{TrackerSlug: tr.Slug, TargetType: domain.MilestoneTarget, TargetRef: "Veteran"}
+	if err := a.targetRepo.Create(a.ctx, target); err != nil {
+		t.Fatalf("create target: %v", err)
+	}
+
+	setJoin := func(d time.Time) {
+		t.Helper()
+		tr.JoinDate = &d
+		if err := a.trackers.UpdateTracker(a.ctx, tr); err != nil {
+			t.Fatalf("UpdateTracker: %v", err)
+		}
+	}
+
+	setJoin(time.Now().UTC().Add(-29 * 24 * time.Hour))
+	if _, err := a.targets.CheckTargets(a.ctx); err != nil {
+		t.Fatalf("CheckTargets: %v", err)
+	}
+	if a.storedTarget(target.ID).IsCompleted {
+		t.Fatalf("target completed at 29 days, want not yet")
+	}
+
+	// time passes: the account is now old enough, no data was added
+	setJoin(time.Now().UTC().Add(-31 * 24 * time.Hour))
+	changed, err := a.targets.CheckTargets(a.ctx)
+	if err != nil {
+		t.Fatalf("CheckTargets: %v", err)
+	}
+	if got := changedIDs(changed); !slices.Equal(got, []int64{target.ID}) {
+		t.Errorf("changed targets = %v, want [%d]", got, target.ID)
+	}
+	if !a.storedTarget(target.ID).IsCompleted {
+		t.Errorf("account age target not completed by CheckTargets")
+	}
+}
+
+// One target that cannot be evaluated does not stop the others from being checked.
+func TestCheckTargetsSkipsBrokenTarget(t *testing.T) {
+	a, tr, targets := targetFixture(t)
+	broken := &domain.Target{TrackerSlug: tr.Slug, TargetType: domain.UserGroupTarget, TargetRef: "No Such Group"}
+	if err := a.targetRepo.Create(a.ctx, broken); err != nil {
+		t.Fatalf("create broken target: %v", err)
+	}
+	a.seedPoint(&domain.DataPoint{TrackerSlug: tr.Slug, Timestamp: baseTime.Add(time.Hour), DataSource: domain.APISource, BonusPoints: new(200.0)})
+
+	for name, check := range map[string]func() ([]domain.Target, error){
+		"all":     func() ([]domain.Target, error) { return a.targets.CheckTargets(a.ctx) },
+		"tracker": func() ([]domain.Target, error) { return a.targets.CheckTrackerTargets(a.ctx, tr.Slug) },
+	} {
+		if _, err := check(); err != nil {
+			t.Errorf("%s: err = %v, want the broken target skipped", name, err)
+		}
+	}
+	if !a.storedTarget(targets["milestone"].ID).IsCompleted {
+		t.Errorf("milestone target not completed alongside a broken target")
 	}
 }
