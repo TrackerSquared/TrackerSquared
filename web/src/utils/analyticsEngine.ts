@@ -12,6 +12,7 @@ import { trackerColors } from "./theme";
 import { DATA_SOURCES } from "./sources";
 import { calculateEffectiveBuffer, calculateReserveBuffer, calculateRedeemableBonus, checkExchangeLimits } from "./bonusConversion";
 import { trackerLabel } from "./trackers";
+import { bufferRatioOf, uploadAsBuffer } from "./buffer";
 
 // Share metrics that measure a change over the range rather than a level.
 const DELTA_SHARE_METRICS: ReadonlySet<ShareMetric> = new Set([
@@ -81,14 +82,13 @@ export function calculatePortfolioShares(
             if (isSupported && uploadConversion) {
                 const bpDelta = stats.delta.bonus_points ?? null;
                 if (bpDelta != null) {
-                    const theoretical = calculateReserveBuffer(bpDelta, uploadConversion);
+                    // Points earned, as buffer at the site's buffer ratio, within its limit.
+                    const ratio = bufferRatioOf(tracker.definition);
+                    const theoretical = uploadAsBuffer(calculateReserveBuffer(bpDelta, uploadConversion), ratio);
                     const limits = checkExchangeLimits({
                         upload: stats.current.upload,
                         download: stats.current.download,
-                        buffer: (stats.current.upload != null && stats.current.download != null)
-                            ? stats.current.upload - stats.current.download
-                            : null,
-                    }, uploadConversion.limits, 1);
+                    }, uploadConversion.limits, ratio);
 
                     if (limits.isBlocked) {
                         rawVal = 0;

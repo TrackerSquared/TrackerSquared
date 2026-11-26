@@ -1,7 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { fleetSeries } from "./fleetSeries.ts";
-import type { BonusConversionTarget, Stats, TrackerDataPoint } from "../types/tracker";
+import type { Stats, TrackerDataPoint } from "../types/tracker";
+import type { BufferContext } from "./buffer.ts";
 
 const HOUR = 3600_000;
 const FROM = Date.parse("2026-11-01T00:00:00Z");
@@ -105,7 +106,7 @@ describe("fleetSeries", () => {
 
   it("adds converted bonus points to buffer, per tracker, for effectiveBuffer", () => {
     // 1 point buys 10 bytes on tracker 1; tracker 2 has no conversion.
-    const targets = new Map<string, BonusConversionTarget>([["t1", { tiers: [{ points: 10, value: 100 }] }]]);
+    const contexts = new Map<string, BufferContext>([["t1", { bufferRatio: 1, conversion: { tiers: [{ points: 10, value: 100 }] } }]]);
     const series = fleetSeries(
       [
         dp("t1", 0, { upload: 300, download: 100, bonus_points: 5 }),
@@ -116,8 +117,34 @@ describe("fleetSeries", () => {
       HOUR,
       FROM,
       noBaseline,
-      targets
+      contexts
     );
     assert.deepEqual(values(series), [200 + 50 + 40, 200 + 200 + 40]);
+  });
+
+  it("adds up each tracker's buffer at its own buffer ratio", () => {
+    const contexts = new Map<string, BufferContext>([
+      ["t1", { bufferRatio: 0.4 }],
+      ["t2", { bufferRatio: 1 }],
+    ]);
+    const series = fleetSeries(
+      [dp("t1", 0, { upload: 40, download: 60 }), dp("t2", 0, { upload: 50, download: 10 })],
+      "buffer",
+      HOUR,
+      FROM,
+      noBaseline,
+      contexts
+    );
+    // t1: 40 / 0.4 - 60 = 40; t2: 40.
+    assert.deepEqual(values(series), [80]);
+  });
+
+  it("counts converted bonus at the tracker's buffer ratio", () => {
+    const contexts = new Map<string, BufferContext>([
+      ["t1", { bufferRatio: 0.4, conversion: { tiers: [{ points: 1, value: 4 }] } }],
+    ]);
+    const series = fleetSeries([dp("t1", 0, { upload: 0, download: 0, bonus_points: 10 })], "effectiveBuffer", HOUR, FROM, noBaseline, contexts);
+    // 10 points is 40 of upload, worth 100 of buffer.
+    assert.deepEqual(values(series), [100]);
   });
 });

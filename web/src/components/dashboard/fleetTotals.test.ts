@@ -6,7 +6,12 @@ import type { Stats, TrackerWithStats } from "../../types/tracker";
 const EMPTY: Stats = { upload: null, download: null, bonus_points: null, seeding: null };
 
 let nextId = 1;
-function tws(previous: Partial<Stats>, current: Partial<Stats>, tiers?: { points: number; value: number }[]): TrackerWithStats {
+function tws(
+  previous: Partial<Stats>,
+  current: Partial<Stats>,
+  tiers?: { points: number; value: number }[],
+  bufferRatio?: number
+): TrackerWithStats {
   const id = nextId++;
   const prev = { ...EMPTY, ...previous };
   const cur = { ...EMPTY, ...current };
@@ -20,7 +25,10 @@ function tws(previous: Partial<Stats>, current: Partial<Stats>, tiers?: { points
       join_date: null,
       is_active: true,
       last_sync: new Date(0),
-      definition: tiers ? ({ bonus_conversion: { upload: { tiers } } } as never) : undefined,
+      definition: {
+        ...(tiers ? { bonus_conversion: { upload: { tiers } } } : {}),
+        ...(bufferRatio != null ? { buffer_ratio: bufferRatio } : {}),
+      } as never,
     },
     stats: {
       start: new Date(0),
@@ -41,6 +49,29 @@ describe("sumFleet", () => {
     ]);
     assert.deepEqual([t.upload, t.download, t.buffer], [170, 65, 105]);
     assert.deepEqual([t.uploadDelta, t.downloadDelta, t.bufferDelta], [60, 10, 50]);
+  });
+
+  it("adds up each tracker's buffer at its own buffer ratio", () => {
+    const t = sumFleet([
+      // 1.0: 100 now, 50 at the start.
+      tws({ upload: 100, download: 50 }, { upload: 150, download: 50 }),
+      // 0.4: 200 now, 100 at the start.
+      tws({ upload: 60, download: 50 }, { upload: 100, download: 50 }, undefined, 0.4),
+    ]);
+    assert.equal(t.buffer, 300);
+    assert.equal(t.bufferDelta, 150);
+    // Not the fleet's upload over one ratio less its download.
+    assert.notEqual(t.buffer, t.upload - t.download);
+  });
+
+  it("counts bonus as buffer at each tracker's buffer ratio", () => {
+    const t = sumFleet([
+      tws({ upload: 0, download: 0, bonus_points: 0 }, { upload: 0, download: 0, bonus_points: 10 }, [{ points: 1, value: 4 }], 0.4),
+    ]);
+    // 10 points is 40 of upload, worth 100 of buffer.
+    assert.equal(t.bonusBuffer, 100);
+    assert.equal(t.bonusBufferDelta, 100);
+    assert.equal(t.effectiveBuffer, 100);
   });
 
   it("works out the fleet ratio now and at the start of the range", () => {

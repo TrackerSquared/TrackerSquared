@@ -1,6 +1,7 @@
-import type { BonusConversionTarget, QueryRange, Stats, TrackerDataPoint } from "../types/tracker";
+import type { QueryRange, Stats, TrackerDataPoint } from "../types/tracker";
 import type { HistoryUnit } from "../components/tracker/historyMetrics";
 import { calculateEffectiveBuffer } from "./bonusConversion.ts";
+import { bufferOf, type BufferContext } from "./buffer.ts";
 
 // The metrics the Trends tab charts. "buffer" includes bonus points when the
 // combine setting is on, with "raw_buffer" then offered for the plain figure.
@@ -140,20 +141,21 @@ function merge(known: Known, p: Partial<Stats>): Known {
 
 export interface TrendOptions {
     combineBonusAndBuffer: boolean;
-    // Each tracker's bonus-to-upload conversion, for "buffer" when combined.
-    targets?: Map<string, BonusConversionTarget>;
+    // Each tracker's buffer ratio and bonus-to-upload conversion (see
+    // bufferContexts); a tracker missing from it is worked out at 1.0.
+    contexts?: Map<string, BufferContext>;
 }
 
 // One tracker's value of a metric from what's known of it, or null.
-export function trackerValue(known: Known, metric: TrendMetricKey, target: BonusConversionTarget | undefined, combine: boolean): number | null {
+export function trackerValue(known: Known, metric: TrendMetricKey, ctx: BufferContext, combine: boolean): number | null {
     const { upload, download } = known;
     switch (metric) {
         case "raw_buffer":
-            return upload == null || download == null ? null : upload - download;
+            return bufferOf(upload, download, ctx.bufferRatio);
         case "buffer": {
-            if (upload == null || download == null) return null;
-            const raw = upload - download;
-            return combine ? calculateEffectiveBuffer(raw, known.bonus_points, target, 1, { upload, download }) : raw;
+            const raw = bufferOf(upload, download, ctx.bufferRatio);
+            if (raw == null || !combine) return raw;
+            return calculateEffectiveBuffer(raw, known.bonus_points, ctx.conversion, ctx.bufferRatio, { upload, download });
         }
         case "ratio":
             return upload == null || download == null || download <= 0 ? null : upload / download;
@@ -241,12 +243,13 @@ export function buildTrendSeries(
     metric: TrendMetricKey,
     resolution: TrendResolution,
     baseline: Map<string, Partial<Stats>>,
-    { combineBonusAndBuffer, targets = new Map() }: TrendOptions
+    { combineBonusAndBuffer, contexts = new Map() }: TrendOptions
 ): TrendSeries {
     const wanted = new Set(trackerSlugs);
     const def = TREND_METRICS[metric];
     const fields = SOURCE_FIELDS[metric];
-    const valueOf = (id: string, known: Known) => trackerValue(known, metric, targets.get(id), combineBonusAndBuffer);
+    const valueOf = (id: string, known: Known) =>
+        trackerValue(known, metric, contexts.get(id) ?? { bufferRatio: 1 }, combineBonusAndBuffer);
     // Changes in a total can be shared out over time; a ratio or an
     // average can't, so those keep the change where it was seen.
     const spread = def.fleet === "sum";

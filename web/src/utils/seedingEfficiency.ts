@@ -1,6 +1,7 @@
 import type { Tracker, TrackerWithStats } from "../types/tracker";
 import type { UnitSystemOption } from "../types/settings";
 import { calculateReserveBuffer } from "./bonusConversion.ts";
+import { bufferRatioOf, uploadAsBuffer } from "./buffer.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -38,16 +39,20 @@ export interface EfficiencyMetric {
     uploadDelta: number | null;
     downloadDelta: number | null;
     bpDelta: number | null;
-    // Bonus points earned, as upload buffer; null without a conversion rate.
-    bonusBuffer: number | null;
-    // Upload, plus bonus buffer when they're combined. Download isn't
-    // taken off: this is what the tracker earned, not what was spent.
+    // Bonus points earned, as the upload they'd buy; null without a conversion rate.
+    bonusUpload: number | null;
+    // Upload, plus bonus upload when they're combined, as buffer at the
+    // tracker's buffer ratio. Download isn't taken off: this is what the
+    // tracker earned, not what was spent.
     bufferGained: number | null;
     // bufferGained minus download.
     netBuffer: number | null;
     // Bytes earned per size unit seeded per day.
     uploadRate: number | null;
     bonusRate: number | null;
+    // Buffer gained per size unit seeded per day. Shown and sorted on, but
+    // the grade and rank use rate, which is in upload.
+    bufferRate: number | null;
     // The rate the grade and rank use: upload, plus bonus when combined.
     rate: number | null;
     // rate divided by the baseline rate.
@@ -130,16 +135,19 @@ export function calculateSeedingEfficiency(
         const downloadDelta = stats.delta.download ?? null;
         const bpDelta = stats.delta.bonus_points ?? null;
         const conversion = tracker.definition?.bonus_conversion?.upload;
-        const bonusBuffer = conversion && bpDelta != null ? calculateReserveBuffer(bpDelta, conversion) : null;
+        const bonusUpload = conversion && bpDelta != null ? calculateReserveBuffer(bpDelta, conversion) : null;
 
         const perUnitPerDay = (bytes: number | null) =>
             bytes == null || days <= 0 ? null : Math.max(0, bytes) / (averageSeedsize / sizeUnit) / days;
         const uploadRate = perUnitPerDay(uploadDelta);
-        const bonusRate = perUnitPerDay(bonusBuffer);
+        const bonusRate = perUnitPerDay(bonusUpload);
         const rate = uploadRate == null ? null : uploadRate + (combineBonusAndBuffer ? bonusRate ?? 0 : 0);
 
-        const bufferGained = uploadDelta == null ? null : uploadDelta + (combineBonusAndBuffer ? bonusBuffer ?? 0 : 0);
+        const ratio = bufferRatioOf(tracker.definition);
+        const bufferGained =
+            uploadDelta == null ? null : uploadAsBuffer(uploadDelta + (combineBonusAndBuffer ? bonusUpload ?? 0 : 0), ratio);
         const netBuffer = bufferGained == null || downloadDelta == null ? null : bufferGained - downloadDelta;
+        const bufferRate = perUnitPerDay(bufferGained);
 
         metrics.push({
             tracker,
@@ -151,11 +159,12 @@ export function calculateSeedingEfficiency(
             uploadDelta,
             downloadDelta,
             bpDelta,
-            bonusBuffer,
+            bonusUpload,
             bufferGained,
             netBuffer,
             uploadRate,
             bonusRate,
+            bufferRate,
             rate,
             relative: null,
             rank: null,
@@ -194,7 +203,7 @@ export function calculateSeedingEfficiency(
                 .slice(0, places)
                 .forEach((m, i) => m.badges.unshift({ kind, rank: i + 1 }));
         };
-        award("top_buffer", (m) => m.bufferGained);
+        award("top_buffer", (m) => m.bufferRate);
         award("top_bonus", (m) => m.bonusRate);
         award("top_upload", (m) => m.uploadRate);
     }

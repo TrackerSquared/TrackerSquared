@@ -1,8 +1,10 @@
 import type { TrackerWithStats } from "../../types/tracker";
 import { calculateEffectiveBuffer, calculateReserveBuffer } from "../../utils/bonusConversion.ts";
+import { bufferOf, bufferRatioOf, uploadAsBuffer } from "../../utils/buffer.ts";
 
 // Fleet-wide totals for the summary: current values and their change over the
-// range. A tracker missing a starting value counts as unchanged.
+// range. A tracker missing a starting value counts as unchanged. Buffer is the
+// sum of each tracker's buffer at its own buffer ratio.
 export interface FleetTotals {
   upload: number;
   download: number;
@@ -55,15 +57,18 @@ export function sumFleet(trackersWithStats: TrackerWithStats[]): FleetTotals {
     t.downloadDelta += stats.delta.download ?? 0;
     t.bonusPointsDelta += stats.delta.bonus_points ?? 0;
 
+    const ratio = bufferRatioOf(tracker.definition);
     const uploadTarget = tracker.definition?.bonus_conversion?.upload;
-    const curBonusBuf = calculateReserveBuffer(curBP, uploadTarget);
+    const curBonusBuf = uploadAsBuffer(calculateReserveBuffer(curBP, uploadTarget), ratio);
     t.bonusBuffer += curBonusBuf;
-    t.bonusBufferDelta += curBonusBuf - calculateReserveBuffer(prevBP, uploadTarget);
+    t.bonusBufferDelta += curBonusBuf - uploadAsBuffer(calculateReserveBuffer(prevBP, uploadTarget), ratio);
 
-    const curRealBuf = curUp - curDown;
-    const prevRealBuf = prevUp - prevDown;
-    const curEff = calculateEffectiveBuffer(curRealBuf, curBP, uploadTarget, 1, { upload: curUp, download: curDown }) ?? curRealBuf;
-    const prevEff = calculateEffectiveBuffer(prevRealBuf, prevBP, uploadTarget, 1, { upload: prevUp, download: prevDown }) ?? prevRealBuf;
+    const curRealBuf = bufferOf(curUp, curDown, ratio) ?? 0;
+    const prevRealBuf = bufferOf(prevUp, prevDown, ratio) ?? 0;
+    t.buffer += curRealBuf;
+    t.bufferDelta += bufferOf(stats.delta.upload ?? 0, stats.delta.download ?? 0, ratio) ?? 0;
+    const curEff = calculateEffectiveBuffer(curRealBuf, curBP, uploadTarget, ratio, { upload: curUp, download: curDown }) ?? curRealBuf;
+    const prevEff = calculateEffectiveBuffer(prevRealBuf, prevBP, uploadTarget, ratio, { upload: prevUp, download: prevDown }) ?? prevRealBuf;
     t.effectiveBuffer += curEff;
     t.effectiveBufferDelta += curEff - prevEff;
 
@@ -86,8 +91,6 @@ export function sumFleet(trackersWithStats: TrackerWithStats[]): FleetTotals {
   t.avgSeedtime = mean(seedtimes);
   t.avgSeedtimeDelta = mean(seedtimeChanges);
 
-  t.buffer = t.upload - t.download;
-  t.bufferDelta = t.uploadDelta - t.downloadDelta;
   t.ratio = t.download > 0 ? t.upload / t.download : null;
   const prevDownload = t.download - t.downloadDelta;
   t.previousRatio = prevDownload > 0 ? (t.upload - t.uploadDelta) / prevDownload : null;

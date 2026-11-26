@@ -10,7 +10,7 @@ import {
 import { useSettings } from "../../context/SettingsContext";
 import type { SourceBreakdown } from "../../types/analytics";
 import { SOURCE_FILL_CLASSES, SOURCE_LABELS } from "../../utils/sources";
-import { calculateReserveBuffer } from "../../utils/bonusConversion";
+import { sumFleet } from "../dashboard/fleetTotals";
 import { trackerLabel } from "../../utils/trackers";
 import { rangeLabel as formatRangeLabel } from "../../utils/ranges";
 import { Card } from "../ui/Card";
@@ -134,8 +134,6 @@ export function FleetSummaryDeck({
 
         let totalBonusPoints = 0;
         let totalBonusPointsDelta = 0;
-        let totalBonusBuffer = 0;
-        let totalBonusBufferDelta = 0;
         let bpReportingCount = 0;
         const bpMissing: string[] = [];
 
@@ -144,6 +142,8 @@ export function FleetSummaryDeck({
 
         const activeTrackers = trackersWithStats.filter((t) => t.tracker.is_active);
         const totalActive = activeTrackers.length;
+        // Buffer is each tracker's at its own buffer ratio, added up.
+        const fleet = sumFleet(activeTrackers);
 
         for (const { tracker, stats } of activeTrackers) {
             const trackerName = trackerLabel(tracker);
@@ -173,19 +173,11 @@ export function FleetSummaryDeck({
                     seedingMissing.push(trackerName);
                 }
 
-                // Bonus Points & Converted Buffer
+                // Bonus Points
                 if (stats.current.bonus_points != null && stats.current.bonus_points >= 0) {
                     totalBonusPoints += stats.current.bonus_points;
                     totalBonusPointsDelta += stats.delta.bonus_points ?? 0;
                     bpReportingCount++;
-
-                    const uploadTarget = tracker.definition?.bonus_conversion?.upload;
-                    if (uploadTarget) {
-                        totalBonusBuffer += calculateReserveBuffer(stats.current.bonus_points, uploadTarget);
-                        if (stats.delta.bonus_points != null) {
-                            totalBonusBufferDelta += calculateReserveBuffer(stats.delta.bonus_points, uploadTarget);
-                        }
-                    }
                 } else {
                     bpMissing.push(trackerName);
                 }
@@ -202,10 +194,12 @@ export function FleetSummaryDeck({
             }
         }
 
-        const totalBuffer = totalUpload - totalDownload;
-        const totalBufferDelta = totalUploadDelta - totalDownloadDelta;
-        const totalCombinedBuffer = totalBuffer + totalBonusBuffer;
-        const totalCombinedBufferDelta = totalBufferDelta + totalBonusBufferDelta;
+        const totalBuffer = fleet.buffer;
+        const totalBufferDelta = fleet.bufferDelta;
+        const totalBonusBuffer = fleet.bonusBuffer;
+        const totalBonusBufferDelta = fleet.bonusBufferDelta;
+        const totalCombinedBuffer = fleet.effectiveBuffer;
+        const totalCombinedBufferDelta = fleet.effectiveBufferDelta;
 
         const globalRatio = formatRatio(totalUpload, totalDownload);
         const periodRatio =
@@ -256,7 +250,7 @@ export function FleetSummaryDeck({
         let seedsizeDelta = 0;
         let seedingDelta = 0;
         let bonusDelta = 0;
-        let bonusBufferDelta = 0;
+        const fleet = sumFleet(trackersWith7dStats.filter((t) => t.tracker.is_active));
 
         for (const { tracker, stats } of trackersWith7dStats) {
             if (!tracker.is_active) continue;
@@ -266,15 +260,11 @@ export function FleetSummaryDeck({
                 seedsizeDelta += stats.delta.seedsize ?? 0;
                 seedingDelta += stats.delta.seeding ?? 0;
                 bonusDelta += stats.delta.bonus_points ?? 0;
-
-                const uploadTarget = tracker.definition?.bonus_conversion?.upload;
-                if (uploadTarget && stats.delta.bonus_points != null) {
-                    bonusBufferDelta += calculateReserveBuffer(stats.delta.bonus_points, uploadTarget);
-                }
             }
         }
-        const bufferDelta = uploadDelta - downloadDelta;
-        const combinedBufferDelta = bufferDelta + bonusBufferDelta;
+        const bufferDelta = fleet.bufferDelta;
+        const bonusBufferDelta = fleet.bonusBufferDelta;
+        const combinedBufferDelta = fleet.effectiveBufferDelta;
         const ratio =
             uploadDelta === 0 && downloadDelta === 0 ? { ratio: 0, text: "—" } : formatRatio(uploadDelta, downloadDelta);
 

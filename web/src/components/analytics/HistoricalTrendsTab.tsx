@@ -18,7 +18,8 @@ import {
     Tooltip,
     ReferenceLine,
 } from "recharts";
-import type { BonusConversionTarget, QueryRange, Stats, TrackerWithStats } from "../../types/tracker";
+import type { QueryRange, Stats, TrackerWithStats } from "../../types/tracker";
+import { bufferContexts } from "../../utils/buffer";
 import { useUrlState } from "../../hooks/useUrlState";
 import { useStoredState } from "../../hooks/useStoredState";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -174,22 +175,15 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
     // it fades in and its series wipe in (chart-reveal in index.css).
     const chartKey = `${metric}|${view}|${dataMode}|${shownRange}`;
 
-    const targets = useMemo(() => {
-        const map = new Map<string, BonusConversionTarget>();
-        for (const { tracker } of activeTrackers) {
-            const target = tracker.definition?.bonus_conversion?.upload;
-            if (target) map.set(tracker.slug, target);
-        }
-        return map;
-    }, [activeTrackers]);
+    const contexts = useMemo(() => bufferContexts(activeTrackers.map((t) => t.tracker)), [activeTrackers]);
     const trackerSlugs = useMemo(() => activeTrackers.map((t) => t.tracker.slug), [activeTrackers]);
 
     const series = useMemo(() => {
         const baseline = new Map<string, Partial<Stats>>();
         // Current has no start, so there's nothing before the first point.
         if (range !== "all") for (const { tracker, stats } of activeTrackers) if (stats) baseline.set(tracker.slug, stats.previous);
-        return buildTrendSeries(points ?? [], trackerSlugs, metric, resolution, baseline, { combineBonusAndBuffer: combined, targets });
-    }, [points, activeTrackers, trackerSlugs, metric, resolution, range, combined, targets]);
+        return buildTrendSeries(points ?? [], trackerSlugs, metric, resolution, baseline, { combineBonusAndBuffer: combined, contexts });
+    }, [points, activeTrackers, trackerSlugs, metric, resolution, range, combined, contexts]);
 
     // The same length of time just before this range, for the fleet view's
     // comparison line. Current has no length, so it has none.
@@ -203,9 +197,9 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
     });
     const prevByBucket = useMemo(() => {
         if (!showPrev || !prevQuery.data) return null;
-        const prev = buildTrendSeries(prevQuery.data, trackerSlugs, metric, resolution, new Map(), { combineBonusAndBuffer: combined, targets });
+        const prev = buildTrendSeries(prevQuery.data, trackerSlugs, metric, resolution, new Map(), { combineBonusAndBuffer: combined, contexts });
         return new Map(prev.buckets.map((b) => [b.timestamp, b]));
-    }, [showPrev, prevQuery.data, trackerSlugs, metric, resolution, combined, targets]);
+    }, [showPrev, prevQuery.data, trackerSlugs, metric, resolution, combined, contexts]);
 
     const rows: Row[] = useMemo(
         () =>

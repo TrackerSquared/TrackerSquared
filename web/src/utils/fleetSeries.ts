@@ -1,5 +1,6 @@
-import type { BonusConversionTarget, Stats, TrackerDataPoint } from "../types/tracker";
+import type { Stats, TrackerDataPoint } from "../types/tracker";
 import { calculateEffectiveBuffer } from "./bonusConversion.ts";
+import { bufferOf, type BufferContext } from "./buffer.ts";
 
 // "effectiveBuffer" is buffer plus bonus points converted to upload at each
 // tracker's best rate, as the summary shows it when the two are combined.
@@ -16,28 +17,30 @@ interface Known {
   bonus: number | null;
 }
 
-function valueOf(known: Known, metric: FleetMetric, target: BonusConversionTarget | undefined): number | null {
+// A tracker missing from the contexts is worked out at 1.0 with no conversion.
+const PLAIN: BufferContext = { bufferRatio: 1 };
+
+function valueOf(known: Known, metric: FleetMetric, ctx: BufferContext): number | null {
   switch (metric) {
     case "upload":
       return known.upload;
     case "bonus":
       return known.bonus;
     case "buffer":
-      return known.upload == null || known.download == null ? null : known.upload - known.download;
+      return bufferOf(known.upload, known.download, ctx.bufferRatio);
     case "effectiveBuffer":
-      if (known.upload == null || known.download == null) return null;
-      return calculateEffectiveBuffer(known.upload - known.download, known.bonus, target, 1, {
+      return calculateEffectiveBuffer(bufferOf(known.upload, known.download, ctx.bufferRatio), known.bonus, ctx.conversion, ctx.bufferRatio, {
         upload: known.upload,
         download: known.download,
       });
   }
 }
 
-function sum(state: Map<string, Known>, metric: FleetMetric, targets: Map<string, BonusConversionTarget>): number | null {
+function sum(state: Map<string, Known>, metric: FleetMetric, contexts: Map<string, BufferContext>): number | null {
   let total = 0;
   let any = false;
   for (const [id, known] of state) {
-    const v = valueOf(known, metric, targets.get(id));
+    const v = valueOf(known, metric, contexts.get(id) ?? PLAIN);
     if (v == null) continue;
     total += v;
     any = true;
@@ -56,15 +59,16 @@ function sum(state: Map<string, Known>, metric: FleetMetric, targets: Map<string
 // Buckets are `bucketMs` wide, counted from the Unix epoch, matching how the
 // server downsamples. A bucket's point sits at its newest datapoint's time.
 //
-// `targets` holds each tracker's bonus-to-upload conversion, used only for
-// "effectiveBuffer"; a tracker without one counts its plain buffer.
+// `contexts` holds each tracker's buffer ratio and bonus-to-upload conversion
+// (see bufferContexts), used for the buffer metrics; a tracker without a
+// conversion counts its plain buffer.
 export function fleetSeries(
   points: TrackerDataPoint[],
   metric: FleetMetric,
   bucketMs: number,
   from: number,
   baseline: Map<string, Partial<Stats>>,
-  targets: Map<string, BonusConversionTarget> = new Map()
+  contexts: Map<string, BufferContext> = new Map()
 ): FleetPoint[] {
   const state = new Map<string, Known>();
   for (const [id, b] of baseline) {
@@ -72,7 +76,7 @@ export function fleetSeries(
   }
 
   const series: FleetPoint[] = [];
-  const start = sum(state, metric, targets);
+  const start = sum(state, metric, contexts);
   if (start != null) series.push({ timestamp: from, value: start });
 
   const sorted = [...points].sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
@@ -91,7 +95,7 @@ export function fleetSeries(
       });
       newest = p.timestamp.getTime();
     }
-    const total = sum(state, metric, targets);
+    const total = sum(state, metric, contexts);
     if (total != null) series.push({ timestamp: Math.max(newest, from), value: total });
   }
   return series;

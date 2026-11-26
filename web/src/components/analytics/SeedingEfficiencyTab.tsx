@@ -144,7 +144,7 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
     );
     const { metrics, untracked, median, baseline, baselineKind, sizeUnit } = result;
     const baseWord = baselineKind === "target" ? "target" : "median";
-    const hasBonus = metrics.some((m) => m.bonusBuffer != null);
+    const hasBonus = metrics.some((m) => m.bonusUpload != null);
 
     const signed = (bytes: number) =>
         `${bytes > 0 ? "+" : bytes < 0 ? "-" : ""}${bytesToString(Math.abs(bytes), units)}`;
@@ -208,7 +208,7 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
     const rankingNames = {
         top_upload: `Top upload ${perText}`,
         top_bonus: `Top bonus ${perText}`,
-        top_buffer: "Most buffer gained",
+        top_buffer: `Top buffer gained ${perText}`,
     } as const;
 
     const place = (rank: number) => (rank === 1 ? "Highest" : `${rank === 2 ? "2nd" : "3rd"} highest`);
@@ -220,7 +220,7 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
             case "top_bonus":
                 return `${place(b.rank)} for bonus: ${earned(m.bonusRate)}, ${rangeText}`;
             case "top_buffer":
-                return `${place(b.rank)} for buffer gained: ${signed(m.bufferGained ?? 0)}, ${rangeText}`;
+                return `${place(b.rank)} for buffer gained: ${earned(m.bufferRate)}, ${rangeText}`;
             case "low_yield":
                 return `Under a quarter of the ${baseWord} ${combined ? "upload and bonus" : "upload"} ${perText}`;
         }
@@ -262,7 +262,7 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                 case "bonus":
                     return m.bonusRate;
                 case "buffer":
-                    return m.bufferGained;
+                    return m.bufferRate;
                 case "name":
                     return null;
             }
@@ -282,15 +282,18 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
         m.seedsizeAveraged
             ? `Averaged with the start of the range: ${bytesToString(m.averageSeedsize, units)}. Rates are per this.`
             : "No seed size at the start of the range, so rates are per the current one.";
-    // What Buffer Gained would come to per period at the range's pace, and
-    // what was downloaded against it.
+    // What Buffer Gained would come to per period at the range's pace, how
+    // long the upload earned takes to match the seed size, and what was
+    // downloaded against it.
     const bufferTitle = (m: EfficiencyMetric) => {
         const lines: string[] = [];
         if (m.bufferGained != null && m.days > 0) {
             const perPeriod = (m.bufferGained / m.days) * periodDays;
             let line = `At this rate: ${signed(perPeriod)} / ${period}`;
-            if (perPeriod > 0) {
-                const n = m.seedsize / perPeriod;
+            // Seed size is matched by upload, not by buffer.
+            const uploadPerPeriod = (((m.uploadDelta ?? 0) + (m.bonusUpload ?? 0)) / m.days) * periodDays;
+            if (uploadPerPeriod > 0) {
+                const n = m.seedsize / uploadPerPeriod;
                 line += ` · earns its seed size in ${formatCount(n)} ${period}${n === 1 ? "" : "s"}, if the seed size stays the same`;
             }
             lines.push(line);
@@ -339,10 +342,10 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                     />
                 )}
                 <StatCard
-                    label="Most buffer gained"
+                    label={cardLabel("buffer gained")}
                     icon={<span className={RANK_ICON_COLORS.top_buffer}>{RANK_ICONS.top_buffer}</span>}
-                    value={topBuffer ? signed(topBuffer.bufferGained ?? 0) : "—"}
-                    detail={topBuffer ? `${topBuffer.tracker.name}, ${rangeText}` : "No buffer gained in this range"}
+                    value={topBuffer ? amount(topBuffer.bufferRate ?? 0) : "—"}
+                    detail={topBuffer?.tracker.name ?? "No buffer gained in this range"}
                 />
                 <StatCard
                     label="Seed size on low yield"
@@ -471,6 +474,7 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                 <SortableHeader
                                     field="rank"
                                     label="#"
+                                    title={`Ranked by ${combined ? "upload plus bonus" : "upload"} ${perText}, the rate the grade uses`}
                                     sortField={sortColumn}
                                     sortDirection={sortDirection}
                                     onSort={handleSort}
@@ -479,9 +483,13 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                 {header("name", "Tracker", undefined, "left")}
                                 {header("seedsize", "Seed Size")}
                                 {header("upload", "Upload", `Uploaded ${rangeText}, and ${perText}`)}
-                                {hasBonus && header("bonus", "Bonus Buffer", `Bonus points earned ${rangeText} as upload buffer, and ${perText}`)}
+                                {hasBonus && header("bonus", "Bonus Upload", `Bonus points earned ${rangeText} as the upload they'd buy, and ${perText}`)}
                                 {combined &&
-                                    header("buffer", "Buffer Gained", `Upload plus bonus buffer, ${rangeText}. Download isn't taken off; hover a value for the net.`)}
+                                    header(
+                                        "buffer",
+                                        "Buffer Gained",
+                                        `Upload plus bonus upload ${rangeText}, as buffer at each tracker's buffer ratio, and ${perText}. Download isn't taken off; hover a value for the net. Rank and grade use upload and bonus, not buffer.`
+                                    )}
                                 <th scope="col" className="py-3 px-3 pr-6 sm:pr-7 text-center w-20 whitespace-nowrap">
                                     Grade
                                 </th>
@@ -563,14 +571,14 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                             {hasBonus && (
                                                 <td className="py-3.5 px-3 text-right whitespace-nowrap">
                                                     <div className="font-mono font-bold text-warning-fg">
-                                                        {m.bonusBuffer != null && m.bonusBuffer > 0
-                                                            ? `+${bytesToString(m.bonusBuffer, units)}`
+                                                        {m.bonusUpload != null && m.bonusUpload > 0
+                                                            ? `+${bytesToString(m.bonusUpload, units)}`
                                                             : m.bpDelta != null && m.bpDelta > 0
                                                             ? `+${Math.round(m.bpDelta).toLocaleString()} BP`
                                                             : "—"}
                                                     </div>
                                                     <div className="text-2xs text-fg-subtle">
-                                                        {m.bonusBuffer != null ? earned(m.bonusRate) : "No conversion rate"}
+                                                        {m.bonusUpload != null ? earned(m.bonusRate) : "No conversion rate"}
                                                     </div>
                                                 </td>
                                             )}
@@ -590,9 +598,9 @@ export function SeedingEfficiencyTab({ trackersWithStats, range = "1w" }: Seedin
                                                     </div>
                                                     <div
                                                         className="text-2xs text-fg-subtle"
-                                                        title="Upload plus bonus: the rate the grade uses"
+                                                        title={`Buffer gained ${perText}`}
                                                     >
-                                                        {earned(m.rate)}
+                                                        {earned(m.bufferRate)}
                                                     </div>
                                                 </td>
                                             )}

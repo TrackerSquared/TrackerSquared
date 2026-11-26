@@ -3,7 +3,8 @@ import { useMemo, type ReactNode } from "react";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip } from "recharts";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useSettings } from "../../context/SettingsContext";
-import type { BonusConversionTarget, QueryRange, Resolution, Stats } from "../../types/tracker";
+import type { QueryRange, Resolution, Stats } from "../../types/tracker";
+import { bufferContexts } from "../../utils/buffer";
 import type { UnitSystemOption } from "../../types/settings";
 import { bytesToString, formatBuffer, formatDate, formatDeltaBytes, formatDeltaNumber } from "../../utils/format";
 import { metricColor } from "../../utils/metricColors";
@@ -122,20 +123,17 @@ export function FleetHistoryWidget({ trackersWithStats, loading, range, size, op
 
   // Each tracker's values when the range began, from the same stats the rest
   // of the dashboard uses, so the change here matches the summary.
-  const { baseline, targets } = useMemo(() => {
+  const { baseline, contexts } = useMemo(() => {
     const baseline = new Map<string, Partial<Stats>>();
-    const targets = new Map<string, BonusConversionTarget>();
     for (const { tracker, stats } of trackersWithStats) {
       if (stats) baseline.set(tracker.slug, stats.previous);
-      const target = tracker.definition?.bonus_conversion?.upload;
-      if (target) targets.set(tracker.slug, target);
     }
-    return { baseline, targets };
+    return { baseline, contexts: bufferContexts(trackersWithStats.map((t) => t.tracker)) };
   }, [trackersWithStats]);
 
   const series = useMemo(
-    () => (span && from != null && data ? fleetSeries(data, metric, span.bucketMs, from, baseline, targets) : []),
-    [data, metric, span, from, baseline, targets]
+    () => (span && from != null && data ? fleetSeries(data, metric, span.bucketMs, from, baseline, contexts) : []),
+    [data, metric, span, from, baseline, contexts]
   );
 
   const latest = series.at(-1)?.value;
