@@ -74,6 +74,7 @@ func (s *TargetService) getTarget(ctx context.Context, target *domain.Target) (d
 		if err != nil {
 			return domain.TargetProgression{}, err
 		}
+		target.IsCompleted = groupProgression.IsMet
 		return domain.TargetProgression{
 			Target:           *target,
 			GroupProgression: []domain.GroupProgression{groupProgression},
@@ -87,6 +88,7 @@ func (s *TargetService) getTarget(ctx context.Context, target *domain.Target) (d
 		if err != nil {
 			return domain.TargetProgression{}, err
 		}
+		target.IsCompleted = progress.IsMet
 		return domain.TargetProgression{
 			Target:               *target,
 			MilestoneProgression: []domain.MilestoneProgression{{Progression: progress, Milestone: milestone}},
@@ -97,10 +99,14 @@ func (s *TargetService) getTarget(ctx context.Context, target *domain.Target) (d
 			Target:           *target,
 			GroupProgression: []domain.GroupProgression{},
 		}
+		target.IsCompleted = false
 		for _, group := range lowestGroups {
 			progress, err := s.progressionService.GetRequirementProgression(ctx, tracker, group.Requirements)
 			if err != nil {
 				return domain.TargetProgression{}, err
+			}
+			if progress.IsMet {
+				target.IsCompleted = true
 			}
 			groupProgress := domain.GroupProgression{UserGroup: group, Progression: progress}
 			targetProgression.GroupProgression = append(targetProgression.GroupProgression, groupProgress)
@@ -129,23 +135,13 @@ func (s *TargetService) GetTarget(ctx context.Context, targetID int64) (domain.T
 }
 
 func (s *TargetService) checkTarget(ctx context.Context, target *domain.Target) (bool, error) {
-	progress, err := s.getTarget(ctx, target)
+	oldTarget := *target
+	_, err := s.getTarget(ctx, target)
 	if err != nil {
 		return false, err
 	}
-	isCompleted := false
-	for _, g := range progress.GroupProgression {
-		if g.IsMet {
-			isCompleted = true
-		}
-	}
-	for _, m := range progress.MilestoneProgression {
-		if m.IsMet {
-			isCompleted = true
-		}
-	}
-	if target.IsCompleted != isCompleted {
-		err := s.setTargetCompletion(ctx, target, isCompleted)
+	if target.IsCompleted != oldTarget.IsCompleted {
+		err := s.setTargetCompletion(ctx, target, target.IsCompleted)
 		if err != nil {
 			return false, err
 		}
