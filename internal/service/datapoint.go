@@ -17,6 +17,7 @@ type DataPointService struct {
 	settings            *SettingService
 	sourcesService      *SourcesService
 	transactor          domain.Transactor
+	targetService       *TargetService
 }
 
 func NewDataPointService(
@@ -27,6 +28,7 @@ func NewDataPointService(
 	settings *SettingService,
 	sourcesService *SourcesService,
 	transactor domain.Transactor,
+	targetService *TargetService,
 ) *DataPointService {
 	return &DataPointService{
 		dataPointRepo:       repo,
@@ -36,6 +38,7 @@ func NewDataPointService(
 		settings:            settings,
 		sourcesService:      sourcesService,
 		transactor:          transactor,
+		targetService:       targetService,
 	}
 }
 
@@ -77,6 +80,10 @@ func (s *DataPointService) AddDataPoint(ctx context.Context, dataPoint *domain.D
 	if err != nil {
 		return err
 	}
+	_, err = s.targetService.CheckTrackerTargets(ctx, dataPoint.TrackerSlug)
+	if err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -90,6 +97,10 @@ func (s *DataPointService) DeleteDataPointByTime(ctx context.Context, tracker *d
 	}
 
 	err = s.updateTrackerLatestSync(ctx, tracker.Slug)
+	if err != nil {
+		return err
+	}
+	_, err = s.targetService.CheckTrackerTargets(ctx, tracker.Slug)
 	if err != nil {
 		return err
 	}
@@ -117,6 +128,10 @@ func (s *DataPointService) UpdateDataPoint(ctx context.Context, dataPoint *domai
 	dataPoint.Timestamp = timestamp
 	dataPoint.DataSource = source
 	err := s.dataPointRepo.Update(ctx, dataPoint)
+	if err != nil {
+		return err
+	}
+	_, err = s.targetService.CheckTrackerTargets(ctx, dataPoint.TrackerSlug)
 	if err != nil {
 		return err
 	}
@@ -246,9 +261,9 @@ func (s *DataPointService) ListStats(ctx context.Context, trackerSlug string, fi
 
 func (s *DataPointService) BulkClearFields(ctx context.Context, points []domain.DataPoint, fields []string) (int, error) {
 	var count int
-	trackerSlugs := map[string]bool{}
+	trackerSlugs := map[string]struct{}{}
 	for _, p := range points {
-		trackerSlugs[p.TrackerSlug] = true
+		trackerSlugs[p.TrackerSlug] = struct{}{}
 	}
 
 	err := s.transactor.WithinTx(ctx, func(ctx context.Context) error {
@@ -270,6 +285,12 @@ func (s *DataPointService) BulkClearFields(ctx context.Context, points []domain.
 	if err != nil {
 		return 0, err
 	}
+	for slug, _ := range trackerSlugs {
+		_, err = s.targetService.CheckTrackerTargets(ctx, slug)
+		if err != nil {
+			slog.Error("failed to check tracker targets after bulk update", "error", err)
+		}
+	}
 	return count, nil
 }
 
@@ -283,7 +304,20 @@ func (s *DataPointService) BulkChangeSource(ctx context.Context, points []domain
 		count = c
 		return nil
 	})
-	return count, err
+	if err != nil {
+		return 0, err
+	}
+	trackerSlugs := map[string]struct{}{}
+	for _, p := range points {
+		trackerSlugs[p.TrackerSlug] = struct{}{}
+	}
+	for slug, _ := range trackerSlugs {
+		_, err = s.targetService.CheckTrackerTargets(ctx, slug)
+		if err != nil {
+			slog.Error("failed to check tracker targets after bulk update", "error", err)
+		}
+	}
+	return count, nil
 }
 
 func (s *DataPointService) BulkDelete(ctx context.Context, points []domain.DataPoint) (int, error) {
@@ -309,5 +343,14 @@ func (s *DataPointService) BulkDelete(ctx context.Context, points []domain.DataP
 		}
 		return nil
 	})
-	return count, err
+	if err != nil {
+		return 0, err
+	}
+	for slug, _ := range trackerSlugs {
+		_, err = s.targetService.CheckTrackerTargets(ctx, slug)
+		if err != nil {
+			slog.Error("failed to check tracker targets after bulk update", "error", err)
+		}
+	}
+	return count, nil
 }
