@@ -105,7 +105,8 @@ export function TargetsWidget({ size }: WidgetProps) {
         const tws = byId.get(target.tracker_slug);
         return { target, tws, progress: computeTargetProgress(target, tws?.tracker, tws?.stats, settings.unitSystem) };
       })
-      .sort((a, b) => b.progress.progressPct - a.progress.progressPct);
+      // Ties by id, so equal targets keep their places when the data refreshes.
+      .sort((a, b) => b.progress.progressPct - a.progress.progressPct || a.target.id - b.target.id);
   }, [targetsQuery.data, statsQuery.data, settings.unitSystem]);
 
   const isLoading = (targetsQuery.isLoading && !targetsQuery.data) || (statsQuery.isLoading && !statsQuery.data);

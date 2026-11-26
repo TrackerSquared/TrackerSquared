@@ -14,6 +14,10 @@
 - **Breaking:** Remove individual stream for notifications (merged with event stream)
 - Update colouring on seeding efficiency table so only negative is red for buffer gained
 
+### Fixed
+
+- Closest target would return from the API in a random order, and the frontend would always display the first one. Now the backend sorts before sending, and the frontend calculates which is closer.
+
 ## [0.2.2] - 2026-11-21
 
 ### Changed

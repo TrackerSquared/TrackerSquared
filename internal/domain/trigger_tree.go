@@ -66,7 +66,7 @@ func (e *dataPointEnv) Metric(m Metric) (any, error) {
 		if buffer == nil {
 			return false, ErrFieldMissing
 		}
-		
+
 		return *buffer, nil
 	case BonusPoints:
 		if e.data.BonusPoints == nil {

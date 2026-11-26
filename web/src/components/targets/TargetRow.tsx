@@ -47,6 +47,8 @@ export function TargetRow({
 
   // Computed progression & ETA
   const {
+    group: groupProg,
+    milestone: milestoneProg,
     criteriaItems,
     metCount,
     isAllMet,
@@ -60,8 +62,6 @@ export function TargetRow({
     return computeTargetProgress(target, tracker, trackerStats, unitSystem);
   }, [target, tracker, trackerStats, unitSystem]);
 
-  const groupProg = target.group_progression?.[0];
-  const milestoneProg = target.milestone_progression?.[0];
   const unlocks = groupProg?.unlocks || milestoneProg?.unlocks || [];
 
   const targetTitle = useMemo(() => {
@@ -276,6 +276,7 @@ export function TargetRow({
           <TargetRowDrawer
             target={target}
             tracker={tracker}
+            unlocks={unlocks}
             criteriaItems={criteriaItems}
             forecastType={forecastType}
             etaText={etaText}

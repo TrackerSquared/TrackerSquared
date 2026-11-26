@@ -1,11 +1,15 @@
-import type { TargetProgression, Tracker, TrackerStats } from "../types/tracker";
+import type { GroupProgression, MilestoneProgression, TargetProgression, Tracker, TrackerStats } from "../types/tracker";
 import type { UnitSystemOption } from "../types/settings";
-import { formatRequirementsList, getUnlockInfo, type FormattedRequirement } from "./benefitRegistry";
-import { bytesToString } from "./format";
+import { formatRequirementsList, getUnlockInfo, type FormattedRequirement } from "./benefitRegistry.ts";
+import { bytesToString } from "./format.ts";
 
 export type ForecastType = "waiting" | "estimating" | null;
 
 export interface ComputedTargetProgress {
+  // The group the target is measured against (for an unlock, the closest of
+  // the groups that grant it), or its milestone.
+  group?: GroupProgression;
+  milestone?: MilestoneProgression;
   criteriaItems: FormattedRequirement[];
   metCount: number;
   totalCount: number;
@@ -17,6 +21,15 @@ export interface ComputedTargetProgress {
   dailyVelocityText: string | null;
   targetUnlockDate: Date | null;
   sampleDays: number | null;
+}
+
+// Overall progress of one set of requirements: the average of each
+// requirement's progress, held under 100 until every one is met.
+function overallPct(items: FormattedRequirement[], isMet = false): number {
+  if (isMet || (items.length > 0 && items.every((i) => i.isMet))) return 100;
+  if (items.length === 0) return 0;
+  const avg = items.reduce((acc, curr) => acc + curr.progressPct, 0) / items.length;
+  return Math.min(99, Math.round(avg));
 }
 
 export function formatTargetTitle(target: TargetProgression, tracker?: Tracker): string {
@@ -36,7 +49,6 @@ export function computeTargetProgress(
   trackerStats?: TrackerStats | null,
   unitSystem: UnitSystemOption = "binary"
 ): ComputedTargetProgress {
-  const groupProg = target.group_progression?.[0];
   const milestoneProg = target.milestone_progression?.[0];
 
   const joinDate = tracker?.join_date ? new Date(tracker.join_date) : null;
@@ -60,26 +72,28 @@ export function computeTargetProgress(
     customMetrics: undefined,
   };
 
+  // The group (or milestone) whose requirements this target is measured
+  // against. An unlock can come from several groups, one per track; the one
+  // closest to done is shown, so the choice doesn't depend on the order the
+  // server lists them in.
+  let groupProg: GroupProgression | undefined;
   let criteriaItems: FormattedRequirement[] = [];
 
-  if (target.target_type === "user_group" && groupProg) {
-    criteriaItems = formatRequirementsList(
-      groupProg.requirements || {},
-      groupProg.progression,
-      currentStats,
-      unitSystem
-    );
+  if (target.target_type === "user_group" || target.target_type === "unlock") {
+    let bestPct = -1;
+    for (const group of target.group_progression ?? []) {
+      const items = formatRequirementsList(group.requirements || {}, group.progression, currentStats, unitSystem);
+      const pct = overallPct(items, group.is_met);
+      if (pct > bestPct) {
+        bestPct = pct;
+        groupProg = group;
+        criteriaItems = items;
+      }
+    }
   } else if (target.target_type === "milestone" && milestoneProg) {
     criteriaItems = formatRequirementsList(
       milestoneProg.requirements || {},
       milestoneProg.progression,
-      currentStats,
-      unitSystem
-    );
-  } else if (target.target_type === "unlock" && target.group_progression && target.group_progression.length > 0) {
-    criteriaItems = formatRequirementsList(
-      target.group_progression[0].requirements || {},
-      target.group_progression[0].progression,
       currentStats,
       unitSystem
     );
@@ -89,17 +103,13 @@ export function computeTargetProgress(
   const totalCount = criteriaItems.length;
   const isAllMet = target.is_completed || (totalCount > 0 && metCount === totalCount);
 
-  let progressPct = 0;
-  if (target.is_completed || isAllMet) {
-    progressPct = 100;
-  } else if (totalCount > 0) {
-    const avgPct = criteriaItems.reduce((acc, curr) => acc + curr.progressPct, 0) / totalCount;
-    progressPct = Math.min(99, Math.round(avgPct));
-  }
+  const progressPct = target.is_completed ? 100 : overallPct(criteriaItems);
 
   // Already completed or met
   if (target.is_completed || isAllMet) {
     return {
+      group: groupProg,
+      milestone: milestoneProg,
       criteriaItems,
       metCount,
       totalCount,
@@ -195,6 +205,8 @@ export function computeTargetProgress(
   }
 
   return {
+    group: groupProg,
+    milestone: milestoneProg,
     criteriaItems,
     metCount,
     totalCount,

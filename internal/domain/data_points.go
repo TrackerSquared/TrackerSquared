@@ -38,7 +38,7 @@ func (d *DataPoint) Buffer(bufferRatio float64) *int64 {
 	if bufferRatio == 0 {
 		return nil
 	}
-	buffer := math.Round(float64(*d.Upload) / bufferRatio) - float64(*d.Download)
+	buffer := math.Round(float64(*d.Upload)/bufferRatio) - float64(*d.Download)
 	return new(int64(buffer))
 }
 

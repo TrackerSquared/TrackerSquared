@@ -1,5 +1,5 @@
 import type { Unlock, Requirements } from "../types/tracker";
-import { bytesToString, formatDetailedDuration, formatShortDuration } from "./format";
+import { bytesToString, formatDetailedDuration, formatShortDuration } from "./format.ts";
 import type { UnitSystemOption } from "../types/settings";
 
 export interface UnlockDisplayInfo {

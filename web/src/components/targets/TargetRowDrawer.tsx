@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import type { TargetProgression, Tracker } from "../../types/tracker";
+import type { TargetProgression, Tracker, Unlock } from "../../types/tracker";
 import type { FormattedRequirement } from "../../utils/benefitRegistry";
 import { getUnlockInfo } from "../../utils/benefitRegistry";
 import type { ForecastType } from "../../utils/targetEvaluation";
@@ -10,6 +10,9 @@ import { ClockIcon } from "../ui/icons";
 export interface TargetRowDrawerProps {
   target: TargetProgression;
   tracker?: Tracker;
+  // What reaching the target unlocks, from the group or milestone it is
+  // measured against.
+  unlocks: Unlock[];
   criteriaItems: FormattedRequirement[];
   forecastType?: ForecastType;
   etaText?: string | null;
@@ -21,6 +24,7 @@ export interface TargetRowDrawerProps {
 export function TargetRowDrawer({
   target,
   tracker,
+  unlocks,
   criteriaItems,
   forecastType,
   etaText,
@@ -28,9 +32,6 @@ export function TargetRowDrawer({
   targetUnlockDate,
   sampleDays,
 }: TargetRowDrawerProps) {
-  const groupProg = target.group_progression?.[0];
-  const unlocks = groupProg?.unlocks || target.milestone_progression?.[0]?.unlocks || [];
-
   return (
     <div className="p-4 sm:p-5 bg-well border-t border-line space-y-4">
       {/* Drawer Top Meta Bar */}

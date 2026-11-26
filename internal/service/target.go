@@ -1,8 +1,11 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"fmt"
+	"slices"
+
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 )
 
@@ -111,6 +114,13 @@ func (s *TargetService) getTarget(ctx context.Context, target *domain.Target) (d
 			groupProgress := domain.GroupProgression{UserGroup: group, Progression: progress}
 			targetProgression.GroupProgression = append(targetProgression.GroupProgression, groupProgress)
 		}
+		slices.SortFunc(targetProgression.GroupProgression, func(a, b domain.GroupProgression) int {
+			return cmp.Or(
+				cmp.Compare(boolToInt(b.IsMet), boolToInt(a.IsMet)),
+				cmp.Compare(a.Tier, b.Tier),
+				cmp.Compare(a.Name, b.Name),
+			)
+		})
 		if target.IsCompleted != doesOneMeet {
 			s.setTargetCompletion(ctx, target, doesOneMeet)
 		}

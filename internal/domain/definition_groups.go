@@ -1,7 +1,9 @@
 package domain
 
 import (
+	"cmp"
 	"math"
+	"slices"
 	"strings"
 
 	"github.com/TrackerSquared/TrackerSquared/internal/platform/units"
@@ -257,6 +259,9 @@ func GetLowestUnlockPerTrack(unlockName UnlockType, groups []UserGroup) []UserGr
 	for _, g := range trackLowest {
 		lowestGroups = append(lowestGroups, g)
 	}
+	slices.SortFunc(lowestGroups, func(a, b UserGroup) int {
+		return cmp.Compare(a.Name, b.Name)
+	})
 	return lowestGroups
 }
 
