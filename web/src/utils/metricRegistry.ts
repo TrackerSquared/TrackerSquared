@@ -41,7 +41,7 @@ export const METRIC_REGISTRY: Record<MetricKey, MetricConfig> = {
         key: "buffer",
         label: "Buffer",
         shortLabel: "Buffer",
-        description: "Net traffic surplus (Upload minus Download)",
+        description: "Download headroom: upload ÷ buffer ratio − download",
         category: "traffic",
         unit: "bytes",
         isDerived: true,

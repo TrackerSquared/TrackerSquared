@@ -106,7 +106,7 @@ export function GeneralSettingsPanel() {
                     </SettingRow>
                     <SettingRow
                         label="Count bonus points in buffer"
-                        help="Adds the upload your bonus points can be exchanged for to your buffer, so spending them doesn't look like a drop."
+                        help="Adds the upload your bonus points can be exchanged for to your buffer, at each tracker's buffer ratio, so spending them doesn't look like a drop."
                     >
                         <Switch
                             checked={settings.combineBonusAndBuffer}

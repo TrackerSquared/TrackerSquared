@@ -95,7 +95,7 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
                     label="Watch"
                     value={counts.watch}
                     tone={counts.watch > 0 ? "warn" : "default"}
-                    detail="Ratio under 1.10, or margin under 0.50"
+                    detail="Margin under 0.50"
                     onClick={() => toggleTier("watch")}
                     isPressed={selectedTier === "watch"}
                 />
@@ -103,7 +103,7 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
                     label="Fortified"
                     value={counts.fortified}
                     tone="good"
-                    detail="Ratio 1.10+ and margin 0.50+"
+                    detail="Margin 0.50+"
                     onClick={() => toggleTier("fortified")}
                     isPressed={selectedTier === "fortified"}
                 />
@@ -124,7 +124,7 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
                         {highlighted.length === counts.all ? counts.all : `${highlighted.length} of ${counts.all}`}
                     </span>
                 }
-                subtitle="Latest values. Buffer to danger is how much more you can download before falling below the required ratio: upload ÷ required ratio − download."
+                subtitle="Latest values. Buffer to danger is how much more you can download before falling below the required ratio, or the buffer ratio when the tracker doesn't report one: upload ÷ that ratio − download."
                 actions={
                     <>
                         {selectedTier !== "all" && (
@@ -181,11 +181,8 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
                             : s.currentRatio > 0
                             ? s.currentRatio.toFixed(2)
                             : "0.00";
-                        const reqRatioText = s.isAssumedRatio
-                            ? "1.00 (Default)"
-                            : req != null
-                            ? req.toFixed(2)
-                            : "1.00 (Default)";
+                        const reqRatioText =
+                            req == null ? "—" : s.ratioSource === "definition" ? `${req.toFixed(2)} (buffer ratio)` : req.toFixed(2);
 
                         return (
                             <Fragment key={s.tracker.slug}>
@@ -274,9 +271,7 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
                                                         </span>
                                                     ) : s.riskTier === "watch" ? (
                                                         <span className="text-warning-fg font-semibold">
-                                                            {s.currentRatio < 1.1
-                                                                ? `Ratio below 1.10 (+${s.ratioMargin?.toFixed(2)} margin)`
-                                                                : `Safety margin < 0.50 (+${s.ratioMargin?.toFixed(2)})`}
+                                                            {`Safety margin < 0.50 (+${s.ratioMargin?.toFixed(2)})`}
                                                         </span>
                                                     ) : (
                                                         <span className="text-success-fg font-semibold">
@@ -304,7 +299,7 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
                                             <div className="flex items-center justify-between text-2xs">
                                                 <span className={s.riskTier === "watch" ? "text-warning-fg font-semibold" : "text-success-fg font-semibold"}>
                                                     {s.riskTier === "watch"
-                                                        ? `Ratio below 1.10 (Req: 0.00)`
+                                                        ? `Safety margin < 0.50 (Req: 0.00)`
                                                         : `Required ratio is currently 0.00`}
                                                 </span>
                                                 <span className="text-fg-subtle font-medium">
@@ -362,7 +357,7 @@ export function RatioDefenseTab({ trackersWithStats }: RatioDefenseTabProps) {
                                     <div>
                                         <span
                                             className="text-fg-subtle flex items-center gap-1 text-3xs font-semibold uppercase"
-                                            title="Buffer you could get by spending your bonus points"
+                                            title="Upload you could buy now with your bonus points, within the store's limits"
                                         >
                                             <CoinIcon className="w-3 h-3 text-warning" />
                                             Bonus Reserve

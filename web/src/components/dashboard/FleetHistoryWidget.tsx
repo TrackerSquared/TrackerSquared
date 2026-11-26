@@ -36,7 +36,7 @@ function choices(combine: boolean): { value: Choice; label: string; title: strin
     {
       value: "buffer",
       label: "Buf",
-      title: combine ? "Buffer, including bonus points converted to upload" : "Buffer: upload minus download",
+      title: combine ? "Buffer, including bonus points converted to upload" : "Buffer: upload ÷ buffer ratio − download",
     },
     { value: "upload", label: "Up", title: "Upload" },
     { value: "bonus", label: "BP", title: "Bonus points" },

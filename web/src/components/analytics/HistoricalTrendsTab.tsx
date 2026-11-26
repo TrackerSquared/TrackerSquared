@@ -145,7 +145,7 @@ export function HistoricalTrendsTab({ trackersWithStats, range = "1w", customFro
                 .map((m) => ({
                     value: m.key,
                     label: m.label,
-                    title: m.key === "buffer" && combined ? "Upload minus download, plus bonus points as buffer" : m.label,
+                    title: m.key === "buffer" && combined ? "Upload ÷ buffer ratio − download, plus bonus points as buffer" : m.label,
                 })),
         [combined]
     );

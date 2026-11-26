@@ -67,10 +67,13 @@ export interface RatioSafetyStatus {
     tracker: Tracker;
     sources: Source[];
     currentRatio: number;
+    // The danger line: the tracker's required ratio, or the definition's
+    // buffer ratio when the tracker doesn't report one (see ratioSource).
     requiredRatio: number | null;
-    isAssumedRatio: boolean;
+    ratioSource: "tracker" | "definition";
     ratioMargin: number | null; // currentRatio - requiredRatio
-    bufferToDangerBytes: number | null; // upload - (requiredRatio * download)
+    bufferToDangerBytes: number | null; // upload / requiredRatio - download
+    // Upload the bonus points can buy now, within the store's limits.
     emergencyBPReserveBytes?: number | null;
     riskTier: RatioRiskTier;
     riskTierLabel: string;

@@ -7,12 +7,12 @@ import type {
     SourceBreakdown,
     ShareMetric,
 } from "../types/analytics";
-import { bytesToString, formatBuffer, formatDeltaBytes, formatDeltaNumber, formatRatio } from "./format";
-import { trackerColors } from "./theme";
-import { DATA_SOURCES } from "./sources";
-import { calculateEffectiveBuffer, calculateReserveBuffer, calculateRedeemableBonus, checkExchangeLimits } from "./bonusConversion";
-import { trackerLabel } from "./trackers";
-import { bufferRatioOf, uploadAsBuffer } from "./buffer";
+import { bytesToString, formatBuffer, formatDeltaBytes, formatDeltaNumber, formatRatio } from "./format.ts";
+import { trackerColors } from "./theme.ts";
+import { DATA_SOURCES } from "./sources.ts";
+import { calculateEffectiveBuffer, calculateReserveBuffer, calculateRedeemableBonus, checkExchangeLimits } from "./bonusConversion.ts";
+import { trackerLabel } from "./trackers.ts";
+import { bufferOf, bufferRatioOf, uploadAsBuffer } from "./buffer.ts";
 
 // Share metrics that measure a change over the range rather than a level.
 const DELTA_SHARE_METRICS: ReadonlySet<ShareMetric> = new Set([
@@ -182,31 +182,23 @@ export function calculateRatioSafety(
             const ratioResult = formatRatio(upload, download);
             const currentRatio = ratioResult.ratio;
 
-            let requiredRatio: number;
-            let isAssumedRatio = false;
             let riskTier: RatioSafetyStatus["riskTier"];
             let riskTierLabel: string;
 
-            if (rawRequiredRatio != null) {
-                requiredRatio = rawRequiredRatio;
-            } else {
-                requiredRatio = 1.0;
-                isAssumedRatio = true;
-            }
+            // The danger line: the required ratio when the tracker reports
+            // one, otherwise the site's buffer ratio from its definition.
+            const bufferRatio = bufferRatioOf(tracker.definition);
+            const ratioSource: RatioSafetyStatus["ratioSource"] = rawRequiredRatio != null ? "tracker" : "definition";
+            const requiredRatio = rawRequiredRatio ?? bufferRatio;
 
             const ratioMargin = currentRatio - requiredRatio;
-            const bufferToDangerBytes = requiredRatio > 0
-                ? (upload / requiredRatio) - download
-                : null;
+            const bufferToDangerBytes = requiredRatio > 0 ? bufferOf(upload, download, requiredRatio) : null;
 
             const bp = stats?.current.bonus_points ?? null;
             const uploadConversion = tracker.definition?.bonus_conversion?.upload;
+            // Upload the points can buy now; the store's limit is on buffer at the buffer ratio.
             const emergencyBPReserveBytes = (bp != null && uploadConversion != null)
-                ? calculateRedeemableBonus(bp, uploadConversion, 1, {
-                    upload,
-                    download,
-                    buffer: upload - download,
-                })
+                ? calculateRedeemableBonus(bp, uploadConversion, bufferRatio, { upload, download })
                 : null;
 
             if (download === 0) {
@@ -220,19 +212,15 @@ export function calculateRatioSafety(
             } else if (currentRatio < requiredRatio || ratioMargin < 0.2) {
                 riskTier = "critical";
                 if (currentRatio < requiredRatio) {
-                    riskTierLabel = isAssumedRatio
-                        ? "Critical: Below 1.00 Ratio"
+                    riskTierLabel = ratioSource === "definition"
+                        ? `Critical: Below Buffer Ratio (${requiredRatio.toFixed(2)})`
                         : "Critical: Below Required Ratio";
                 } else {
                     riskTierLabel = "Critical: Safety Margin < 0.20";
                 }
-            } else if (currentRatio < 1.1 || ratioMargin < 0.5) {
+            } else if (ratioMargin < 0.5) {
                 riskTier = "watch";
-                if (currentRatio < 1.1) {
-                    riskTierLabel = "Watch: Ratio Below 1.10";
-                } else {
-                    riskTierLabel = "Watch: Safety Margin < 0.50";
-                }
+                riskTierLabel = "Watch: Safety Margin < 0.50";
             } else {
                 riskTier = "fortified";
                 riskTierLabel = "Fortified: Healthy Safety Margin";
@@ -250,7 +238,7 @@ export function calculateRatioSafety(
                 sources,
                 currentRatio,
                 requiredRatio,
-                isAssumedRatio,
+                ratioSource,
                 ratioMargin,
                 bufferToDangerBytes,
                 emergencyBPReserveBytes,
@@ -276,13 +264,17 @@ export function calculateHeadToHead(
     const deltaA = a.stats?.delta;
     const deltaB = b.stats?.delta;
 
+    // Each tracker's buffer at its own buffer ratio.
+    const ratioOfA = bufferRatioOf(a.tracker.definition);
+    const ratioOfB = bufferRatioOf(b.tracker.definition);
+
     const upA = statsA?.upload ?? 0;
     const downA = statsA?.download ?? 0;
-    const bufferA = upA - downA;
+    const bufferA = bufferOf(upA, downA, ratioOfA) ?? 0;
 
     const upB = statsB?.upload ?? 0;
     const downB = statsB?.download ?? 0;
-    const bufferB = upB - downB;
+    const bufferB = bufferOf(upB, downB, ratioOfB) ?? 0;
 
     const ratioA = downA > 0 ? upA / downA : upA > 0 ? 999 : 0;
     const ratioB = downB > 0 ? upB / downB : upB > 0 ? 999 : 0;
@@ -290,8 +282,8 @@ export function calculateHeadToHead(
     const bpA = statsA?.bonus_points ?? null;
     const bpB = statsB?.bonus_points ?? null;
     // Same rule as the leaderboard table, so both show the same figure.
-    const effBufferA = calculateEffectiveBuffer(bufferA, bpA, a.tracker.definition?.bonus_conversion?.upload, 1, { upload: upA, download: downA }) ?? bufferA;
-    const effBufferB = calculateEffectiveBuffer(bufferB, bpB, b.tracker.definition?.bonus_conversion?.upload, 1, { upload: upB, download: downB }) ?? bufferB;
+    const effBufferA = calculateEffectiveBuffer(bufferA, bpA, a.tracker.definition?.bonus_conversion?.upload, ratioOfA, { upload: upA, download: downA }) ?? bufferA;
+    const effBufferB = calculateEffectiveBuffer(bufferB, bpB, b.tracker.definition?.bonus_conversion?.upload, ratioOfB, { upload: upB, download: downB }) ?? bufferB;
 
     const metrics: Array<{
         key: string;
