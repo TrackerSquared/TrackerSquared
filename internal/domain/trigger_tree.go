@@ -25,7 +25,7 @@ func NewEnv(data DataPoint, bufferRatio float64, t time.Time, getData func(time.
 func NewEmptyEnv() Env {
 	return &dataPointEnv{
 		data:        DataPoint{},
-		bufferRatio: 0.1,
+		bufferRatio: 1.0,
 		time:        time.Time{},
 		getData:     func(t time.Time) (DataPoint, error) { return DataPoint{}, ErrNotFound },
 	}

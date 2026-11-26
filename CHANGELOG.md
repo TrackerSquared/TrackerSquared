@@ -13,6 +13,7 @@
 - **Breaking:** Remove support for Download and Upload data from qui since the data was inconsistent and messy.
 - **Breaking:** Remove individual stream for notifications (merged with event stream)
 - Update colouring on seeding efficiency table so only negative is red for buffer gained
+- Performance drastically improved on backfilled datapoint queries, 50x-150x improvement depending on query range
 
 ### Fixed
 

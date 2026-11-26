@@ -281,44 +281,67 @@ func (r *DataPointRepository) List(ctx context.Context, filter domain.DataPointF
 }
 
 func (r *DataPointRepository) GetBackfilledDataPoint(ctx context.Context, trackerSlug string, filter domain.DataPointFilter) (*domain.DataPoint, error) {
-	query := fmt.Sprintf(`   
-	SELECT
-        tracker_slug,
-        timestamp,
-        FIRST_VALUE(upload) OVER (ORDER BY (upload IS NULL), timestamp %[1]s) AS upload,
-        FIRST_VALUE(download) OVER (ORDER BY (download IS NULL), timestamp %[1]s) AS download,
-        FIRST_VALUE(bonus_points) OVER (ORDER BY (bonus_points IS NULL), timestamp %[1]s) AS bonus_points,
-        FIRST_VALUE(seeding) OVER (ORDER BY (seeding IS NULL), timestamp %[1]s) AS seeding,
-        FIRST_VALUE(seedsize) OVER (ORDER BY (seedsize IS NULL), timestamp %[1]s) AS seedsize,
-        FIRST_VALUE(uploads) OVER (ORDER BY (uploads IS NULL), timestamp %[1]s) AS uploads,
-        FIRST_VALUE(snatched) OVER (ORDER BY (snatched IS NULL), timestamp %[1]s) AS snatched,
-        FIRST_VALUE(tokens) OVER (ORDER BY (tokens IS NULL), timestamp %[1]s) AS tokens,
-        FIRST_VALUE(required_ratio) OVER (ORDER BY (required_ratio IS NULL), timestamp %[1]s) AS required_ratio,
-        FIRST_VALUE(average_seedtime) OVER (ORDER BY (average_seedtime IS NULL), timestamp %[1]s) AS average_seedtime,
-        'aggregated' AS source
-    FROM data_points
-    WHERE tracker_slug = ?
-	`, filter.Order)
-	args := []any{trackerSlug}
+	var timestampComp string
+	switch filter.Order {
+	case "ASC":
+		timestampComp = ">"
+	case "DESC":
+		timestampComp = "<"
+	default:
+		return nil, fmt.Errorf("bad order query value '%s': %w", filter.Order, domain.ErrBadRequest)
+	}
+
+	args := []any{sql.Named("slug", trackerSlug)}
+	queryAddition := ""
+	toCheck := ""
 
 	if !filter.From.IsZero() {
-		query = query + " AND timestamp >= ?"
-		args = append(args, filter.From.UTC().Format(time.DateTime))
+		queryAddition = queryAddition + " AND x.timestamp >= :from"
+		args = append(args, sql.Named("from", filter.From.UTC().Format(time.DateTime)))
 	}
 
 	if !filter.To.IsZero() {
-		query = query + " AND timestamp <= ?"
-		args = append(args, filter.To.UTC().Format(time.DateTime))
+		queryAddition = queryAddition + " AND x.timestamp <= :to"
+		toCheck = " AND d.timestamp <= :to"
+		args = append(args, sql.Named("to", filter.To.UTC().Format(time.DateTime)))
 	}
 
 	if filter.DataSource != "" {
-		query = query + " AND source = ?"
-		args = append(args, filter.DataSource)
+		return nil, fmt.Errorf("data source not accepted as filter on backfilled datapoints: %w", domain.ErrBadRequest)
 	}
 
-	query = query + " ORDER BY timestamp " + filter.Order
+	queryAddition = queryAddition + " ORDER BY x.timestamp " + filter.Order
 
-	query += " LIMIT 1"
+	queryAddition += " LIMIT 1"
+
+	innerQuery := func(field string) string {
+		return fmt.Sprintf(`
+		(SELECT d.%[1]s FROM data_points d
+		WHERE d.tracker_slug = x.tracker_slug
+			AND d.timestamp %[2]s= x.timestamp
+			AND d.%[1]s IS NOT NULL
+			%[3]s
+		ORDER BY d.timestamp %[4]s LIMIT 1) as %[1]s,`, field, timestampComp, toCheck, filter.Order)
+	}
+	query := `
+	SELECT 
+		x.tracker_slug, 
+		x.timestamp,` +
+		innerQuery("upload") +
+		innerQuery("download") +
+		innerQuery("bonus_points") +
+		innerQuery("seeding") +
+		innerQuery("seedsize") +
+		innerQuery("uploads") +
+		innerQuery("snatched") +
+		innerQuery("tokens") +
+		innerQuery("required_ratio") +
+		innerQuery("average_seedtime") +
+		` 'aggregated' AS source
+    FROM data_points x
+	WHERE x.tracker_slug = :slug
+	`
+	query += queryAddition
 
 	dataPoint := &domain.DataPoint{}
 	db := conn(ctx, r.db)

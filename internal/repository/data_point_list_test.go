@@ -254,8 +254,13 @@ func TestBackfilledDataPoint(t *testing.T) {
 		{"latest", domain.DataPointFilter{Order: "DESC"}, baseTime.Add(2 * time.Hour), ptr(int64(2)), ptr(int64(30)), ptr(int64(7))},
 		{"earliest", domain.DataPointFilter{Order: "ASC"}, baseTime, ptr(int64(1)), ptr(int64(10)), ptr(int64(7))},
 		{"latest up to to", domain.DataPointFilter{Order: "DESC", To: baseTime.Add(time.Hour)}, baseTime.Add(time.Hour), ptr(int64(2)), ptr(int64(10)), ptr(int64(7))},
-		{"latest from from", domain.DataPointFilter{Order: "DESC", From: baseTime.Add(time.Hour)}, baseTime.Add(2 * time.Hour), ptr(int64(2)), ptr(int64(30)), nil},
-		{"source filter", domain.DataPointFilter{Order: "DESC", DataSource: domain.APISource}, baseTime, ptr(int64(1)), ptr(int64(10)), ptr(int64(7))},
+		// From only bounds which point is returned; gaps are filled from the last value known
+		// before it, even when that value was recorded before From.
+		{"latest from from", domain.DataPointFilter{Order: "DESC", From: baseTime.Add(time.Hour)}, baseTime.Add(2 * time.Hour), ptr(int64(2)), ptr(int64(30)), ptr(int64(7))},
+		// The earliest point fills its gaps from the next value recorded after it.
+		{"earliest from from", domain.DataPointFilter{Order: "ASC", From: baseTime.Add(time.Hour)}, baseTime.Add(time.Hour), ptr(int64(2)), ptr(int64(30)), nil},
+		// Nothing recorded after To is used, even when filling forwards.
+		{"earliest up to to", domain.DataPointFilter{Order: "ASC", From: baseTime.Add(time.Hour), To: baseTime.Add(90 * time.Minute)}, baseTime.Add(time.Hour), ptr(int64(2)), nil, nil},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -283,12 +288,47 @@ func TestBackfilledDataPoint(t *testing.T) {
 	}
 }
 
+// Gaps are filled from the nearest value in the fill direction, not the furthest.
+func TestBackfilledDataPointUsesNearestValue(t *testing.T) {
+	ctx := context.Background()
+	repo, _, t1, _ := setupDataPoints(t)
+	mustCreate(t, repo,
+		&domain.DataPoint{TrackerSlug: t1, Timestamp: baseTime, DataSource: domain.APISource, Upload: ptr(int64(1))},
+		&domain.DataPoint{TrackerSlug: t1, Timestamp: baseTime.Add(time.Hour), DataSource: domain.APISource, Download: ptr(int64(10))},
+		&domain.DataPoint{TrackerSlug: t1, Timestamp: baseTime.Add(2 * time.Hour), DataSource: domain.APISource, Download: ptr(int64(20))},
+		&domain.DataPoint{TrackerSlug: t1, Timestamp: baseTime.Add(3 * time.Hour), DataSource: domain.APISource, Upload: ptr(int64(2))},
+	)
+	for order, want := range map[string]int64{"DESC": 20, "ASC": 10} {
+		dp, err := repo.GetBackfilledDataPoint(ctx, t1, domain.DataPointFilter{Order: order})
+		if err != nil {
+			t.Fatalf("%s: GetBackfilledDataPoint: %v", order, err)
+		}
+		if dp.Download == nil || *dp.Download != want {
+			t.Errorf("%s: download = %v, want %d", order, deref(dp.Download), want)
+		}
+	}
+}
+
+// Filter fields the backfill cannot honour are rejected rather than ignored.
+func TestBackfilledDataPointBadRequest(t *testing.T) {
+	ctx := context.Background()
+	repo, t1, _ := backfillFixture(t)
+	for name, f := range map[string]domain.DataPointFilter{
+		"source filter": {Order: "DESC", DataSource: domain.APISource},
+		"no order":      {},
+		"unknown order": {Order: "sideways"},
+	} {
+		if _, err := repo.GetBackfilledDataPoint(ctx, t1, f); !errors.Is(err, domain.ErrBadRequest) {
+			t.Errorf("%s: err = %v, want ErrBadRequest", name, err)
+		}
+	}
+}
+
 func TestBackfilledDataPointNotFound(t *testing.T) {
 	ctx := context.Background()
 	repo, t1, _ := backfillFixture(t)
 	for name, f := range map[string]domain.DataPointFilter{
-		"range with no points":  {Order: "DESC", From: baseTime.Add(10 * time.Hour)},
-		"source with no points": {Order: "DESC", DataSource: domain.APISource, From: baseTime.Add(time.Second)},
+		"range with no points": {Order: "DESC", From: baseTime.Add(10 * time.Hour)},
 	} {
 		if _, err := repo.GetBackfilledDataPoint(ctx, t1, f); !errors.Is(err, domain.ErrNotFound) {
 			t.Errorf("%s: err = %v, want ErrNotFound", name, err)
