@@ -66,6 +66,9 @@ func (g *gzipResponseWriter) Write(p []byte) (int, error) {
 }
 
 func (g *gzipResponseWriter) Flush() {
+	if !g.wroteHeader {
+		g.WriteHeader(http.StatusOK)
+	}
 	if g.gz != nil {
 		_ = g.gz.Flush()
 	}
