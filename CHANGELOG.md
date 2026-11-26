@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-26
+
 ### Added
 
 - Add buffer ratio field to definition, use in all buffer calculations so buffer calculations are tracker specific and more correct. Previously, assumption of ratio in buffer calculation was 1.0.
@@ -98,7 +100,8 @@
 
 Moved repository to new clean repository.
 
-[Unreleased]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.1.3...v0.2.0

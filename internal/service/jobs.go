@@ -96,7 +96,7 @@ func (s *JobsService) SetupTargetJob(ctx context.Context) error {
 	nextRun := time.Now().UTC()
 
 	err = s.AddJob(ctx, &domain.Job{
-		Category: domain.TargetJob,
+		Category:        domain.TargetJob,
 		LastRun:         lastRun,
 		NextRun:         nextRun,
 		CooldownSeconds: cooldownSeconds,
