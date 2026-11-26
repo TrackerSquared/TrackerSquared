@@ -82,7 +82,7 @@ func (s *IngestionService) IngestData(ctx context.Context, data *domain.TrackerD
 	notifications := []*domain.Notification{}
 	err = s.transactor.WithinTx(ctx, func(ctx context.Context) error {
 		dp.TrackerSlug = tracker.Slug
-		err = s.dataPointservice.AddDataPoint(ctx, dp)
+		err = s.dataPointservice.addDataPoint(ctx, dp)
 		if err != nil {
 			if errors.Is(err, domain.ErrConflict) && data.DataSource == domain.QuiSource {
 				return domain.ErrDataPointConflict

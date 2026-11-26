@@ -69,6 +69,16 @@ func (s *DataPointService) ListTrackerDataPoints(ctx context.Context, trackerSlu
 }
 
 func (s *DataPointService) AddDataPoint(ctx context.Context, dataPoint *domain.DataPoint) error {
+	if err := s.addDataPoint(ctx, dataPoint); err != nil {
+		return err
+	}
+	if _, err := s.targetService.CheckTrackerTargets(ctx, dataPoint.TrackerSlug); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (s *DataPointService) addDataPoint(ctx context.Context, dataPoint *domain.DataPoint) error {
 	if dataPoint.Timestamp.IsZero() {
 		dataPoint.Timestamp = time.Now().UTC()
 	}
@@ -77,10 +87,6 @@ func (s *DataPointService) AddDataPoint(ctx context.Context, dataPoint *domain.D
 		return err
 	}
 	err = s.updateTrackerLatestSync(ctx, dataPoint.TrackerSlug)
-	if err != nil {
-		return err
-	}
-	_, err = s.targetService.CheckTrackerTargets(ctx, dataPoint.TrackerSlug)
 	if err != nil {
 		return err
 	}
