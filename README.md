@@ -190,7 +190,7 @@ Tracker Squared is designed to be polite.
 
 - API syncs are rate-limited and can't run more often than `MINIMUM_SYNC_FREQUENCY` (1 hour by default).
 - Userscripts only ever make a request to your profile page, and only at a set frequency.
-- Your data stays on your server. Nothing is sent anywhere else.
+- Your tracker data stays on your server. Nothing is sent anywhere else.
 
 Tracker Squared takes no responsibility for banned accounts that abuse APIs, scrape data too frequently or do not follow a site's rules.
 

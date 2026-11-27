@@ -139,18 +139,20 @@ userGroups:
     unlocks:
       - type: freeleech
       - type: inviteForums
-request:
-  path: "/api/user"
-  headers:
-    Authorization: "Bearer {{ .APIKey }}"
-response:
-  uploaded:
-    path: "data.uploaded"
-  downloaded:
-    path: "data.downloaded"
-  bonusPoints:
-    path: "data.seedbonus"
-  userGroup:
-    path: "data.group"
-  seeding:
-    path: "data.seeding"
+steps:
+  - name: stats
+    request:
+      path: "/api/user"
+      headers:
+        Authorization: "Bearer {{ .APIKey }}"
+    response:
+      uploaded:
+        path: "data.uploaded"
+      downloaded:
+        path: "data.downloaded"
+      bonusPoints:
+        path: "data.seedbonus"
+      userGroup:
+        path: "data.group"
+      seeding:
+        path: "data.seeding"

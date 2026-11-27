@@ -72,9 +72,6 @@ type Definition struct {
 	UserGroups      []UserGroup           `json:"user_groups,omitempty" yaml:"userGroups,omitempty"`
 	Milestones      []Milestone           `json:"milestones,omitempty" yaml:"milestones,omitempty"`
 
-	Request  *RequestDef  `json:"request,omitempty" yaml:"request,omitempty"`
-	Response *ResponseDef `json:"response,omitempty" yaml:"response,omitempty"`
-
 	Steps []StepsDef `json:"steps,omitempty" yaml:"steps,omitempty"`
 
 	Actions []ActionDef `json:"actions,omitempty" yaml:"actions,omitempty"`
@@ -100,16 +97,7 @@ func (d *Definition) GetSteps() []StepsDef {
 	if len(d.Steps) > 0 {
 		return d.Steps
 	}
-	if d.Request == nil || d.Response == nil {
-		return []StepsDef{}
-	}
-	return []StepsDef{
-		{
-			Name:     "default",
-			Request:  *d.Request,
-			Response: *d.Response,
-		},
-	}
+	return []StepsDef{}
 }
 
 func (d *Definition) GetAction(id string) *ActionDef {

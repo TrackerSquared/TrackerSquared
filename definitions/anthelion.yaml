@@ -104,35 +104,37 @@ userGroups:
       accountAge: 60M
     unlocks:
       - type: inviteForums
-request:
-  path: "/api.php"
-  headers:
-    X-API-Key: "{{ .APIKey }}"
-  queryParams:
-    action: "user"
-    method: "getuserinfo"
-    type: "username"
-    user: "{{ .Username }}"
-response:
-  uploaded:
-    path: "response.Uploaded"
-  downloaded:
-    path: "response.Downloaded"
-  bonusPoints:
-    path: "response.Orbs"
-  userGroup:
-    path: "response.Class"
-  seeding:
-    path: "response.SeedCount"
-  seedsize:
-    path: "response.SeedSize"
-  uploads:
-    path: "response.Uploads"
-  snatched:
-    path: "response.Snatched"
-  joinDate:
-    path: "response.JoinDate"
-  custom:
-    - key: adoptions
-      type: int
-      path: "response.Adoptions"
+steps:
+  - name: stats
+    request:
+      path: "/api.php"
+      headers:
+        X-API-Key: "{{ .APIKey }}"
+      queryParams:
+        action: "user"
+        method: "getuserinfo"
+        type: "username"
+        user: "{{ .Username }}"
+    response:
+      uploaded:
+        path: "response.Uploaded"
+      downloaded:
+        path: "response.Downloaded"
+      bonusPoints:
+        path: "response.Orbs"
+      userGroup:
+        path: "response.Class"
+      seeding:
+        path: "response.SeedCount"
+      seedsize:
+        path: "response.SeedSize"
+      uploads:
+        path: "response.Uploads"
+      snatched:
+        path: "response.Snatched"
+      joinDate:
+        path: "response.JoinDate"
+      custom:
+        - key: adoptions
+          type: int
+          path: "response.Adoptions"

@@ -43,33 +43,35 @@ milestones:
       ratio: 2
     unlocks:
       - type: inviteForums
-request:
-  path: "/jsonLoad.php"
-  headers:
-    Cookie: "mam_id={{ .APIKey }}"
-  queryParams:
-    snatch_summary:
-response:
-  uploaded:
-    path: "uploaded_bytes"
-  downloaded:
-    path: "downloaded_bytes"
-  bonusPoints:
-    path: "seedbonus"
-  userGroup:
-    path: "classname"
-  connectable:
-    path: "connectable"
-  seeding:
-    path:
-      - "snatch_summary.sSat.count"
-      - "snatch_summary.seedUnsat.count"
-  seedsize:
-    path:
-      - "snatch_summary.sSat.size"
-      - "snatch_summary.seedUnsat.size"
-  tokens:
-    path: "wedges"
+steps:
+  - name: stats
+    request:
+      path: "/jsonLoad.php"
+      headers:
+        Cookie: "mam_id={{ .APIKey }}"
+      queryParams:
+        snatch_summary:
+    response:
+      uploaded:
+        path: "uploaded_bytes"
+      downloaded:
+        path: "downloaded_bytes"
+      bonusPoints:
+        path: "seedbonus"
+      userGroup:
+        path: "classname"
+      connectable:
+        path: "connectable"
+      seeding:
+        path:
+          - "snatch_summary.sSat.count"
+          - "snatch_summary.seedUnsat.count"
+      seedsize:
+        path:
+          - "snatch_summary.sSat.size"
+          - "snatch_summary.seedUnsat.size"
+      tokens:
+        path: "wedges"
 actions:
   - id: buy_max_vip
     name: "Buy Max Amount of VIP"

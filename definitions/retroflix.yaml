@@ -77,22 +77,24 @@ userGroups:
       ratio: 2.05
     unlocks:
       - type: inviteForums
-request:
-  path: "/api/me"
-  headers:
-    Authorization: "Bearer {{ .APIKey }}"
-response:
-  uploaded:
-    path: "uploaded"
-  downloaded:
-    path: "downloaded"
-  bonusPoints:
-    path: "seed_bonus"
-  userGroup:
-    path: "class"
-  snatched:
-    path: "snatched_count"
-  averageSeedtime:
-    path: "average_seed_time"
-  joinDate:
-    path: "created_at"
+steps:
+  - name: stats
+    request:
+      path: "/api/me"
+      headers:
+        Authorization: "Bearer {{ .APIKey }}"
+    response:
+      uploaded:
+        path: "uploaded"
+      downloaded:
+        path: "downloaded"
+      bonusPoints:
+        path: "seed_bonus"
+      userGroup:
+        path: "class"
+      snatched:
+        path: "snatched_count"
+      averageSeedtime:
+        path: "average_seed_time"
+      joinDate:
+        path: "created_at"

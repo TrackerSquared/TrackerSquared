@@ -106,18 +106,20 @@ userGroups:
       - type: inviteForums
       - type: freeleech
       - type: doubleUpload
-request:
-  path: "/api/user"
-  headers:
-    Authorization: "Bearer {{ .APIKey }}"
-response:
-  uploaded:
-    path: "uploaded"
-  downloaded:
-    path: "downloaded"
-  bonusPoints:
-    path: "seedbonus"
-  userGroup:
-    path: "group"
-  seeding:
-    path: "seeding"
+steps:
+  - name: stats
+    request:
+      path: "/api/user"
+      headers:
+        Authorization: "Bearer {{ .APIKey }}"
+    response:
+      uploaded:
+        path: "uploaded"
+      downloaded:
+        path: "downloaded"
+      bonusPoints:
+        path: "seedbonus"
+      userGroup:
+        path: "group"
+      seeding:
+        path: "seeding"
