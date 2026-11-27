@@ -3,6 +3,7 @@ import type { Tracker } from "../../types/tracker";
 import { SOURCE_LABELS, type SourceProblem } from "../../utils/sources";
 import { trackerPath } from "../../utils/trackers";
 import { PROBLEM_ACCENT } from "../ui/chipStyles";
+import { ExternalLinkIcon } from "../ui/icons";
 
 export interface TrackerWarningEntry {
   tracker: Tracker;
@@ -65,9 +66,9 @@ export function TrackerWarningsList({ entries, linkTrackers, onNavigate, showNam
                 target="_blank"
                 rel="noreferrer"
                 title={`Open ${tracker.name} so the userscript can send fresh stats`}
-                className="shrink-0 inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg font-semibold text-accent-fg hover:bg-accent-soft transition-colors"
+                className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-semibold text-accent-fg hover:bg-accent-soft transition-colors"
               >
-                Visit site <span aria-hidden>↗</span>
+                Visit site <ExternalLinkIcon className="w-3 h-3" />
               </a>
             )}
           </li>

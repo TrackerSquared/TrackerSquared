@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react"
 import type { ProwlarrIndexer, ProwlarrSyncProfile } from "../../types/prowlarr"
 import { CustomSelect } from "../../components/common/CustomSelect"
 import { Button } from "../../components/ui/Button"
-import { SpinnerIcon } from "../../components/ui/icons"
+import { ExternalLinkIcon, SpinnerIcon } from "../../components/ui/icons"
 
 interface ProwlarrIndexerCardProps {
     indexer: ProwlarrIndexer
@@ -82,7 +82,7 @@ export function ProwlarrIndexerCard({
                             className="inline-flex items-center gap-1 text-xs text-fg-muted hover:text-accent-fg transition-colors truncate max-w-full"
                         >
                             <span className="truncate">{primaryUrl}</span>
-                            <span className="text-3xs">↗</span>
+                            <ExternalLinkIcon className="w-3 h-3 shrink-0" />
                         </a>
                     )}
                     <span

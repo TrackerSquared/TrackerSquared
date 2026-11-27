@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { IntegrationLogo } from "../ui/IntegrationLogo";
-import { ChevronDownIcon } from "../ui/icons";
+import { ChevronDownIcon, ExternalLinkIcon } from "../ui/icons";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
 import { buttonClass } from "../ui/buttonStyles";
@@ -78,7 +78,8 @@ export function IntegrationCard({ logo, name, description, state, open, onOpenCh
                                 onClick={(e) => e.stopPropagation()}
                                 className={buttonClass("secondary", "sm")}
                             >
-                                Open {name} ↗
+                                Open {name}
+                                <ExternalLinkIcon />
                             </a>
                         )}
                         <ChevronDownIcon

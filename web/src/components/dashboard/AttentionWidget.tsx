@@ -11,7 +11,7 @@ import { TileMessage, TileSkeleton } from "./TileStates";
 import { ageFraction, compactAge, syncRows, syncStats, type SourceSync, type SyncRow } from "./attention";
 import { showsStatCards } from "./widgetSize";
 import type { WidgetProps } from "./types";
-import { SyncIcon } from "../ui/icons";
+import { ExternalLinkIcon, SyncIcon } from "../ui/icons";
 
 const SYNC_ICON = <SyncIcon />;
 
@@ -90,13 +90,11 @@ function SyncRowLine({ row, maxAgeMs }: { row: SyncRow; maxAgeMs: number }) {
           target="_blank"
           rel="noreferrer"
           className={`${PILL} text-fg-secondary hover:bg-accent-soft hover:text-accent-fg active:bg-accent-soft transition-colors`}
-          title={`Visit ${tracker.name}`}
-          aria-label={`Visit ${tracker.name}`}
+          title={`Visit ${tracker.name} website`}
+          aria-label={`Visit ${tracker.name} website`}
         >
           <span className="flex-1 min-w-0 text-left truncate">{age}</span>
-          <span className="w-2.5 shrink-0 text-center text-fg-subtle" aria-hidden>
-            ↗
-          </span>
+          <ExternalLinkIcon className="w-2.5 h-2.5 shrink-0 text-fg-subtle" />
         </a>
       ) : (
         // No site to open: the same pill without the arrow, so the ages line up.

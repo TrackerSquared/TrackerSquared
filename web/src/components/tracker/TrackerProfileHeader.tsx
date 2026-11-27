@@ -9,6 +9,7 @@ import { Card } from "../ui/Card";
 import { TrackerAvatar } from "../ui/TrackerAvatar";
 import { Skeleton } from "../ui/Skeleton";
 import { TrackerWarningButton } from "./TrackerWarningButton";
+import { ExternalLinkIcon } from "../ui/icons";
 
 // Full class names so Tailwind can find them. Stale and error use the warning
 // colours from PROBLEM_ACCENT so they match the warning icon.
@@ -84,7 +85,7 @@ export function TrackerProfileHeader({ tracker, sources, onManageSources, onOpen
                   className="inline-flex items-center gap-1 hover:text-accent-fg transition-colors min-w-0"
                 >
                   <span className="truncate max-w-[240px] sm:max-w-md">{tracker.url}</span>
-                  <span className="text-xs">↗</span>
+                  <ExternalLinkIcon className="w-3 h-3 shrink-0" />
                 </a>
                 {group && (
                   <>
