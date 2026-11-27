@@ -138,9 +138,9 @@ func (r *Registry) LoadDir(dirPath string) error {
 			slog.Error("slug does not match filename", "slug", def.Slug, "filename", slug)
 			return fmt.Errorf("slug in definition does not match filename")
 		}
-		if !domain.ValidSlugRegex.MatchString(def.Slug) {
-			slog.Error("bad slug", "slug", def.Slug)
-			return fmt.Errorf("slug in definition is malformed")
+		if err := def.Validate(); err != nil {
+			slog.Error("definition failed validation", "error", err, "filename", slug)
+			return err
 		}
 		r.addDefToReg(&def)
 	}

@@ -32,10 +32,10 @@ type RequestDef struct {
 
 func (d RequestDef) Validate() error {
 	if d.Path == "" {
-		return fmt.Errorf("request path must not be blank: %w", ErrBadRequest)
+		return fmt.Errorf("request path must not be blank: %w", ErrBadDefinition)
 	}
 	if d.Path[0] != '/' {
-		return fmt.Errorf("request path must start with /: %w", ErrBadRequest)
+		return fmt.Errorf("request path must start with /: %w", ErrBadDefinition)
 	}
 	return nil
 }
@@ -145,6 +145,23 @@ func (d *Definition) FindMilestone(id string) (Milestone, error) {
 		}
 	}
 	return Milestone{}, ErrNotFound
+}
+
+func (d *Definition) Validate() error {
+	if !ValidSlugRegex.MatchString(d.Slug) {
+		return fmt.Errorf("slug in definition is malformed: %w", ErrBadDefinition)
+	}
+	for _, s := range d.Steps {
+		if err := s.Request.Validate(); err != nil {
+			return err
+		}
+	}
+	for _, a := range d.Actions {
+		if err := a.Request.Validate(); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 type TemplateData struct {

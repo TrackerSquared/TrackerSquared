@@ -16,6 +16,7 @@ var (
 	ErrBadTrigger         = fmt.Errorf("bad trigger format: %w", ErrBadRequest)
 	ErrBadAction          = fmt.Errorf("bad action format: %w", ErrBadRequest)
 	ErrMetricNotSupported = fmt.Errorf("metric not supported: %w", ErrBadRequest)
+	ErrBadDefinition      = fmt.Errorf("definition failed validation: %w", ErrNotFound)
 
 	ErrBadAutomation           = fmt.Errorf("automation format incorrect: %w", ErrBadRequest)
 	ErrIncorrectAutomationType = fmt.Errorf("type for automation does not match: %w", ErrBadAutomation)
