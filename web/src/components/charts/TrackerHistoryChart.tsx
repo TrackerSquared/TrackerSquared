@@ -1,5 +1,5 @@
 import { useMemo } from "react"
-import { ResponsiveContainer, ComposedChart, Area, Line, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts"
+import { ResponsiveContainer, ComposedChart, Area, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine } from "recharts"
 import type { BonusConversion, DataPointSource, TrackerDataPoint } from "../../types/tracker"
 import { bytesToString, formatDate, formatRatio } from "../../utils/format"
 import { useSettings } from "../../context/SettingsContext"
@@ -189,6 +189,25 @@ export function TrackerHistoryChart({ data, metrics, bonusConversion, bufferRati
                             />
                         )
                     })}
+
+                    {/* The buffer ratio, when a ratio is charted. Discarded when it
+                        falls outside the axis, so it never stretches the scale. */}
+                    {axes.includes("ratio") && (
+                        <ReferenceLine
+                            yAxisId="ratio"
+                            y={bufferRatio}
+                            ifOverflow="discard"
+                            stroke={CHART_AXIS_COLOR}
+                            strokeDasharray="6 4"
+                            strokeWidth={1}
+                            label={{
+                                value: `Buffer ratio ${bufferRatio.toFixed(2)}`,
+                                position: "insideBottomRight",
+                                fill: CHART_AXIS_COLOR,
+                                fontSize: 10,
+                            }}
+                        />
+                    )}
 
                     <Tooltip
                         content={<HistoryTooltip metrics={metrics} combineBonus={combineBonus} />}
