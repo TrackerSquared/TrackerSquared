@@ -1,6 +1,6 @@
 {
   "version": 0,
-  "generated_at": "2026-11-19T23:48:45.030793481Z",
+  "generated_at": "2026-11-27T11:27:06.136595663Z",
   "trackers": {
     "1PTBA": {
       "info": {
@@ -100,35 +100,33 @@
             "user_group": "Prometheus"
           },
           "active": "yes",
-          "updated": "Dec 2025",
-          "text": "Prometheus+"
-        },
-        "BrokenStones": {
-          "metric_requirements": {
-            "user_group": "Prometheus"
-          },
-          "active": "yes",
-          "updated": "Dec 2025",
+          "updated": "Nov 2026",
           "text": "Prometheus+"
         },
         "Cathode-Ray.Tube": {
           "metric_requirements": {
             "ratio": 1,
-            "account_age": 31536000,
             "user_group": "Prometheus"
           },
           "active": "yes",
-          "updated": "Dec 2025",
-          "text": "Prometheus+, 1 year, ratio\u003e=1"
+          "updated": "Nov 2026",
+          "text": "Prometheus+, ratio\u003e=1"
         },
         "ExtremeBits": {
           "metric_requirements": {
-            "account_age": 31536000,
-            "user_group": "Prometheus"
+            "account_age": 23328000,
+            "any_of": [
+              {
+                "user_group": "Helios"
+              },
+              {
+                "user_group": "Eos"
+              }
+            ]
           },
           "active": "yes",
-          "updated": "Dec 2025",
-          "text": "Prometheus+, 1 year"
+          "updated": "Nov 2026",
+          "text": "Helios+/Eos+, 9 months"
         },
         "GazelleGames": {
           "metric_requirements": {
@@ -136,25 +134,41 @@
             "user_group": "Oceanus"
           },
           "active": "yes",
-          "updated": "Mar 2026",
+          "updated": "Nov 2026",
           "text": "Oceanus+, 1 year"
         },
         "HDBits": {
           "metric_requirements": {
-            "account_age": 63072000,
-            "uploads": 200,
-            "user_group": "Titan"
+            "any_of": [
+              {
+                "user_group": "Iapetus"
+              },
+              {
+                "any_of": [
+                  {
+                    "user_group": "Gigantes",
+                    "custom": {
+                      "personal uploads": "200"
+                    }
+                  },
+                  {
+                    "uploads": 200,
+                    "user_group": "Titan"
+                  }
+                ]
+              }
+            ]
           },
           "active": "yes",
-          "updated": "Mar 2026",
-          "text": "Titan+, 2 years, 200 uploads"
+          "updated": "Nov 2026",
+          "text": "Iapetus+/Gigantes+ and 200 personal uploads/Titan+ and 200 uploads"
         },
         "Hawke-uno": {
           "metric_requirements": {
             "user_group": "Prometheus"
           },
           "active": "yes",
-          "updated": "Dec 2025",
+          "updated": "Nov 2026",
           "text": "Prometheus+"
         },
         "LST": {
@@ -163,48 +177,34 @@
             "user_group": "Prometheus"
           },
           "active": "yes",
-          "updated": "Dec 2025",
+          "updated": "Nov 2026",
           "text": "Prometheus+, 3 months"
         },
         "Luminarr": {
           "metric_requirements": {
+            "account_age": 7776000,
             "user_group": "Prometheus"
           },
           "active": "yes",
-          "updated": "Sep 2026",
-          "text": "Prometheus+"
+          "updated": "Nov 2026",
+          "text": "Prometheus+, 3 months"
         },
         "MidnightScene": {
           "metric_requirements": {
             "upload": 3000000000000,
+            "account_age": 15552000,
             "user_group": "Prometheus"
           },
           "active": "yes",
-          "updated": "Sep 2026",
-          "text": "Prometheus+, 3TB upload"
-        },
-        "Nebulance": {
-          "metric_requirements": {
-            "user_group": "Prometheus"
-          },
-          "active": "yes",
-          "updated": "Dec 2025",
-          "text": "Prometheus+"
-        },
-        "OldToonsWorld": {
-          "metric_requirements": {
-            "user_group": "Prometheus"
-          },
-          "active": "yes",
-          "updated": "Dec 2025",
-          "text": "Prometheus+"
+          "updated": "Nov 2026",
+          "text": "Prometheus+, 6 months, 3TB upload"
         },
         "OnlyEncodes+": {
           "metric_requirements": {
             "user_group": "Prometheus"
           },
           "active": "yes",
-          "updated": "Dec 2025",
+          "updated": "Nov 2026",
           "text": "Prometheus+"
         },
         "Orpheus": {
@@ -212,7 +212,7 @@
             "user_group": "Prometheus"
           },
           "active": "yes",
-          "updated": "Aug 2026",
+          "updated": "Nov 2026",
           "text": "Prometheus+"
         },
         "PassThePopcorn": {
@@ -222,7 +222,7 @@
             "user_group": "Titan"
           },
           "active": "yes",
-          "updated": "Dec 2025",
+          "updated": "Nov 2026",
           "text": "Titan+, 2 years, 200 uploads"
         },
         "Racing4Everyone": {
@@ -230,7 +230,7 @@
             "user_group": "Prometheus"
           },
           "active": "yes",
-          "updated": "Dec 2025",
+          "updated": "Nov 2026",
           "text": "Prometheus+"
         },
         "ReelFliX": {
@@ -238,7 +238,7 @@
             "user_group": "Prometheus"
           },
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Nov 2026",
           "text": "Prometheus+"
         },
         "Retroflix": {
@@ -246,7 +246,7 @@
             "user_group": "Prometheus"
           },
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Nov 2026",
           "text": "Prometheus+"
         },
         "RocketHD": {
@@ -254,7 +254,7 @@
             "user_group": "Prometheus"
           },
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Nov 2026",
           "text": "Prometheus+"
         },
         "Seedpool": {
@@ -262,8 +262,16 @@
             "seedsize": 1099511627776
           },
           "active": "yes",
-          "updated": "Aug 2026",
+          "updated": "Nov 2026",
           "text": "1TiB seedsize"
+        },
+        "Simurg": {
+          "metric_requirements": {
+            "user_group": "Prometheus"
+          },
+          "active": "yes",
+          "updated": "Nov 2026",
+          "text": "Prometheus+"
         },
         "Unwalled": {
           "metric_requirements": {
@@ -273,7 +281,7 @@
             }
           },
           "active": "yes",
-          "updated": "Dec 2025",
+          "updated": "Nov 2026",
           "text": "Harmonia+, 5 seeded uploads"
         }
       }
@@ -485,10 +493,10 @@
           "metric_requirements": {
             "seedsize": 2199023255552,
             "account_age": 63072000,
+            "average_seedtime": 7776000,
             "user_group": "Torrent Master",
             "custom": {
-              "Anime uploads": "250",
-              "manual:avg seedtime \u003e= 3-month": true
+              "Anime uploads": "250"
             }
           },
           "active": "yes",
@@ -591,8 +599,8 @@
               },
               {
                 "custom": {
-                  "manual:screenshot current anime collections": true,
-                  "manual:write 1 short paragraph to introduce your favourite anime": true
+                  "manual:write 1 short paragraph to introduce your favourite anime": true,
+                  "proofs": "1"
                 }
               }
             ]
@@ -1115,9 +1123,9 @@
             "account_age": 15552000,
             "average_seedtime": 2592000,
             "custom": {
-              "manual:completed seeds 60": true,
-              "manual:special seedsize 500GB": true,
-              "manual:total seedtime 4 years 11 months": true
+              "completed seeds": "60",
+              "special seedsize": "500GB",
+              "total seedtime": "4 years 11 months"
             }
           },
           "demotion": {}
@@ -1424,7 +1432,7 @@
         "SpeedApp": {
           "metric_requirements": {
             "custom": {
-              "manual:Screenshot": true
+              "proofs": "1"
             }
           },
           "active": "yes",
@@ -1559,19 +1567,13 @@
         },
         "Concertos": {
           "metric_requirements": {
-            "custom": {
-              "+ upload torrents": "10"
-            },
+            "uploads": 10,
             "any_of": [
               {
-                "custom": {
-                  "manual:BluUser": true
-                }
+                "user_group": "BluUser"
               },
               {
-                "custom": {
-                  "manual:BluCollector": true
-                }
+                "user_group": "BluCollector"
               }
             ]
           },
@@ -2448,7 +2450,7 @@
           "demotion": {}
         },
         {
-          "name": "or, Hoarder",
+          "name": "Hoarder",
           "tier": 0,
           "requirements": {
             "seedsize": 17592186044416,
@@ -3110,7 +3112,7 @@
           "metric_requirements": {
             "user_group": "Elite Gamer",
             "custom": {
-              "+ video game uploads": "5"
+              "video game uploads": "5"
             }
           },
           "active": "yes",
@@ -3600,7 +3602,7 @@
             "account_age": 15552000,
             "user_group": "HD Daemon",
             "custom": {
-              "manual:proof of a motorsport torrent seeded to ratio of 1": true
+              "proofs": "1"
             }
           },
           "active": "yes",
@@ -3635,8 +3637,8 @@
           "requirements": {
             "account_age": 31536000,
             "custom": {
-              "FA enabled for at least 1 month": "2",
-              "manual:last email/password change must have been more than a month ago": true
+              "2FA enabled": "1 month",
+              "email/password change": "1 month"
             }
           },
           "demotion": {}
@@ -4007,7 +4009,7 @@
           "demotion": {}
         },
         {
-          "name": "or, Archivist",
+          "name": "Archivist",
           "tier": 0,
           "requirements": {
             "seedsize": 21990232555520,
@@ -4015,7 +4017,7 @@
             "account_age": 63072000,
             "seeding": 1000,
             "custom": {
-              "TiB real upload": "12",
+              "real upload": "12 TiB",
               "seeding days": "200000"
             }
           },
@@ -4146,10 +4148,9 @@
       "invites": {
         "U2.dmhy": {
           "metric_requirements": {
+            "account_age": 7776000,
             "custom": {
-              "manual:another active (requiring 3 months, ACG collection proofs)": true,
-              "manual:one suspended": true,
-              "unlimited invite posts": "2"
+              "proofs": "1"
             }
           },
           "active": "yes",
@@ -4480,8 +4481,8 @@
             "upload": 8000000000000,
             "account_age": 15552000,
             "custom": {
-              "manual:No warnings ever": true,
-              "proofs": "2"
+              "proofs": "2",
+              "warnings": "0"
             }
           },
           "active": "yes",
@@ -4492,7 +4493,7 @@
           "metric_requirements": {
             "upload": 10000000000000,
             "custom": {
-              "manual:Screenshot of personal data": true
+              "proofs": "1"
             }
           },
           "active": "yes",
@@ -4503,7 +4504,7 @@
           "metric_requirements": {
             "upload": 10000000000000,
             "custom": {
-              "manual:Screenshots of your stats from well-known trackers": true
+              "proofs": "1"
             }
           },
           "active": "yes",
@@ -4515,8 +4516,8 @@
             "upload": 8000000000000,
             "account_age": 15552000,
             "custom": {
-              "manual:No warnings ever": true,
-              "proofs": "2"
+              "proofs": "2",
+              "warnings": "0"
             }
           },
           "active": "yes",
@@ -4584,7 +4585,7 @@
           "requirements": {
             "account_age": 2419200,
             "custom": {
-              "manual:top 15%": true
+              "% top": "15"
             }
           },
           "demotion": {}
@@ -4995,7 +4996,7 @@
         "ABTorrents": {
           "metric_requirements": {
             "custom": {
-              "manual:Some profile links/ratio proofs": true
+              "proofs": "1"
             }
           },
           "active": "yes",
@@ -5023,9 +5024,8 @@
                 "account_age": 31536000
               },
               {
-                "custom": {
-                  "months and 15+ uploads": "6"
-                }
+                "account_age": 15552000,
+                "uploads": 15
               }
             ]
           },
@@ -5097,7 +5097,7 @@
             "account_age": 23328000,
             "user_group": "Power User",
             "custom": {
-              "manual:No warning": true
+              "warnings": "0"
             }
           },
           "active": "no",
@@ -5367,7 +5367,7 @@
           "metric_requirements": {
             "user_group": "Raptor",
             "custom": {
-              "manual:No HNRs": true
+              "HNRs": "0"
             }
           },
           "active": "yes",
@@ -5611,7 +5611,8 @@
             "account_age": 63072000,
             "user_group": "Torrent Master",
             "custom": {
-              "manual:\u003e=50% uploads are music and fulfill at least 2 of the 4 following requirements: 1. Be seeding 500 GiB of MUSIC (neutral leech is excluded). 2. Be seeding 100% of your snatches. 3. Have 500 perfect FLACs. 4. Three years.": true
+              "% music uploads": "50",
+              "HDBits music criteria": "2"
             }
           },
           "active": "yes",
@@ -6411,18 +6412,9 @@
         },
         "Cryptichaven Comedy Club": {
           "metric_requirements": {
-            "any_of": [
-              {
-                "custom": {
-                  "manual:Additional profile links (one": true
-                }
-              },
-              {
-                "custom": {
-                  "manual:two other reputable trackers": true
-                }
-              }
-            ]
+            "custom": {
+              "proofs": "1"
+            }
           },
           "active": "yes",
           "updated": "Sep 2026",
@@ -6496,11 +6488,8 @@
             "account_age": 63072000,
             "user_group": "Torrent Master",
             "custom": {
-              ") 3 years": "4",
-              ") Be seeding 100% of your snatches": "2",
-              ") Have 500 perfect FLACs": "3",
-              "manual:\u003e=50% uploads are music. Additionally": true,
-              "manual:fulfill 2 of the following 4 criteria: 1) Be seeding 500GiB of MUSIC (neutral leech is excluded)": true
+              "% music uploads": "50",
+              "HDBits music criteria": "2"
             }
           },
           "active": "yes",
@@ -6599,7 +6588,7 @@
             "account_age": 63072000,
             "user_group": "Torrent Master",
             "custom": {
-              "manual:\u003e=50% uploads are music": true
+              "% music uploads": "50"
             }
           },
           "active": "yes",
@@ -6697,10 +6686,11 @@
         },
         "TheGeeks": {
           "metric_requirements": {
+            "account_age": 15552000,
             "custom": {
-              "GB real upload": "60",
-              "manual:real ratio\u003e=1.05": true,
-              "proofs": "2"
+              "proofs": "2",
+              "real ratio": "1.05",
+              "real upload": "60GB"
             }
           },
           "active": "yes",
@@ -6751,8 +6741,8 @@
             "account_age": 15552000,
             "user_group": "Elite",
             "custom": {
-              "manual:No warnings ever": true,
-              "proofs": "2"
+              "proofs": "2",
+              "warnings": "0"
             }
           },
           "active": "yes",
@@ -6771,10 +6761,7 @@
         "HDCity": {
           "metric_requirements": {
             "upload": 10000000000000,
-            "user_group": "Elite",
-            "custom": {
-              "manual:(optional) additional tracker profile screenshots": true
-            }
+            "user_group": "Elite"
           },
           "active": "yes",
           "updated": "Aug 2025",
@@ -6954,7 +6941,7 @@
         "CapybaraBR": {
           "metric_requirements": {
             "custom": {
-              "manual:Profile link and screenshots": true
+              "proofs": "1"
             }
           },
           "active": "yes",
@@ -6988,9 +6975,18 @@
           "tier": 0,
           "requirements": {
             "account_age": 5184000,
-            "custom": {
-              "manual:in the 50th overall percentile/95th seeding percentile": true
-            }
+            "any_of": [
+              {
+                "custom": {
+                  "overall percentile": "50"
+                }
+              },
+              {
+                "custom": {
+                  "seeding percentile": "95"
+                }
+              }
+            ]
           },
           "demotion": {}
         }
@@ -7789,7 +7785,7 @@
             "seedsize": 1000000000000,
             "user_group": "Insane User",
             "custom": {
-              "manual:ACG prove": true
+              "proofs": "1"
             }
           },
           "active": "yes",

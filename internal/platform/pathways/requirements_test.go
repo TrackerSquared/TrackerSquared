@@ -133,13 +133,13 @@ func TestParseRequirements_UnparsedBecomesManual(t *testing.T) {
 		},
 		{
 			"every unparsed fragment is kept, not just one",
-			"No HNRs, active IRC user",
-			domain.Requirements{Custom: manual("No HNRs", "active IRC user")},
+			"Backstory, active IRC user",
+			domain.Requirements{Custom: manual("Backstory", "active IRC user")},
 		},
 		{
 			"fragments after an unparsed one are still parsed",
-			"No HNRs, 6 months, active IRC user, 5 uploads",
-			domain.Requirements{AccountAge: dur(180 * day), Uploads: count(5), Custom: manual("No HNRs", "active IRC user")},
+			"Backstory, 6 months, active IRC user, 5 uploads",
+			domain.Requirements{AccountAge: dur(180 * day), Uploads: count(5), Custom: manual("Backstory", "active IRC user")},
 		},
 		{
 			"fragments are trimmed and mixed with parsed metrics",

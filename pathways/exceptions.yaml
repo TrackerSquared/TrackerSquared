@@ -36,7 +36,16 @@ userGroups:
   - 1080p
   - Archivist
   - Hoarder
+  - BluUser
+  - BluCollector
 customMetrics:
+  - match: '^\s*(?P<metric>special seedsize)\s*(?P<amount>\d+(?:\.\d+)?\s*[KMGTP]?i?B)\s*$'
+  - match: '^\s*(?P<metric>total seedtime)\s*(?P<amount>.+?)\s*$'
+  - match: '^\s*(?P<metric>2FA enabled) for at least\s*(?P<amount>.+?)\s*$'
+  - match: '^\s*(?P<amount>\d+ months?) since (?P<metric>email/password change)\s*$'
+  - match: '^\s*(?P<amount>\d+) of 4 (?P<metric>HDBits music criteria)\s*$'
+  - match: '^\s*(?P<amount>\d+(?:\.\d+)?\s*[KMGTP]?i?B)\s*(?P<metric>real upload)\s*$'
+  - match: '^\s*(?P<metric>real ratio)\s*>=?\s*(?P<amount>\d*\.?\d+)\s*$'
   - match: '^\s*(?P<amount>\d+)\s*(?P<metric>adoptions)\s*$'
   - match: '^\s*(?P<amount>\d+)\s*(?<metric>perfect FLACs)\s*$'
   - match: '^\s*(?P<amount>\d+)\s*(?<metric>proofs)\s*$'
@@ -57,6 +66,28 @@ rewrites:
       replace: ""
     - match: "≥"
       replace: ">="
+    - match: 'Iapetus\+/Gigantes\+ and 200 personal uploads/Titan\+ and 200 uploads'
+      replace: "Iapetus+ or ((Gigantes+, 200 personal uploads) or (Titan+, 200 uploads))"
+    - match: '(\w[\w ]*?)\+/(\w[\w ]*?)\+'
+      replace: "$1+ or $2+"
+    - match: '^(\d+\s*(?:months?|years?)) or (\d+\s*(?:months?|years?)) and (\d+)\+? uploads$'
+      replace: "($1) or ($2, $3 uploads)"
+    - match: ',\s*\(optional\)[^,]*'
+      replace: ""
+    - match: '\s*that meet the following criteria:'
+      replace: ","
+    - match: 'Additional profile links \(one or two other reputable trackers\)'
+      replace: "1-2 profile links"
+    - match: 'in the (\d+)th overall percentile/(\d+)th seeding percentile'
+      replace: "($1 overall percentile) or ($2 seeding percentile)"
+    - match: '\.? Additionally, fulfill 2 of the following 4 criteria: 1\).*$'
+      replace: ", 2 of 4 HDBits music criteria"
+    - match: ' and fulfill at least 2 of the 4 following requirements: 1\..*$'
+      replace: ", 2 of 4 HDBits music criteria"
+    - match: '>=(\d+)% of uploads are music'
+      replace: "$1% music uploads"
+    - match: '2 unlimited invite posts, one suspended, another active \(requiring 3 months, ACG collection proofs\)'
+      replace: "3 months, 1 proofs"
     - match: '\s+(?:and\/or|OR)\s+'
       replace: " or "
     - match: 'or (\d+)\s*adopted torrents \+ (\d+) uploads'
@@ -102,7 +133,28 @@ rewrites:
       replace: "(contribute original content with photos, give examples of your uploads) or (screenshot current anime collections, write 1 short paragraph to introduce your favourite anime)"
     - match: 'one of 2 options: A\) Five 1-month-old uploads that are ACG, moderation-checked, and alive B\) Photos of your physical ACG collection'
       replace: "(5 month old uploads moderation-checked) or (photos of physical ACG collection)"
+    # Must run after the single cases above
+    - match: '(\d+)-(day|week|month|year)s?\b'
+      replace: "$1 $2"
+    - match: ';\s*or,\s*'
+      replace: "; "
   segments:
+    - match: '^\s*(\d+)\+\s+'
+      replace: "$1 "
+    - match: '^\s*(\d+) uploaded torrents\s*$'
+      replace: "$1 uploads"
+    - match: '^\s*No warnings?(?: ever)?\s*$'
+      replace: "0 warnings"
+    - match: '^\s*No HNRs?\s*$'
+      replace: "0 HNRs"
+    - match: '^\s*top (\d+)%\s*$'
+      replace: "$1% top"
+    - match: '^\s*completed seeds (\d+)\s*$'
+      replace: "$1 completed seeds"
+    - match: '^\s*last email/password change must have been more than a month ago\s*$'
+      replace: "1 month since email/password change"
+    - match: '(?i)^[^\d()]*\b(?:screenshots?|profile links?|proofs?|prove)\b[^()]*$'
+      replace: "1 proofs"
     - match: "upload(?:ed| volume| size)"
       replace: upload
     - match: '^\s*([uU]pload)\s*?(?:>=)?\s*(\d+(?:\.\d+)?[\s\p{Z}]*[KMGTP]?i?B)\s*$'
