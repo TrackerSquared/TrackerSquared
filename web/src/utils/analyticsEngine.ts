@@ -2,6 +2,7 @@ import type { DataSource, TrackerWithStats } from "../types/tracker";
 import type {
     PortfolioShareItem,
     PortfolioUnreportedTracker,
+    RatioRiskTier,
     RatioSafetyStatus,
     HeadToHeadMetricWinner,
     SourceBreakdown,
@@ -166,6 +167,16 @@ export function calculatePortfolioShares(
     };
 }
 
+// A ratio less than 10% above the highest line it has to stay over is
+// close enough to watch.
+export const RATIO_WATCH_FACTOR = 1.1;
+
+// Each active tracker's ratio against its two lines. The required ratio, when
+// the tracker reports one, is the hard line: below it is ratio watch. The
+// buffer ratio is the line buffer is worked out against.
+//   critical: below the required ratio, or the buffer ratio when there isn't one
+//   watch:    below the buffer ratio, or within 10% of the highest line
+//   good:     clear of both
 export function calculateRatioSafety(
     trackersWithStats: TrackerWithStats[]
 ): RatioSafetyStatus[] {
@@ -177,79 +188,54 @@ export function calculateRatioSafety(
         .map(({ tracker, stats, sources }) => {
             const upload = stats?.current.upload ?? 0;
             const download = stats?.current.download ?? 0;
-            const rawRequiredRatio = stats?.current.required_ratio;
-
-            const ratioResult = formatRatio(upload, download);
-            const currentRatio = ratioResult.ratio;
-
-            let riskTier: RatioSafetyStatus["riskTier"];
-            let riskTierLabel: string;
-
-            // The danger line: the required ratio when the tracker reports
-            // one, otherwise the site's buffer ratio from its definition.
+            const requiredRatio = stats?.current.required_ratio ?? null;
             const bufferRatio = bufferRatioOf(tracker.definition);
-            const ratioSource: RatioSafetyStatus["ratioSource"] = rawRequiredRatio != null ? "tracker" : "definition";
-            const requiredRatio = rawRequiredRatio ?? bufferRatio;
+            const currentRatio = formatRatio(upload, download).ratio;
 
-            const ratioMargin = currentRatio - requiredRatio;
-            const bufferToDangerBytes = requiredRatio > 0 ? bufferOf(upload, download, requiredRatio) : null;
+            const hardLine = requiredRatio ?? bufferRatio;
+            const topLine = Math.max(requiredRatio ?? 0, bufferRatio);
+
+            let riskTier: RatioRiskTier;
+            if (download === 0) {
+                // Nothing downloaded, so no ratio to fall below.
+                riskTier = "good";
+            } else if (currentRatio < hardLine) {
+                riskTier = "critical";
+            } else if (currentRatio < bufferRatio || currentRatio < topLine * RATIO_WATCH_FACTOR) {
+                riskTier = "watch";
+            } else {
+                riskTier = "good";
+            }
 
             const bp = stats?.current.bonus_points ?? null;
             const uploadConversion = tracker.definition?.bonus_conversion?.upload;
             // Upload the points can buy now; the store's limit is on buffer at the buffer ratio.
-            const emergencyBPReserveBytes = (bp != null && uploadConversion != null)
+            const bonusReserveBytes = (bp != null && uploadConversion != null)
                 ? calculateRedeemableBonus(bp, uploadConversion, bufferRatio, { upload, download })
                 : null;
-
-            if (download === 0) {
-                if (upload > 0) {
-                    riskTier = "fortified";
-                    riskTierLabel = "Fortified: Zero Download";
-                } else {
-                    riskTier = "watch";
-                    riskTierLabel = "Watch: No Activity Yet";
-                }
-            } else if (currentRatio < requiredRatio || ratioMargin < 0.2) {
-                riskTier = "critical";
-                if (currentRatio < requiredRatio) {
-                    riskTierLabel = ratioSource === "definition"
-                        ? `Critical: Below Buffer Ratio (${requiredRatio.toFixed(2)})`
-                        : "Critical: Below Required Ratio";
-                } else {
-                    riskTierLabel = "Critical: Safety Margin < 0.20";
-                }
-            } else if (ratioMargin < 0.5) {
-                riskTier = "watch";
-                riskTierLabel = "Watch: Safety Margin < 0.50";
-            } else {
-                riskTier = "fortified";
-                riskTierLabel = "Fortified: Healthy Safety Margin";
-            }
 
             const lastSyncTime = new Date(tracker.last_sync).getTime();
             const daysSinceLastSync = !isNaN(lastSyncTime) && lastSyncTime > 0
                 ? Math.floor((now - lastSyncTime) / (1000 * 60 * 60 * 24))
                 : 999;
 
-            const isStale = daysSinceLastSync >= 14;
-
             return {
                 tracker,
                 sources,
                 currentRatio,
+                hasDownload: download > 0,
+                bufferRatio,
                 requiredRatio,
-                ratioSource,
-                ratioMargin,
-                bufferToDangerBytes,
-                emergencyBPReserveBytes,
+                bufferBytes: bufferOf(upload, download, bufferRatio),
+                requiredHeadroomBytes: requiredRatio != null && requiredRatio > 0 ? bufferOf(upload, download, requiredRatio) : null,
+                bonusReserveBytes,
                 riskTier,
-                riskTierLabel,
                 daysSinceLastSync,
-                isStale,
+                isStale: daysSinceLastSync >= 14,
             };
         })
         .sort((a, b) => {
-            const rank = { critical: 0, watch: 1, fortified: 2 };
+            const rank: Record<RatioRiskTier, number> = { critical: 0, watch: 1, good: 2 };
             return rank[a.riskTier] - rank[b.riskTier];
         });
 }

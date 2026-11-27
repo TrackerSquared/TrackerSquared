@@ -61,22 +61,25 @@ export type ShareMetric =
     | "seeding"
     | "seeding_delta";
 
-export type RatioRiskTier = "fortified" | "watch" | "critical";
+export type RatioRiskTier = "critical" | "watch" | "good";
 
 export interface RatioSafetyStatus {
     tracker: Tracker;
     sources: Source[];
     currentRatio: number;
-    // The danger line: the tracker's required ratio, or the definition's
-    // buffer ratio when the tracker doesn't report one (see ratioSource).
+    // False before anything is downloaded, when there's no ratio to fall below.
+    hasDownload: boolean;
+    // From the definition, 1.0 when it isn't set.
+    bufferRatio: number;
+    // As the tracker reports it; null when it doesn't.
     requiredRatio: number | null;
-    ratioSource: "tracker" | "definition";
-    ratioMargin: number | null; // currentRatio - requiredRatio
-    bufferToDangerBytes: number | null; // upload / requiredRatio - download
+    // upload / bufferRatio - download.
+    bufferBytes: number | null;
+    // upload / requiredRatio - download; null without a required ratio above 0.
+    requiredHeadroomBytes: number | null;
     // Upload the bonus points can buy now, within the store's limits.
-    emergencyBPReserveBytes?: number | null;
+    bonusReserveBytes: number | null;
     riskTier: RatioRiskTier;
-    riskTierLabel: string;
     daysSinceLastSync: number;
     isStale: boolean;
 }

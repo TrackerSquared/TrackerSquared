@@ -13,6 +13,7 @@ export {
     calculatePortfolioShares,
     formatShareValue,
     calculateRatioSafety,
+    RATIO_WATCH_FACTOR,
     calculateHeadToHead,
     calculateSourceBreakdown,
 } from "../utils/analyticsEngine";

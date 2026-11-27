@@ -24,46 +24,73 @@ function tws(slug: string, current: Partial<Stats>, definition: object = {}): Tr
 }
 
 describe("calculateRatioSafety", () => {
-  it("uses the buffer ratio as the danger line when the tracker reports no required ratio", () => {
-    // Ratio 1.0 on a 0.4 site: healthy, where an assumed 1.0 would call it critical.
+  it("always reports the buffer ratio and buffer, with no required ratio", () => {
     const [s] = calculateRatioSafety([tws("lst", { upload: 100 * GiB, download: 100 * GiB }, { buffer_ratio: 0.4 })]);
-    assert.equal(s.requiredRatio, 0.4);
-    assert.equal(s.ratioSource, "definition");
-    assert.equal(s.riskTier, "fortified");
+    assert.equal(s.bufferRatio, 0.4);
+    assert.equal(s.requiredRatio, null);
     // 100 / 0.4 - 100.
-    assert.equal(s.bufferToDangerBytes, 150 * GiB);
+    assert.equal(s.bufferBytes, 150 * GiB);
+    assert.equal(s.requiredHeadroomBytes, null);
+    assert.equal(s.riskTier, "good");
   });
 
-  it("names the buffer ratio when below it", () => {
+  it("keeps the buffer ratio alongside a required ratio", () => {
+    const [s] = calculateRatioSafety([
+      tws("red", { upload: 100 * GiB, download: 100 * GiB, required_ratio: 0.5 }, { buffer_ratio: 0.65 }),
+    ]);
+    assert.equal(s.bufferRatio, 0.65);
+    assert.equal(s.requiredRatio, 0.5);
+    // 100 / 0.5 - 100.
+    assert.equal(s.requiredHeadroomBytes, 100 * GiB);
+    assert.equal(s.bufferBytes, Math.round((100 * GiB) / 0.65) - 100 * GiB);
+  });
+
+  it("is critical below the buffer ratio when there's no required ratio", () => {
     const [s] = calculateRatioSafety([tws("lst", { upload: 30 * GiB, download: 100 * GiB }, { buffer_ratio: 0.4 })]);
     assert.equal(s.riskTier, "critical");
-    assert.equal(s.riskTierLabel, "Critical: Below Buffer Ratio (0.40)");
   });
 
-  it("prefers the tracker's required ratio over the buffer ratio", () => {
+  it("is critical below the required ratio", () => {
     const [s] = calculateRatioSafety([
-      // 0.7 is above the 0.65 buffer ratio but only 0.1 over the required 0.6.
-      tws("red", { upload: 70 * GiB, download: 100 * GiB, required_ratio: 0.6 }, { buffer_ratio: 0.65 }),
+      tws("red", { upload: 55 * GiB, download: 100 * GiB, required_ratio: 0.6 }, { buffer_ratio: 0.4 }),
     ]);
-    assert.equal(s.requiredRatio, 0.6);
-    assert.equal(s.ratioSource, "tracker");
     assert.equal(s.riskTier, "critical");
-    assert.equal(s.riskTierLabel, "Critical: Safety Margin < 0.20");
   });
 
-  it("watches on margin alone, not a fixed ratio", () => {
-    // 0.75 on a 0.4 site is a 0.35 margin: watch, whatever the ratio is.
-    const [watch] = calculateRatioSafety([tws("lst", { upload: 75 * GiB, download: 100 * GiB }, { buffer_ratio: 0.4 })]);
-    assert.equal(watch.riskTier, "watch");
-    // 1.05 on a 0.4 site is well clear.
-    const [clear] = calculateRatioSafety([tws("lst", { upload: 105 * GiB, download: 100 * GiB }, { buffer_ratio: 0.4 })]);
-    assert.equal(clear.riskTier, "fortified");
+  it("watches between the required ratio and a higher buffer ratio", () => {
+    const [s] = calculateRatioSafety([
+      tws("red", { upload: 62 * GiB, download: 100 * GiB, required_ratio: 0.6 }, { buffer_ratio: 0.65 }),
+    ]);
+    assert.equal(s.riskTier, "watch");
+  });
+
+  it("watches within 10% above the highest line", () => {
+    // 0.43 on a 0.4 site is under 0.44.
+    const [near] = calculateRatioSafety([tws("lst", { upload: 43 * GiB, download: 100 * GiB }, { buffer_ratio: 0.4 })]);
+    assert.equal(near.riskTier, "watch");
+    // 0.45 is clear.
+    const [clear] = calculateRatioSafety([tws("lst", { upload: 45 * GiB, download: 100 * GiB }, { buffer_ratio: 0.4 })]);
+    assert.equal(clear.riskTier, "good");
+  });
+
+  it("still uses the buffer ratio when the required ratio is 0", () => {
+    const [s] = calculateRatioSafety([
+      tws("red", { upload: 30 * GiB, download: 100 * GiB, required_ratio: 0 }, { buffer_ratio: 0.65 }),
+    ]);
+    assert.equal(s.requiredHeadroomBytes, null);
+    // Not below the required ratio, but well below the buffer ratio.
+    assert.equal(s.riskTier, "watch");
   });
 
   it("works at 1.0 without a buffer ratio", () => {
     const [s] = calculateRatioSafety([tws("t", { upload: 90 * GiB, download: 100 * GiB })]);
-    assert.equal(s.requiredRatio, 1);
-    assert.equal(s.riskTierLabel, "Critical: Below Buffer Ratio (1.00)");
+    assert.equal(s.bufferRatio, 1);
+    assert.equal(s.riskTier, "critical");
+  });
+
+  it("is good with nothing downloaded", () => {
+    const [s] = calculateRatioSafety([tws("t", { upload: 0, download: 0 })]);
+    assert.equal(s.riskTier, "good");
   });
 
   it("works out the bonus reserve against the store limit at the buffer ratio", () => {
@@ -73,7 +100,7 @@ describe("calculateRatioSafety", () => {
     };
     // 5 TiB up is 12.5 TiB of buffer at 0.4: over the 10 TiB limit, so nothing can be bought.
     const [s] = calculateRatioSafety([tws("lst", { upload: 5 * 1024 * GiB, download: 0, bonus_points: 100 }, definition)]);
-    assert.equal(s.emergencyBPReserveBytes, 0);
+    assert.equal(s.bonusReserveBytes, 0);
   });
 });
 
