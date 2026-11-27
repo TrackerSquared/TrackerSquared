@@ -4,7 +4,7 @@ import type { BonusConversion, DataPointSource, TrackerDataPoint } from "../../t
 import { bytesToString, formatDate, formatRatio } from "../../utils/format"
 import { useSettings } from "../../context/SettingsContext"
 import { formatUnitTick, formatUnitValue } from "../../utils/metricFormat"
-import { calculateEffectiveBuffer, calculateReserveBuffer } from "../../utils/bonusConversion"
+import { calculateEffectiveBuffer, calculateRedeemableBonus, calculateReserveBuffer, calculateTokensConversion } from "../../utils/bonusConversion"
 import { bufferOf, uploadAsBuffer } from "../../utils/buffer"
 import { CHART_AXIS_COLOR, GRID_PROPS } from "./chartTheme"
 import { axisOrder, type HistoryMetric, type HistoryMetricKey } from "../tracker/historyMetrics"
@@ -93,6 +93,7 @@ export function TrackerHistoryChart({ data, metrics, bonusConversion, bufferRati
     const dotFill = "var(--surface)"
 
     const uploadConversion = bonusConversion?.upload
+    const tokensConversion = bonusConversion?.tokens
     const combineBonus = Boolean(settings.combineBonusAndBuffer && uploadConversion)
 
     const chartData = useMemo<ChartPoint[]>(
@@ -103,6 +104,10 @@ export function TrackerHistoryChart({ data, metrics, bonusConversion, bufferRati
                 const effective = calculateEffectiveBuffer(rawBuffer, dp.bonus_points, uploadConversion, bufferRatio, { upload: dp.upload, download: dp.download })
                 const bonusUpload = calculateReserveBuffer(dp.bonus_points, uploadConversion)
                 const ratio = hasTraffic ? formatRatio(dp.upload, dp.download).ratio : null
+                // What the points would buy. A point without bonus points has
+                // none of these, rather than zero.
+                const hasBonus = dp.bonus_points != null
+                const tokens = hasBonus && tokensConversion ? calculateTokensConversion(dp.bonus_points, tokensConversion) : null
                 return {
                     timestamp: dp.timestamp,
                     timestampNum: dp.timestamp.getTime(),
@@ -114,6 +119,12 @@ export function TrackerHistoryChart({ data, metrics, bonusConversion, bufferRati
                     bonusBuffer: bonusUpload > 0 ? uploadAsBuffer(bonusUpload, bufferRatio) : null,
                     ratio: ratio != null && Number.isFinite(ratio) ? ratio : null,
                     bonus_points: dp.bonus_points,
+                    redeemable: hasBonus && uploadConversion
+                        ? calculateRedeemableBonus(dp.bonus_points, uploadConversion, bufferRatio, { upload: dp.upload, download: dp.download, buffer: rawBuffer })
+                        : null,
+                    potential_upload: hasBonus && uploadConversion ? bonusUpload : null,
+                    redeemable_tokens: tokens?.currentTokens ?? null,
+                    potential_tokens: tokens?.totalTokens ?? null,
                     seeding: dp.seeding,
                     seedsize: dp.seedsize ?? null,
                     uploads: dp.uploads ?? null,
@@ -123,7 +134,7 @@ export function TrackerHistoryChart({ data, metrics, bonusConversion, bufferRati
                     average_seedtime: dp.average_seedtime ?? null,
                 }
             }),
-        [data, bufferRatio, uploadConversion, settings.combineBonusAndBuffer]
+        [data, bufferRatio, uploadConversion, tokensConversion, settings.combineBonusAndBuffer]
     )
 
     if (!chartData.length) return null

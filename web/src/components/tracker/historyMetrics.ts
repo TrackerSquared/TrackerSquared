@@ -11,6 +11,10 @@ export type HistoryMetricKey =
   | "raw_buffer"
   | "ratio"
   | "bonus_points"
+  | "redeemable"
+  | "potential_upload"
+  | "redeemable_tokens"
+  | "potential_tokens"
   | "seeding"
   | "seedsize"
   | "uploads"
@@ -44,6 +48,11 @@ export const HISTORY_METRICS: Record<HistoryMetricKey, HistoryMetric> = {
   ratio: { key: "ratio", label: "Ratio", color: metricColor("ratio"), unit: "ratio", axis: "ratio", line: true },
   required_ratio: { key: "required_ratio", label: "Req. Ratio", color: metricColor("required_ratio"), unit: "ratio", axis: "ratio", line: true, dashed: true },
   bonus_points: { key: "bonus_points", label: "Bonus Points", color: metricColor("bonus_points"), unit: "points", axis: "bonus_points" },
+  // What the bonus points would buy, worked out from them (see TrackerHistoryChart).
+  redeemable: { key: "redeemable", label: "Redeemable Upload", color: metricColor("redeemable"), unit: "bytes", axis: "bytes", dashed: true },
+  potential_upload: { key: "potential_upload", label: "Potential Upload", color: metricColor("potential_upload"), unit: "bytes", axis: "bytes", dashed: true },
+  redeemable_tokens: { key: "redeemable_tokens", label: "Redeemable Tokens", color: metricColor("redeemable_tokens"), unit: "count", axis: "tokens", dashed: true },
+  potential_tokens: { key: "potential_tokens", label: "Potential Tokens", color: metricColor("potential_tokens"), unit: "count", axis: "tokens", dashed: true },
   seeding: { key: "seeding", label: "Seeding", color: metricColor("seeding"), unit: "count", axis: "seeding" },
   seedsize: { key: "seedsize", label: "Seed Size", color: metricColor("seedsize"), unit: "bytes", axis: "bytes" },
   uploads: { key: "uploads", label: "Uploads", color: metricColor("uploads"), unit: "count", axis: "uploads" },

@@ -663,6 +663,17 @@ function TrackerDetailView({ slug }: { slug: string }) {
         if (key in HISTORY_METRICS) chartable.add(key as HistoryMetricKey)
     }
     if (hasBonus) chartable.add("bonus_points")
+    // What the points would buy, for each conversion the site has.
+    const chartsUpload = hasBonus && Boolean(uploadConversion)
+    const chartsTokens = hasBonus && Boolean(tracker.definition?.bonus_conversion?.tokens)
+    if (chartsUpload) {
+        chartable.add("redeemable")
+        chartable.add("potential_upload")
+    }
+    if (chartsTokens) {
+        chartable.add("redeemable_tokens")
+        chartable.add("potential_tokens")
+    }
     const chartMetrics = chartPrefs.metrics.filter((k) => chartable.has(k)).map((k) => HISTORY_METRICS[k])
 
     // At or above the buffer ratio, so buffer isn't negative.
@@ -893,6 +904,10 @@ function TrackerDetailView({ slug }: { slug: string }) {
                 bonusDelta={bonusDelta}
                 dimClass={statsDim}
                 bonusChart={hasBonus ? chartToggle("bonus_points") : undefined}
+                redeemableChart={chartsUpload ? chartToggle("redeemable") : undefined}
+                potentialUploadChart={chartsUpload ? chartToggle("potential_upload") : undefined}
+                redeemableTokensChart={chartsTokens ? chartToggle("redeemable_tokens") : undefined}
+                potentialTokensChart={chartsTokens ? chartToggle("potential_tokens") : undefined}
             />
 
             {/* Dedicated User Group Progression Section (renders when user_groups or milestones are configured) */}

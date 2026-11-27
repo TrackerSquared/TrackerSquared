@@ -134,6 +134,10 @@
   --tone-ratio: var(--metric-ratio);
   --tone-required-ratio: var(--metric-required-ratio);
   --tone-bonus-points: var(--metric-bonus-points);
+  --tone-redeemable: var(--metric-redeemable);
+  --tone-potential-upload: var(--metric-potential-upload);
+  --tone-redeemable-tokens: var(--metric-redeemable-tokens);
+  --tone-potential-tokens: var(--metric-potential-tokens);
   --tone-seeding: var(--metric-seeding);
   --tone-seedsize: var(--metric-seedsize);
   --tone-uploads: var(--metric-uploads);
@@ -243,6 +247,10 @@
   --metric-ratio: #a855f7;
   --metric-required-ratio: #ef4444;
   --metric-bonus-points: #f59e0b;
+  --metric-redeemable: #84cc16;
+  --metric-potential-upload: #f97316;
+  --metric-redeemable-tokens: #eab308;
+  --metric-potential-tokens: #ec4899;
   --metric-seeding: #0d9488;
   --metric-seedsize: #06b6d4;
   --metric-uploads: #8b5cf6;

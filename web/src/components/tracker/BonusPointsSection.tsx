@@ -36,6 +36,11 @@ export interface BonusPointsSectionProps {
   dimClass?: string;
   // Makes the Bonus Points card a toggle for its line on the history chart.
   bonusChart?: ChartSelection;
+  // Toggles for the lines of what the points would buy.
+  redeemableChart?: ChartSelection;
+  potentialUploadChart?: ChartSelection;
+  redeemableTokensChart?: ChartSelection;
+  potentialTokensChart?: ChartSelection;
 }
 
 export function BonusPointsSection({
@@ -50,6 +55,10 @@ export function BonusPointsSection({
   bonusDelta,
   dimClass = "",
   bonusChart,
+  redeemableChart,
+  potentialUploadChart,
+  redeemableTokensChart,
+  potentialTokensChart,
 }: BonusPointsSectionProps) {
   const { settings } = useSettings();
   const conversion = tracker.definition?.bonus_conversion;
@@ -225,11 +234,14 @@ export function BonusPointsSection({
               </div>
             </div>
 
-            {/* 2. Redeemable Now */}
-            <div className="flex-1 min-w-[200px] bg-surface hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-3 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-1.5">
+            {/* 2. Redeemable Now, which toggles its line on the history chart */}
+            <div
+              {...selectableProps(redeemableChart, "Redeemable Upload")}
+              className={`flex-1 min-w-[200px] tone-redeemable bg-surface hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-3 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-1.5 ${selectableClass(redeemableChart)}`}
+            >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <div className="w-6 h-6 rounded-lg bg-success-soft text-success-fg border border-success-line flex items-center justify-center shrink-0 shadow-2xs">
+                  <div className={`w-6 h-6 rounded-lg border ${TONE_ICON} flex items-center justify-center shrink-0 shadow-2xs`}>
                     <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6H2.25m0 0v10.5m0-10.5h19.5m0 0v10.5m0-10.5h.75a.75.75 0 0 1 .75.75v.75m0 9a60.07 60.07 0 0 0-15.797 2.101c-.727.198-1.453-.342-1.453-1.096V15M6.75 9.75a.75.75 0 0 1 .75-.75h9a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-.75.75h-9a.75.75 0 0 1-.75-.75v-4.5Z" />
                     </svg>
@@ -259,11 +271,14 @@ export function BonusPointsSection({
               </div>
             </div>
 
-            {/* 3. Potential Upload */}
-            <div className="flex-1 min-w-[200px] bg-surface hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-3 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-1.5">
+            {/* 3. Potential Upload, which toggles its line on the history chart */}
+            <div
+              {...selectableProps(potentialUploadChart, "Potential Upload")}
+              className={`flex-1 min-w-[200px] tone-potential-upload bg-surface hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-3 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-1.5 ${selectableClass(potentialUploadChart)}`}
+            >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <div className={`w-6 h-6 rounded-lg border ${TONE_ICON} flex items-center justify-center shrink-0 shadow-2xs`} style={toneStyle(metricColor("buffer"))}>
+                  <div className={`w-6 h-6 rounded-lg border ${TONE_ICON} flex items-center justify-center shrink-0 shadow-2xs`}>
                     <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 10.5L12 3m0 0l7.5 7.5M12 3v18" />
                     </svg>
@@ -278,7 +293,7 @@ export function BonusPointsSection({
                     Potential Upload
                   </span>
                 </div>
-                <span className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-2xs font-semibold shrink-0 ${TONE_CHIP}`} style={toneStyle(metricColor("buffer"))}>
+                <span className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-2xs font-semibold shrink-0 ${TONE_CHIP}`}>
                   Best Tier
                 </span>
               </div>
@@ -470,8 +485,11 @@ export function BonusPointsSection({
               </div>
             </div>
 
-            {/* 2. Current Redeemable Tokens */}
-            <div className="flex-1 min-w-[200px] tone-tokens bg-surface hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-3 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-1.5">
+            {/* 2. Current Redeemable Tokens, which toggles its line on the history chart */}
+            <div
+              {...selectableProps(redeemableTokensChart, "Redeemable Tokens")}
+              className={`flex-1 min-w-[200px] tone-redeemable-tokens bg-surface hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-3 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-1.5 ${selectableClass(redeemableTokensChart)}`}
+            >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <div className={`w-6 h-6 rounded-lg border ${TONE_ICON} flex items-center justify-center shrink-0 shadow-2xs`}>
@@ -495,11 +513,14 @@ export function BonusPointsSection({
               </div>
             </div>
 
-            {/* 3. Total Potential Tokens */}
-            <div className="flex-1 min-w-[200px] bg-surface hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-3 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-1.5">
+            {/* 3. Total Potential Tokens, which toggles its line on the history chart */}
+            <div
+              {...selectableProps(potentialTokensChart, "Potential Tokens")}
+              className={`flex-1 min-w-[200px] tone-potential-tokens bg-surface hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-3 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-1.5 ${selectableClass(potentialTokensChart)}`}
+            >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <div className={`w-6 h-6 rounded-lg border ${TONE_ICON} flex items-center justify-center shrink-0 shadow-2xs`} style={toneStyle(metricColor("tokens"))}>
+                  <div className={`w-6 h-6 rounded-lg border ${TONE_ICON} flex items-center justify-center shrink-0 shadow-2xs`}>
                     <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 0 1 0 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 0 1 0-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375Z" />
                     </svg>
