@@ -59,6 +59,12 @@ func (h *definitionsHandler) decodeBody(r *http.Request) (*domain.Definition, in
 		return nil, http.StatusUnsupportedMediaType, fmt.Errorf("unsupported content-type")
 	}
 
+	for _, reqDef := range definition.Steps {
+		if err := reqDef.Request.Validate(); err != nil {
+			return nil, http.StatusBadRequest, err
+		}
+	}
+
 	return &definition, 0, nil
 }
 

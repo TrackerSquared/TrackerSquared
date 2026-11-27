@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"fmt"
 	"slices"
 )
 
@@ -27,6 +28,16 @@ type RequestDef struct {
 	Headers     map[string]string `json:"headers,omitempty" yaml:"headers,omitempty"`
 	QueryParams map[string]string `json:"query_params,omitempty" yaml:"queryParams,omitempty"`
 	Body        string            `json:"body,omitempty" yaml:"body,omitempty"`
+}
+
+func (d RequestDef) Validate() error {
+	if d.Path == "" {
+		return fmt.Errorf("request path must not be blank: %w", ErrBadRequest)
+	}
+	if d.Path[0] != '/' {
+		return fmt.Errorf("request path must start with /: %w", ErrBadRequest)
+	}
+	return nil
 }
 
 type ResponseDef struct {
