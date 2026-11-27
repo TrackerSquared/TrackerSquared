@@ -103,9 +103,7 @@ func (h *definitionsHandler) putDefinition(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	slug := r.PathValue("slug")
-	if definition.Slug == "" {
-		definition.Slug = slug
-	} else if definition.Slug != slug {
+	if definition.Slug != slug {
 		http.Error(w, "definition slug in body does not match slug", http.StatusBadRequest)
 		return
 	}

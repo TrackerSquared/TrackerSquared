@@ -75,7 +75,8 @@ func TestCreateDefinitionRejected(t *testing.T) {
 		{"slug with path", definitionBody("../escape", "https://new.example"), http.StatusBadRequest},
 		{"mixed-case slug", definitionBody("My-Tracker", "https://new.example"), http.StatusBadRequest},
 		{"duplicate slug", definitionBody("existing", "https://new.example"), http.StatusConflict},
-		{"duplicate slug other case", definitionBody("EXISTING", "https://new.example"), http.StatusConflict},
+		// Slugs are lower-case only, so this is an invalid slug rather than a clash with "existing".
+		{"upper-case copy of existing slug", definitionBody("EXISTING", "https://new.example"), http.StatusBadRequest},
 		{"duplicate url", definitionBody("new", "https://existing.example"), http.StatusConflict},
 	}
 	for _, c := range cases {
@@ -91,14 +92,12 @@ func TestCreateDefinitionRejected(t *testing.T) {
 }
 
 func TestPutDefinition(t *testing.T) {
-	t.Run("slug taken from path when body omits it", func(t *testing.T) {
+	// The slug is a required field of a definition; the path doesn't fill it in.
+	t.Run("missing slug in body", func(t *testing.T) {
 		e := newTestEnv(t)
 		rec := e.doDefinition(http.MethodPut, "/api/definitions/my-tracker", definitionBody("", "https://my.example"))
-		assertStatus(t, rec, http.StatusOK)
-		if got := decodeJSON[domain.Definition](t, rec); got.Slug != "my-tracker" {
-			t.Errorf("slug = %q, want my-tracker", got.Slug)
-		}
-		assertStatus(t, e.do(http.MethodGet, "/api/definitions/my-tracker", nil), http.StatusOK)
+		assertStatus(t, rec, http.StatusBadRequest)
+		assertStatus(t, e.do(http.MethodGet, "/api/definitions/my-tracker", nil), http.StatusNotFound)
 	})
 	t.Run("matching slug in body", func(t *testing.T) {
 		e := newTestEnv(t)
