@@ -86,16 +86,12 @@ request:
 response:
   uploaded:
     path: "response.uploaded"
-    type: "bytes"
   downloaded:
     path: "response.downloaded"
-    type: "bytes"
   bonusPoints:
     path: "response.bonus_points"
-    type: "float"
   userGroup:
     path: "response.user_group"
-    type: "string"
 `;
 
 type EditorMode = "ui" | "yaml";
@@ -266,19 +262,19 @@ export function DefinitionsSettingsPanel() {
                 reqBody: "",
                 exports: [],
                 response: {
-                    uploaded: { path: "response.uploaded", type: "bytes" },
-                    downloaded: { path: "response.downloaded", type: "bytes" },
-                    bonus_points: { path: "response.bonus_points", type: "float" },
-                    user_group: { path: "response.user_group", type: "string" },
-                    seeding: { path: "response.seeding", type: "int" },
-                    seedsize: { path: "response.seedsize", type: "bytes" },
-                    uploads: { path: "", type: "int" },
-                    snatched: { path: "", type: "int" },
-                    tokens: { path: "", type: "int" },
-                    connectable: { path: "", type: "boolean" },
-                    required_ratio: { path: "", type: "float" },
-                    average_seedtime: { path: "", type: "duration" },
-                    join_date: { path: "", type: "string" },
+                    uploaded: { path: "response.uploaded" },
+                    downloaded: { path: "response.downloaded" },
+                    bonus_points: { path: "response.bonus_points" },
+                    user_group: { path: "response.user_group" },
+                    seeding: { path: "response.seeding" },
+                    seedsize: { path: "response.seedsize" },
+                    uploads: { path: "" },
+                    snatched: { path: "" },
+                    tokens: { path: "" },
+                    connectable: { path: "" },
+                    required_ratio: { path: "" },
+                    average_seedtime: { path: "" },
+                    join_date: { path: "" },
                     custom: [],
                 },
             },
@@ -437,19 +433,19 @@ export function DefinitionsSettingsPanel() {
             reqBody: "",
             exports: [],
             response: {
-                uploaded: { path: "", type: "bytes" },
-                downloaded: { path: "", type: "bytes" },
-                bonus_points: { path: "", type: "float" },
-                user_group: { path: "", type: "string" },
-                seeding: { path: "", type: "int" },
-                seedsize: { path: "", type: "bytes" },
-                uploads: { path: "", type: "int" },
-                snatched: { path: "", type: "int" },
-                tokens: { path: "", type: "int" },
-                connectable: { path: "", type: "boolean" },
-                required_ratio: { path: "", type: "float" },
-                average_seedtime: { path: "", type: "duration" },
-                join_date: { path: "", type: "string" },
+                uploaded: { path: "" },
+                downloaded: { path: "" },
+                bonus_points: { path: "" },
+                user_group: { path: "" },
+                seeding: { path: "" },
+                seedsize: { path: "" },
+                uploads: { path: "" },
+                snatched: { path: "" },
+                tokens: { path: "" },
+                connectable: { path: "" },
+                required_ratio: { path: "" },
+                average_seedtime: { path: "" },
+                join_date: { path: "" },
                 custom: [],
             },
         };

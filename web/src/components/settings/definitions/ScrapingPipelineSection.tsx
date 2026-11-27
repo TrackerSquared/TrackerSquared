@@ -15,23 +15,10 @@ const METHOD_OPTIONS = [
     { value: "POST", label: "POST" },
 ];
 
-const EXTRACTOR_TYPES = [
-    { value: "bytes", label: "bytes" },
-    { value: "formatted_bytes", label: "formatted_bytes" },
-    { value: "float", label: "float" },
-    { value: "int", label: "int" },
-    { value: "string", label: "string" },
-    { value: "boolean", label: "boolean" },
-    { value: "duration", label: "duration" },
-];
-
 const CUSTOM_METRIC_TYPES = [
     { value: "int", label: "int" },
     { value: "float", label: "float" },
     { value: "bytes", label: "bytes" },
-    { value: "boolean", label: "boolean" },
-    { value: "duration", label: "duration" },
-    { value: "string", label: "string" },
 ];
 
 interface ScrapingPipelineSectionProps {
@@ -435,7 +422,7 @@ export function ScrapingPipelineSection({
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                                     {RESPONSE_FIELDS.map((field) => {
-                                        const fieldState = currentStep.response[field.key] || { path: "", type: field.defaultType };
+                                        const fieldState = currentStep.response[field.key] || { path: "" };
                                         const isConfigured = Boolean(fieldState.path && String(fieldState.path).trim());
                                         return (
                                             <div
@@ -454,21 +441,13 @@ export function ScrapingPipelineSection({
                                                         </span>
                                                     )}
                                                 </div>
-                                                <div className="flex items-center gap-2">
-                                                    <input
-                                                        type="text"
-                                                        value={String(fieldState.path || "")}
-                                                        onChange={(e) => updateStepResponseField(field.key, { path: e.target.value })}
-                                                        placeholder="JSON path (e.g. response.userstats.uploaded)"
-                                                        className={`${inputClass("sm")} flex-1 font-mono`}
-                                                    />
-                                                    <CustomSelect
-                                                        value={fieldState.type || field.defaultType}
-                                                        onChange={(val) => updateStepResponseField(field.key, { type: val })}
-                                                        options={EXTRACTOR_TYPES}
-                                                        className="w-36 shrink-0"
-                                                    />
-                                                </div>
+                                                <input
+                                                    type="text"
+                                                    value={String(fieldState.path || "")}
+                                                    onChange={(e) => updateStepResponseField(field.key, { path: e.target.value })}
+                                                    placeholder="JSON path (e.g. response.userstats.uploaded)"
+                                                    className={`${inputClass("sm")} w-full font-mono`}
+                                                />
                                             </div>
                                         );
                                     })}

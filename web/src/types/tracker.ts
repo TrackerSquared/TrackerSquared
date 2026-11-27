@@ -173,7 +173,6 @@ export interface CustomField {
 
 export interface FieldExtractor {
     path: string | string[];
-    type: string;
 }
 
 export interface RequestDef {

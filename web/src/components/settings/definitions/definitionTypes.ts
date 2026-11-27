@@ -14,10 +14,13 @@ export interface KeyValueItem {
     value: string;
 }
 
+// Mirrors domain.MetricType in the Go backend.
+export type CustomMetricType = "int" | "float" | "bytes";
+
 export interface CustomMetricFormItem {
     id: string;
     key: string;
-    type: "int" | "float" | "bytes" | "boolean" | "duration" | "string";
+    type: CustomMetricType;
     path: string;
 }
 
@@ -119,22 +122,21 @@ export interface BonusConversionFormState {
 export const RESPONSE_FIELDS: {
     key: keyof Omit<StepFormState["response"], "custom">;
     label: string;
-    defaultType: string;
     description: string;
 }[] = [
-    { key: "uploaded", label: "Uploaded", defaultType: "bytes", description: "Total uploaded bytes" },
-    { key: "downloaded", label: "Downloaded", defaultType: "bytes", description: "Total downloaded bytes" },
-    { key: "bonus_points", label: "Bonus Points", defaultType: "float", description: "Bonus points / karma balance" },
-    { key: "user_group", label: "User Group", defaultType: "string", description: "Class / rank name" },
-    { key: "seeding", label: "Seeding Torrents", defaultType: "int", description: "Number of active seeding torrents" },
-    { key: "seedsize", label: "Seed Size", defaultType: "bytes", description: "Total size of active seeded torrents" },
-    { key: "uploads", label: "Uploads Count", defaultType: "int", description: "Total torrents uploaded" },
-    { key: "snatched", label: "Snatched Count", defaultType: "int", description: "Total torrents snatched" },
-    { key: "tokens", label: "Tokens", defaultType: "int", description: "Freeleech / FL tokens" },
-    { key: "connectable", label: "Connectable", defaultType: "boolean", description: "Connectable / port status" },
-    { key: "required_ratio", label: "Required Ratio", defaultType: "float", description: "Minimum required ratio" },
-    { key: "average_seedtime", label: "Avg Seedtime", defaultType: "duration", description: "Average torrent seed time (duration)" },
-    { key: "join_date", label: "Join Date", defaultType: "string", description: "Account join date / registration timestamp" },
+    { key: "uploaded", label: "Uploaded", description: "Total uploaded bytes" },
+    { key: "downloaded", label: "Downloaded", description: "Total downloaded bytes" },
+    { key: "bonus_points", label: "Bonus Points", description: "Bonus points / karma balance" },
+    { key: "user_group", label: "User Group", description: "Class / rank name" },
+    { key: "seeding", label: "Seeding Torrents", description: "Number of active seeding torrents" },
+    { key: "seedsize", label: "Seed Size", description: "Total size of active seeded torrents" },
+    { key: "uploads", label: "Uploads Count", description: "Total torrents uploaded" },
+    { key: "snatched", label: "Snatched Count", description: "Total torrents snatched" },
+    { key: "tokens", label: "Tokens", description: "Freeleech / FL tokens" },
+    { key: "connectable", label: "Connectable", description: "Connectable / port status" },
+    { key: "required_ratio", label: "Required Ratio", description: "Minimum required ratio" },
+    { key: "average_seedtime", label: "Avg Seedtime", description: "Average torrent seed time (duration)" },
+    { key: "join_date", label: "Join Date", description: "Account join date / registration timestamp" },
 ];
 
 export const UNLOCK_PRESETS = [
@@ -286,28 +288,21 @@ export function parseDurationSeconds(val: string | number | undefined | null): n
     return total;
 }
 
-export function parseField(extractor: FieldExtractor | null | undefined, defaultType = "bytes"): FieldExtractor {
-    if (!extractor) return { path: "", type: defaultType };
-    let pathStr = "";
+export function parseField(extractor: FieldExtractor | null | undefined): FieldExtractor {
+    if (!extractor) return { path: "" };
     if (Array.isArray(extractor.path)) {
-        pathStr = extractor.path.join(", ");
-    } else if (extractor.path) {
-        pathStr = String(extractor.path);
+        return { path: extractor.path.join(", ") };
     }
-    return {
-        path: pathStr,
-        type: extractor.type || defaultType,
-    };
+    return { path: extractor.path ? String(extractor.path) : "" };
 }
 
 export function serializeField(extractor: FieldExtractor): FieldExtractor | undefined {
     const raw = String(extractor.path || "").trim();
     if (!raw) return undefined;
     if (raw.includes(",")) {
-        const parts = raw.split(",").map((s) => s.trim()).filter(Boolean);
-        return { path: parts, type: extractor.type || "string" };
+        return { path: raw.split(",").map((s) => s.trim()).filter(Boolean) };
     }
-    return { path: raw, type: extractor.type || "string" };
+    return { path: raw };
 }
 
 export function stepDefToFormState(step: StepDef, index: number): StepFormState {
@@ -320,7 +315,7 @@ export function stepDefToFormState(step: StepDef, index: number): StepFormState 
     const customFields: CustomMetricFormItem[] = (resp.custom || []).map((cf, cIdx) => ({
         id: `cf-${cIdx}-${cf.key}`,
         key: cf.key,
-        type: (cf.type as CustomMetricFormItem["type"]) || "int",
+        type: cf.type as CustomMetricType,
         path: Array.isArray(cf.path) ? cf.path.join(", ") : String(cf.path || ""),
     }));
 
@@ -334,19 +329,19 @@ export function stepDefToFormState(step: StepDef, index: number): StepFormState 
         reqBody: step.request?.body || "",
         exports: Object.entries(step.exports || {}).map(([k, v]) => ({ key: k, value: v })),
         response: {
-            uploaded: parseField(up, "bytes"),
-            downloaded: parseField(down, "bytes"),
-            bonus_points: parseField(resp.bonus_points || respAny?.bonusPoints, "float"),
-            user_group: parseField(resp.user_group || respAny?.userGroup, "string"),
-            seeding: parseField(resp.seeding, "int"),
-            seedsize: parseField(resp.seedsize, "bytes"),
-            uploads: parseField(resp.uploads, "int"),
-            snatched: parseField(resp.snatched, "int"),
-            tokens: parseField(resp.tokens, "int"),
-            connectable: parseField(resp.connectable, "boolean"),
-            required_ratio: parseField(resp.required_ratio || respAny?.requiredRatio, "float"),
-            average_seedtime: parseField(resp.average_seedtime || respAny?.averageSeedtime, "duration"),
-            join_date: parseField(resp.join_date || respAny?.joinDate, "string"),
+            uploaded: parseField(up),
+            downloaded: parseField(down),
+            bonus_points: parseField(resp.bonus_points || respAny?.bonusPoints),
+            user_group: parseField(resp.user_group || respAny?.userGroup),
+            seeding: parseField(resp.seeding),
+            seedsize: parseField(resp.seedsize),
+            uploads: parseField(resp.uploads),
+            snatched: parseField(resp.snatched),
+            tokens: parseField(resp.tokens),
+            connectable: parseField(resp.connectable),
+            required_ratio: parseField(resp.required_ratio || respAny?.requiredRatio),
+            average_seedtime: parseField(resp.average_seedtime || respAny?.averageSeedtime),
+            join_date: parseField(resp.join_date || respAny?.joinDate),
             custom: customFields,
         },
     };
@@ -363,7 +358,7 @@ export function singleStepToFormState(def: DefinitionDTO): StepFormState {
     const customFields: CustomMetricFormItem[] = (resp.custom || []).map((cf, cIdx) => ({
         id: `cf-${cIdx}-${cf.key}`,
         key: cf.key,
-        type: (cf.type as CustomMetricFormItem["type"]) || "int",
+        type: cf.type as CustomMetricType,
         path: Array.isArray(cf.path) ? cf.path.join(", ") : String(cf.path || ""),
     }));
 
@@ -377,19 +372,19 @@ export function singleStepToFormState(def: DefinitionDTO): StepFormState {
         reqBody: req?.body || "",
         exports: [],
         response: {
-            uploaded: parseField(up, "bytes"),
-            downloaded: parseField(down, "bytes"),
-            bonus_points: parseField(resp.bonus_points || respAny?.bonusPoints, "float"),
-            user_group: parseField(resp.user_group || respAny?.userGroup, "string"),
-            seeding: parseField(resp.seeding, "int"),
-            seedsize: parseField(resp.seedsize, "bytes"),
-            uploads: parseField(resp.uploads, "int"),
-            snatched: parseField(resp.snatched, "int"),
-            tokens: parseField(resp.tokens, "int"),
-            connectable: parseField(resp.connectable, "boolean"),
-            required_ratio: parseField(resp.required_ratio || respAny?.requiredRatio, "float"),
-            average_seedtime: parseField(resp.average_seedtime || respAny?.averageSeedtime, "duration"),
-            join_date: parseField(resp.join_date || respAny?.joinDate, "string"),
+            uploaded: parseField(up),
+            downloaded: parseField(down),
+            bonus_points: parseField(resp.bonus_points || respAny?.bonusPoints),
+            user_group: parseField(resp.user_group || respAny?.userGroup),
+            seeding: parseField(resp.seeding),
+            seedsize: parseField(resp.seedsize),
+            uploads: parseField(resp.uploads),
+            snatched: parseField(resp.snatched),
+            tokens: parseField(resp.tokens),
+            connectable: parseField(resp.connectable),
+            required_ratio: parseField(resp.required_ratio || respAny?.requiredRatio),
+            average_seedtime: parseField(resp.average_seedtime || respAny?.averageSeedtime),
+            join_date: parseField(resp.join_date || respAny?.joinDate),
             custom: customFields,
         },
     };
@@ -636,10 +631,7 @@ export function formStateToCustomMetrics(steps: StepFormState[]): {
             const cleanKey = c.key.trim();
             const cleanPath = c.path.trim();
             if (cleanKey && cleanPath) {
-                // In Go: MetricType is "int" | "float" | "bytes"
-                // For custom metrics map, map it to int/float/bytes
-                const goType = c.type === "bytes" ? "bytes" : c.type === "float" ? "float" : "int";
-                map[cleanKey] = goType;
+                map[cleanKey] = c.type;
 
                 let pathVal: string | string[] = cleanPath;
                 if (cleanPath.includes(",")) {
