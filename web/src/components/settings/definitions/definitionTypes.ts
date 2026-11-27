@@ -1,5 +1,4 @@
 import type {
-    DefinitionDTO,
     FieldExtractor,
     StepDef,
     UserGroup,
@@ -306,11 +305,8 @@ export function serializeField(extractor: FieldExtractor): FieldExtractor | unde
 }
 
 export function stepDefToFormState(step: StepDef, index: number): StepFormState {
+    const req = step.request;
     const resp = step.response || {};
-    const respAny = resp as unknown as Record<string, FieldExtractor | undefined>;
-    const up = resp.uploaded || resp.upload;
-    const down = resp.downloaded || resp.download;
-    const reqAny = step.request as unknown as Record<string, Record<string, string> | undefined>;
 
     const customFields: CustomMetricFormItem[] = (resp.custom || []).map((cf, cIdx) => ({
         id: `cf-${cIdx}-${cf.key}`,
@@ -321,70 +317,27 @@ export function stepDefToFormState(step: StepDef, index: number): StepFormState 
 
     return {
         id: `step-${Date.now()}-${index}-${Math.random()}`,
-        name: step.name || (index === 0 ? "index" : `step_${index + 1}`),
-        reqPath: step.request?.path || "",
-        reqMethod: step.request?.method || "GET",
-        reqHeaders: Object.entries(step.request?.headers || {}).map(([k, v]) => ({ key: k, value: v })),
-        reqQueryParams: Object.entries(step.request?.query_params || reqAny?.queryParams || {}).map(([k, v]) => ({ key: k, value: v })),
-        reqBody: step.request?.body || "",
-        exports: Object.entries(step.exports || {}).map(([k, v]) => ({ key: k, value: v })),
-        response: {
-            uploaded: parseField(up),
-            downloaded: parseField(down),
-            bonus_points: parseField(resp.bonus_points || respAny?.bonusPoints),
-            user_group: parseField(resp.user_group || respAny?.userGroup),
-            seeding: parseField(resp.seeding),
-            seedsize: parseField(resp.seedsize),
-            uploads: parseField(resp.uploads),
-            snatched: parseField(resp.snatched),
-            tokens: parseField(resp.tokens),
-            connectable: parseField(resp.connectable),
-            required_ratio: parseField(resp.required_ratio || respAny?.requiredRatio),
-            average_seedtime: parseField(resp.average_seedtime || respAny?.averageSeedtime),
-            join_date: parseField(resp.join_date || respAny?.joinDate),
-            custom: customFields,
-        },
-    };
-}
-
-export function singleStepToFormState(def: DefinitionDTO): StepFormState {
-    const req = def.request;
-    const reqAny = req as unknown as Record<string, Record<string, string> | undefined>;
-    const resp = def.response || {};
-    const respAny = resp as unknown as Record<string, FieldExtractor | undefined>;
-    const up = resp.uploaded || resp.upload;
-    const down = resp.downloaded || resp.download;
-
-    const customFields: CustomMetricFormItem[] = (resp.custom || []).map((cf, cIdx) => ({
-        id: `cf-${cIdx}-${cf.key}`,
-        key: cf.key,
-        type: cf.type as CustomMetricType,
-        path: Array.isArray(cf.path) ? cf.path.join(", ") : String(cf.path || ""),
-    }));
-
-    return {
-        id: `step-${Date.now()}-default`,
-        name: "default",
+        name: step.name || `step_${index + 1}`,
         reqPath: req?.path || "",
         reqMethod: req?.method || "GET",
         reqHeaders: Object.entries(req?.headers || {}).map(([k, v]) => ({ key: k, value: v })),
-        reqQueryParams: Object.entries(req?.query_params || reqAny?.queryParams || {}).map(([k, v]) => ({ key: k, value: v })),
+        reqQueryParams: Object.entries(req?.query_params || {}).map(([k, v]) => ({ key: k, value: v })),
         reqBody: req?.body || "",
-        exports: [],
+        exports: Object.entries(step.exports || {}).map(([k, v]) => ({ key: k, value: v })),
         response: {
-            uploaded: parseField(up),
-            downloaded: parseField(down),
-            bonus_points: parseField(resp.bonus_points || respAny?.bonusPoints),
-            user_group: parseField(resp.user_group || respAny?.userGroup),
+            uploaded: parseField(resp.uploaded),
+            downloaded: parseField(resp.downloaded),
+            bonus_points: parseField(resp.bonus_points),
+            user_group: parseField(resp.user_group),
             seeding: parseField(resp.seeding),
             seedsize: parseField(resp.seedsize),
             uploads: parseField(resp.uploads),
             snatched: parseField(resp.snatched),
             tokens: parseField(resp.tokens),
             connectable: parseField(resp.connectable),
-            required_ratio: parseField(resp.required_ratio || respAny?.requiredRatio),
-            average_seedtime: parseField(resp.average_seedtime || respAny?.averageSeedtime),
-            join_date: parseField(resp.join_date || respAny?.joinDate),
+            required_ratio: parseField(resp.required_ratio),
+            average_seedtime: parseField(resp.average_seedtime),
+            join_date: parseField(resp.join_date),
             custom: customFields,
         },
     };

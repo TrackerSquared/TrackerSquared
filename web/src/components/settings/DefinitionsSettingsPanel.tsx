@@ -35,7 +35,6 @@ import {
     type BonusConversionFormState,
     serializeField,
     stepDefToFormState,
-    singleStepToFormState,
     userGroupToFormState,
     milestoneToFormState,
     bonusConversionToFormState,
@@ -79,20 +78,22 @@ metrics:
   - upload
   - download
   - bonus_points
-# Single request setup (or replace with 'steps:' for multi-step scraping)
-request:
-  path: "/api/user"
-  headers:
-    Authorization: "Bearer {{ .APIKey }}"
-response:
-  uploaded:
-    path: "response.uploaded"
-  downloaded:
-    path: "response.downloaded"
-  bonusPoints:
-    path: "response.bonus_points"
-  userGroup:
-    path: "response.user_group"
+# steps: the requests a sync makes, in order. Leave it out for manual entry.
+steps:
+  - name: stats
+    request:
+      path: "/api/user"
+      headers:
+        Authorization: "Bearer {{ .APIKey }}"
+    response:
+      uploaded:
+        path: "response.uploaded"
+      downloaded:
+        path: "response.downloaded"
+      bonusPoints:
+        path: "response.bonus_points"
+      userGroup:
+        path: "response.user_group"
 `;
 
 type EditorMode = "ui" | "yaml";
@@ -182,21 +183,15 @@ export function DefinitionsSettingsPanel() {
         setFormAbbr(def.abbr ?? "");
         setFormBufferRatio(def.buffer_ratio != null ? String(def.buffer_ratio) : "");
         setFormName(def.name || "");
-        const rawUrls = def.default_urls || (def as unknown as Record<string, string[]>).defaultUrls || [];
+        const rawUrls = def.default_urls || [];
         setFormUrls(rawUrls.length > 0 ? [...rawUrls] : [""]);
         setActions(def.actions);
         const rawMetrics = def.metrics || [];
         const initialMetrics = Array.from(new Set([...REQUIRED_METRICS, ...rawMetrics])) as StandardMetricKey[];
         setFormMetrics(initialMetrics);
 
-        // Populate Steps (Multi-Step vs Single-Step vs Manual/No-Step)
-        if (def.steps && def.steps.length > 0) {
-            setSteps(def.steps.map(stepDefToFormState));
-        } else if (def.request && (def.request.path || Object.keys(def.request.headers || {}).length > 0)) {
-            setSteps([singleStepToFormState(def)]);
-        } else {
-            setSteps([]);
-        }
+        // No steps means the definition is entered by hand.
+        setSteps((def.steps || []).map(stepDefToFormState));
         setActiveStepIndex(0);
 
         // Populate User Groups & Milestones
@@ -255,7 +250,7 @@ export function DefinitionsSettingsPanel() {
         setSteps([
             {
                 id: `step-${Date.now()}`,
-                name: "default",
+                name: "stats",
                 reqPath: "/api/user",
                 reqMethod: "GET",
                 reqHeaders: [{ key: "Authorization", value: "Bearer {{ .APIKey }}" }],
@@ -496,13 +491,6 @@ export function DefinitionsSettingsPanel() {
 
                 const validUrls = formUrls.map((u) => u.trim()).filter((u) => u.length > 0);
 
-                const isMultiStep =
-                    steps.length > 1 ||
-                    (steps.length === 1 && (
-                        (steps[0].name.trim() !== "default" && steps[0].name.trim() !== "") ||
-                        steps[0].exports.length > 0
-                    ));
-
                 const { customMetricsMap } = formStateToCustomMetrics(steps);
 
                 const convertedSteps: StepDef[] = steps.map((s, idx) => {
@@ -581,53 +569,20 @@ export function DefinitionsSettingsPanel() {
                 const finalMilestones: Milestone[] | undefined = formStateToMilestones(milestones);
                 const finalBonusConversion = formStateToBonusConversion(bonusConversion);
 
-                let defPayload: DefinitionDTO;
-                if (steps.length === 0) {
-                    defPayload = {
-                        slug: cleanSlug,
-                        name: formName.trim(),
-                        abbr: formAbbr.trim() || undefined,
-                        buffer_ratio: bufferRatio,
-                        default_urls: validUrls,
-                        metrics: finalMetrics,
-                        custom_metrics: customMetricsMap,
-                        bonus_conversion: finalBonusConversion,
-                        user_groups: finalUserGroups,
-                        milestones: finalMilestones,
-                        actions: actions,
-                    };
-                } else if (isMultiStep) {
-                    defPayload = {
-                        slug: cleanSlug,
-                        name: formName.trim(),
-                        abbr: formAbbr.trim() || undefined,
-                        buffer_ratio: bufferRatio,
-                        default_urls: validUrls,
-                        metrics: finalMetrics,
-                        custom_metrics: customMetricsMap,
-                        bonus_conversion: finalBonusConversion,
-                        user_groups: finalUserGroups,
-                        milestones: finalMilestones,
-                        steps: convertedSteps,
-                        actions: actions,
-                    };
-                } else {
-                    defPayload = {
-                        slug: cleanSlug,
-                        name: formName.trim(),
-                        abbr: formAbbr.trim() || undefined,
-                        buffer_ratio: bufferRatio,
-                        default_urls: validUrls,
-                        metrics: finalMetrics,
-                        custom_metrics: customMetricsMap,
-                        bonus_conversion: finalBonusConversion,
-                        user_groups: finalUserGroups,
-                        milestones: finalMilestones,
-                        request: convertedSteps[0].request,
-                        response: convertedSteps[0].response,
-                        actions: actions,
-                    };
-                }
+                const defPayload: DefinitionDTO = {
+                    slug: cleanSlug,
+                    name: formName.trim(),
+                    abbr: formAbbr.trim() || undefined,
+                    buffer_ratio: bufferRatio,
+                    default_urls: validUrls,
+                    metrics: finalMetrics,
+                    custom_metrics: customMetricsMap,
+                    bonus_conversion: finalBonusConversion,
+                    user_groups: finalUserGroups,
+                    milestones: finalMilestones,
+                    steps: convertedSteps.length > 0 ? convertedSteps : undefined,
+                    actions: actions,
+                };
 
                 if (isCreatingNew) {
                     await createDefinition(defPayload, false);

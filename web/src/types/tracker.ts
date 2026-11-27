@@ -186,8 +186,6 @@ export interface RequestDef {
 export interface ResponseDef {
     uploaded?: FieldExtractor | null;
     downloaded?: FieldExtractor | null;
-    upload?: FieldExtractor | null;
-    download?: FieldExtractor | null;
     bonus_points?: FieldExtractor | null;
     user_group?: FieldExtractor | null;
     seeding?: FieldExtractor | null;
@@ -224,8 +222,6 @@ export interface Definition {
     buffer_ratio?: number;
     user_groups?: UserGroup[];
     milestones?: Milestone[];
-    request?: RequestDef;
-    response?: ResponseDef;
     steps?: StepDef[];
     actions?: TrackerAction[];
 }

@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import type { DefinitionDTO } from "../../../types/tracker";
+import { supportsApiSync } from "../../../utils/definitions";
 import { SOURCE_LABELS } from "../../../utils/sources";
 import { RangePills, type RangePillOption } from "../../common/RangePills";
 import { SearchBox } from "../../pathways/FilterControls";
@@ -33,8 +34,7 @@ interface DefinitionListProps {
 // userscript on the server means the userscript, and neither means it's
 // entered by hand.
 function dataSources(def: DefinitionDTO, hasUserscript: boolean): string {
-    const hasRequest = (def.steps?.length ?? 0) > 0 || Boolean(def.request?.path || Object.keys(def.request?.headers ?? {}).length > 0);
-    const sources = [hasRequest && SOURCE_LABELS.api, hasUserscript && SOURCE_LABELS.userscript].filter(Boolean);
+    const sources = [supportsApiSync(def) && SOURCE_LABELS.api, hasUserscript && SOURCE_LABELS.userscript].filter(Boolean);
     return sources.length > 0 ? sources.join(" · ") : "Manual entry";
 }
 

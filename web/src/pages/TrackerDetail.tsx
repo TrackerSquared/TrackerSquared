@@ -617,13 +617,6 @@ function TrackerDetailView({ slug }: { slug: string }) {
         ...(tracker?.definition?.custom_metrics || {}),
     }
 
-    if (tracker?.definition?.response?.custom) {
-        for (const cf of tracker.definition.response.custom) {
-            if (cf.key && !customMetricDefs[cf.key]) {
-                customMetricDefs[cf.key] = cf.type
-            }
-        }
-    }
     if (tracker?.definition?.steps) {
         for (const step of tracker.definition.steps) {
             if (step.response?.custom) {
