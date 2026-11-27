@@ -1,4 +1,4 @@
-import type { Unlock } from "../types/tracker";
+import type { Target, Unlock } from "../types/tracker";
 
 export interface GroupTypeInfo {
   isSpecial: boolean;
@@ -56,4 +56,25 @@ export function newPerks(from: readonly Unlock[] | undefined, to: readonly Unloc
         (h) => h.type === u.type && (h.count ?? null) === (u.count ?? null) && !!h.one_time === !!u.one_time
       )
   );
+}
+
+/**
+ * The rank target to work towards: the lowest-tier user_group target that isn't completed
+ * and names one of `groups`. Completed targets stay targets, but there's nothing left to chase.
+ */
+export function activeGroupTarget(
+  targets: readonly Target[] | undefined,
+  groups: readonly { name: string; tier: number }[]
+): Target | null {
+  let best: Target | null = null;
+  let bestTier = Infinity;
+  for (const t of targets ?? []) {
+    if (t.target_type !== "user_group" || t.is_completed) continue;
+    const group = groups.find((g) => g.name === t.target_ref);
+    if (group && group.tier < bestTier) {
+      best = t;
+      bestTier = group.tier;
+    }
+  }
+  return best;
 }

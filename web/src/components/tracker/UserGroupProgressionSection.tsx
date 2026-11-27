@@ -4,7 +4,7 @@ import { useTrackerProgression } from "../../hooks/useTrackerProgression";
 import { useSettings } from "../../context/SettingsContext";
 import { formatRequirementsList, getUnlockInfo } from "../../utils/benefitRegistry";
 import { formatDuration } from "../../utils/format";
-import { getGroupTypeInfo } from "../../utils/groupUtils";
+import { activeGroupTarget, getGroupTypeInfo } from "../../utils/groupUtils";
 import { ProgressionRoadmapDrawer } from "./ProgressionRoadmapDrawer";
 import { MetricIcon, UnlockIcon } from "./ProgressionIcons";
 import { UnlockPill } from "./UnlockPill";
@@ -156,15 +156,12 @@ export function UserGroupProgressionSection({
   const [selectedNextIdx, setSelectedNextIdx] = useState<number>(0);
   const nextTargetGroup = candidateNextGroups[selectedNextIdx] || candidateNextGroups[0] || null;
 
-  // Pinned user_group target goal
-  const pinnedTarget = useMemo(() => {
-    return targets?.find((t) => t.target_type === "user_group") || null;
-  }, [targets]);
-
+  // Lowest uncompleted rank target, if any
   const pinnedGroup = useMemo(() => {
-    if (!pinnedTarget) return null;
-    return groups.find((g) => g.name === pinnedTarget.target_ref) || null;
-  }, [pinnedTarget, groups]);
+    const target = activeGroupTarget(targets, groups);
+    if (!target) return null;
+    return groups.find((g) => g.name === target.target_ref) || null;
+  }, [targets, groups]);
 
   // If a user group is pinned as a target goal, show that rank; otherwise show next rank
   const activeTargetGroup = pinnedGroup || nextTargetGroup;
@@ -362,7 +359,7 @@ export function UserGroupProgressionSection({
           {/* Column 2: Target Rank & Remaining Deficits */}
           <div className="relative bg-well rounded-xl p-4 border border-line shadow-2xs space-y-3 flex flex-col justify-between">
             {/* Pinned pushpin indicator */}
-            {pinnedTarget && pinnedTarget.target_ref === activeTargetGroup?.name && (
+            {pinnedGroup && (
               <div
                 style={toneStyle(RANK_COLOR)}
                 className="absolute -top-1.5 -right-1.5 w-4.5 h-4.5 rounded-full bg-tone text-on-solid flex items-center justify-center shadow-xs"

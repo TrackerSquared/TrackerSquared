@@ -3,7 +3,7 @@ import { useState, useMemo, useEffect, useRef, Fragment } from "react";
 import type { GroupProgression, Milestone, Target } from "../../types/tracker";
 import { useSettings } from "../../context/SettingsContext";
 import { formatRequirementsList, getUnlockInfo, type FormattedRequirement } from "../../utils/benefitRegistry";
-import { getGroupTypeInfo } from "../../utils/groupUtils";
+import { activeGroupTarget, getGroupTypeInfo } from "../../utils/groupUtils";
 import { MilestoneRibbon } from "./MilestoneRibbon";
 import { MetricIcon, UnlockIcon } from "./ProgressionIcons";
 import { UnlockPill } from "./UnlockPill";
@@ -116,7 +116,7 @@ export function ProgressionRoadmapDrawer({
     }
 
     // 1. Check if any rank is targeted
-    const groupTarget = targets?.find((t) => t.target_type === "user_group");
+    const groupTarget = activeGroupTarget(targets, progression);
     if (groupTarget) {
       const targetedGroup = progression.find((g) => g.name === groupTarget.target_ref);
       if (targetedGroup) {
@@ -148,7 +148,7 @@ export function ProgressionRoadmapDrawer({
   const [selectedGroupName, setSelectedGroupName] = useState<string | null>(() => getAutoSelectRank.rankName);
 
   // Sync auto-selection when targets prop loads/changes or when target is set/removed
-  const currentTargetRef = targets?.find((t) => t.target_type === "user_group")?.target_ref || null;
+  const currentTargetRef = activeGroupTarget(targets, progression)?.target_ref || null;
   const prevTargetRef = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {
@@ -257,7 +257,7 @@ export function ProgressionRoadmapDrawer({
   const centerIndex = useMemo(() => {
     if (!selectedGroupName || fullPathTiers.length === 0) {
       // Prioritize targeted group if present in this path
-      const groupTarget = targets?.find((t) => t.target_type === "user_group");
+      const groupTarget = activeGroupTarget(targets, fullPathTiers);
       if (groupTarget) {
         const tIdx = fullPathTiers.findIndex((g) => g.name === groupTarget.target_ref);
         if (tIdx >= 0) return tIdx;
@@ -318,9 +318,7 @@ export function ProgressionRoadmapDrawer({
     const common = progression.filter((g) => !g.track);
     const trackTiers = progression.filter((g) => g.track === trackName);
     const full = [...common, ...trackTiers];
-    const targetOnThisTrack = targets?.find(
-      (t) => t.target_type === "user_group" && full.some((g) => g.name === t.target_ref)
-    );
+    const targetOnThisTrack = activeGroupTarget(targets, full);
     if (targetOnThisTrack) {
       setSelectedGroupName(targetOnThisTrack.target_ref);
     } else {
