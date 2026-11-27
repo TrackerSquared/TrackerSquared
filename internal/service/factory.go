@@ -3,11 +3,13 @@ package service
 import (
 	"context"
 	"fmt"
+	"log/slog"
+	"net/http"
+	"time"
+
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 	"github.com/TrackerSquared/TrackerSquared/internal/platform/qui"
 	"github.com/TrackerSquared/TrackerSquared/internal/platform/tracker"
-	"net/http"
-	"time"
 )
 
 type ClientFactory struct {
@@ -26,6 +28,16 @@ func NewClientFactory(
 		httpClient: &http.Client{
 			Transport: NewRateLimitedTransport(limit),
 			Timeout:   30 * time.Second,
+			CheckRedirect: func(req *http.Request, via []*http.Request) error {
+				if len(via) >= 10 {
+					return fmt.Errorf("stopped after 10 redirects")
+				}
+				if req.URL.Host != via[0].URL.Host {
+					slog.Error("redirect to alternate host")
+					return http.ErrUseLastResponse
+				}
+				return nil
+			},
 		},
 		quiService: quiService,
 	}

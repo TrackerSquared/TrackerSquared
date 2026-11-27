@@ -5,12 +5,14 @@ package tracker
 import (
 	"context"
 	"fmt"
-	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 	"io"
 	"log/slog"
 	"maps"
 	"net/http"
+	"net/url"
 	"strings"
+
+	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 
 	"github.com/tidwall/gjson"
 )
@@ -32,6 +34,11 @@ func NewClient(client *http.Client, baseURL string, def *domain.Definition, cred
 }
 
 func (c *Client) newRequest(ctx context.Context, request domain.RequestDef, templateData *domain.TemplateData) (*http.Request, error) {
+	baseURL, err := url.Parse(c.baseURL)
+	if err != nil {
+		return nil, err
+	}
+
 	reqURL := c.baseURL + request.Path
 
 	method := request.Method
@@ -51,6 +58,10 @@ func (c *Client) newRequest(ctx context.Context, request domain.RequestDef, temp
 	req, err := http.NewRequestWithContext(ctx, method, reqURL, body)
 	if err != nil {
 		return nil, fmt.Errorf("faild to createa request: %w", err)
+	}
+
+	if req.URL.Host != baseURL.Host {
+		return nil, fmt.Errorf("request url host does not match base url")
 	}
 
 	if len(request.QueryParams) > 0 {
