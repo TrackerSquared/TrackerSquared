@@ -19,6 +19,7 @@
 - Use consistent icon for opening tracker site.
 - Target rank on tracker detail shows lowest uncompleted rank
 - Definition's path could include malicious url
+- Sandbox SVG responses to protect from malicious SVGs
 
 ## [0.3.0] - 2026-11-26
 
