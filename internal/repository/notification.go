@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
-	"log/slog"
 	"time"
 
 	"modernc.org/sqlite"
@@ -172,7 +171,6 @@ func (r *NotificationRepository) Create(ctx context.Context, notification *domai
 	if err != nil {
 		if sqliteErr, ok := errors.AsType[*sqlite.Error](err); ok {
 			if sqliteErr.Code() == sqlite3.SQLITE_CONSTRAINT_UNIQUE {
-				slog.Debug("skipping notification, dedup", "duplication_key", notification.DuplicationKey)
 				return domain.ErrNotificationDuplication
 			}
 			if sqliteErr.Code() == sqlite3.SQLITE_CONSTRAINT_PRIMARYKEY {

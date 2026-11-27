@@ -68,7 +68,7 @@ func (g *GeneralSettings) PutSettings(settings []*Setting) {
 	for _, s := range settings {
 		err := g.UpdateSetting(s)
 		if err != nil {
-			slog.Error("failed to update a setting", "error", err)
+			slog.Warn("failed to update setting", "key", s.Key, "error", err)
 		}
 	}
 }

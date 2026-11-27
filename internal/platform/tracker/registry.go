@@ -32,18 +32,14 @@ func NewRegistry(baseDir, customDir string) (*Registry, error) {
 
 	err = registry.LoadDir(baseDir)
 	if err != nil {
-		slog.Error("failed to load base dir", "dir", baseDir, "error", err)
-		return nil, err
+		return nil, fmt.Errorf("load built-in definitions: %w", err)
 	}
 	trackerCount := len(registry.bySlug)
-	slog.Debug("loaded initial tracker definitions", "trackers loaded", trackerCount)
 	err = registry.LoadDir(customDir)
 	if err != nil {
-		slog.Error("failed to load custom dir", "custom dir", customDir, "error", err)
-		return nil, err
+		return nil, fmt.Errorf("load custom definitions: %w", err)
 	}
-	customTrackerCount := len(registry.bySlug) - trackerCount
-	slog.Debug("loaded custom tracker definitions", "custom trackers loaded", customTrackerCount)
+	slog.Info("loaded tracker definitions", "built_in", trackerCount, "custom", len(registry.bySlug)-trackerCount)
 
 	return registry, nil
 }
@@ -116,35 +112,29 @@ func (r *Registry) LoadDir(dirPath string) error {
 
 		data, err := os.ReadFile(filepath.Join(dirPath, entry.Name()))
 		if err != nil {
-			slog.Error("failed to read definition file", "entry", entry.Name(), "error", err)
 			return fmt.Errorf("failed to read %s: %w", entry.Name(), err)
 		}
 
 		var def domain.Definition
 		if err := yaml.Unmarshal(data, &def); err != nil {
-			slog.Error("failed to parse", "entry", entry.Name(), "error", err)
 			return fmt.Errorf("failed to parse %s: %w", entry.Name(), err)
 		}
 		slug, ok := strings.CutSuffix(entry.Name(), filepath.Ext(entry.Name()))
 		if !ok {
-			slog.Error("failed to get tracker slug, skipping", "entry", entry.Name())
+			slog.Warn("skipping definition, could not get slug from filename", "filename", entry.Name())
 			continue
 		}
 		if def.Slug == "" {
-			slog.Error("empty slug", "filename", slug)
-			return fmt.Errorf("no slug provided in definition")
+			return fmt.Errorf("%s: no slug provided in definition", entry.Name())
 		}
 		if slug != def.Slug {
-			slog.Error("slug does not match filename", "slug", def.Slug, "filename", slug)
-			return fmt.Errorf("slug in definition does not match filename")
+			return fmt.Errorf("%s: slug %q in definition does not match filename", entry.Name(), def.Slug)
 		}
 		if err := def.Validate(); err != nil {
-			slog.Error("definition failed validation", "error", err, "filename", slug)
-			return err
+			return fmt.Errorf("%s: %w", entry.Name(), err)
 		}
 		r.addDefToReg(&def)
 	}
-	slog.Debug("loaded tracker definitions", "entries", entries)
 	return nil
 }
 

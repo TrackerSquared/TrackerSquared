@@ -72,7 +72,7 @@ func (s *PathwayService) GetTrackers(ctx context.Context) ([]*domain.PathwayTrac
 	for tracker, node := range s.pathways {
 		trackerInvites, ok := s.invites.Trackers[tracker]
 		if !ok {
-			slog.Error("failed to find tracker invites", "tracker", tracker)
+			slog.Warn("no invites found for tracker in pathways data", "tracker", tracker)
 			continue
 		}
 
@@ -155,7 +155,7 @@ func (s *PathwayService) GetTracker(ctx context.Context, name string) (*domain.P
 		if isMember {
 			progress, err := GetRouteProgression(snapshot, ro)
 			if err != nil {
-				slog.Error("could not get route progression", "tracker", name)
+				slog.Warn("skipping route, failed to get progression", "tracker", name, "error", err)
 				continue
 			}
 			ro.Progress = &progress
@@ -168,7 +168,7 @@ func (s *PathwayService) GetTracker(ctx context.Context, name string) (*domain.P
 		if snap, ok := trackerSnapshots[r.From]; ok {
 			progress, err := GetRouteProgression(snap, ri)
 			if err != nil {
-				slog.Error("could not get route progression", "tracker", name)
+				slog.Warn("skipping route, failed to get progression", "tracker", name, "error", err)
 				continue
 			}
 			ri.Progress = &progress

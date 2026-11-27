@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 	"github.com/TrackerSquared/TrackerSquared/internal/platform/ciphers"
-	"log/slog"
 	"time"
 
 	"modernc.org/sqlite"
@@ -114,11 +113,9 @@ func (r *CredentialRepository) Create(ctx context.Context, credentials *domain.C
 	if err != nil {
 		if sqliteErr, ok := errors.AsType[*sqlite.Error](err); ok {
 			if sqliteErr.Code() == sqlite3.SQLITE_CONSTRAINT_PRIMARYKEY {
-				slog.Error("primary key conflict when creating credential", "error", domain.ErrConflict, "sqlite_error", err)
 				return fmt.Errorf("%w: %w", domain.ErrConflict, err)
 			}
 		}
-		slog.Error("error when creating credential", "sqlite_error", err)
 		return fmt.Errorf("failed to save item %v: %w", credentials.TrackerSlug, err)
 	}
 
@@ -156,7 +153,6 @@ func (r *CredentialRepository) Update(ctx context.Context, credentials *domain.C
 		credentials.TrackerSlug,
 	)
 	if err != nil {
-		slog.Error("failed to execute update on credentials", "credentials", credentials, "error", err)
 		return err
 	}
 
@@ -166,7 +162,6 @@ func (r *CredentialRepository) Update(ctx context.Context, credentials *domain.C
 	}
 
 	if rowsAffected == 0 {
-		slog.Debug("no rows affected when updating credentials", "credentials", credentials)
 		return domain.ErrCredentialsNotFound
 	}
 

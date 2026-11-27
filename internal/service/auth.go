@@ -7,7 +7,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"log/slog"
 	"strings"
 	"time"
 
@@ -200,8 +199,7 @@ func (s *AuthService) checkUserCredentials(ctx context.Context, user domain.User
 		if errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
 			return 0, domain.ErrInvalidCredentials
 		}
-		slog.Error("failed to compare passwords for user", "username", user.Username)
-		return 0, err
+		return 0, fmt.Errorf("compare password hash: %w", err)
 	}
 	return id, nil
 }

@@ -56,13 +56,12 @@ func (s *IngestionService) IngestData(ctx context.Context, data *domain.TrackerD
 	}
 	if data.PolledAt.IsZero() {
 		data.PolledAt = time.Now().UTC()
-		slog.Warn("ingested data point without stamp", "tracker", tracker.Slug, "source", data.DataSource)
+		slog.Warn("ingested data point without stamp", "tracker_slug", tracker.Slug, "source", data.DataSource)
 	}
 
 	sources, err := s.sourcesRepo.ListByTracker(ctx, tracker.Slug)
 	if err != nil {
-		slog.Warn("failed to get sources for tracker, failing ingestion", "tracker_slug", tracker.Slug, "source", data.DataSource)
-		return err
+		return fmt.Errorf("list sources for %s: %w", tracker.Slug, err)
 	}
 	sourceFound := false
 	for _, source := range sources {
@@ -93,7 +92,6 @@ func (s *IngestionService) IngestData(ctx context.Context, data *domain.TrackerD
 		for k, v := range data.CustomMetrics {
 			err := s.customService.Upsert(ctx, tracker.Slug, k, v, tracker.Definition.CustomMetrics)
 			if err != nil {
-				slog.Warn("error from custom metrics", "error", err)
 				return err
 			}
 		}
@@ -150,13 +148,13 @@ func (s *IngestionService) IngestData(ctx context.Context, data *domain.TrackerD
 	}
 	err = s.evaluatorService.EvaluateDataPoint(ctx, dp, tracker)
 	if err != nil {
-		slog.Warn("automation evaluation failed to run during ingestion", "error", err)
+		slog.Warn("automation evaluation failed to run during ingestion", "tracker_slug", tracker.Slug, "error", err)
 		s.notifier.DispatchNotification(ctx, s.getErrNotification(tracker, data.DataSource, "failed to run automation evaluation"))
 	}
 
 	_, err = s.targetService.CheckTrackerTargets(ctx, dp.TrackerSlug)
 	if err != nil {
-		slog.Warn("target evaluation failed to run during ingestion", "error", err)
+		slog.Warn("target evaluation failed to run during ingestion", "tracker_slug", tracker.Slug, "error", err)
 		s.notifier.DispatchNotification(ctx, s.getErrNotification(tracker, data.DataSource, "failed to run target evaluation"))
 	}
 

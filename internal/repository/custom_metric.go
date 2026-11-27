@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
-	"log/slog"
 	"time"
 
 	"modernc.org/sqlite"
@@ -141,11 +140,9 @@ func (r *CustomMetricRepository) Upsert(ctx context.Context, metric *domain.Cust
 	if err != nil {
 		if sqliteErr, ok := errors.AsType[*sqlite.Error](err); ok {
 			if sqliteErr.Code() == sqlite3.SQLITE_CONSTRAINT_PRIMARYKEY {
-				slog.Error("primary key conflict when creating custom metric", "error", domain.ErrConflict, "sqlite_error", err)
 				return nil, fmt.Errorf("%w: %w", domain.ErrConflict, err)
 			}
 		}
-		slog.Error("error when creating custom metric", "sqlite_error", err)
 		return nil, fmt.Errorf("failed to save item %v: %w", metric, err)
 	}
 

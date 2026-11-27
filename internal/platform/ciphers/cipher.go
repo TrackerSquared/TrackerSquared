@@ -7,9 +7,9 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"fmt"
-	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 	"io"
-	"log/slog"
+
+	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 )
 
 type Encryptor struct {
@@ -30,19 +30,16 @@ func (e *Encryptor) Encrypt(plaintext string) (string, error) {
 
 	block, err := aes.NewCipher(e.key)
 	if err != nil {
-		slog.Error("failed to create aes cipher")
 		return "", err
 	}
 
 	gcm, err := cipher.NewGCM(block)
 	if err != nil {
-		slog.Error("failed to create new GCM")
 		return "", err
 	}
 
 	nonce := make([]byte, gcm.NonceSize())
 	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
-		slog.Error("failed to generate nonce")
 		return "", fmt.Errorf("failed to generated nonce: %w", err)
 	}
 

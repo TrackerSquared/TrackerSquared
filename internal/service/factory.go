@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"net/http"
 	"time"
 
@@ -33,8 +32,7 @@ func NewClientFactory(
 					return fmt.Errorf("stopped after 10 redirects")
 				}
 				if req.URL.Host != via[0].URL.Host {
-					slog.Error("redirect to alternate host")
-					return http.ErrUseLastResponse
+					return fmt.Errorf("redirect from %s to %s blocked", via[0].URL.Host, req.URL.Host)
 				}
 				return nil
 			},

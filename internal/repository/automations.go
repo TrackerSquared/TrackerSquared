@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"log/slog"
 	"strings"
 	"time"
 
@@ -232,11 +231,9 @@ func (r *AutomationsRepository) Create(ctx context.Context, automation *domain.A
 	if err != nil {
 		if sqliteErr, ok := errors.AsType[*sqlite.Error](err); ok {
 			if sqliteErr.Code() == sqlite3.SQLITE_CONSTRAINT_PRIMARYKEY {
-				slog.Error("primary key conflict when creating automation", "error", domain.ErrConflict, "sqlite_error", err)
 				return fmt.Errorf("%w: %w", domain.ErrConflict, err)
 			}
 		}
-		slog.Error("error when creating automation", "sqlite_error", err)
 		return fmt.Errorf("failed to save item %v: %w", automation, err)
 	}
 
@@ -316,14 +313,12 @@ func (r *AutomationsRepository) LinkTrackersToAutomation(ctx context.Context, au
 			if err != nil {
 				if sqliteErr, ok := errors.AsType[*sqlite.Error](err); ok {
 					if sqliteErr.Code() == sqlite3.SQLITE_CONSTRAINT_PRIMARYKEY {
-						slog.Error("primary key conflict when creating automation", "error", domain.ErrConflict, "sqlite_error", err)
 						return fmt.Errorf("%w: %w", domain.ErrConflict, err)
 					}
 					if sqliteErr.Code() == sqlite3.SQLITE_CONSTRAINT_FOREIGNKEY {
 						return fmt.Errorf("foreign key error: %w", domain.ErrNotFound)
 					}
 				}
-				slog.Error("error when creating automation", "sqlite_error", err)
 				return fmt.Errorf("failed to save item %v, %v: %w", trackerSlug, automationID, err)
 			}
 		}

@@ -47,7 +47,7 @@ func (h *automationHandler) RegisterRoutes(mux *MuxWithScope) {
 func (h *automationHandler) getAutomations(w http.ResponseWriter, r *http.Request) {
 	automations, err := h.automationService.GetAutomations(r.Context())
 	if err != nil {
-		http.Error(w, "internal server error", http.StatusInternalServerError)
+		serverError(w, r, "internal server error", err)
 		return
 	}
 	sendJSON(w, http.StatusOK, automations)
@@ -89,7 +89,7 @@ func (h *automationHandler) addAutomation(w http.ResponseWriter, r *http.Request
 			http.Error(w, "unknown tracker slug", http.StatusBadRequest)
 			return
 		}
-		http.Error(w, "failed to add automation", http.StatusInternalServerError)
+		serverError(w, r, "failed to add automation", err)
 		return
 	}
 
@@ -108,7 +108,7 @@ func (h *automationHandler) getAutomation(w http.ResponseWriter, r *http.Request
 			http.Error(w, "bad request", http.StatusBadRequest)
 			return
 		}
-		http.Error(w, "failed to get automation", http.StatusInternalServerError)
+		serverError(w, r, "failed to get automation", err)
 		return
 	}
 	sendJSON(w, http.StatusOK, automation)
@@ -145,7 +145,7 @@ func (h *automationHandler) patchAutomation(w http.ResponseWriter, r *http.Reque
 
 	err = h.automationService.UpdateAutomation(r.Context(), automation, automationID)
 	if err != nil {
-		http.Error(w, "failed to update automation", http.StatusInternalServerError)
+		serverError(w, r, "failed to update automation", err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -159,7 +159,7 @@ func (h *automationHandler) deleteAutomation(w http.ResponseWriter, r *http.Requ
 			http.Error(w, "automation not found", http.StatusNotFound)
 			return
 		}
-		http.Error(w, "failed to get automation", http.StatusInternalServerError)
+		serverError(w, r, "failed to get automation", err)
 		return
 	}
 
@@ -175,7 +175,7 @@ func (h *automationHandler) testAutomation(w http.ResponseWriter, r *http.Reques
 			http.Error(w, "automation not found", http.StatusNotFound)
 			return
 		}
-		http.Error(w, "test failed", http.StatusInternalServerError)
+		serverError(w, r, "test failed", err)
 		return
 	}
 	w.WriteHeader(http.StatusOK)
@@ -194,7 +194,7 @@ func (h *automationHandler) getTrackerAutomations(w http.ResponseWriter, r *http
 			http.Error(w, "not found", http.StatusNotFound)
 			return
 		}
-		http.Error(w, "failed to get automations", http.StatusInternalServerError)
+		serverError(w, r, "failed to get automations", err)
 		return
 	}
 	sendJSON(w, http.StatusOK, automations)
@@ -230,7 +230,7 @@ func (h *automationHandler) addTrackerLink(w http.ResponseWriter, r *http.Reques
 			http.Error(w, "bad request", http.StatusBadRequest)
 			return
 		}
-		http.Error(w, "failed to add tracker links", http.StatusInternalServerError)
+		serverError(w, r, "failed to add tracker links", err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -262,7 +262,7 @@ func (h *automationHandler) replaceAutomationsTrackers(w http.ResponseWriter, r 
 			http.Error(w, "bad request", http.StatusBadRequest)
 			return
 		}
-		http.Error(w, "failed to add tracker links", http.StatusInternalServerError)
+		serverError(w, r, "failed to add tracker links", err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -290,7 +290,7 @@ func (h *automationHandler) deleteTrackerLink(w http.ResponseWriter, r *http.Req
 			http.Error(w, "bad request", http.StatusBadRequest)
 			return
 		}
-		http.Error(w, "failed to delete tracker links", http.StatusInternalServerError)
+		serverError(w, r, "failed to delete tracker links", err)
 		return
 	}
 	w.WriteHeader(http.StatusAccepted)

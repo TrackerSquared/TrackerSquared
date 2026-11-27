@@ -45,7 +45,7 @@ func (h *TargetsHandler) getTargets(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "target not found", http.StatusNotFound)
 			return
 		}
-		http.Error(w, "could not get target", http.StatusInternalServerError)
+		serverError(w, r, "could not get target", err)
 		return
 	}
 	sendJSON(w, http.StatusOK, targets)
@@ -61,7 +61,7 @@ func (h *TargetsHandler) getTrackerTargets(w http.ResponseWriter, r *http.Reques
 
 	targets, err := h.targetsService.GetTrackerTargets(r.Context(), trackerSlug)
 	if err != nil {
-		http.Error(w, "failed to get tracker targets", http.StatusInternalServerError)
+		serverError(w, r, "failed to get tracker targets", err)
 		return
 	}
 	sendJSON(w, http.StatusOK, targets)
@@ -114,7 +114,7 @@ func (h *TargetsHandler) addTarget(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "bad request", http.StatusBadRequest)
 			return
 		}
-		http.Error(w, "could not create target", http.StatusInternalServerError)
+		serverError(w, r, "could not create target", err)
 		return
 	}
 	sendJSON(w, http.StatusCreated, target)
@@ -134,7 +134,7 @@ func (h *TargetsHandler) getTarget(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "target not found", http.StatusNotFound)
 			return
 		}
-		http.Error(w, "could not get target", http.StatusInternalServerError)
+		serverError(w, r, "could not get target", err)
 		return
 	}
 	sendJSON(w, http.StatusOK, target)
@@ -191,7 +191,7 @@ func (h *TargetsHandler) updateTarget(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "bad request", http.StatusBadRequest)
 			return
 		}
-		http.Error(w, "could not update target", http.StatusInternalServerError)
+		serverError(w, r, "could not update target", err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -211,7 +211,7 @@ func (h *TargetsHandler) deleteTarget(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "target not found", http.StatusNotFound)
 			return
 		}
-		http.Error(w, "could not delete target", http.StatusInternalServerError)
+		serverError(w, r, "could not delete target", err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

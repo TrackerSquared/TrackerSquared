@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -71,7 +70,6 @@ func FetchRemoteData(path string) (bool, error) {
 
 	req, err := http.NewRequest(http.MethodGet, reqURL, nil)
 	if err != nil {
-		slog.Error("failed to create request", "error", err)
 		return false, err
 	}
 
@@ -81,27 +79,22 @@ func FetchRemoteData(path string) (bool, error) {
 
 	resp, err := c.Do(req)
 	if err != nil {
-		slog.Error("failed to make request", "error", err)
 		return false, err
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		slog.Error("response rejected by github")
 		return false, fmt.Errorf("response rejected by github")
 	}
 	if resp.StatusCode == http.StatusNotModified {
-		slog.Info("data unmodified")
 		return false, nil
 	} else if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		slog.Error("unexpected response code", "error", err)
 		return false, fmt.Errorf("%w: status %d", domain.ErrUpstreamUnreachable, resp.StatusCode)
 	}
 
 	tmpPath := filepath.Join(dir, noExt+"_tmp.json")
 	f, err := os.Create(tmpPath)
 	if err != nil {
-		slog.Error("failed to create file", "path", path, "error", err)
 		return false, err
 	}
 	defer f.Close()
@@ -129,7 +122,6 @@ func FetchRemoteData(path string) (bool, error) {
 
 	err = os.Rename(tmpPath, path)
 	if err != nil {
-		slog.Error("rename failed, file stored at tmp location", "path", tmpPath)
 		return false, err
 	}
 

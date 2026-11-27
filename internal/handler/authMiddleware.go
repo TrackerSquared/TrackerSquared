@@ -27,7 +27,7 @@ func RequireAuth(auth *service.AuthService, cop *http.CrossOriginProtection) fun
 					http.Error(w, http.StatusText(http.StatusUnauthorized), http.StatusUnauthorized)
 					return
 				}
-				http.Error(w, "could not check key", http.StatusInternalServerError)
+				serverError(w, r, "could not check key", err)
 				return
 			}
 
@@ -57,7 +57,7 @@ func RequireAuth(auth *service.AuthService, cop *http.CrossOriginProtection) fun
 					http.Error(w, "not logged in", http.StatusUnauthorized)
 					return
 				}
-				http.Error(w, "could not validate session", http.StatusInternalServerError)
+				serverError(w, r, "could not validate session", err)
 				return
 			}
 

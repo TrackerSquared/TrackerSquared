@@ -57,7 +57,7 @@ func (s *RoutePlanner) GetInitialGraph() Search {
 			to := hop.To
 			routeProgression, err := GetRouteProgression(snapshot, hop)
 			if err != nil {
-				slog.Error("error when getting route progression", "error", err)
+				slog.Warn("skipping route, failed to get progression", "error", err)
 				continue
 			}
 			combinedReqs := domain.Resolve(routeProgression.Progress.Remaining, routeProgression.GroupsRemaining())
@@ -179,7 +179,6 @@ func GetRouteProgression(snapshot domain.Snapshot, route domain.Route) (domain.R
 	eval := NewRequirementEvaluatorSnapshot(snapshot)
 	progress, err := eval.EvaluateRequirement(route.Invite.Metrics)
 	if err != nil {
-		slog.Error("error when getting route progression", "error", err)
 		return domain.RouteProgression{}, err
 	}
 	if !progress.IsMet {
@@ -249,7 +248,7 @@ func GetGroupProgression(snapshot domain.Snapshot, groups []domain.UserGroup) ([
 
 		progress, err := eval.EvaluateRequirement(g.Requirements)
 		if err != nil {
-			slog.Error("error when getting group progression", "error", err)
+			slog.Warn("skipping group, failed to get progression", "error", err)
 			continue
 		}
 		isEligible := progress.IsMet
@@ -266,7 +265,7 @@ func GetMilestoneProgression(snapshot domain.Snapshot, milestones []domain.Miles
 	for _, m := range milestones {
 		progress, err := eval.EvaluateRequirement(m.Requirements)
 		if err != nil {
-			slog.Error("error when getting milestone progression", "error", err)
+			slog.Warn("skipping milestone, failed to get progression", "error", err)
 			continue
 		}
 		milestoneProgression := domain.MilestoneProgression{Progression: progress, Milestone: m}

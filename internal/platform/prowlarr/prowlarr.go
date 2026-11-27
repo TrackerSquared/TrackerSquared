@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+	"github.com/TrackerSquared/TrackerSquared/internal/platform/redact"
 )
 
 type Prowlarr struct {
@@ -56,7 +57,6 @@ func (p *Prowlarr) SendBulkRequest(ctx context.Context, requestBody BulkRequestB
 		return err
 	}
 
-	slog.Info("sending request to prowlarr", "body", body)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPut, reqURL, bytes.NewReader(body))
 	if err != nil {
 		return err
@@ -67,16 +67,14 @@ func (p *Prowlarr) SendBulkRequest(ctx context.Context, requestBody BulkRequestB
 
 	resp, err := p.httpClient.Do(req)
 	if err != nil {
-		return err
+		return fmt.Errorf("%w: %s", domain.ErrUpstreamUnreachable, redact.URLs(err))
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		slog.Error("credentials rejected by prowlarr")
 		return domain.ErrInvalidCredentials
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		slog.Error("unexpected response code", "status", resp.StatusCode)
 		return fmt.Errorf("%w: status %d", domain.ErrUpstreamUnreachable, resp.StatusCode)
 	}
 
@@ -101,20 +99,17 @@ func (p *Prowlarr) GetIndexer(ctx context.Context, indexerID int64) (*domain.Ind
 
 	resp, err := p.httpClient.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %s", domain.ErrUpstreamUnreachable, redact.URLs(err))
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		slog.Error("credentials rejected by prowlarr")
 		return nil, domain.ErrInvalidCredentials
 	}
 	if resp.StatusCode == http.StatusNotFound {
-		slog.Error("indexer not found", "indexer_id", indexerID)
 		return nil, fmt.Errorf("indexer not found: %w", domain.ErrNotFound)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		slog.Error("unexpected response code", "error", err)
 		return nil, fmt.Errorf("%w: status %d", domain.ErrUpstreamUnreachable, resp.StatusCode)
 	}
 
@@ -144,17 +139,14 @@ func (p *Prowlarr) GetIndexers(ctx context.Context) ([]domain.Indexer, error) {
 
 	resp, err := p.httpClient.Do(req)
 	if err != nil {
-		slog.Error("could not query prowlarr", "error", err)
-		return nil, domain.ErrUpstreamUnreachable
+		return nil, fmt.Errorf("%w: %s", domain.ErrUpstreamUnreachable, redact.URLs(err))
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		slog.Error("credentials rejected by prowlarr")
 		return nil, domain.ErrInvalidCredentials
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		slog.Error("unexpected response code", "error", err)
 		return nil, fmt.Errorf("%w: status %d", domain.ErrUpstreamUnreachable, resp.StatusCode)
 	}
 
@@ -174,7 +166,6 @@ func (p *Prowlarr) GetIndexersFromTrackerID(ctx context.Context, indexerIDs []in
 				indexers.MissingIDs = append(indexers.MissingIDs, pID)
 				continue
 			}
-			slog.Warn("failed to get prowlarr indexer", "indexer_id", pID, "error", err)
 			return domain.IndexerWithFailedIDs{}, fmt.Errorf("%w: %w", err, domain.ErrIntegrationFailed)
 		}
 		indexers.Indexers = append(indexers.Indexers, indexer)
@@ -200,17 +191,14 @@ func (p *Prowlarr) GetTrackers(ctx context.Context) ([]*domain.Tracker, []*domai
 
 	resp, err := p.httpClient.Do(req)
 	if err != nil {
-		slog.Error("could not query prowlarr", "error", err)
-		return nil, nil, domain.ErrUpstreamUnreachable
+		return nil, nil, fmt.Errorf("%w: %s", domain.ErrUpstreamUnreachable, redact.URLs(err))
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		slog.Error("credentials rejected by prowlarr")
 		return nil, nil, domain.ErrInvalidCredentials
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		slog.Error("unexpected response code", "error", err)
 		return nil, nil, fmt.Errorf("%w: status %d", domain.ErrUpstreamUnreachable, resp.StatusCode)
 	}
 
@@ -225,15 +213,15 @@ func (p *Prowlarr) GetTrackers(ctx context.Context) ([]*domain.Tracker, []*domai
 	for _, tResp := range trackersResp {
 		t, c := parseTracker(tResp)
 		if t.Name == "" {
-			slog.Debug("missing tracker name", "tResp", tResp)
+			slog.Debug("missing tracker name")
 			continue
 		}
 		if t.URL == "" {
-			slog.Debug("missing tracker url", "name", t.Name, "tResp", tResp)
+			slog.Debug("missing tracker url", "name", t.Name)
 			continue
 		}
 		if c.APIKey == "" {
-			slog.Debug("missing tracker api key", "name", t.Name, "tResp", tResp)
+			slog.Debug("missing tracker api key", "name", t.Name)
 			continue
 		}
 		trackers = append(trackers, t)
@@ -260,17 +248,14 @@ func (p *Prowlarr) GetSyncProfiles(ctx context.Context) ([]domain.SyncProfile, e
 
 	resp, err := p.httpClient.Do(req)
 	if err != nil {
-		slog.Error("could not query prowlarr", "error", err)
-		return nil, domain.ErrUpstreamUnreachable
+		return nil, fmt.Errorf("%w: %s", domain.ErrUpstreamUnreachable, redact.URLs(err))
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		slog.Error("credentials rejected by prowlarr")
 		return nil, domain.ErrInvalidCredentials
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		slog.Error("unexpected response code", "error", err)
 		return nil, fmt.Errorf("%w: status %d", domain.ErrUpstreamUnreachable, resp.StatusCode)
 	}
 

@@ -57,7 +57,7 @@ func (h *IconsHandler) putIcon(w http.ResponseWriter, r *http.Request) {
 
 	err = h.iconService.SaveIcon(slug, file, header.Filename)
 	if err != nil {
-		http.Error(w, "failed to save icon", http.StatusInternalServerError)
+		serverError(w, r, "failed to save icon", err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

@@ -17,6 +17,7 @@ func stream[T any](ctxChan <-chan struct{}, w http.ResponseWriter, dataChan <-ch
 
 	flusher, ok := w.(http.Flusher)
 	if !ok {
+		slog.Error("streaming unsupported by response writer")
 		http.Error(w, "streaming unsupported", http.StatusInternalServerError)
 		return
 	}

@@ -11,12 +11,14 @@
 ### Changed
 
 - Move buffer ratio and supported metrics into a metrics tab in the definition editor
+- Improved logging and error handling across the entire server, way more consistent, no secrets leaked
 
 ### Fixed
 
 - Remove old extractor types from definition in UI
 - Use consistent icon for opening tracker site.
 - Target rank on tracker detail shows lowest uncompleted rank
+- Definition's path could include malicious url
 
 ## [0.3.0] - 2026-11-26
 

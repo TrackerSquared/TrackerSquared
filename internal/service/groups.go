@@ -24,7 +24,7 @@ func NewGroupService(
 func (s *GroupService) IngestGroup(ctx context.Context, groupName string, tracker *domain.Tracker, timestamp time.Time) (*domain.Notification, error) {
 	toGroupDef, err := tracker.Definition.FindGroup(groupName)
 	if err != nil {
-		slog.Warn("skipping group event, unknown user group given", "group", groupName, "trackerSlug", tracker.Slug)
+		slog.Warn("skipping group event, unknown user group given", "group", groupName, "tracker_slug", tracker.Slug)
 		return nil, nil
 	}
 	group, err := s.groupRepo.GetTrackerLatest(ctx, tracker.Slug)
@@ -44,7 +44,7 @@ func (s *GroupService) IngestGroup(ctx context.Context, groupName string, tracke
 
 	fromGroupDef, err := tracker.Definition.FindGroup(group.ToGroup)
 	if err != nil {
-		slog.Warn("skipping group event, unknown user group given", "group", group.ToGroup, "trackerSlug", tracker.Slug)
+		slog.Warn("skipping group event, unknown user group given", "group", group.ToGroup, "tracker_slug", tracker.Slug)
 		return nil, nil
 	}
 

@@ -51,11 +51,11 @@ func (s *EvaluatorService) runAutomation(ctx context.Context, automation domain.
 	}
 	lastTriggered, err := automation.FindTrackerLastTriggered(data.TrackerSlug)
 	if err != nil {
-		slog.Error("error finding tracker last triggered", "error", err)
+		slog.Error("failed to find when automation last triggered", "automation_id", automation.ID, "tracker_slug", data.TrackerSlug, "error", err)
 		return
 	}
 	if time.Since(*lastTriggered) < time.Duration(automation.CooldownSeconds)*time.Second {
-		slog.Debug("automation skipped, cooldown too soon!", "time since triggered", time.Since(*lastTriggered), "cooldown duration", time.Duration(automation.CooldownSeconds)*time.Second)
+		slog.Debug("automation skipped, still in cooldown", "automation_id", automation.ID, "tracker_slug", data.TrackerSlug, "since_triggered", time.Since(*lastTriggered), "cooldown", time.Duration(automation.CooldownSeconds)*time.Second)
 		return
 	}
 	getData := func(t time.Time) (domain.DataPoint, error) {
@@ -72,7 +72,7 @@ func (s *EvaluatorService) runAutomation(ctx context.Context, automation domain.
 		slog.Warn("automation evaluation skipped", "automation_id", automation.ID, "error", err)
 		return
 	}
-	slog.Debug("automation evaluation complete", "result", shouldActionRun)
+	slog.Debug("automation evaluation complete", "automation_id", automation.ID, "tracker_slug", data.TrackerSlug, "result", shouldActionRun)
 	if shouldActionRun {
 		fieldsToAdd := map[string]string{
 			"tracker_slug":  data.TrackerSlug,
@@ -80,7 +80,7 @@ func (s *EvaluatorService) runAutomation(ctx context.Context, automation domain.
 		}
 		err := s.runActions(ctx, automation.Actions, fieldsToAdd)
 		if err != nil {
-			slog.Warn("failed to run automation actions", "automation", automation, "error", err)
+			slog.Warn("failed to run automation actions", "automation_id", automation.ID, "tracker_slug", data.TrackerSlug, "error", err)
 			return
 		}
 		s.automationService.SetAutomationTriggeredNow(ctx, strconv.FormatInt(automation.ID, 10), data.TrackerSlug)

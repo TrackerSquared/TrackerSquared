@@ -28,7 +28,6 @@ func NewUserscriptStorage(baseDir string) (*UserscriptStorage, error) {
 	}
 	err := storage.LoadDir(baseDir)
 	if err != nil {
-		slog.Error("failed to load base dir", "dir", baseDir, "error", err)
 		return nil, err
 	}
 	return storage, nil
@@ -37,7 +36,6 @@ func NewUserscriptStorage(baseDir string) (*UserscriptStorage, error) {
 func (s *UserscriptStorage) LoadDir(dir string) error {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
-		slog.Error("failed to read directory", "dir", dir)
 		return err
 	}
 
@@ -55,7 +53,7 @@ func (s *UserscriptStorage) LoadDir(dir string) error {
 		s.slug[strings.ToLower(cut)] = true
 		s.scripts[strings.ToLower(entry.Name())] = filepath.Join(dir, entry.Name())
 	}
-	slog.Debug("loaded files", "dir", dir, "count", len(s.scripts))
+	slog.Debug("loaded userscripts", "dir", dir, "count", len(s.scripts))
 	return nil
 }
 
@@ -78,13 +76,11 @@ func (s *UserscriptStorage) GetFile(fileName string) ([]byte, []byte, error) {
 
 	baseScript, err := os.ReadFile(filepath.Join(s.baseDir, "base.user.js"))
 	if err != nil {
-		slog.Error("failed to read userscript file", "path", path, "error", err)
 		return nil, nil, fmt.Errorf("failed to read %s: %w", path, err)
 	}
 
 	trackerScript, err := os.ReadFile(path)
 	if err != nil {
-		slog.Error("failed to read userscript file", "path", path, "error", err)
 		return nil, nil, fmt.Errorf("failed to read %s: %w", path, err)
 	}
 	return baseScript, trackerScript, nil

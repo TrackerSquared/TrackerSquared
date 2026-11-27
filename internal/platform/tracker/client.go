@@ -6,13 +6,13 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"log/slog"
 	"maps"
 	"net/http"
 	"net/url"
 	"strings"
 
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+	"github.com/TrackerSquared/TrackerSquared/internal/platform/redact"
 
 	"github.com/tidwall/gjson"
 )
@@ -91,23 +91,19 @@ func (c *Client) newRequest(ctx context.Context, request domain.RequestDef, temp
 func (c *Client) makeRequest(req *http.Request) ([]byte, error) {
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
-		slog.Error("could not query main server", "error", err)
-		return nil, domain.ErrUpstreamUnreachable
+		return nil, fmt.Errorf("%w: %s", domain.ErrUpstreamUnreachable, redact.URLs(err))
 	}
 
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		slog.Error("credentials rejected by tracker")
 		return nil, domain.ErrInvalidCredentials
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		slog.Error("unexpected response code", "status code", resp.StatusCode)
 		return nil, fmt.Errorf("%w: status %d", domain.ErrUpstreamUnreachable, resp.StatusCode)
 	}
 
 	rawBody, err := io.ReadAll(resp.Body)
 	resp.Body.Close()
 	if err != nil {
-		slog.Error("failed to read response", "error", err)
 		return nil, err
 	}
 	return rawBody, nil
@@ -124,7 +120,6 @@ func (c *Client) FetchStats(ctx context.Context) (*domain.TrackerData, error) {
 		if err != nil {
 			return nil, err
 		}
-		slog.Info("making a request to tracker", "host", req.Host)
 		rawBody, err := c.makeRequest(req)
 		if err != nil {
 			return nil, err
@@ -132,7 +127,6 @@ func (c *Client) FetchStats(ctx context.Context) (*domain.TrackerData, error) {
 
 		trackerData, err := readResponse(rawBody, step)
 		if err != nil {
-			slog.Error("failed to read tracker response", "error", err)
 			return nil, err
 		}
 
@@ -159,9 +153,7 @@ func (c *Client) PerformAction(ctx context.Context, action *domain.ActionDef, cr
 		return err
 	}
 
-	slog.Info("performing action", "name", action.Name)
 	rawBody, err := c.makeRequest(req)
-	slog.Info("action response", "resp", rawBody)
 	if err != nil {
 		return err
 	}

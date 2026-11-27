@@ -24,20 +24,17 @@ func NewCustomMetricService(
 
 func (s *CustomMetricService) Upsert(ctx context.Context, trackerSlug string, key string, val any, metrics map[string]domain.MetricType) error {
 	if metrics == nil {
-		slog.Error("tracker has no custom metrics")
-		return fmt.Errorf("tracker has no custom metrics")
+		return fmt.Errorf("%s has no custom metrics", trackerSlug)
 	}
 
 	metricType, isOk := metrics[key]
 	if !isOk {
-		slog.Error("metric does not exist in tracker definition")
-		return fmt.Errorf("metric does not exist in tracker definition: %w", domain.ErrMetricNotSupported)
+		return fmt.Errorf("metric %s does not exist in %s definition: %w", key, trackerSlug, domain.ErrMetricNotSupported)
 	}
 
 	str, err := s.toString(val, metricType)
 	if err != nil {
-		slog.Warn("failed to convert metric to string", "key", key, "val", val, "error", err)
-		return err
+		return fmt.Errorf("convert metric %s: %w", key, err)
 	}
 	metric := domain.CustomMetric{
 		TrackerSlug: trackerSlug,
@@ -62,7 +59,7 @@ func (s *CustomMetricService) GetTrackerMetrics(ctx context.Context, trackerSlug
 		}
 		val, err := s.parseFromString(*m)
 		if err != nil {
-			slog.Warn("failed to parse from string", "key", m.Key, "value", m.Value)
+			slog.Warn("skipping stored custom metric that failed to parse", "key", m.Key, "value", m.Value, "error", err)
 			continue
 		}
 		metricsMap[m.Key] = val
@@ -83,7 +80,7 @@ func (s *CustomMetricService) Get(ctx context.Context) (map[string]map[string]an
 			}
 			val, err := s.parseFromString(*m)
 			if err != nil {
-				slog.Warn("failed to parse from string", "key", m.Key, "value", m.Value)
+				slog.Warn("skipping stored custom metric that failed to parse", "tracker_slug", k, "key", m.Key, "value", m.Value, "error", err)
 				continue
 			}
 			tMetrics, isOk := metricsMap[k]

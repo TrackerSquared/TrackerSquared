@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 	"log/slog"
 	"time"
@@ -102,8 +103,7 @@ func (s *JobsService) SetupTargetJob(ctx context.Context) error {
 		CooldownSeconds: cooldownSeconds,
 	})
 	if err != nil {
-		slog.Error("failed to add target job", "error", err)
-		return err
+		return fmt.Errorf("add target job: %w", err)
 	}
 	return nil
 }

@@ -37,7 +37,7 @@ func (h *SettingsHandler) RegisterRoutes(mux *MuxWithScope) {
 func (h *SettingsHandler) getWebhooks(w http.ResponseWriter, r *http.Request) {
 	webhooks, err := h.settingsService.GetCategory(r.Context(), domain.WebhookCategory)
 	if err != nil {
-		http.Error(w, "failed to get webhooks", http.StatusInternalServerError)
+		serverError(w, r, "failed to get webhooks", err)
 		return
 	}
 
@@ -80,7 +80,7 @@ func (h *SettingsHandler) addWebhook(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "webhook already exists", http.StatusConflict)
 			return
 		}
-		http.Error(w, "could not add webhook", http.StatusInternalServerError)
+		serverError(w, r, "could not add webhook", err)
 		return
 	}
 
@@ -103,7 +103,7 @@ func (h *SettingsHandler) testWebhook(w http.ResponseWriter, r *http.Request) {
 
 	err = h.notifier.TestClient(webhook.Value)
 	if err != nil {
-		http.Error(w, "test failed", http.StatusInternalServerError)
+		serverError(w, r, "test failed", err)
 		return
 	}
 	w.WriteHeader(http.StatusOK)
@@ -123,7 +123,7 @@ func (h *SettingsHandler) deleteWebhook(w http.ResponseWriter, r *http.Request) 
 
 	err = h.settingsService.Delete(r.Context(), name)
 	if err != nil {
-		http.Error(w, "could not remove webhook", http.StatusInternalServerError)
+		serverError(w, r, "could not remove webhook", err)
 		return
 	}
 	h.notifier.RemoveClient(webhook.Value)
@@ -132,7 +132,7 @@ func (h *SettingsHandler) deleteWebhook(w http.ResponseWriter, r *http.Request) 
 func (h *SettingsHandler) getSettings(w http.ResponseWriter, r *http.Request) {
 	settings, err := h.settingsService.GetGeneralSettings(r.Context())
 	if err != nil {
-		http.Error(w, "could not get settings", http.StatusInternalServerError)
+		serverError(w, r, "could not get settings", err)
 		return
 	}
 
@@ -148,7 +148,7 @@ func (h *SettingsHandler) getDefaultSettings(w http.ResponseWriter, r *http.Requ
 func (h *SettingsHandler) updateSetting(w http.ResponseWriter, r *http.Request) {
 	generalSettings, err := h.settingsService.GetGeneralSettings(r.Context())
 	if err != nil {
-		http.Error(w, "could not get general settings", http.StatusInternalServerError)
+		serverError(w, r, "could not get general settings", err)
 		return
 	}
 	dec := json.NewDecoder(r.Body)
@@ -162,12 +162,11 @@ func (h *SettingsHandler) updateSetting(w http.ResponseWriter, r *http.Request) 
 	err = h.settingsService.UpdateGeneralSettings(r.Context(), generalSettings)
 
 	if errors.Is(err, domain.ErrBadRequest) {
-		slog.Warn("failed to update setting", "error", err)
+		slog.Debug("failed to update setting", "error", err)
 		http.Error(w, "bad value", http.StatusBadRequest)
 		return
 	} else if err != nil {
-		slog.Warn("failed to update setting", "error", err)
-		http.Error(w, "could not update setting", http.StatusInternalServerError)
+		serverError(w, r, "could not update setting", err)
 		return
 	}
 
@@ -187,7 +186,7 @@ func (h *SettingsHandler) deleteSetting(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if err != nil {
-		http.Error(w, "could not delete setting", http.StatusInternalServerError)
+		serverError(w, r, "could not delete setting", err)
 		return
 	}
 

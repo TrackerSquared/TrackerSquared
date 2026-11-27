@@ -74,7 +74,7 @@ func (s *SourcesService) ListTrackersSources(ctx context.Context) (map[string][]
 	for trackerSlug, sources := range trackersSources {
 		lastSync, isOk := allLastSync[trackerSlug]
 		if !isOk {
-			slog.Debug("tracker missing source data", "trackerSlug", trackerSlug)
+			slog.Debug("tracker missing source data", "tracker_slug", trackerSlug)
 			continue
 		}
 		for _, source := range sources {
@@ -105,7 +105,7 @@ func (s *SourcesService) updateSourceStatus(source *domain.Source, generalSettin
 			source.Status = domain.SourceOk
 		}
 	} else {
-		slog.Error("unknown source status", "source", source, "settings", generalSettings)
+		slog.Error("unknown source type when setting status", "source", source.Source)
 	}
 }
 

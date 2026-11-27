@@ -4,7 +4,6 @@ package icons
 import (
 	"fmt"
 	"io"
-	"log/slog"
 	"maps"
 	"mime/multipart"
 	"os"
@@ -40,13 +39,11 @@ func NewIconStorage(baseDir, customDir string) (*IconStorage, error) {
 	}
 	err := storage.LoadDir(baseDir)
 	if err != nil {
-		slog.Error("failed to load base dir", "dir", baseDir, "error", err)
 		return nil, err
 	}
 	maps.Copy(storage.builtIn, storage.slug)
 	err = storage.LoadDir(customDir)
 	if err != nil {
-		slog.Error("failed to load custom dir", "dir", customDir, "error", err)
 		return nil, err
 	}
 
@@ -65,7 +62,6 @@ func checkAndRemoveFileType(file string) (string, bool) {
 func (s *IconStorage) LoadDir(dir string) error {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
-		slog.Error("failed to read directory", "dir", dir)
 		return err
 	}
 
@@ -87,7 +83,6 @@ func (s *IconStorage) LoadDir(dir string) error {
 		}
 		s.slug[fileName] = absPath
 	}
-	slog.Debug("loaded files", "dir", dir, "count", len(s.slug))
 	return nil
 }
 

@@ -92,7 +92,7 @@ func (h *UserscriptsHandler) getUserscript(w http.ResponseWriter, r *http.Reques
 			http.Error(w, "invalid api key", http.StatusForbidden)
 			return
 		}
-		http.Error(w, "failed to get file", http.StatusInternalServerError)
+		serverError(w, r, "failed to get file", err)
 		return
 	}
 }
@@ -115,7 +115,7 @@ func (h *UserscriptsHandler) checkUserscript(w http.ResponseWriter, r *http.Requ
 		http.Error(w, "no file found", http.StatusNotFound)
 		return
 	} else if err != nil || !isOk {
-		http.Error(w, "failed to get file", http.StatusInternalServerError)
+		serverError(w, r, "failed to get file", err)
 		return
 	}
 }

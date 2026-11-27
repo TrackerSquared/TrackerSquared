@@ -6,7 +6,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"log/slog"
 	"path/filepath"
 
 	"github.com/TrackerSquared/TrackerSquared/migrations"
@@ -47,18 +46,15 @@ func NewDatabase(dbPath string) (*sql.DB, error) {
 
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
-		slog.Error("failed to open database", "error", err)
-		return nil, err
+		return nil, fmt.Errorf("open database: %w", err)
 	}
 
 	if err := db.Ping(); err != nil {
-		slog.Error("failed to ping database", "error", err)
-		return nil, err
+		return nil, fmt.Errorf("ping database: %w", err)
 	}
 
 	if err := runMigrations(db); err != nil {
-		slog.Error("failed to initialise schema", "error", err)
-		return nil, err
+		return nil, fmt.Errorf("initialise schema: %w", err)
 	}
 
 	return db, nil

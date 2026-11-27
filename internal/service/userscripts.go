@@ -46,7 +46,6 @@ func (s *UserscriptService) getMetadata(slug string) (*domain.UserscriptMetadata
 
 	baseScript, trackerScript, err := s.userscriptStorage.GetFile(slug + ".user.js")
 	if err != nil {
-		slog.Error("could not get file", "slug", slug, "error", err)
 		return nil, nil, err
 	}
 
@@ -66,7 +65,7 @@ func (s *UserscriptService) getMetadata(slug string) (*domain.UserscriptMetadata
 	if v, isOk := variables["cooldown_minutes"]; isOk {
 		cm, err := strconv.Atoi(v)
 		if err != nil {
-			slog.Error("failed to parse cooldown minutes", "value", v, "err", err)
+			slog.Warn("bad cooldown_minutes in userscript, using default", "slug", slug, "value", v, "error", err)
 		} else {
 			cooldownMinutes = cm
 		}
@@ -76,7 +75,7 @@ func (s *UserscriptService) getMetadata(slug string) (*domain.UserscriptMetadata
 	if v, isOk := variables["cooldown_notifs"]; isOk {
 		cn, err := strconv.Atoi(v)
 		if err != nil {
-			slog.Error("failed to parse cooldown notifs", "value", v, "err", err)
+			slog.Warn("bad cooldown_notifs in userscript, using default", "slug", slug, "value", v, "error", err)
 		} else {
 			cooldownNotifs = cn
 		}
@@ -153,7 +152,7 @@ func (s *UserscriptService) GetUserscripts() []domain.UserscriptMetadata {
 	for _, slug := range slugs {
 		data, _, err := s.getMetadata(slug)
 		if err != nil {
-			slog.Error("faild to get metadata", "error", err)
+			slog.Warn("skipping userscript, failed to get metadata", "slug", slug, "error", err)
 			continue
 		}
 		userscripts = append(userscripts, *data)

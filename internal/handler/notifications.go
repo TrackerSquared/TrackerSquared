@@ -42,7 +42,7 @@ func (h *NotificationsHandler) getNotifications(w http.ResponseWriter, r *http.R
 	}
 
 	if err != nil {
-		http.Error(w, "failed to get notifications", http.StatusInternalServerError)
+		serverError(w, r, "failed to get notifications", err)
 		return
 	}
 	sendJSON(w, http.StatusOK, notifications)
@@ -77,7 +77,7 @@ func (h *NotificationsHandler) setIsRead(w http.ResponseWriter, r *http.Request)
 			http.Error(w, "notification not found", http.StatusNotFound)
 			return
 		}
-		http.Error(w, "failed to set is read", http.StatusInternalServerError)
+		serverError(w, r, "failed to set is read", err)
 		return
 	}
 	w.WriteHeader(http.StatusAccepted)
@@ -96,7 +96,7 @@ func (h *NotificationsHandler) deleteNotification(w http.ResponseWriter, r *http
 			http.Error(w, "notification not found", http.StatusNotFound)
 			return
 		}
-		http.Error(w, "failed to delete notifications", http.StatusInternalServerError)
+		serverError(w, r, "failed to delete notifications", err)
 		return
 	}
 	w.WriteHeader(http.StatusAccepted)

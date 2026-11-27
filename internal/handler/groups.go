@@ -47,7 +47,7 @@ func (h *GroupsHandler) getTrackerGroupEvents(w http.ResponseWriter, r *http.Req
 
 	events, err := h.groupRepo.ListTrackerEvents(r.Context(), trackerSlug)
 	if err != nil {
-		http.Error(w, "failed to list events", http.StatusInternalServerError)
+		serverError(w, r, "failed to list events", err)
 		return
 	}
 
@@ -78,7 +78,7 @@ func (h *GroupsHandler) getEvents(w http.ResponseWriter, r *http.Request) {
 
 	events, err := h.groupRepo.List(r.Context(), from, to)
 	if err != nil {
-		http.Error(w, "failed to list events", http.StatusInternalServerError)
+		serverError(w, r, "failed to list events", err)
 		return
 	}
 
@@ -95,7 +95,7 @@ func (h *GroupsHandler) getProgression(w http.ResponseWriter, r *http.Request) {
 
 	progression, err := h.progressionService.GetTrackerProgression(r.Context(), tracker)
 	if err != nil {
-		http.Error(w, "failed to get progression", http.StatusInternalServerError)
+		serverError(w, r, "failed to get progression", err)
 		return
 	}
 
@@ -123,7 +123,7 @@ func (h *GroupsHandler) updateGroupEvent(w http.ResponseWriter, r *http.Request)
 
 	err = h.groupRepo.Update(r.Context(), &groupEvent)
 	if err != nil {
-		http.Error(w, "failed to get groups", http.StatusInternalServerError)
+		serverError(w, r, "failed to get groups", err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -139,7 +139,7 @@ func (h *GroupsHandler) deleteGroupEvent(w http.ResponseWriter, r *http.Request)
 
 	err = h.groupRepo.Delete(r.Context(), id)
 	if err != nil {
-		http.Error(w, "failed to delete group event", http.StatusInternalServerError)
+		serverError(w, r, "failed to delete group event", err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

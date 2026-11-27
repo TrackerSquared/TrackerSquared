@@ -74,7 +74,7 @@ func (h *CredentialsHandler) updateCredentials(w http.ResponseWriter, r *http.Re
 
 	err = h.credentialsService.UpdateCredentials(r.Context(), tracker.Slug, credParams)
 	if err != nil {
-		slog.Warn("error with updating credentials", "tracker_slug", slug, "error", err)
+		slog.Debug("error with updating credentials", "tracker_slug", slug, "error", err)
 		if errors.Is(err, domain.ErrNotFound) {
 			http.Error(w, "not found", http.StatusNotFound)
 			return
@@ -95,7 +95,7 @@ func (h *CredentialsHandler) updateCredentials(w http.ResponseWriter, r *http.Re
 			http.Error(w, "unexpected response", http.StatusBadGateway)
 			return
 		}
-		http.Error(w, "could not update credentials", http.StatusInternalServerError)
+		serverError(w, r, "could not update credentials", err)
 		return
 	}
 
@@ -128,7 +128,7 @@ func (h *CredentialsHandler) testCredentials(w http.ResponseWriter, r *http.Requ
 
 	err = h.credentialsService.TestCredentials(r.Context(), tracker.Slug, credParams)
 	if err != nil {
-		slog.Warn("error with testing credentials", "tracker_slug", slug, "error", err)
+		slog.Debug("error with testing credentials", "tracker_slug", slug, "error", err)
 		if errors.Is(err, domain.ErrNotFound) {
 			http.Error(w, "not found", http.StatusNotFound)
 			return
@@ -149,7 +149,7 @@ func (h *CredentialsHandler) testCredentials(w http.ResponseWriter, r *http.Requ
 			http.Error(w, "unexpected response", http.StatusBadGateway)
 			return
 		}
-		http.Error(w, "could not test credentials", http.StatusInternalServerError)
+		serverError(w, r, "could not test credentials", err)
 		return
 	}
 

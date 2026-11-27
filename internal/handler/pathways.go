@@ -67,7 +67,7 @@ func (h *PathwaysHandler) getRoutes(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		http.Error(w, "failed to find route", http.StatusInternalServerError)
+		serverError(w, r, "failed to find route", err)
 		return
 	}
 	sendJSON(w, http.StatusOK, route)
@@ -76,7 +76,7 @@ func (h *PathwaysHandler) getRoutes(w http.ResponseWriter, r *http.Request) {
 func (h *PathwaysHandler) getTrackers(w http.ResponseWriter, r *http.Request) {
 	invites, err := h.pathways.GetTrackers(r.Context())
 	if err != nil {
-		http.Error(w, "failed to get tracker", http.StatusInternalServerError)
+		serverError(w, r, "failed to get tracker", err)
 		return
 	}
 	slices.SortFunc(invites, func(a, b *domain.PathwayTracker) int {
@@ -93,7 +93,7 @@ func (h *PathwaysHandler) getTracker(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "tracker not found", http.StatusNotFound)
 			return
 		}
-		http.Error(w, "unable to get tracker", http.StatusInternalServerError)
+		serverError(w, r, "unable to get tracker", err)
 		return
 	}
 	sendJSON(w, http.StatusOK, invites)
@@ -115,7 +115,7 @@ func (h *PathwaysHandler) getJoinable(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		http.Error(w, "failed to get tracker", http.StatusInternalServerError)
+		serverError(w, r, "failed to get tracker", err)
 		return
 	}
 	sendJSON(w, http.StatusOK, invites)

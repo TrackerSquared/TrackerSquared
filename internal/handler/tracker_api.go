@@ -38,7 +38,7 @@ func (h *trackerHandler) getTrackers(w http.ResponseWriter, r *http.Request) {
 	if !shouldIncludeStats {
 		trackers, err := h.trackerService.ListTrackers(r.Context())
 		if err != nil {
-			http.Error(w, "failed to get trackers", http.StatusInternalServerError)
+			serverError(w, r, "failed to get trackers", err)
 			return
 		}
 		sendJSON(w, http.StatusOK, trackers)
@@ -55,7 +55,7 @@ func (h *trackerHandler) getTrackers(w http.ResponseWriter, r *http.Request) {
 
 	trackers, err := h.dataPointService.ListTrackerWithStats(r.Context(), *filter)
 	if err != nil {
-		http.Error(w, "couldnt list trackers with stats", http.StatusInternalServerError)
+		serverError(w, r, "couldnt list trackers with stats", err)
 		return
 	}
 	sendJSON(w, http.StatusOK, trackers)
@@ -81,7 +81,6 @@ func (h *trackerHandler) addTracker(w http.ResponseWriter, r *http.Request) {
 
 	err := h.trackerService.AddTracker(r.Context(), tracker)
 	if err != nil {
-		slog.Error("failed to add tracker", "tracker", tracker, "error", err)
 		if errors.Is(err, domain.ErrConstraintConflict) {
 			http.Error(w, "a tracker with this URL or slug already exists", http.StatusConflict)
 			return
@@ -94,7 +93,7 @@ func (h *trackerHandler) addTracker(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "slug does not match existing definition", http.StatusBadRequest)
 			return
 		}
-		http.Error(w, "failed to add tracker", http.StatusInternalServerError)
+		serverError(w, r, "failed to add tracker", err)
 		return
 	}
 
@@ -106,8 +105,11 @@ func (h *trackerHandler) getTracker(w http.ResponseWriter, r *http.Request) {
 	shouldIncludeStats := r.URL.Query().Get("include_stats") == "true"
 	tracker, err := h.trackerService.GetTracker(r.Context(), slug)
 	if err != nil {
-		slog.Error("failed to get tracker", "slug", slug, "shouldIncludeStats", shouldIncludeStats, "error", err)
-		http.Error(w, "failed to get tracker", http.StatusNotFound)
+		if errors.Is(err, domain.ErrNotFound) {
+			http.Error(w, "tracker not found", http.StatusNotFound)
+			return
+		}
+		serverError(w, r, "failed to get tracker", err)
 		return
 	}
 	if !shouldIncludeStats {
@@ -125,7 +127,7 @@ func (h *trackerHandler) getTracker(w http.ResponseWriter, r *http.Request) {
 
 	trackerStats, err := h.dataPointService.ListStats(r.Context(), tracker.Slug, *filter)
 	if err != nil {
-		http.Error(w, "couldnt list trackers with stats", http.StatusInternalServerError)
+		serverError(w, r, "couldnt list trackers with stats", err)
 		return
 	}
 	sendJSON(w, http.StatusOK, trackerStats)
@@ -166,7 +168,7 @@ func (h *trackerHandler) updateTracker(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "a tracker with this URL or slug already exists", http.StatusConflict)
 			return
 		}
-		http.Error(w, "failed to update tracker", http.StatusInternalServerError)
+		serverError(w, r, "failed to update tracker", err)
 		return
 	}
 
@@ -183,7 +185,7 @@ func (h *trackerHandler) deleteTracker(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "tracker not found", http.StatusNotFound)
 			return
 		}
-		http.Error(w, "failed to delete", http.StatusInternalServerError)
+		serverError(w, r, "failed to delete", err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

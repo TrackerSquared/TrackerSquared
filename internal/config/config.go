@@ -39,7 +39,6 @@ func New() (*AppConfig, error) {
 	}
 
 	if len(keyBytes) != 32 {
-		slog.Error("encryption key must decode to 32 bytes")
 		return nil, fmt.Errorf("encryption key must decode to exactly 32 bytes")
 	}
 	appConfig.SecretKey = keyBytes

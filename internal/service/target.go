@@ -161,7 +161,7 @@ func (s *TargetService) CheckTargets(ctx context.Context) ([]domain.Target, erro
 	for _, target := range targets {
 		changed, err := s.checkTarget(ctx, target)
 		if err != nil {
-			slog.Error("failed to set target as completed", "target", target, "error", err)
+			slog.Error("failed to check target", "target_id", target.ID, "tracker_slug", target.TrackerSlug, "error", err)
 			continue
 		}
 		if changed {
@@ -180,7 +180,7 @@ func (s *TargetService) CheckTrackerTargets(ctx context.Context, trackerSlug str
 	for _, target := range targets {
 		changed, err := s.checkTarget(ctx, target)
 		if err != nil {
-			slog.Error("failed to set target as completed", "target", target, "error", err)
+			slog.Error("failed to check target", "target_id", target.ID, "tracker_slug", target.TrackerSlug, "error", err)
 			continue
 		}
 		if changed {

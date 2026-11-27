@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
-	"log/slog"
 	"time"
 )
 
@@ -95,7 +94,6 @@ func (r *UserGroupRepository) ListTrackerEvents(ctx context.Context, trackerSlug
 	db := conn(ctx, r.db)
 	rows, err := db.QueryContext(ctx, query, trackerSlug)
 	if err != nil {
-		slog.Error("failed to query db for group event", "error", err, "trackerSlug", trackerSlug)
 		return nil, err
 	}
 	defer rows.Close()
@@ -138,7 +136,6 @@ func (r *UserGroupRepository) List(ctx context.Context, from *time.Time, to *tim
 	db := conn(ctx, r.db)
 	rows, err := db.QueryContext(ctx, query, args...)
 	if err != nil {
-		slog.Error("failed to query db for group event", "error", err)
 		return nil, err
 	}
 	defer rows.Close()

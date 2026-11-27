@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
-	"log/slog"
 
 	"modernc.org/sqlite"
 	sqlite3 "modernc.org/sqlite/lib"
@@ -99,11 +98,9 @@ func (r *SourcesRepository) EnableSource(ctx context.Context, trackerSlug string
 	if err != nil {
 		if sqliteErr, ok := errors.AsType[*sqlite.Error](err); ok {
 			if sqliteErr.Code() == sqlite3.SQLITE_CONSTRAINT_PRIMARYKEY {
-				slog.Error("primary key conflict when enabling trakcer source", "error", domain.ErrConflict, "sqlite_error", err)
 				return fmt.Errorf("%w: %w", domain.ErrConflict, err)
 			}
 		}
-		slog.Error("error when enabling tracker source", "sqlite_error", err)
 		return fmt.Errorf("failed to save item %v: %w", source, err)
 	}
 
@@ -124,7 +121,6 @@ func (r *SourcesRepository) Update(ctx context.Context, trackerSlug string, sour
 	)
 
 	if err != nil {
-		slog.Error("failed to update source", "trackerSlug", trackerSlug, "source", source, "error", err)
 		return err
 	}
 

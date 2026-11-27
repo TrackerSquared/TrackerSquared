@@ -34,17 +34,17 @@ func NewSchedulerService(
 
 func (s *SchedulerService) runAutomationJob(ctx context.Context, job *domain.Job) {
 	if job.Payload == nil {
-		slog.Warn("automation job missing payload, skipped", "job", job)
+		slog.Warn("automation job missing payload, skipped", "job_id", job.ID)
 		return
 	}
 	automationID, isOk := job.Payload["automation_id"]
 	if !isOk {
-		slog.Warn("sync job missing automation id, skipped", "job", job)
+		slog.Warn("automation job missing automation id, skipped", "job_id", job.ID)
 		return
 	}
 	automation, err := s.automationService.GetAutomation(ctx, automationID)
 	if err != nil {
-		slog.Warn("failed to get automation for automation job", "job", job)
+		slog.Warn("failed to get automation for automation job", "job_id", job.ID, "automation_id", automationID, "error", err)
 		return
 	}
 
@@ -55,29 +55,29 @@ func (s *SchedulerService) runAutomationJob(ctx context.Context, job *domain.Job
 
 func (s *SchedulerService) runSyncJob(ctx context.Context, job *domain.Job) {
 	if job.Payload == nil {
-		slog.Warn("sync job missing payload, skipped", "job", job)
+		slog.Warn("sync job missing payload, skipped", "job_id", job.ID)
 		return
 	}
 	trackerSlug, isOk := job.Payload["tracker_slug"]
 	if !isOk {
-		slog.Warn("sync job missing tracker id, skipped", "job", job)
+		slog.Warn("sync job missing tracker slug, skipped", "job_id", job.ID)
 		return
 	}
 
 	src, isOk := job.Payload["source"]
 	if !isOk {
-		slog.Warn("sync job is missing source", "job", job, "tracker_slug", trackerSlug)
+		slog.Warn("sync job missing source, skipped", "job_id", job.ID, "tracker_slug", trackerSlug)
 		return
 	}
 	source := domain.DataSource(src)
 	if !source.Validate() {
-		slog.Error("bad source passed", "source", src)
+		slog.Warn("sync job has unknown source, skipped", "job_id", job.ID, "tracker_slug", trackerSlug, "source", src)
 		return
 	}
 
 	go func() {
 		if err := s.syncService.SyncTrackerStats(ctx, trackerSlug, source); err != nil {
-			slog.Error("failed to sync tracker stats", "error", err)
+			slog.Warn("scheduled sync failed", "tracker_slug", trackerSlug, "source", source, "error", err)
 		}
 	}()
 }
@@ -111,7 +111,7 @@ func (s *SchedulerService) runJobs(ctx context.Context) error {
 		case domain.TargetJob:
 			s.runTargetJob(ctx)
 		default:
-			slog.Warn("unknown job type", "type", job.Category)
+			slog.Warn("unknown job type", "job_id", job.ID, "type", job.Category)
 		}
 		if job.CooldownSeconds == -1 {
 			s.jobsService.Remove(ctx, job.ID)

@@ -221,7 +221,7 @@ func (e *RequirementEvaluator) EvaluateRequirement(requirement domain.Requiremen
 
 			met, diff, err := evaluateCustomAny(want, got)
 			if err != nil {
-				slog.Warn("custom matric failed comparison", "want", want, "got", got, "error", err)
+				slog.Warn("custom metric failed comparison", "want", want, "got", got, "error", err)
 				failedMap["custom."+k] = true
 				progress.IsMet = false
 				progress.Remaining.Custom[k] = want

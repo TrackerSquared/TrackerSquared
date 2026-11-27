@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 	"github.com/TrackerSquared/TrackerSquared/internal/platform/units"
-	"log/slog"
 	"strconv"
 	"strings"
 	"text/template"
@@ -95,8 +94,7 @@ func readResponse(jsonBody []byte, def domain.StepsDef) (*domain.TrackerData, er
 	for _, custom := range def.Response.CustomMetrics {
 		val, err := extractCustom(jsonBody, custom)
 		if err != nil {
-			slog.Error("failed to extract custom metric", "custom metric type", custom.Type, "error", err)
-			return nil, err
+			return nil, fmt.Errorf("extract custom metric %s: %w", custom.Key, err)
 		}
 		if trackerData.CustomMetrics == nil {
 			trackerData.CustomMetrics = make(map[string]any)
@@ -244,13 +242,11 @@ func extractDuration(jsonBody []byte, extractor *domain.FieldExtractor) (*int64,
 	}
 
 	if len(extractor.Path) != 1 {
-		slog.Warn("failed to extract duration, incorrect path cound", "num of paths", len(extractor.Path))
 		return nil, domain.ErrTooManyPaths
 	}
 
 	val := gjson.GetBytes(jsonBody, extractor.Path[0])
 	if !val.Exists() {
-		slog.Warn("failed to extract duration, could not find path in response", "path", extractor.Path[0])
 		return nil, fmt.Errorf("path not found: %s: %w", extractor.Path, domain.ErrResponseNotMatching)
 	}
 
@@ -259,8 +255,7 @@ func extractDuration(jsonBody []byte, extractor *domain.FieldExtractor) (*int64,
 	}
 	strConv, err := units.ParseDuration(val.String())
 	if err != nil {
-		slog.Warn("failed to extract duration, parsing failed of string", "string", val.String())
-		return nil, err
+		return nil, fmt.Errorf("parse duration %q: %w", val.String(), err)
 	}
 	return new(int64(strConv / time.Second)), nil
 }
@@ -271,13 +266,11 @@ func extractTime(jsonBody []byte, extractor *domain.FieldExtractor) (*time.Time,
 	}
 
 	if len(extractor.Path) != 1 {
-		slog.Warn("failed to extract time, incorrect path count", "num of paths", len(extractor.Path))
 		return nil, domain.ErrTooManyPaths
 	}
 
 	val := gjson.GetBytes(jsonBody, extractor.Path[0])
 	if !val.Exists() {
-		slog.Warn("failed to extract time, could not find path in response", "path", extractor.Path[0])
 		return nil, fmt.Errorf("path not found: %s: %w", extractor.Path, domain.ErrResponseNotMatching)
 	}
 
@@ -302,8 +295,7 @@ func extractTime(jsonBody []byte, extractor *domain.FieldExtractor) (*time.Time,
 			return new(t.UTC()), nil
 		}
 	}
-	slog.Error("failed to parse time", "string", str)
-	return nil, fmt.Errorf("unknown format")
+	return nil, fmt.Errorf("unknown time format %q", str)
 }
 
 func renderTemplate(tmplStr string, data any) (string, error) {

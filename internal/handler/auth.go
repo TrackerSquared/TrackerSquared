@@ -67,10 +67,11 @@ func (h *AuthHandler) login(w http.ResponseWriter, r *http.Request) {
 	token, err := h.authService.Login(r.Context(), user)
 	if err != nil {
 		if errors.Is(err, domain.ErrInvalidCredentials) {
+			slog.Warn("failed login attempt", "remote_addr", r.RemoteAddr)
 			http.Error(w, "bad credentials", http.StatusUnauthorized)
 			return
 		}
-		http.Error(w, "failed to login", http.StatusInternalServerError)
+		serverError(w, r, "failed to login", err)
 		return
 	}
 
@@ -91,7 +92,7 @@ func (h *AuthHandler) logout(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "not logged in", http.StatusUnauthorized)
 			return
 		}
-		http.Error(w, "failed to logout", http.StatusInternalServerError)
+		serverError(w, r, "failed to logout", err)
 		return
 	}
 
@@ -102,7 +103,7 @@ func (h *AuthHandler) logout(w http.ResponseWriter, r *http.Request) {
 func (h *AuthHandler) createUser(w http.ResponseWriter, r *http.Request) {
 	_, err := h.authService.GetUser(r.Context())
 	if !errors.Is(err, domain.ErrNotFound) && err != nil {
-		http.Error(w, "failed to check user", http.StatusInternalServerError)
+		serverError(w, r, "failed to check user", err)
 		return
 	}
 	if err == nil {
@@ -130,8 +131,7 @@ func (h *AuthHandler) createUser(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "user already setup", http.StatusConflict)
 			return
 		}
-		slog.Debug("failed to create user", "error", err)
-		http.Error(w, "failed to create user", http.StatusInternalServerError)
+		serverError(w, r, "failed to create user", err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -145,7 +145,7 @@ func (h *AuthHandler) me(w http.ResponseWriter, r *http.Request) {
 	}
 	user, err := h.authService.GetUser(r.Context())
 	if err != nil {
-		http.Error(w, "failed to get user", http.StatusInternalServerError)
+		serverError(w, r, "failed to get user", err)
 		return
 	}
 	sendJSON(w, http.StatusOK, user)
@@ -158,7 +158,7 @@ func (h *AuthHandler) changePassword(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "user not setup", http.StatusNotFound)
 			return
 		}
-		http.Error(w, "failed to get user", http.StatusInternalServerError)
+		serverError(w, r, "failed to get user", err)
 		return
 	}
 
@@ -185,8 +185,7 @@ func (h *AuthHandler) changePassword(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "password incorrect", http.StatusBadRequest)
 			return
 		}
-		slog.Debug("failed to change password", "error", err)
-		http.Error(w, "failed to change password", http.StatusInternalServerError)
+		serverError(w, r, "failed to change password", err)
 		return
 	}
 	http.SetCookie(w, h.sessionCookie(token, yearSeconds))
@@ -196,7 +195,7 @@ func (h *AuthHandler) changePassword(w http.ResponseWriter, r *http.Request) {
 func (h *AuthHandler) status(w http.ResponseWriter, r *http.Request) {
 	_, err := h.authService.GetUser(r.Context())
 	if !errors.Is(err, domain.ErrNotFound) && err != nil {
-		http.Error(w, "failed to check user", http.StatusInternalServerError)
+		serverError(w, r, "failed to check user", err)
 		return
 	}
 	if err == nil {
@@ -221,7 +220,7 @@ func (h *AuthHandler) sessionCookie(value string, age int) *http.Cookie {
 func (h *AuthHandler) keys(w http.ResponseWriter, r *http.Request) {
 	keys, err := h.authService.GetKeys(r.Context())
 	if err != nil {
-		http.Error(w, "failed to get keys", http.StatusInternalServerError)
+		serverError(w, r, "failed to get keys", err)
 		return
 	}
 	sendJSON(w, http.StatusOK, keys)
@@ -252,7 +251,7 @@ func (h *AuthHandler) newKey(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		http.Error(w, "failed to generate key", http.StatusInternalServerError)
+		serverError(w, r, "failed to generate key", err)
 		return
 	}
 	sendJSON(w, http.StatusCreated, key)
@@ -286,7 +285,7 @@ func (h *AuthHandler) newUserscriptKey(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		http.Error(w, "failed to generate key", http.StatusInternalServerError)
+		serverError(w, r, "failed to generate key", err)
 		return
 	}
 	sendJSON(w, http.StatusCreated, key)
@@ -306,7 +305,7 @@ func (h *AuthHandler) deleteKey(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "key not found", http.StatusNotFound)
 			return
 		}
-		http.Error(w, "could not delete key", http.StatusInternalServerError)
+		serverError(w, r, "could not delete key", err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

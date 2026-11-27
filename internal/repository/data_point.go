@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
-	"log/slog"
 	"strings"
 	"time"
 
@@ -259,7 +258,6 @@ func (r *DataPointRepository) List(ctx context.Context, filter domain.DataPointF
 	db := conn(ctx, r.db)
 	rows, err := db.QueryContext(ctx, query, args...)
 	if err != nil {
-		slog.Error("failed to query db", "error", err, "args", args)
 		return nil, err
 	}
 	defer rows.Close()
@@ -381,7 +379,6 @@ func (r *DataPointRepository) Create(ctx context.Context, dataPoint *domain.Data
 	if err != nil {
 		if sqliteErr, ok := errors.AsType[*sqlite.Error](err); ok {
 			if sqliteErr.Code() == sqlite3.SQLITE_CONSTRAINT_PRIMARYKEY {
-				slog.Warn("datapoint already exists at timestamp with that source", "error", domain.ErrConflict, "sqlite_error", err)
 				return domain.ErrConflict
 			}
 		}
@@ -480,7 +477,6 @@ func (r *DataPointRepository) Count(ctx context.Context, filter domain.DataPoint
 	db := conn(ctx, r.db)
 	rows, err := db.QueryContext(ctx, query, args...)
 	if err != nil {
-		slog.Error("failed to query datapoints db", "query", query, "args", args, "error", err)
 		return 0, err
 	}
 	defer rows.Close()
@@ -505,7 +501,6 @@ func (r *DataPointRepository) GetTrackerLastSync(ctx context.Context, trackerSlu
 	db := conn(ctx, r.db)
 	rows, err := db.QueryContext(ctx, query, trackerSlug)
 	if err != nil {
-		slog.Error("failed to query datapoints db", "query", query, "tracker_slug", trackerSlug, "error", err)
 		return nil, err
 	}
 	defer rows.Close()
@@ -545,7 +540,6 @@ func (r *DataPointRepository) GetTrackersLastSync(ctx context.Context) (map[stri
 	db := conn(ctx, r.db)
 	rows, err := db.QueryContext(ctx, query)
 	if err != nil {
-		slog.Error("failed to query datapoints db", "query", query, "error", err)
 		return nil, err
 	}
 	defer rows.Close()
@@ -677,7 +671,6 @@ func (r *DataPointRepository) BulkSetSource(ctx context.Context, points []domain
 			if err != nil {
 				if sqliteErr, ok := errors.AsType[*sqlite.Error](err); ok {
 					if sqliteErr.Code() == sqlite3.SQLITE_CONSTRAINT_PRIMARYKEY {
-						slog.Warn("datapoint already exists at timestamp with that source", "error", domain.ErrConflict, "sqlite_error", err)
 						return domain.NewDataPointError(p, domain.ErrConflict)
 					}
 				}

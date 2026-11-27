@@ -3,9 +3,12 @@
 package notification
 
 import (
-	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+	"errors"
 	"log/slog"
 	"sync"
+
+	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+	"github.com/TrackerSquared/TrackerSquared/internal/platform/redact"
 
 	"github.com/containrrr/shoutrrr"
 	"github.com/containrrr/shoutrrr/pkg/router"
@@ -53,12 +56,17 @@ func (n *Notifier) Send(notification *domain.Notification) {
 	errs := n.sender.Send(notification.Message, params)
 	n.mu.RUnlock()
 	for _, err := range errs {
-		slog.Warn("error when sending webhook", "err", err)
+		if err != nil {
+			slog.Warn("failed to send webhook", "title", notification.Title, "error", redact.URLs(err))
+		}
 	}
 }
 
 func (n *Notifier) TestClient(url string) error {
-	return shoutrrr.Send(url, "This is a test!")
+	if err := shoutrrr.Send(url, "This is a test!"); err != nil {
+		return errors.New(redact.URLs(err))
+	}
+	return nil
 }
 
 func (n *Notifier) AddClient(url string) error {

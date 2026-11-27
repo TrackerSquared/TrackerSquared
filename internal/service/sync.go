@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 	"log/slog"
 	"slices"
@@ -43,7 +44,6 @@ func (s *SyncService) fetchTrackerSource(ctx context.Context, tracker *domain.Tr
 	case domain.APISource:
 		creds, err := s.credsService.GetCredentials(ctx, tracker.Slug)
 		if err != nil {
-			slog.Warn("failed to get creds for api", "error", err)
 			if errors.Is(err, domain.ErrNotFound) {
 				return nil, domain.ErrMissingCredentials
 			}
@@ -51,14 +51,12 @@ func (s *SyncService) fetchTrackerSource(ctx context.Context, tracker *domain.Tr
 		}
 		client, err = s.factory.GetTrackerClient(tracker, creds)
 		if err != nil {
-			slog.Warn("failed to get tracker client", "error", err)
-			return nil, err
+			return nil, fmt.Errorf("get tracker client: %w", err)
 		}
 	case domain.QuiSource:
 		quiClient, err := s.factory.GetQuiClient(ctx, tracker.Slug)
 		if err != nil {
-			slog.Warn("failed to get qui client")
-			return nil, err
+			return nil, fmt.Errorf("get qui client: %w", err)
 		}
 		client = quiClient
 	default:
@@ -67,8 +65,7 @@ func (s *SyncService) fetchTrackerSource(ctx context.Context, tracker *domain.Tr
 
 	stats, err := client.FetchStats(ctx)
 	if err != nil {
-		slog.Warn("failed to fetch stats from client", "client", client, "error", err)
-		return nil, err
+		return nil, fmt.Errorf("fetch %s stats: %w", dataSource, err)
 	}
 	return stats, nil
 }
@@ -79,7 +76,7 @@ func (s *SyncService) SyncTrackerStats(ctx context.Context, trackerSlug string, 
 		return err
 	}
 	if !tracker.IsActive {
-		slog.Debug("skipped sync, tracker disbaled", "tracker", tracker)
+		slog.Debug("skipped sync, tracker disabled", "tracker_slug", tracker.Slug)
 		return domain.ErrDisabled
 	}
 	sources, err := s.sourceRepo.ListByTracker(ctx, tracker.Slug)
@@ -128,13 +125,13 @@ func (s *SyncService) SyncTrackers(trackers []*domain.Tracker, sources map[strin
 			wg.Go(func() {
 				stats, err := s.fetchTrackerSource(ctx, tracker, source)
 				if err != nil {
-					slog.Error("failed to fetch tracker", "tracker_slug", tracker.Slug, "error", err)
+					slog.Warn("failed to fetch tracker stats", "tracker_slug", tracker.Slug, "source", source, "error", err)
 					resultChan <- domain.SyncResult{TrackerSlug: tracker.Slug, Source: &source, Status: domain.SyncError, ErrorMessage: new("request failed")}
 					return
 				}
 				err = s.ingestionService.IngestData(ctx, stats, tracker)
 				if err != nil {
-					slog.Error("failed to ingest data", "tracker_slug", tracker.Slug, "error", err)
+					slog.Error("failed to ingest data", "tracker_slug", tracker.Slug, "source", source, "error", err)
 					resultChan <- domain.SyncResult{TrackerSlug: tracker.Slug, Source: &source, Status: domain.SyncError, ErrorMessage: new("ingestion failed")}
 					return
 				}

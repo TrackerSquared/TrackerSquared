@@ -47,7 +47,7 @@ func (h *SourcesHandler) getSources(w http.ResponseWriter, r *http.Request) {
 	}
 	sources, err := h.sourcesService.ListTrackerSources(r.Context(), trackerSlug)
 	if err != nil {
-		http.Error(w, "failed to get tracker sources", http.StatusInternalServerError)
+		serverError(w, r, "failed to get tracker sources", err)
 		return
 	}
 	sendJSON(w, http.StatusOK, sources)
@@ -88,7 +88,7 @@ func (h *SourcesHandler) enableSource(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		http.Error(w, "failed to enable source", http.StatusInternalServerError)
+		serverError(w, r, "failed to enable source", err)
 		return
 	}
 	sendJSON(w, http.StatusCreated, frequency)
@@ -129,7 +129,7 @@ func (h *SourcesHandler) updateSourceFrequency(w http.ResponseWriter, r *http.Re
 		return
 	}
 	if err != nil {
-		http.Error(w, "failed to update source", http.StatusInternalServerError)
+		serverError(w, r, "failed to update source", err)
 		return
 	}
 	w.WriteHeader(http.StatusOK)
@@ -149,7 +149,7 @@ func (h *SourcesHandler) disableSource(w http.ResponseWriter, r *http.Request) {
 
 	err = h.sourcesService.DisableSource(r.Context(), trackerSlug, source)
 	if err != nil {
-		http.Error(w, "failed to disable source", http.StatusInternalServerError)
+		serverError(w, r, "failed to disable source", err)
 		return
 	}
 	w.WriteHeader(http.StatusOK)
@@ -169,7 +169,7 @@ func (h *SourcesHandler) syncSource(w http.ResponseWriter, r *http.Request) {
 
 	err = h.syncService.SyncTrackerStats(r.Context(), trackerSlug, source)
 	if err != nil {
-		slog.Warn("error with syncing to tracker", "tracker_slug", trackerSlug, "source", source, "error", err)
+		slog.Debug("error with syncing to tracker", "tracker_slug", trackerSlug, "source", source, "error", err)
 		if errors.Is(err, domain.ErrNotFound) {
 			http.Error(w, "not found", http.StatusNotFound)
 			return
@@ -202,7 +202,7 @@ func (h *SourcesHandler) syncSource(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "tracker missing definition", http.StatusBadRequest)
 			return
 		}
-		http.Error(w, "could not complete sync", http.StatusInternalServerError)
+		serverError(w, r, "could not complete sync", err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -220,12 +220,12 @@ func (h *SourcesHandler) syncAllSources(w http.ResponseWriter, r *http.Request) 
 			return
 		}
 
-		http.Error(w, "failed to get trackers", http.StatusInternalServerError)
+		serverError(w, r, "failed to get trackers", err)
 		return
 	}
 	sources, err := h.sourcesService.ListTrackersSources(r.Context())
 	if err != nil {
-		http.Error(w, "failed to get sources", http.StatusInternalServerError)
+		serverError(w, r, "failed to get sources", err)
 		return
 	}
 

@@ -59,7 +59,7 @@ func (h *quiHandler) getQuiGroups(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Upstream tracker unreachable", http.StatusBadGateway)
 			return
 		}
-		http.Error(w, "failed to get tracker configurations", http.StatusInternalServerError)
+		serverError(w, r, "failed to get tracker configurations", err)
 		return
 	}
 
@@ -79,7 +79,7 @@ func (h *quiHandler) getTrackerQui(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "qui tracker not found", http.StatusNotFound)
 			return
 		}
-		http.Error(w, "failed to get tracker configurations", http.StatusInternalServerError)
+		serverError(w, r, "failed to get tracker configurations", err)
 		return
 	}
 
@@ -128,7 +128,7 @@ func (h *quiHandler) addTrackerQui(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "qui tracker already exists for tracker", http.StatusConflict)
 			return
 		}
-		http.Error(w, "failed to add qui tracker", http.StatusInternalServerError)
+		serverError(w, r, "failed to add qui tracker", err)
 		return
 	}
 
@@ -177,7 +177,7 @@ func (h *quiHandler) putTrackerQui(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "qui tracker already exists for tracker", http.StatusConflict)
 			return
 		}
-		http.Error(w, "failed to add qui tracker", http.StatusInternalServerError)
+		serverError(w, r, "failed to add qui tracker", err)
 		return
 	}
 
@@ -201,7 +201,7 @@ func (h *quiHandler) removeTrackerQui(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "link not found", http.StatusNotFound)
 			return
 		}
-		http.Error(w, "failed to remove tracker", http.StatusInternalServerError)
+		serverError(w, r, "failed to remove tracker", err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -213,7 +213,7 @@ func (h *quiHandler) getQuiCredentials(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "not found", http.StatusNotFound)
 		return
 	} else if err != nil {
-		http.Error(w, "failed to get credentials", http.StatusInternalServerError)
+		serverError(w, r, "failed to get credentials", err)
 		return
 	}
 
@@ -271,13 +271,13 @@ func (h *quiHandler) updateQuiCredentials(w http.ResponseWriter, r *http.Request
 	if changed {
 		err := h.settingsService.UpsertSetting(r.Context(), apiKeySetting)
 		if err != nil {
-			http.Error(w, "could not add api key", http.StatusInternalServerError)
+			serverError(w, r, "could not add api key", err)
 			return
 		}
 	}
 	err := h.settingsService.UpsertSetting(r.Context(), urlSetting)
 	if err != nil {
-		http.Error(w, "could not add url", http.StatusInternalServerError)
+		serverError(w, r, "could not add url", err)
 		return
 	}
 
@@ -293,7 +293,7 @@ func (h *quiHandler) deleteQuiCredentials(w http.ResponseWriter, r *http.Request
 			http.Error(w, "key not found", http.StatusNotFound)
 			return
 		}
-		http.Error(w, "could not remove api key", http.StatusInternalServerError)
+		serverError(w, r, "could not remove api key", err)
 		return
 	}
 	err = h.settingsService.Delete(r.Context(), "qui_url")
@@ -302,7 +302,7 @@ func (h *quiHandler) deleteQuiCredentials(w http.ResponseWriter, r *http.Request
 			http.Error(w, "key not found", http.StatusNotFound)
 			return
 		}
-		http.Error(w, "could not remove url", http.StatusInternalServerError)
+		serverError(w, r, "could not remove url", err)
 		return
 	}
 	h.quiService.NewCredentials("", "")
@@ -325,7 +325,7 @@ func (h *quiHandler) testQuiCredentials(w http.ResponseWriter, r *http.Request) 
 			http.Error(w, "no api key given", http.StatusBadRequest)
 			return
 		} else if err != nil {
-			http.Error(w, "failed to get api key", http.StatusInternalServerError)
+			serverError(w, r, "failed to get api key", err)
 			return
 		}
 		quiDTO.APIKey = apiKeySetting.Value
@@ -349,8 +349,7 @@ func (h *quiHandler) testQuiCredentials(w http.ResponseWriter, r *http.Request) 
 			http.Error(w, "Upstream tracker unreachable", http.StatusBadGateway)
 			return
 		}
-		slog.Info("error", "err", err)
-		http.Error(w, "failed request", http.StatusInternalServerError)
+		serverError(w, r, "failed request", err)
 		return
 	}
 	w.WriteHeader(http.StatusOK)

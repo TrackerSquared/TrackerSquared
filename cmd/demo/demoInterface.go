@@ -333,7 +333,7 @@ func (d *Demo) generateTrackerData(ctx context.Context, r *rand.Rand, startDate 
 			return err
 		}
 		if res.StatusCode != 204 {
-			slog.Warn("datapoint rejected", "status code", res.StatusCode)
+			slog.Warn("datapoint rejected", "status_code", res.StatusCode)
 		}
 		currentTime = currentTime.Add(interval)
 		data.PolledAt = currentTime

@@ -89,7 +89,7 @@ func (h *definitionsHandler) addDefinition(w http.ResponseWriter, r *http.Reques
 			http.Error(w, "definition exists with same URLs", http.StatusConflict)
 			return
 		}
-		http.Error(w, "failed to add definition", http.StatusInternalServerError)
+		serverError(w, r, "failed to add definition", err)
 		return
 	}
 
@@ -114,7 +114,7 @@ func (h *definitionsHandler) putDefinition(w http.ResponseWriter, r *http.Reques
 			http.Error(w, "bad definition", http.StatusBadRequest)
 			return
 		}
-		http.Error(w, "failed to add definition", http.StatusInternalServerError)
+		serverError(w, r, "failed to add definition", err)
 		return
 	}
 
@@ -135,8 +135,7 @@ func (h *definitionsHandler) getDefinition(w http.ResponseWriter, r *http.Reques
 	if format == "yaml" || strings.Contains(accept, "yaml") {
 		data, err := yaml.Marshal(def)
 		if err != nil {
-			slog.Debug("failed to marshall definition", "error", err)
-			http.Error(w, "failed to marshal yaml", http.StatusInternalServerError)
+			serverError(w, r, "failed to marshal yaml", err)
 			return
 		}
 		w.Header().Set("Content-Type", "application/yaml; charset=utf-8")

@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
-	"log/slog"
 	"time"
 )
 
@@ -109,8 +108,7 @@ func (s *TrackerActionService) executeTrackerAction(ctx context.Context, action 
 
 	client, err := s.factory.GetTrackerClient(tracker, creds)
 	if err != nil {
-		slog.Error("failed to get actioner for tracker", "error", err)
-		return err
+		return fmt.Errorf("get action client for %s: %w", tracker.Slug, err)
 	}
 
 	def, found := s.defRegistry.Find(tracker.Slug)

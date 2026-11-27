@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
-	"log/slog"
 
 	"modernc.org/sqlite"
 	sqlite3 "modernc.org/sqlite/lib"
@@ -76,7 +75,6 @@ func (r *ProwlarrRepository) Get(ctx context.Context) (map[string]*domain.Tracke
 		if err != nil {
 			return nil, err
 		}
-		slog.Info("tp", "tracker_slug", trackerSlug, "prowlarr_id", prowlarrID)
 		trackersIDs, exists := ids[trackerSlug]
 		if !exists {
 			ids[trackerSlug] = &domain.TrackerProwlarrIds{TrackerSlug: trackerSlug, ProwlarrIDs: []int64{prowlarrID}}
@@ -110,11 +108,9 @@ func (r *ProwlarrRepository) Create(ctx context.Context, prowlarrIDs *domain.Tra
 			if err != nil {
 				if sqliteErr, ok := errors.AsType[*sqlite.Error](err); ok {
 					if sqliteErr.Code() == sqlite3.SQLITE_CONSTRAINT_PRIMARYKEY {
-						slog.Error("primary key conflict when creating prowlarr id", "error", domain.ErrConflict, "sqlite_error", err)
 						return fmt.Errorf("%w: %w", domain.ErrConflict, err)
 					}
 				}
-				slog.Error("error when creating prowlarr id", "sqlite_error", err)
 				return fmt.Errorf("failed to save item %v: %w", prowlarrIDs, err)
 			}
 

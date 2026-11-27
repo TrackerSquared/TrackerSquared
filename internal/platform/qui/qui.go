@@ -6,12 +6,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"log/slog"
 	"net/http"
 	"sync"
 	"time"
 
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+	"github.com/TrackerSquared/TrackerSquared/internal/platform/redact"
 	"golang.org/x/mod/semver"
 )
 
@@ -81,19 +81,17 @@ func (p *Qui) getInstanceGroups(ctx context.Context, instanceID int) (map[string
 
 	resp, err := p.httpClient.Do(req)
 	if err != nil {
-		return nil, domain.ErrUpstreamUnreachable
+		return nil, fmt.Errorf("%w: %s", domain.ErrUpstreamUnreachable, redact.URLs(err))
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		slog.Error("credentials rejected by Qui")
 		return nil, domain.ErrInvalidCredentials
 	}
 	if resp.StatusCode == 404 {
 		return nil, fmt.Errorf("%s+ required: %w", domain.MinQuiVersion, domain.ErrBadVersion)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		slog.Error("unexpected response code", "error", err)
 		return nil, fmt.Errorf("%w: status %d", domain.ErrUpstreamUnreachable, resp.StatusCode)
 	}
 
@@ -171,16 +169,14 @@ func (p *Qui) GetInstances(ctx context.Context) ([]int, error) {
 
 	resp, err := p.httpClient.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %s", domain.ErrUpstreamUnreachable, redact.URLs(err))
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		slog.Error("credentials rejected by Qui")
 		return nil, domain.ErrInvalidCredentials
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		slog.Error("unexpected response code", "error", err)
 		return nil, fmt.Errorf("%w: status %d", domain.ErrUpstreamUnreachable, resp.StatusCode)
 	}
 
@@ -212,16 +208,14 @@ func (p *Qui) CheckVersion(ctx context.Context) error {
 
 	resp, err := p.httpClient.Do(req)
 	if err != nil {
-		return domain.ErrUpstreamUnreachable
+		return fmt.Errorf("%w: %s", domain.ErrUpstreamUnreachable, redact.URLs(err))
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		slog.Error("credentials rejected by Qui")
 		return domain.ErrInvalidCredentials
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		slog.Error("unexpected response code", "error", err)
 		return fmt.Errorf("%w: status %d", domain.ErrUpstreamUnreachable, resp.StatusCode)
 	}
 

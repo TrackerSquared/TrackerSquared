@@ -25,7 +25,7 @@ func (h *JobsHandler) RegisterRoutes(mux *MuxWithScope) {
 func (h *JobsHandler) getJobs(w http.ResponseWriter, r *http.Request) {
 	jobs, err := h.jobsService.GetJobs(r.Context())
 	if err != nil {
-		http.Error(w, "failed to get jobs", http.StatusInternalServerError)
+		serverError(w, r, "failed to get jobs", err)
 		return
 	}
 

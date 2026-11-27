@@ -136,7 +136,7 @@ func (h *DataHandler) parseFilter(w http.ResponseWriter, r *http.Request) (*doma
 
 	if err := filter.Validate(); err != nil {
 		http.Error(w, "bad filter", http.StatusBadRequest)
-		slog.Warn("bad filter given", "filter", filter, "error", err)
+		slog.Debug("bad filter given", "filter", filter, "error", err)
 		return nil, err
 	}
 
@@ -179,7 +179,7 @@ func (h *DataHandler) getTrackerDataPoints(w http.ResponseWriter, r *http.Reques
 				http.Error(w, "could not find item", http.StatusNotFound)
 				return
 			}
-			http.Error(w, "couldn't get datapoint", http.StatusInternalServerError)
+			serverError(w, r, "couldn't get datapoint", err)
 			return
 		}
 		sendJSON(w, http.StatusOK, dp)
@@ -188,7 +188,7 @@ func (h *DataHandler) getTrackerDataPoints(w http.ResponseWriter, r *http.Reques
 
 	dataPoints, err := h.dataPointService.ListTrackerDataPoints(r.Context(), trackerSlug, *filter)
 	if err != nil {
-		http.Error(w, "failed to list datapoints", http.StatusInternalServerError)
+		serverError(w, r, "failed to list datapoints", err)
 		return
 	}
 
@@ -232,7 +232,7 @@ func (h *DataHandler) addTrackerDataPoint(w http.ResponseWriter, r *http.Request
 			http.Error(w, "datapoint conflict", http.StatusConflict)
 			return
 		}
-		http.Error(w, "could not add datapoint", http.StatusInternalServerError)
+		serverError(w, r, "could not add datapoint", err)
 		return
 	}
 
@@ -285,8 +285,7 @@ func (h *DataHandler) ingestDataPoint(w http.ResponseWriter, r *http.Request) {
 				http.Error(w, "unknown metric", http.StatusBadRequest)
 				return
 			}
-			slog.Warn("error ingesting datapoint", "error", err)
-			http.Error(w, "could not ingest datapoint", http.StatusInternalServerError)
+			serverError(w, r, "could not ingest datapoint", err)
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
@@ -294,7 +293,7 @@ func (h *DataHandler) ingestDataPoint(w http.ResponseWriter, r *http.Request) {
 		h.ingestionService.IngestError(r.Context(), tracker, *ingestedData.Failure)
 		w.WriteHeader(http.StatusOK)
 	} else {
-		slog.Warn("incorrect ingestion data sent", "ingested_data", ingestedData)
+		slog.Debug("incorrect ingestion data sent", "ingested_data", ingestedData)
 		http.Error(w, "Invalid request body", http.StatusBadRequest)
 		return
 	}
@@ -332,12 +331,11 @@ func (h *DataHandler) deleteDataPoint(w http.ResponseWriter, r *http.Request) {
 
 	err = h.dataPointService.DeleteDataPointByTime(r.Context(), tracker, dpTime, source)
 	if err != nil {
-		slog.Error("failed to delete datapoint", "query_timestamp", queryTimestamp)
 		if errors.Is(err, domain.ErrNotFound) {
 			http.Error(w, "datapoint not found", http.StatusNotFound)
 			return
 		}
-		http.Error(w, "failed to delete datapoint", http.StatusInternalServerError)
+		serverError(w, r, "failed to delete datapoint", err)
 		return
 	}
 
@@ -354,7 +352,7 @@ func (h *DataHandler) getDataPoints(w http.ResponseWriter, r *http.Request) {
 
 	dataPoints, err := h.dataPointService.ListDataPoints(r.Context(), *filter)
 	if err != nil {
-		http.Error(w, "failed to list datapoints", http.StatusInternalServerError)
+		serverError(w, r, "failed to list datapoints", err)
 		return
 	}
 
@@ -397,7 +395,7 @@ func (h *DataHandler) updateDataPoint(w http.ResponseWriter, r *http.Request) {
 	if (dataPoint.TrackerSlug != "" && trackerSlug != dataPoint.TrackerSlug) ||
 		(!dataPoint.Timestamp.IsZero() && !timestamp.Equal(dataPoint.Timestamp)) ||
 		(dataPoint.DataSource != "" && source != dataPoint.DataSource) {
-		slog.Info("query and data do not match", "tracker_slug_query", trackerSlug, "tracker_slug_data", dataPoint.TrackerSlug, "timestamp_query", timestamp.Format(time.DateTime), "timestamp_data", dataPoint.Timestamp.Format(time.DateTime), "source_query", source, "source_data", dataPoint.DataSource)
+		slog.Debug("query and data do not match", "tracker_slug_query", trackerSlug, "tracker_slug_data", dataPoint.TrackerSlug, "timestamp_query", timestamp.Format(time.DateTime), "timestamp_data", dataPoint.Timestamp.Format(time.DateTime), "source_query", source, "source_data", dataPoint.DataSource)
 		http.Error(w, "query and data do not match", http.StatusBadRequest)
 		return
 	}
@@ -408,8 +406,7 @@ func (h *DataHandler) updateDataPoint(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "could not find item", http.StatusNotFound)
 			return
 		}
-		slog.Debug("error updating datapoint", "error", err)
-		http.Error(w, "could not update datapoint", http.StatusInternalServerError)
+		serverError(w, r, "could not update datapoint", err)
 		return
 	}
 
@@ -425,7 +422,7 @@ func (h *DataHandler) getCount(w http.ResponseWriter, r *http.Request) {
 	}
 	count, err := h.dataPointService.CountDataPoints(r.Context(), *filter)
 	if err != nil {
-		http.Error(w, "failed to get count", http.StatusInternalServerError)
+		serverError(w, r, "failed to get count", err)
 		return
 	}
 	sendJSON(w, http.StatusOK, struct {
@@ -498,7 +495,7 @@ func (h *DataHandler) bulkDataUpdate(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "datapoint already exists", http.StatusConflict)
 			return
 		}
-		http.Error(w, "failed bulk request", http.StatusInternalServerError)
+		serverError(w, r, "failed bulk request", err)
 		return
 	}
 	trackerSlugs := map[string]struct{}{}

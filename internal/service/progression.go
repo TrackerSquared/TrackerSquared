@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 )
@@ -84,12 +83,10 @@ func (s *ProgressionService) GetSnapshots(ctx context.Context) (map[string]domai
 		}
 		latestDataPoint, err := s.dataRepo.GetBackfilledDataPoint(ctx, t.Slug, domain.DataPointFilter{Order: "DESC"})
 		if err != nil && !errors.Is(err, domain.ErrNotFound) {
-			slog.Debug("failed to get tracker datapoint", "tracker", t.Name)
 			return nil, fmt.Errorf("failed to get backfiled datapoint %s: %w", t.Name, err)
 		}
 		customMetrics, err := s.customService.GetTrackerMetrics(ctx, t.Slug)
 		if err != nil {
-			slog.Debug("failed to get tracker custom metrics", "tracker", t.Name)
 			return nil, fmt.Errorf("failed to get tracker custom metrics %s: %w", t.Name, err)
 		}
 		snapshots[t.Definition.Name] = domain.Snapshot{

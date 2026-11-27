@@ -61,3 +61,8 @@ func copDeny(w http.ResponseWriter, r *http.Request) {
 func httpError(w http.ResponseWriter, code int) {
 	http.Error(w, http.StatusText(code), code)
 }
+
+func serverError(w http.ResponseWriter, r *http.Request, msg string, err error) {
+	slog.Error(msg, "method", r.Method, "path", r.URL.Path, "error", err)
+	http.Error(w, msg, http.StatusInternalServerError)
+}

@@ -43,7 +43,7 @@ func (h *actionHandler) performAction(w http.ResponseWriter, r *http.Request) {
 
 	err := h.actionDispatcher.Validate(r.Context(), &action)
 	if err != nil {
-		slog.Warn("bad action request", "error", err)
+		slog.Debug("bad action request", "error", err)
 		http.Error(w, "bad action", http.StatusBadRequest)
 		return
 	}
@@ -82,7 +82,7 @@ func (h *actionHandler) performAction(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		serverError(w, r, "failed to run action", err)
 		return
 	}
 
@@ -96,7 +96,7 @@ func (h *actionHandler) getActions(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "tracker not found", http.StatusNotFound)
 			return
 		}
-		http.Error(w, "failed to get actions", http.StatusInternalServerError)
+		serverError(w, r, "failed to get actions", err)
 		return
 	}
 

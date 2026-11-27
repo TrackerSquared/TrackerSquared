@@ -33,7 +33,7 @@ func (c *Credentials) GoString() string {
 	return c.String()
 }
 
-func (c *Credentials) LogValue() slog.Value {
+func (c Credentials) LogValue() slog.Value {
 	fields := []slog.Attr{slog.String("username", c.Username)}
 	if c.Password != "" {
 		fields = append(fields, slog.String("password", "[REDACTED]"))

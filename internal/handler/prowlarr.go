@@ -47,7 +47,7 @@ func (h *prowlarrHandler) getSyncProfiles(w http.ResponseWriter, r *http.Request
 			http.Error(w, "prowlarr not configured", http.StatusBadRequest)
 			return
 		}
-		http.Error(w, "failed to get sync profiles", http.StatusInternalServerError)
+		serverError(w, r, "failed to get sync profiles", err)
 		return
 	}
 	sendJSON(w, http.StatusOK, syncProfiles)
@@ -60,7 +60,7 @@ func (h *prowlarrHandler) getIndexers(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "prowlarr not configured", http.StatusBadRequest)
 			return
 		}
-		http.Error(w, "failed to get indexer", http.StatusInternalServerError)
+		serverError(w, r, "failed to get indexer", err)
 		return
 	}
 	sendJSON(w, http.StatusOK, indexer)
@@ -74,7 +74,7 @@ func (h *prowlarrHandler) getTrackerIndexers(w http.ResponseWriter, r *http.Requ
 	}
 	trackerIndexers, err := h.prowlarrService.GetTrackerIndexers(r.Context(), trackerSlug)
 	if err != nil {
-		http.Error(w, "failed to get trackers", http.StatusInternalServerError)
+		serverError(w, r, "failed to get trackers", err)
 		return
 	}
 
@@ -88,7 +88,7 @@ func (h *prowlarrHandler) getTrackerIndexers(w http.ResponseWriter, r *http.Requ
 			http.Error(w, "prowlarr request failed", http.StatusBadGateway)
 			return
 		}
-		http.Error(w, "failed to get indexers", http.StatusInternalServerError)
+		serverError(w, r, "failed to get indexers", err)
 		return
 	}
 
@@ -119,8 +119,7 @@ func (h *prowlarrHandler) addTrackerIndexers(w http.ResponseWriter, r *http.Requ
 			http.Error(w, "prowlarr id already exists for tracker", http.StatusConflict)
 			return
 		}
-		slog.Error("failed to add prowlarr ids", "error", err)
-		http.Error(w, "failed to add prowlarr ids", http.StatusInternalServerError)
+		serverError(w, r, "failed to add prowlarr ids", err)
 		return
 	}
 
@@ -151,8 +150,7 @@ func (h *prowlarrHandler) putTrackerIndexers(w http.ResponseWriter, r *http.Requ
 			http.Error(w, "prowlarr id already exists for tracker", http.StatusConflict)
 			return
 		}
-		slog.Error("failed to add prowlarr ids", "error", err)
-		http.Error(w, "failed to add prowlarr ids", http.StatusInternalServerError)
+		serverError(w, r, "failed to add prowlarr ids", err)
 		return
 	}
 
@@ -175,7 +173,7 @@ func (h *prowlarrHandler) removeTracker(w http.ResponseWriter, r *http.Request) 
 			http.Error(w, "link not found", http.StatusNotFound)
 			return
 		}
-		http.Error(w, "failed to remove tracker", http.StatusInternalServerError)
+		serverError(w, r, "failed to remove tracker", err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -188,7 +186,7 @@ func (h *prowlarrHandler) getProwlarrCredentials(w http.ResponseWriter, r *http.
 		http.Error(w, "not found", http.StatusNotFound)
 		return
 	} else if err != nil {
-		http.Error(w, "failed to get credentials", http.StatusInternalServerError)
+		serverError(w, r, "failed to get credentials", err)
 		return
 	}
 
@@ -246,13 +244,13 @@ func (h *prowlarrHandler) updateProwlarrCredentials(w http.ResponseWriter, r *ht
 	if changed {
 		err := h.settingsService.UpsertSetting(r.Context(), apiKeySetting)
 		if err != nil {
-			http.Error(w, "could not add api key", http.StatusInternalServerError)
+			serverError(w, r, "could not add api key", err)
 			return
 		}
 	}
 	err := h.settingsService.UpsertSetting(r.Context(), urlSetting)
 	if err != nil {
-		http.Error(w, "could not add url", http.StatusInternalServerError)
+		serverError(w, r, "could not add url", err)
 		return
 	}
 
@@ -268,7 +266,7 @@ func (h *prowlarrHandler) deleteProwlarrCredentials(w http.ResponseWriter, r *ht
 			http.Error(w, "key not found", http.StatusNotFound)
 			return
 		}
-		http.Error(w, "could not remove api key", http.StatusInternalServerError)
+		serverError(w, r, "could not remove api key", err)
 		return
 	}
 	err = h.settingsService.Delete(r.Context(), "prowlarr_url")
@@ -277,7 +275,7 @@ func (h *prowlarrHandler) deleteProwlarrCredentials(w http.ResponseWriter, r *ht
 			http.Error(w, "key not found", http.StatusNotFound)
 			return
 		}
-		http.Error(w, "could not remove url", http.StatusInternalServerError)
+		serverError(w, r, "could not remove url", err)
 		return
 	}
 	h.prowlarrService.NewCredentials("", "")
