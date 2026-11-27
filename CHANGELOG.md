@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+### Added
+
+- Buffer ratio always shown on ratio tab, shown alongside required ratio if it exists or by itself if not
+- Buffer ratio added to ratio graph as a reference point
+- Ability to chart redeemable/potential upload/tokens on tracker history
+
+### Changed
+
+- Move buffer ratio and supported metrics into a metrics tab in the definition editor
+
+### Fixed
+
+- Remove old extractor types from definition in UI
+- Use consistent icon for opening tracker site.
+- Target rank on tracker detail shows lowest uncompleted rank
+
 ## [0.3.0] - 2026-11-26
 
 ### Added
