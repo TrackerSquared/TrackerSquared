@@ -94,7 +94,9 @@ func TestSchedulerRunsDueSyncJob(t *testing.T) {
 		t.Fatalf("job was deleted")
 	}
 	assertNear(t, "last_run", got.LastRun, before, after)
-	assertNear(t, "next_run", got.NextRun, before.Add(2*time.Hour), after.Add(2*time.Hour))
+	// Sync jobs add up to 10% of the cooldown as jitter so they do not stack.
+	cooldown := 2 * time.Hour
+	assertNear(t, "next_run", got.NextRun, before.Add(cooldown), after.Add(cooldown+cooldown/10))
 }
 
 func TestSchedulerDeletesOneShotJobAfterRunning(t *testing.T) {
