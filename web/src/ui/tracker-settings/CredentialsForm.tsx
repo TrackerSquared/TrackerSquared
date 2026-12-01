@@ -2,16 +2,17 @@ import { queries } from "../../api/queries";
 import React, { useEffect, useImperativeHandle, useState, type Ref } from "react";
 import { testCredentials, updateCredentials } from "../../api/tracker";
 import { useQuery } from "@tanstack/react-query";
-import type { CredentialTestResult, Tracker, UpdateCredentialsInput } from "../../types/tracker";
+import type { CredentialTestResult, ResponseWarning, Tracker, UpdateCredentialsInput } from "../../types/tracker";
 import { INPUT_CLASS, LABEL_CLASS } from "../../components/ui/formStyles";
 import { Button } from "../../components/ui/Button";
 import { SecretInput } from "./SecretInput";
 import { Alert } from "../../components/ui/Alert";
+import { successMessage, summariseWarnings } from "./credentialWarnings";
 
 // Lets a parent (the edit drawer's footer) test and save the form.
 export interface CredentialsFormHandle {
-    // Tests without saving and returns the result, leaving the form untouched
-    // so the caller can show it (the drawer colours its button).
+    // Tests without saving and returns the result for the caller to show (the
+    // drawer colours its button). Field warnings are also listed in the form.
     test: () => Promise<CredentialTestResult>;
     // Resolves true when saved, or when there was nothing to save.
     save: () => Promise<boolean>;
@@ -60,6 +61,9 @@ export function CredentialsForm({ tracker, onSaved, onSavedSecretChange, hideAct
     const [isTesting, setIsTesting] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [feedback, setFeedback] = useState<Feedback | null>(null);
+    // Mapped fields the last test couldn't read. Kept until the form changes.
+    const [warnings, setWarnings] = useState<ResponseWarning[]>([]);
+    const warningSummary = summariseWarnings(warnings);
 
     // The username isn't secret, so the form starts from the saved one.
     const [usernameSeeded, setUsernameSeeded] = useState(false);
@@ -90,24 +94,32 @@ export function CredentialsForm({ tracker, onSaved, onSavedSecretChange, hideAct
         const { name, value } = e.target;
         setFormData((prev) => ({ ...prev, [name]: value }));
         setFeedback(null);
+        setWarnings([]);
     };
 
     const showResult = (result: CredentialTestResult, successMessage: string) => {
         setFeedback(result.ok ? { kind: "success", message: successMessage } : { kind: "error", message: result.message });
     };
 
-    const test = () => testCredentials(tracker.slug, buildPayload());
+    const test = async (): Promise<CredentialTestResult> => {
+        setWarnings([]);
+        const result = await testCredentials(tracker.slug, buildPayload());
+        if (result.ok) setWarnings(result.warnings);
+        return result;
+    };
 
     // The wizard's own Test button shows the result inside the form.
     const handleTest = async () => {
         setFeedback(null);
         setIsTesting(true);
-        showResult(await test(), "The tracker accepted these credentials.");
+        const result = await test();
+        showResult(result, result.ok ? `${successMessage(result.warnings)}.` : "");
         setIsTesting(false);
     };
 
     const save = async (): Promise<boolean> => {
         setFeedback(null);
+        setWarnings([]);
         const payload = buildPayload();
         if (Object.keys(payload).length === 0) return true;
 
@@ -150,6 +162,17 @@ export function CredentialsForm({ tracker, onSaved, onSavedSecretChange, hideAct
         <form onSubmit={handleSubmit} className="space-y-4">
             {credentialsQuery.error && <Alert tone="error">Failed to load the saved credentials.</Alert>}
             {feedback && <Alert tone={feedback.kind}>{feedback.message}</Alert>}
+            {warningSummary && (
+                <Alert tone={warningSummary.tone} title={warningSummary.title}>
+                    <ul className="mt-1 space-y-0.5">
+                        {warningSummary.rows.map((row) => (
+                            <li key={row.field} title={row.message}>
+                                <span className="font-mono">{row.field}</span>: {row.label}
+                            </li>
+                        ))}
+                    </ul>
+                </Alert>
+            )}
 
             <div className="space-y-1.5">
                 <label htmlFor="cred-username" className={LABEL_CLASS}>Username</label>

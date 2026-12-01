@@ -343,8 +343,19 @@ export type UpdateCredentialsInput = Omit<Credentials, "tracker_slug">
 
 export type CredentialTestFailureReason = "rejected" | "invalid" | "unreachable" | "not_found" | "error"
 
+// A mapped field the tracker response didn't provide. "missing": the path isn't
+// in the response; "null": present but empty; "invalid": present but unparseable.
+export type ResponseWarningKind = "missing" | "null" | "invalid"
+
+export interface ResponseWarning {
+    step: string;
+    field: string;
+    kind: ResponseWarningKind;
+    message: string;
+}
+
 export type CredentialTestResult =
-    | { ok: true }
+    | { ok: true; warnings: ResponseWarning[] }
     | { ok: false; reason: CredentialTestFailureReason; message: string }
 
 

@@ -1,4 +1,4 @@
-import type { GetDataRequest, CreateTrackerInput, QueryRange, Tracker, TrackerDataPoint, TrackerDataPointDTO, TrackerDTO, TrackerStats, TrackerStatsDTO, Credentials, UpdateCredentialsInput, UpdateTrackerInput, TrackerWithStats, TrackerWithStatsDTO, TrackerAction, CredentialTestResult, CredentialTestFailureReason } from "../types/tracker"
+import type { GetDataRequest, CreateTrackerInput, QueryRange, Tracker, TrackerDataPoint, TrackerDataPointDTO, TrackerDTO, TrackerStats, TrackerStatsDTO, Credentials, UpdateCredentialsInput, UpdateTrackerInput, TrackerWithStats, TrackerWithStatsDTO, TrackerAction, CredentialTestResult, CredentialTestFailureReason, ResponseWarning } from "../types/tracker"
 import apiClient, { isAxiosError } from "./client"
 import { parseSource } from "./sources"
 import { credentialsChanged, trackerActionRan, trackerAdded, trackerChanged, trackerDeleted } from "./invalidation"
@@ -218,11 +218,13 @@ function credentialFailure(error: unknown): CredentialTestResult {
 
 // Tests credentials against the live tracker. Fields left out are filled from
 // the stored credentials. Expected failures come back as a result rather than
-// being thrown, so the UI can show a specific message for each reason.
+// being thrown, so the UI can show a specific message for each reason. A pass can
+// still carry warnings for mapped fields the tracker didn't provide.
 export async function testCredentials(slug: string, credentials: UpdateCredentialsInput = {}): Promise<CredentialTestResult> {
     try {
-        await api.post(`/trackers/${slug}/credentials/test`, credentials)
-        return { ok: true }
+        const { data } = await api.post<{ warnings?: ResponseWarning[] | null }>(`/trackers/${slug}/credentials/test`, credentials)
+        const warnings = Array.isArray(data?.warnings) ? data.warnings : []
+        return { ok: true, warnings }
     } catch (error) {
         return credentialFailure(error)
     }
@@ -246,7 +248,8 @@ export async function updateCredentials(slug: string, credentialsRequest: Update
     try {
         await api.patch(`/trackers/${slug}/credentials`, credentialsRequest)
         credentialsChanged(slug);
-        return { ok: true }
+        // Saving doesn't report field warnings; Test does.
+        return { ok: true, warnings: [] }
     } catch (error) {
         return credentialFailure(error)
     }

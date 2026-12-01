@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Trackers:** Added AnimeBytes
+
+### Changed
+
+- Fetching data is more resilient to bad data from trackers, less situations where failure occurs. If some data can be gathered it is. Currently issues just logged
+
 ## [0.3.1] - 2026-11-27
 
 ### Added

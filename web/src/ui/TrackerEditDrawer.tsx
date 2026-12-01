@@ -5,6 +5,7 @@ import type { CredentialTestResult, Tracker } from "../types/tracker"
 import { ConfirmIconButton } from "../components/common/ConfirmIconButton"
 import { StatusButton } from "../components/common/StatusButton"
 import { TrackerDetailsSection, type TrackerDetailsSectionHandle } from "./tracker-settings/TrackerDetailsSection"
+import { successMessage } from "./tracker-settings/credentialWarnings"
 import { CredentialsForm, type CredentialsFormHandle } from "./tracker-settings/CredentialsForm"
 import { TrackerSourcesSection } from "./tracker-settings/TrackerSourcesSection"
 import type { TrackerEditTab } from "./tracker-settings/editTabs"
@@ -171,7 +172,7 @@ export function TrackerEditDrawer({ tracker, initialTab, onClose, onSaved, onDel
                                 result={
                                     testResult && {
                                         ok: testResult.ok,
-                                        message: testResult.ok ? "The tracker accepted these credentials" : testResult.message,
+                                        message: testResult.ok ? successMessage(testResult.warnings) : testResult.message,
                                     }
                                 }
                                 title="Check the credentials against the tracker without saving"
