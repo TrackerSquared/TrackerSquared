@@ -2,9 +2,11 @@ package service
 
 import (
 	"context"
-	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 	"log/slog"
+	"math/rand/v2"
 	"time"
+
+	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 )
 
 type SchedulerService struct {
@@ -103,9 +105,14 @@ func (s *SchedulerService) runJobs(ctx context.Context) error {
 			continue
 		}
 
+		nextRunTime := s.now.Add(time.Duration(job.CooldownSeconds) * time.Second)
 		switch job.Category {
 		case domain.TrackerSync:
 			s.runSyncJob(ctx, job)
+			maxJitter := (time.Duration(job.CooldownSeconds) * time.Second) / 10
+			if maxJitter > 0 {
+				nextRunTime = nextRunTime.Add(rand.N(maxJitter))
+			}
 		case domain.AutomationJob:
 			s.runAutomationJob(ctx, job)
 		case domain.TargetJob:
@@ -117,7 +124,6 @@ func (s *SchedulerService) runJobs(ctx context.Context) error {
 			s.jobsService.Remove(ctx, job.ID)
 			continue
 		}
-		nextRunTime := s.now.Add(time.Duration(job.CooldownSeconds) * time.Second)
 		s.jobsService.UpdateRunTime(ctx, job.ID, s.now, nextRunTime)
 	}
 	return nil

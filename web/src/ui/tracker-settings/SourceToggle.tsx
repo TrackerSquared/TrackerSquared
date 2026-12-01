@@ -160,6 +160,12 @@ export function SourceToggle({
                                     </Button>
                                 )}
                             </div>
+                            {isPolled && (
+                                <p className="text-3xs text-fg-subtle max-w-xs">
+                                    Each sync waits a little longer than this, so requests aren't perfectly regular.
+                                    It never syncs more often.
+                                </p>
+                            )}
                             {name === "userscript" && (
                                 <p className="text-3xs text-fg-subtle max-w-xs">
                                     The minimum time between data points. The userscript doesn't read this yet; it

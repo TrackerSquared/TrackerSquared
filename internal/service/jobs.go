@@ -3,9 +3,10 @@ package service
 import (
 	"context"
 	"fmt"
-	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 	"log/slog"
 	"time"
+
+	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 )
 
 type JobsService struct {

@@ -9,6 +9,7 @@
 ### Changed
 
 - Fetching data is more resilient to bad data from trackers, less situations where failure occurs. If some data can be gathered it is. Currently issues just logged
+- Add jitter to tracker API calls, prevents all API calls from stacking up at once.
 
 ## [0.3.1] - 2026-11-27
 
