@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-01
+
 ### Added
 
 - **Trackers:** Added AnimeBytes
@@ -9,9 +11,10 @@
 
 ### Changed
 
-- Fetching data is more resilient to bad data from trackers, less situations where failure occurs. If some data can be gathered it is. Currently issues just logged
-- Add jitter to tracker API calls, prevents all API calls from stacking up at once.
+- Fetching data is more resilient to bad data from trackers, fewer situations where failure occurs. If some data can be gathered it is. Currently issues just logged during job syncs, testing endpoints returns this errors/warnings
 - Bonus exchange rates card is now bonus store, combines the previous exchange rate and gate into one. Includes open/locked status, upload/download left before switches locked/unlocked, and each store limit as a progress bar
+- Buffer is calculated without considering store limits, buffer values will increase. Made this change with the assumption that spending buffer will reopen the store.
+- Add jitter to tracker API calls, prevents all API calls from stacking up at once.
 
 ## [0.3.1] - 2026-11-27
 
@@ -132,7 +135,8 @@
 
 Moved repository to new clean repository.
 
-[Unreleased]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.2.1...v0.2.2
