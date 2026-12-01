@@ -18,9 +18,9 @@ var (
 	ErrMetricNotSupported = fmt.Errorf("metric not supported: %w", ErrBadRequest)
 	ErrBadDefinition      = fmt.Errorf("definition failed validation: %w", ErrBadRequest)
 
-	ErrBadAutomation           = fmt.Errorf("automation format incorrect: %w", ErrBadRequest)
+	ErrBadAutomation           = fmt.Errorf("automation failed to process: %w", ErrBadRequest)
 	ErrIncorrectAutomationType = fmt.Errorf("type for automation does not match: %w", ErrBadAutomation)
-	ErrFieldMissing            = fmt.Errorf("required field is missing: %w", ErrBadAutomation)
+	ErrMissingAutomationData   = fmt.Errorf("required data is missing: %w", ErrBadAutomation)
 	ErrUnexpectedOperator      = fmt.Errorf("operator input was not an expected operator: %w", ErrBadAutomation)
 
 	ErrNotConfigured = errors.New("action cannot be completed because its not configured")
@@ -37,8 +37,10 @@ var (
 	ErrRouteToTrackerAlreadyIn = fmt.Errorf("cannot get route to tracker already in: %w", ErrConflict)
 	ErrNotificationDuplication = errors.New("notification already sent")
 
-	ErrTrackerNotDefined   = errors.New("tracker has no definition yaml")
-	ErrResponseNotMatching = errors.New("response does not match definition")
+	ErrTrackerNotDefined    = errors.New("tracker has no definition yaml")
+	ErrResponseNotMatching  = errors.New("response does not match definition")
+	ErrMissingResponseField = fmt.Errorf("mapped field missing: %w", ErrResponseNotMatching)
+	ErrNilResponseField     = errors.New("field is null")
 
 	ErrInvalidCredentials = errors.New("invalid credentials")
 	ErrMissingCredentials = errors.New("missing credentials")
@@ -86,3 +88,15 @@ func (e *DataPointError) Error() string {
 func (e *DataPointError) Unwrap() error {
 	return e.Err
 }
+
+type ResponseWarning struct {
+	Step  string
+	Field string
+	Err   error
+}
+
+func (w ResponseWarning) Error() string {
+	return fmt.Sprintf("step %s: field %s: %v", w.Step, w.Field, w.Err)
+}
+
+func (w ResponseWarning) Unwrap() error { return w.Err }

@@ -3,98 +3,69 @@ package tracker
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
-	"github.com/TrackerSquared/TrackerSquared/internal/domain"
-	"github.com/TrackerSquared/TrackerSquared/internal/platform/units"
 	"strconv"
 	"strings"
 	"text/template"
 	"time"
 
+	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+	"github.com/TrackerSquared/TrackerSquared/internal/platform/units"
+
 	"github.com/tidwall/gjson"
 )
 
-func readResponse(jsonBody []byte, def domain.StepsDef) (*domain.TrackerData, error) {
-	trackerData := domain.TrackerData{}
+func readResponse(jsonBody []byte, def domain.StepsDef) (*domain.TrackerData, []domain.ResponseWarning, error) {
+	trackerData := domain.TrackerData{PolledAt: time.Now().UTC()}
+	r := def.Response
 
-	trackerData.PolledAt = time.Now().UTC()
-
-	uploaded, err := extractBytes(jsonBody, def.Response.Uploaded)
-	if err != nil {
-		return nil, err
+	var warnings []domain.ResponseWarning
+	var hardErr error
+	sortErrors := func(field string, err error) {
+		if err == nil {
+			return
+		}
+		if errors.Is(err, domain.ErrTooManyPaths) || errors.Is(err, domain.ErrMetricNotSupported) {
+			hardErr = errors.Join(hardErr, fmt.Errorf("field %s: %w", field, err))
+			return
+		}
+		warnings = append(warnings, domain.ResponseWarning{Step: def.Name, Field: field, Err: err})
 	}
-	trackerData.Upload = uploaded
 
-	downloaded, err := extractBytes(jsonBody, def.Response.Downloaded)
-	if err != nil {
-		return nil, err
-	}
-	trackerData.Download = downloaded
-
-	bonusPoints, err := extractFloat(jsonBody, def.Response.BonusPoints)
-	if err != nil {
-		return nil, err
-	}
-	trackerData.BonusPoints = bonusPoints
-
-	seeding, err := extractInt(jsonBody, def.Response.Seeding)
-	if err != nil {
-		return nil, err
-	}
-	trackerData.Seeding = seeding
-
-	seedsize, err := extractBytes(jsonBody, def.Response.Seedsize)
-	if err != nil {
-		return nil, err
-	}
+	var err error
+	trackerData.Upload, err = extractBytes(jsonBody, r.Uploaded)
+	sortErrors("uploaded", err)
+	trackerData.Download, err = extractBytes(jsonBody, r.Downloaded)
+	sortErrors("downloaded", err)
+	trackerData.BonusPoints, err = extractFloat(jsonBody, r.BonusPoints)
+	sortErrors("bonusPoints", err)
+	trackerData.Seeding, err = extractInt(jsonBody, r.Seeding)
+	sortErrors("seeding", err)
+	seedsize, err := extractBytes(jsonBody, r.Seedsize)
 	trackerData.Seedsize = (*units.Seedsize)(seedsize)
-
-	uploads, err := extractInt(jsonBody, def.Response.Uploads)
-	if err != nil {
-		return nil, err
-	}
-	trackerData.Uploads = uploads
-
-	snatched, err := extractInt(jsonBody, def.Response.Snatched)
-	if err != nil {
-		return nil, err
-	}
-	trackerData.Snatched = snatched
-
-	tokens, err := extractInt(jsonBody, def.Response.Tokens)
-	if err != nil {
-		return nil, err
-	}
-	trackerData.Tokens = tokens
-
-	requiredRatio, err := extractFloat(jsonBody, def.Response.RequiredRatio)
-	if err != nil {
-		return nil, err
-	}
-	trackerData.RequiredRatio = requiredRatio
-
-	avgSeedtime, err := extractDuration(jsonBody, def.Response.AvgSeedtime)
-	if err != nil {
-		return nil, err
-	}
+	sortErrors("seedsize", err)
+	trackerData.Uploads, err = extractInt(jsonBody, r.Uploads)
+	sortErrors("uploads", err)
+	trackerData.Snatched, err = extractInt(jsonBody, r.Snatched)
+	sortErrors("snatched", err)
+	trackerData.Tokens, err = extractInt(jsonBody, r.Tokens)
+	sortErrors("tokens", err)
+	trackerData.RequiredRatio, err = extractFloat(jsonBody, r.RequiredRatio)
+	sortErrors("requiredRatio", err)
+	avgSeedtime, err := extractDuration(jsonBody, r.AvgSeedtime)
 	trackerData.AvgSeedtime = (*units.Duration)(avgSeedtime)
+	sortErrors("averageSeedtime", err)
+	trackerData.JoinDate, err = extractTime(jsonBody, r.JoinDate)
+	sortErrors("joinDate", err)
+	trackerData.UserGroup, err = extractString(jsonBody, r.UserGroup)
+	sortErrors("userGroup", err)
 
-	joinDate, err := extractTime(jsonBody, def.Response.JoinDate)
-	if err != nil {
-		return nil, err
-	}
-	trackerData.JoinDate = joinDate
-
-	group, err := extractString(jsonBody, def.Response.UserGroup)
-	if err != nil {
-		return nil, err
-	}
-	trackerData.UserGroup = group
-
-	for _, custom := range def.Response.CustomMetrics {
+	for _, custom := range r.CustomMetrics {
 		val, err := extractCustom(jsonBody, custom)
 		if err != nil {
-			return nil, fmt.Errorf("extract custom metric %s: %w", custom.Key, err)
+			sortErrors("custom."+custom.Key, err)
+			continue
 		}
 		if trackerData.CustomMetrics == nil {
 			trackerData.CustomMetrics = make(map[string]any)
@@ -102,7 +73,10 @@ func readResponse(jsonBody []byte, def domain.StepsDef) (*domain.TrackerData, er
 		trackerData.CustomMetrics[custom.Key] = val
 	}
 
-	return &trackerData, nil
+	if hardErr != nil {
+		return nil, nil, hardErr
+	}
+	return &trackerData, warnings, nil
 }
 
 func readExports(jsonBody []byte, def domain.StepsDef) (map[string]string, error) {
@@ -111,7 +85,7 @@ func readExports(jsonBody []byte, def domain.StepsDef) (map[string]string, error
 	for export, path := range def.Exports {
 		val := gjson.GetBytes(jsonBody, path)
 		if !val.Exists() {
-			return nil, domain.ErrFieldMissing
+			return nil, domain.ErrMissingResponseField
 		}
 
 		exports[export] = val.String()
@@ -123,23 +97,14 @@ func readExports(jsonBody []byte, def domain.StepsDef) (map[string]string, error
 func extractCustom(jsonBody []byte, custom domain.CustomField) (any, error) {
 	switch custom.Type {
 	case domain.IntMT:
-		i, err := extractInt(jsonBody, &custom.FieldExtractor)
-		if i == nil {
-			return nil, err
-		}
-		return *i, err
+		i, errs := extractInt(jsonBody, &custom.FieldExtractor)
+		return i, errs
 	case domain.FloatMT:
-		f, err := extractFloat(jsonBody, &custom.FieldExtractor)
-		if f == nil {
-			return nil, err
-		}
-		return *f, err
+		f, errs := extractFloat(jsonBody, &custom.FieldExtractor)
+		return f, errs
 	case domain.ByteMT:
-		b, err := extractBytes(jsonBody, &custom.FieldExtractor)
-		if b == nil {
-			return nil, err
-		}
-		return *b, err
+		b, errs := extractBytes(jsonBody, &custom.FieldExtractor)
+		return b, errs
 	default:
 		return nil, domain.ErrMetricNotSupported
 	}
@@ -150,25 +115,36 @@ func extractBytes(jsonBody []byte, extractor *domain.FieldExtractor) (*units.Byt
 		return nil, nil
 	}
 
-	var bytes units.ByteSize
+	var bytes *units.ByteSize
+	var err error
 
 	for _, path := range extractor.Path {
 		val := gjson.GetBytes(jsonBody, path)
 		if !val.Exists() {
-			return nil, fmt.Errorf("path not found: %s: %w", extractor.Path, domain.ErrResponseNotMatching)
+			err = errors.Join(err, fmt.Errorf("path not found: %s: %w", path, domain.ErrMissingResponseField))
+			continue
 		}
 
 		if val.Type == gjson.Null {
+			err = errors.Join(err, fmt.Errorf("null field at %s: %w", path, domain.ErrNilResponseField))
 			continue
 		}
 
 		var b units.ByteSize
-		if err := json.Unmarshal([]byte(val.Raw), &b); err != nil {
-			return nil, fmt.Errorf("failed to parse byte size at %s: %w", path, err)
+		if bErr := json.Unmarshal([]byte(val.Raw), &b); bErr != nil {
+			err = errors.Join(err, fmt.Errorf("failed to parse byte size at %s: %w", path, bErr))
+			continue
 		}
-		bytes += b
+		if bytes == nil {
+			bytes = &b
+		} else {
+			*bytes += b
+		}
 	}
-	return &bytes, nil
+	if err != nil {
+		return nil, err
+	}
+	return bytes, nil
 }
 
 func extractFloat(jsonBody []byte, extractor *domain.FieldExtractor) (*float64, error) {
@@ -176,50 +152,84 @@ func extractFloat(jsonBody []byte, extractor *domain.FieldExtractor) (*float64, 
 		return nil, nil
 	}
 
-	var float float64
+	var float *float64
+	var err error
 
 	for _, path := range extractor.Path {
 		val := gjson.GetBytes(jsonBody, path)
 		if !val.Exists() {
-			return nil, fmt.Errorf("path not found: %s: %w", extractor.Path, domain.ErrResponseNotMatching)
-		}
-
-		if val.Type == gjson.Number {
-			float = float + val.Float()
+			err = errors.Join(err, fmt.Errorf("path not found: %s: %w", path, domain.ErrMissingResponseField))
 			continue
 		}
-		strConv, err := strconv.ParseFloat(val.String(), 64)
-		if err != nil {
-			return nil, err
+
+		if val.Type == gjson.Null {
+			err = errors.Join(err, fmt.Errorf("null field at %s: %w", path, domain.ErrNilResponseField))
+			continue
 		}
-		float = float + strConv
+
+		var v float64
+		if val.Type == gjson.Number {
+			v = val.Float()
+		} else {
+			var vErr error
+			v, vErr = strconv.ParseFloat(val.String(), 64)
+			if vErr != nil {
+				err = errors.Join(err, fmt.Errorf("failed to parse float from %s: %w", path, vErr))
+				continue
+			}
+		}
+		if float == nil {
+			float = &v
+		} else {
+			*float += v
+		}
 	}
-	return &float, nil
+	if err != nil {
+		return nil, err
+	}
+	return float, nil
 }
 
 func extractInt(jsonBody []byte, extractor *domain.FieldExtractor) (*int, error) {
 	if extractor == nil {
 		return nil, nil
 	}
-	var intVal int
+	var intVal *int
+	var err error
 
 	for _, path := range extractor.Path {
 		val := gjson.GetBytes(jsonBody, path)
 		if !val.Exists() {
-			return nil, fmt.Errorf("path not found: %s: %w", extractor.Path, domain.ErrResponseNotMatching)
-		}
-
-		if val.Type == gjson.Number {
-			intVal = intVal + int(val.Int())
+			err = errors.Join(err, fmt.Errorf("path not found: %s: %w", path, domain.ErrMissingResponseField))
 			continue
 		}
-		strConv, err := strconv.Atoi(val.String())
-		if err != nil {
-			return nil, err
+
+		if val.Type == gjson.Null {
+			err = errors.Join(err, fmt.Errorf("null field at %s: %w", path, domain.ErrNilResponseField))
+			continue
 		}
-		intVal = intVal + strConv
+
+		var v int
+		if val.Type == gjson.Number {
+			v = int(val.Int())
+		} else {
+			var vErr error
+			v, vErr = strconv.Atoi(val.String())
+			if vErr != nil {
+				err = errors.Join(err, fmt.Errorf("failed to parse int from %s: %w", path, vErr))
+				continue
+			}
+		}
+		if intVal == nil {
+			intVal = &v
+		} else {
+			*intVal += v
+		}
 	}
-	return &intVal, nil
+	if err != nil {
+		return nil, err
+	}
+	return intVal, nil
 }
 
 func extractString(jsonBody []byte, extractor *domain.FieldExtractor) (*string, error) {
@@ -231,7 +241,10 @@ func extractString(jsonBody []byte, extractor *domain.FieldExtractor) (*string, 
 	}
 	val := gjson.GetBytes(jsonBody, extractor.Path[0])
 	if !val.Exists() {
-		return nil, nil
+		return nil, fmt.Errorf("path not found: %s: %w", extractor.Path[0], domain.ErrMissingResponseField)
+	}
+	if val.Type == gjson.Null {
+		return nil, fmt.Errorf("null field at %s: %w", extractor.Path[0], domain.ErrNilResponseField)
 	}
 	return new(string(val.String())), nil
 }
@@ -247,15 +260,18 @@ func extractDuration(jsonBody []byte, extractor *domain.FieldExtractor) (*int64,
 
 	val := gjson.GetBytes(jsonBody, extractor.Path[0])
 	if !val.Exists() {
-		return nil, fmt.Errorf("path not found: %s: %w", extractor.Path, domain.ErrResponseNotMatching)
+		return nil, fmt.Errorf("path not found: %s: %w", extractor.Path[0], domain.ErrMissingResponseField)
 	}
 
+	if val.Type == gjson.Null {
+		return nil, fmt.Errorf("null field at %s: %w", extractor.Path[0], domain.ErrNilResponseField)
+	}
 	if val.Type == gjson.Number {
 		return new(val.Int()), nil
 	}
 	strConv, err := units.ParseDuration(val.String())
 	if err != nil {
-		return nil, fmt.Errorf("parse duration %q: %w", val.String(), err)
+		return nil, fmt.Errorf("failed to parse duration %q at %s: %w", val.String(), extractor.Path[0], err)
 	}
 	return new(int64(strConv / time.Second)), nil
 }
@@ -271,9 +287,12 @@ func extractTime(jsonBody []byte, extractor *domain.FieldExtractor) (*time.Time,
 
 	val := gjson.GetBytes(jsonBody, extractor.Path[0])
 	if !val.Exists() {
-		return nil, fmt.Errorf("path not found: %s: %w", extractor.Path, domain.ErrResponseNotMatching)
+		return nil, fmt.Errorf("path not found: %s: %w", extractor.Path[0], domain.ErrMissingResponseField)
 	}
 
+	if val.Type == gjson.Null {
+		return nil, fmt.Errorf("null field at %s: %w", extractor.Path[0], domain.ErrNilResponseField)
+	}
 	if val.Type == gjson.Number {
 		sec := val.Int()
 		if sec > 1e11 {
@@ -295,7 +314,7 @@ func extractTime(jsonBody []byte, extractor *domain.FieldExtractor) (*time.Time,
 			return new(t.UTC()), nil
 		}
 	}
-	return nil, fmt.Errorf("unknown time format %q", str)
+	return nil, fmt.Errorf("unknown time format %q at %s", str, extractor.Path[0])
 }
 
 func renderTemplate(tmplStr string, data any) (string, error) {

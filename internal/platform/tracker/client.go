@@ -4,8 +4,10 @@ package tracker
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"maps"
 	"net/http"
 	"net/url"
@@ -111,6 +113,7 @@ func (c *Client) makeRequest(req *http.Request) ([]byte, error) {
 
 func (c *Client) FetchStats(ctx context.Context) (*domain.TrackerData, error) {
 	var data domain.TrackerData
+	var warnings []domain.ResponseWarning
 	templateData := &domain.TemplateData{
 		Credentials: *c.creds,
 		Vars:        make(map[string]string),
@@ -125,10 +128,11 @@ func (c *Client) FetchStats(ctx context.Context) (*domain.TrackerData, error) {
 			return nil, err
 		}
 
-		trackerData, err := readResponse(rawBody, step)
+		trackerData, responseWarnings, err := readResponse(rawBody, step)
 		if err != nil {
 			return nil, err
 		}
+		warnings = append(warnings, responseWarnings...)
 
 		e, err := readExports(rawBody, step)
 		if err != nil {
@@ -139,8 +143,27 @@ func (c *Client) FetchStats(ctx context.Context) (*domain.TrackerData, error) {
 		data.Merge(*trackerData)
 	}
 
+	for _, w := range warnings {
+		level := slog.LevelWarn
+		if errors.Is(w, domain.ErrNilResponseField) {
+			level = slog.LevelDebug
+		}
+		slog.Log(ctx, level, "could not read tracker field", "tracker_slug", c.def.Slug, "step", w.Step, "field", w.Field, "error", w.Err)
+	}
+	if data.IsEmpty() {
+		return nil, fmt.Errorf("no fields were read: %w", errors.Join(domain.ErrResponseNotMatching, warningsErr(warnings)))
+	}
+
 	data.DataSource = domain.APISource
 	return &data, nil
+}
+
+func warningsErr(warnings []domain.ResponseWarning) error {
+	errs := make([]error, len(warnings))
+	for i, w := range warnings {
+		errs[i] = w
+	}
+	return errors.Join(errs...)
 }
 
 func (c *Client) GetActionType() domain.ActionType {

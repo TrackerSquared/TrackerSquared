@@ -55,7 +55,7 @@ func (e *dataPointEnv) Metric(m Metric) (any, error) {
 	switch m {
 	case Ratio:
 		if e.data.Upload == nil || e.data.Download == nil {
-			return nil, ErrFieldMissing
+			return nil, ErrMissingAutomationData
 		}
 		if *e.data.Download == 0 {
 			return 0, nil
@@ -64,23 +64,23 @@ func (e *dataPointEnv) Metric(m Metric) (any, error) {
 	case Buffer:
 		buffer := e.data.Buffer(e.bufferRatio)
 		if buffer == nil {
-			return false, ErrFieldMissing
+			return false, ErrMissingAutomationData
 		}
 
 		return *buffer, nil
 	case BonusPoints:
 		if e.data.BonusPoints == nil {
-			return false, ErrFieldMissing
+			return false, ErrMissingAutomationData
 		}
 		return *e.data.BonusPoints, nil
 	case Tokens:
 		if e.data.Tokens == nil {
-			return false, ErrFieldMissing
+			return false, ErrMissingAutomationData
 		}
 		return *e.data.Tokens, nil
 	case TriggerTime:
 		if e.time.IsZero() {
-			return false, ErrFieldMissing
+			return false, ErrMissingAutomationData
 		}
 		return e.time, nil
 	case Time:
@@ -336,7 +336,7 @@ func newChangeNode(trigger Trigger) (TriggerNode, error) {
 		return nil, fmt.Errorf("change node must have 1 child node: %w", ErrBadAutomation)
 	}
 	if trigger.Amount == nil {
-		return nil, fmt.Errorf("missing amount field on change node: %w", ErrFieldMissing)
+		return nil, fmt.Errorf("missing amount field on change node: %w", ErrMissingAutomationData)
 	}
 	d, err := units.ParseDuration(*trigger.Amount)
 	if err != nil {
@@ -390,10 +390,10 @@ func newNumericalNode(trigger Trigger) (TriggerNode, error) {
 		return nil, ErrBadAutomation
 	}
 	if trigger.Amount == nil {
-		return nil, ErrFieldMissing
+		return nil, ErrMissingAutomationData
 	}
 	if _, isOk := ValidMetrics[trigger.Metric]; !isOk {
-		return nil, ErrFieldMissing
+		return nil, ErrMissingAutomationData
 	}
 	amount := *trigger.Amount
 	v, err := strconv.ParseFloat(amount, 64)

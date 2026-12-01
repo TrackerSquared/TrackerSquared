@@ -9,21 +9,17 @@ import (
 )
 
 func Test_readResponse(t *testing.T) {
-	tests := []struct {
-		name string // description of this test case
-		// Named input parameters for target function.
+	type testCase struct {
+		name     string
 		jsonBody []byte
 		def      domain.StepsDef
 		want     *domain.TrackerData
-		wantErr  bool
-	}{
-		struct {
-			name     string
-			jsonBody []byte
-			def      domain.StepsDef
-			want     *domain.TrackerData
-			wantErr  bool
-		}{
+		// wantWarnings lists the fields expected to be reported as unreadable.
+		wantWarnings []string
+		wantErr      bool
+	}
+	tests := []testCase{
+		{
 			name: "seedpool definition and response",
 			jsonBody: []byte(`{
 			  "username": "seedpool",
@@ -39,18 +35,10 @@ func Test_readResponse(t *testing.T) {
 			}`),
 			def: domain.StepsDef{
 				Response: domain.ResponseDef{
-					Uploaded: &domain.FieldExtractor{
-						Path: []string{"uploaded"},
-					},
-					Downloaded: &domain.FieldExtractor{
-						Path: []string{"downloaded"},
-					},
-					UserGroup: &domain.FieldExtractor{
-						Path: []string{"group"},
-					},
-					Seeding: &domain.FieldExtractor{
-						Path: []string{"seeding"},
-					},
+					Uploaded:   &domain.FieldExtractor{Path: []string{"uploaded"}},
+					Downloaded: &domain.FieldExtractor{Path: []string{"downloaded"}},
+					UserGroup:  &domain.FieldExtractor{Path: []string{"group"}},
+					Seeding:    &domain.FieldExtractor{Path: []string{"seeding"}},
 				},
 			},
 			want: &domain.TrackerData{
@@ -60,34 +48,17 @@ func Test_readResponse(t *testing.T) {
 				UserGroup:   new(string("bot")),
 				Seeding:     new(int(0)),
 			},
-			wantErr: false,
 		},
-		struct {
-			name     string
-			jsonBody []byte
-			def      domain.StepsDef
-			want     *domain.TrackerData
-			wantErr  bool
-		}{
+		{
 			name:     "lst response",
 			jsonBody: []byte(`{"data":{"username":"","group":"User","uploaded":"2.5 TiB","downloaded":"1 TiB","ratio":"2.5","buffer":"1.5 TiB","seeding":100,"leeching":0,"seedbonus":"12345.67","hit_and_runs":0},"api_key":{"expires_at":"2030-01-01T00:00:00+00:00"}}`),
 			def: domain.StepsDef{
 				Response: domain.ResponseDef{
-					Uploaded: &domain.FieldExtractor{
-						Path: []string{"data.uploaded"},
-					},
-					Downloaded: &domain.FieldExtractor{
-						Path: []string{"data.downloaded"},
-					},
-					UserGroup: &domain.FieldExtractor{
-						Path: []string{"data.group"},
-					},
-					BonusPoints: &domain.FieldExtractor{
-						Path: []string{"data.seedbonus"},
-					},
-					Seeding: &domain.FieldExtractor{
-						Path: []string{"data.seeding"},
-					},
+					Uploaded:    &domain.FieldExtractor{Path: []string{"data.uploaded"}},
+					Downloaded:  &domain.FieldExtractor{Path: []string{"data.downloaded"}},
+					UserGroup:   &domain.FieldExtractor{Path: []string{"data.group"}},
+					BonusPoints: &domain.FieldExtractor{Path: []string{"data.seedbonus"}},
+					Seeding:     &domain.FieldExtractor{Path: []string{"data.seeding"}},
 				},
 			},
 			want: &domain.TrackerData{
@@ -97,12 +68,55 @@ func Test_readResponse(t *testing.T) {
 				UserGroup:   new(string("User")),
 				Seeding:     new(int(100)),
 			},
-			wantErr: false,
+		},
+		{
+			name:     "null fields are skipped and the rest is kept",
+			jsonBody: []byte(`{"upload":{"account":10737418240},"yen":{"current":10},"tracker":{"seeding":0,"seed_size":null,"avg_seed_time":null},"class":"Aka-chan"}`),
+			def: domain.StepsDef{
+				Name: "index",
+				Response: domain.ResponseDef{
+					Uploaded:    &domain.FieldExtractor{Path: []string{"upload.account"}},
+					BonusPoints: &domain.FieldExtractor{Path: []string{"yen.current"}},
+					Seeding:     &domain.FieldExtractor{Path: []string{"tracker.seeding"}},
+					Seedsize:    &domain.FieldExtractor{Path: []string{"tracker.seed_size"}},
+					AvgSeedtime: &domain.FieldExtractor{Path: []string{"tracker.avg_seed_time"}},
+					UserGroup:   &domain.FieldExtractor{Path: []string{"class"}},
+				},
+			},
+			want: &domain.TrackerData{
+				Upload:      new(units.ByteSize(10737418240)),
+				BonusPoints: new(float64(10)),
+				Seeding:     new(int(0)),
+				UserGroup:   new(string("Aka-chan")),
+			},
+			wantWarnings: []string{"seedsize", "averageSeedtime"},
+		},
+		{
+			name:     "a summed field with one missing path is nil, not a partial sum",
+			jsonBody: []byte(`{"a":100,"seeding":1}`),
+			def: domain.StepsDef{
+				Response: domain.ResponseDef{
+					Uploaded: &domain.FieldExtractor{Path: []string{"a", "b"}},
+					Seeding:  &domain.FieldExtractor{Path: []string{"seeding"}},
+				},
+			},
+			want:         &domain.TrackerData{Seeding: new(int(1))},
+			wantWarnings: []string{"uploaded"},
+		},
+		{
+			name:     "too many paths on a single-path field is a definition error",
+			jsonBody: []byte(`{"a":"x","b":"y"}`),
+			def: domain.StepsDef{
+				Response: domain.ResponseDef{
+					UserGroup: &domain.FieldExtractor{Path: []string{"a", "b"}},
+				},
+			},
+			wantErr: true,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, gotErr := readResponse(tt.jsonBody, tt.def)
+			got, warnings, gotErr := readResponse(tt.jsonBody, tt.def)
 			if gotErr != nil {
 				if !tt.wantErr {
 					t.Errorf("readResponse() failed: %v", gotErr)
@@ -115,6 +129,16 @@ func Test_readResponse(t *testing.T) {
 			got.PolledAt = time.Time{}
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("\nGOT: %v\nWANT: %v", got, tt.want)
+			}
+			var gotFields []string
+			for _, w := range warnings {
+				if w.Step != tt.def.Name {
+					t.Errorf("warning step = %q, want %q", w.Step, tt.def.Name)
+				}
+				gotFields = append(gotFields, w.Field)
+			}
+			if !reflect.DeepEqual(gotFields, tt.wantWarnings) {
+				t.Errorf("warnings = %v, want %v", gotFields, tt.wantWarnings)
 			}
 		})
 	}

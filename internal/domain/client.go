@@ -94,6 +94,14 @@ func (d *TrackerData) Merge(data TrackerData) {
 	}
 }
 
+func (d *TrackerData) IsEmpty() bool {
+	return d.Upload == nil && d.Download == nil && d.BonusPoints == nil &&
+		d.Seeding == nil && d.Seedsize == nil && d.Uploads == nil &&
+		d.Snatched == nil && d.Tokens == nil && d.RequiredRatio == nil &&
+		d.AvgSeedtime == nil && d.UserGroup == nil && d.JoinDate == nil &&
+		len(d.CustomMetrics) == 0
+}
+
 func (d *TrackerData) KeepFields(fields ...string) {
 	data := TrackerData{
 		PolledAt:   d.PolledAt,
