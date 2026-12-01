@@ -266,7 +266,7 @@ export function BonusPointsSection({
 
               <div className="flex items-baseline justify-between gap-2 pl-0.5">
                 <span className="text-base sm:text-lg font-black text-fg tracking-tight leading-none">
-                  {bytesToString(uploadData.redeemableBytes, settings.unitSystem)}
+                  {uploadData.redeemableBytes != null ? bytesToString(uploadData.redeemableBytes, settings.unitSystem) : "—"}
                 </span>
               </div>
             </div>

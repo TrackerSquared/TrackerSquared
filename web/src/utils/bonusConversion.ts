@@ -139,9 +139,147 @@ export function calculateEffectiveBuffer(
     return realBuffer + uploadAsBuffer(calculateReserveBuffer(bonusPoints, target), bufferRatio);
 }
 
+export interface PurchaseStep {
+    tier: BonusTier;
+    count: number;
+}
+
+// A way to spend bonus points in the store, in buying order.
+export interface PurchasePlan {
+    steps: PurchaseStep[];
+    upload: number;
+    pointsSpent: number;
+    pointsLeft: number;
+}
+
 /**
- * Calculates how much upload can actually be purchased right now using current point balance and tiers.
- * The result is upload, as the store sells it, not buffer.
+ * How much upload can be bought and the store still allow another purchase:
+ * Infinity with no limits, negative when it's already locked, and null when
+ * there are limits but the stats they depend on aren't known. Both limits are
+ * checked before each purchase, so the last one may go past them.
+ *
+ * Download doesn't change while buying, so each limit is a ceiling on upload.
+ * - Ratio + upload gate (Retroflix): open while ratio <= ratio_above or
+ *   upload <= upload_above.
+ * - Buffer limit (LST): open while buffer < max_buffer. Each byte of upload
+ *   is worth 1 / bufferRatio of buffer.
+ */
+export function exchangeRoom(
+    limits: BonusLimits | undefined,
+    bufferRatio: number,
+    stats?: {
+        upload?: number | null;
+        download?: number | null;
+        buffer?: number | null;
+    }
+): number | null {
+    const upload = stats?.upload ?? null;
+    const download = stats?.download ?? null;
+    let room = Infinity;
+
+    if (limits?.ratio_above != null && limits.upload_above != null) {
+        if (upload == null || download == null) return null;
+        room = Math.min(room, Math.floor(Math.max(limits.ratio_above * download, limits.upload_above) - upload));
+    }
+    if (limits?.max_buffer != null) {
+        const buffer = stats?.buffer ?? bufferOf(upload, download, bufferRatio);
+        if (buffer == null) return null;
+        // The most upload that leaves buffer under the limit.
+        room = Math.min(room, Math.ceil((limits.max_buffer - buffer) * bufferRatio) - 1);
+    }
+    return room;
+}
+
+/**
+ * The purchases that buy the most upload right now, or null when the store
+ * has limits but the stats they depend on aren't known (e.g. a point that only
+ * recorded bonus points). Ties go to the plan that spends fewer points.
+ *
+ * Any purchases that keep upload within exchangeRoom are allowed, then one
+ * more of any tier. So each tier (or none) is tried as that last purchase, and
+ * the rest of the points fill the room as fully as they can.
+ */
+export function bestPurchase(
+    bonusPoints: number | null | undefined,
+    target: BonusConversionTarget | undefined,
+    bufferRatio: number,
+    stats?: {
+        upload?: number | null;
+        download?: number | null;
+        buffer?: number | null;
+    }
+): PurchasePlan | null {
+    const points = bonusPoints != null && bonusPoints > 0 ? bonusPoints : 0;
+    const room = exchangeRoom(target?.limits, bufferRatio, stats);
+    if (room == null) return null;
+
+    let best: PurchasePlan = { steps: [], upload: 0, pointsSpent: 0, pointsLeft: points };
+    const tiers = (target?.tiers ?? []).filter((t) => t.points > 0 && t.value > 0).sort((a, b) => b.value - a.value);
+    if (room < 0 || tiers.length === 0) return best;
+
+    for (const last of [null, ...tiers]) {
+        const budget = points - (last?.points ?? 0);
+        if (budget < 0) continue;
+        const counts = fillRoom(tiers, room, budget);
+        if (last) counts[tiers.indexOf(last)] += 1;
+
+        let upload = 0;
+        let spent = 0;
+        tiers.forEach((t, i) => {
+            upload += counts[i] * t.value;
+            spent += counts[i] * t.points;
+        });
+        if (upload > best.upload || (upload === best.upload && spent < best.pointsSpent)) {
+            // The last purchase's tier goes at the end, so it's bought last.
+            const steps = tiers.map((tier, i) => ({ tier, count: counts[i] })).filter((s) => s.count > 0 && s.tier !== last);
+            if (last) steps.push({ tier: last, count: counts[tiers.indexOf(last)] });
+            best = { steps, upload, pointsSpent: spent, pointsLeft: points - spent };
+        }
+    }
+    return best;
+}
+
+// How many of each tier (sorted by value, largest first) buy the most upload
+// within `room` and `budget` points. It tries every count of each tier but the
+// smallest, which then takes as many as fit, and skips any branch that can't
+// beat the best so far. Counts are capped by points, so it stays small.
+function fillRoom(tiers: BonusTier[], room: number, budget: number): number[] {
+    // The best upload per point from each tier onwards, to bound a branch.
+    const rateFrom = tiers.map((_, i) => Math.max(...tiers.slice(i).map((t) => t.value / t.points)));
+    const counts = tiers.map(() => 0);
+    let best = { counts: [...counts], upload: 0, points: 0 };
+
+    const search = (i: number, roomLeft: number, budgetLeft: number, upload: number, spent: number) => {
+        const tier = tiers[i];
+        const most = Math.min(Math.floor(roomLeft / tier.value), Math.floor(budgetLeft / tier.points));
+        if (i === tiers.length - 1) {
+            const total = upload + most * tier.value;
+            const totalSpent = spent + most * tier.points;
+            if (total > best.upload || (total === best.upload && totalSpent < best.points)) {
+                counts[i] = most;
+                best = { counts: [...counts], upload: total, points: totalSpent };
+                counts[i] = 0;
+            }
+            return;
+        }
+        for (let n = most; n >= 0; n--) {
+            const nextRoom = roomLeft - n * tier.value;
+            const nextBudget = budgetLeft - n * tier.points;
+            const nextUpload = upload + n * tier.value;
+            if (nextUpload + Math.min(nextRoom, nextBudget * rateFrom[i + 1]) < best.upload) continue;
+            counts[i] = n;
+            search(i + 1, nextRoom, nextBudget, nextUpload, spent + n * tier.points);
+        }
+        counts[i] = 0;
+    };
+    search(0, room, budget, 0, 0);
+    return best.counts;
+}
+
+/**
+ * The most upload the points can buy right now (bestPurchase). The result is
+ * upload, as the store sells it, not buffer. Null when the store has limits
+ * but the stats they depend on aren't known.
  */
 export function calculateRedeemableBonus(
     bonusPoints: number | null | undefined,
@@ -152,37 +290,11 @@ export function calculateRedeemableBonus(
         download?: number | null;
         buffer?: number | null;
     }
-): number {
+): number | null {
     if (bonusPoints == null || bonusPoints <= 0 || !target || !target.tiers || target.tiers.length === 0) {
         return 0;
     }
-
-    const limits = checkExchangeLimits(stats || {}, target.limits, bufferRatio);
-    if (limits.isBlocked) {
-        return 0;
-    }
-
-    // Greedily cash out the highest affordable tiers
-    const sortedTiers = [...target.tiers].sort((a, b) => b.points - a.points);
-    let pointsLeft = bonusPoints;
-    let redeemableBytes = 0;
-
-    for (const tier of sortedTiers) {
-        if (tier.points <= 0 || tier.value <= 0) continue;
-        const count = Math.floor(pointsLeft / tier.points);
-        if (count > 0) {
-            redeemableBytes += count * tier.value;
-            pointsLeft -= count * tier.points;
-        }
-    }
-
-    // Cap to remaining buffer headroom if a max_buffer limit is present. The
-    // headroom is buffer, and each byte of upload is worth 1 / bufferRatio of it.
-    if (limits.bufferHeadroom != null) {
-        redeemableBytes = Math.min(redeemableBytes, Math.round(limits.bufferHeadroom * bufferRatio));
-    }
-
-    return redeemableBytes;
+    return bestPurchase(bonusPoints, target, bufferRatio, stats)?.upload ?? null;
 }
 
 /**
