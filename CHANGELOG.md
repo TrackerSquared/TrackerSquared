@@ -5,11 +5,13 @@
 ### Added
 
 - **Trackers:** Added AnimeBytes
+- Custom date picker to tracker detail
 
 ### Changed
 
 - Fetching data is more resilient to bad data from trackers, less situations where failure occurs. If some data can be gathered it is. Currently issues just logged
 - Add jitter to tracker API calls, prevents all API calls from stacking up at once.
+- Bonus exchange rates card is now bonus store, combines the previous exchange rate and gate into one. Includes open/locked status, upload/download left before switches locked/unlocked, and each store limit as a progress bar
 
 ## [0.3.1] - 2026-11-27
 

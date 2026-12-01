@@ -1,18 +1,5 @@
 import type { BonusConversionTarget, BonusLimits, BonusTier } from "../types/tracker";
 import { bufferOf, uploadAsBuffer } from "./buffer.ts";
-import { bytesToString } from "./format.ts";
-
-export interface ExchangeLimitsResult {
-    isBlocked: boolean;
-    isBufferCapped: boolean;
-    bufferHeadroom: number | null;
-    bufferOverAmount: number | null;
-    isRatioBlocked: boolean;
-    isRatioAbove: boolean;
-    isUploadAbove: boolean;
-    currentRatio: number | null;
-    reason: string | null;
-}
 
 export interface NextTierProgress {
     nextTier: BonusTier;
@@ -54,72 +41,6 @@ export function calculateReserveBuffer(
     }
     const bestRate = getBestConversionRate(target);
     return Math.round(bonusPoints * bestRate);
-}
-
-/**
- * Evaluates exchange eligibility and limit headroom (e.g. LST 10 TiB buffer cap, Retroflix ratio+upload gate).
- * The buffer limit is on the site's buffer, so without a buffer in `stats` it's
- * worked out from upload and download at `bufferRatio`. Headroom is in buffer bytes.
- */
-export function checkExchangeLimits(
-    stats: {
-        upload?: number | null;
-        download?: number | null;
-        buffer?: number | null;
-    },
-    limits: BonusLimits | undefined,
-    bufferRatio: number
-): ExchangeLimitsResult {
-    const result: ExchangeLimitsResult = {
-        isBlocked: false,
-        isBufferCapped: false,
-        bufferHeadroom: null,
-        bufferOverAmount: null,
-        isRatioBlocked: false,
-        isRatioAbove: false,
-        isUploadAbove: false,
-        currentRatio: null,
-        reason: null,
-    };
-
-    if (!limits) {
-        return result;
-    }
-
-    const currentUpload = stats.upload ?? null;
-    const currentDownload = stats.download ?? null;
-    const currentBuffer = stats.buffer ?? bufferOf(currentUpload, currentDownload, bufferRatio);
-
-    // 1. Buffer Cap Evaluation (e.g. LST 10 TiB)
-    if (limits.max_buffer != null && currentBuffer != null) {
-        result.bufferHeadroom = Math.max(0, limits.max_buffer - currentBuffer);
-        result.bufferOverAmount = Math.max(0, currentBuffer - limits.max_buffer);
-        if (currentBuffer >= limits.max_buffer) {
-            result.isBufferCapped = true;
-            result.isBlocked = true;
-            result.reason = "Buffer limit reached (exchange locked)";
-        }
-    }
-
-    // 2. Compound Ratio + Upload Limit (e.g. Retroflix: ratio > 3.0 AND upload > 250 GiB)
-    if (limits.ratio_above != null && limits.upload_above != null && currentUpload != null) {
-        let ratio: number | null = null;
-        if (currentDownload != null) {
-            ratio = currentDownload === 0 ? (currentUpload > 0 ? Infinity : 0) : currentUpload / currentDownload;
-        }
-        result.currentRatio = ratio;
-
-        result.isRatioAbove = ratio != null && ratio > limits.ratio_above;
-        result.isUploadAbove = currentUpload > limits.upload_above;
-
-        if (result.isRatioAbove && result.isUploadAbove) {
-            result.isRatioBlocked = true;
-            result.isBlocked = true;
-            result.reason = `Ineligible: Ratio > ${limits.ratio_above} and Upload > ${bytesToString(limits.upload_above)}`;
-        }
-    }
-
-    return result;
 }
 
 /**
@@ -229,6 +150,37 @@ export function storeStatus(limits: BonusLimits | undefined, bufferRatio: number
     const unknown = gates.some((g) => g.room == null);
     const room = unknown ? null : Math.min(...gates.map((g) => g.room as number));
     return { state: locked ? "locked" : unknown ? "unknown" : "open", room, gates };
+}
+
+/**
+ * How much more download would reopen the store: 0 when it's already open,
+ * null when the stats the limits need aren't known. Download only lowers ratio and buffer,
+ * so every limit locking the store has to be brought back under.
+ * - Ratio + upload gate: open again once ratio <= ratio_above.
+ * - Buffer limit: open again once buffer < max_buffer. Download takes buffer
+ *   down byte for byte.
+ */
+export function downloadToReopen(
+    limits: BonusLimits | undefined,
+    bufferRatio: number,
+    stats: StoreStats = {}
+): number | null {
+    const upload = stats.upload ?? null;
+    const download = stats.download ?? null;
+    const buffer = stats.buffer ?? bufferOf(upload, download, bufferRatio);
+    const status = storeStatus(limits, bufferRatio, { upload, download, buffer });
+    if (status.state === "unknown") return null;
+
+    let needed = 0;
+    for (const gate of status.gates) {
+        if (!gate.blocking) continue;
+        if (gate.kind === "buffer") {
+            needed = Math.max(needed, (buffer as number) - gate.limit + 1);
+        } else {
+            needed = Math.max(needed, Math.ceil((upload as number) / gate.ratioLimit) - (download as number));
+        }
+    }
+    return needed;
 }
 
 export interface PurchaseStep {

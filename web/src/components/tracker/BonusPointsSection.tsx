@@ -1,21 +1,20 @@
 import { useMemo } from "react";
 import type { Tracker, TrackerStats } from "../../types/tracker";
 import { useSettings } from "../../context/SettingsContext";
-import { bytesToString, formatRatio } from "../../utils/format";
+import { bytesToString } from "../../utils/format";
 import {
-  checkExchangeLimits,
   calculateReserveBuffer,
-  calculateRedeemableBonus,
+  planPurchase,
+  storeStatus,
+  downloadToReopen,
   calculateTokensConversion,
   getNextTierProgress,
 } from "../../utils/bonusConversion";
 import { uploadAsBuffer } from "../../utils/buffer";
-import { BonusTierDrawerCard } from "./BonusTierDrawerCard";
+import { BonusTierDrawerCard, StoreStatePill } from "./BonusTierDrawerCard";
 import { StatSectionHeading } from "./StatSectionHeading";
 import { selectableClass, selectableProps, type ChartSelection } from "./selectable";
 import { TONE_CHIP, TONE_ICON } from "./tones";
-import { metricColor } from "../../utils/metricColors";
-import { toneStyle } from "../../utils/theme";
 
 export interface BonusPointsSectionProps {
   tracker: Tracker;
@@ -66,8 +65,6 @@ export function BonusPointsSection({
   const uploadConversion = conversion?.upload;
   const tokensConversion = conversion?.tokens;
 
-  const { text: currentRatioStr } = formatRatio(currentUpload, currentDownload);
-
   // Daily earning velocity from stats delta
   const dailyEarning = useMemo(() => {
     if (!stats || !stats.start || !stats.end) return null;
@@ -89,33 +86,23 @@ export function BonusPointsSection({
 
     const reserveBuffer = calculateReserveBuffer(currentBonus, uploadConversion);
 
-    const limitsCheck = checkExchangeLimits(
-      {
-        upload: currentUpload,
-        download: currentDownload,
-        buffer: currentBufferBytes,
-      },
-      uploadConversion.limits,
-      bufferRatio
-    );
-
-    const redeemableBytes = calculateRedeemableBonus(
-      currentBonus,
-      uploadConversion,
-      bufferRatio,
-      {
-        upload: currentUpload,
-        download: currentDownload,
-        buffer: currentBufferBytes,
-      }
-    );
+    // The Redeemable card and the store card share one status and plan.
+    const storeStats = { upload: currentUpload, download: currentDownload, buffer: currentBufferBytes };
+    const status = storeStatus(uploadConversion.limits, bufferRatio, storeStats);
+    const plan = planPurchase(currentBonus, uploadConversion, bufferRatio, storeStats);
+    const store = {
+      status,
+      plan,
+      reopenNow: downloadToReopen(uploadConversion.limits, bufferRatio, storeStats),
+    };
 
     const nextTier = getNextTierProgress(currentBonus, uploadConversion);
 
     return {
       reserveBuffer,
-      limitsCheck,
-      redeemableBytes,
+      status,
+      plan,
+      store,
       nextTier,
     };
   }, [uploadConversion, currentBonus, currentBufferBytes, currentUpload, currentDownload, bufferRatio]);
@@ -225,12 +212,6 @@ export function BonusPointsSection({
                     </span>
                   )}
                 </div>
-                {uploadConversion.note && (
-                  <p className="text-2xs text-fg-muted mt-1.5 pl-0.5 leading-normal flex items-start gap-1">
-                    <span className="text-fg-subtle shrink-0 mt-0.5">ℹ</span>
-                    <span className="break-words">{uploadConversion.note}</span>
-                  </p>
-                )}
               </div>
             </div>
 
@@ -253,20 +234,12 @@ export function BonusPointsSection({
                     Redeemable Now
                   </span>
                 </div>
-                <span
-                  className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-2xs font-semibold shrink-0 ${
-                    uploadData.limitsCheck.isBlocked
-                      ? "bg-danger-soft text-danger-strong ring-1 ring-danger/20"
-                      : "bg-success-soft text-success-strong ring-1 ring-success/20"
-                  }`}
-                >
-                  {uploadData.limitsCheck.isBlocked ? "Capped" : "Liquid"}
-                </span>
+                <StoreStatePill state={uploadData.status.state} />
               </div>
 
               <div className="flex items-baseline justify-between gap-2 pl-0.5">
                 <span className="text-base sm:text-lg font-black text-fg tracking-tight leading-none">
-                  {uploadData.redeemableBytes != null ? bytesToString(uploadData.redeemableBytes, settings.unitSystem) : "—"}
+                  {uploadData.plan != null ? bytesToString(uploadData.plan.upload, settings.unitSystem) : "—"}
                 </span>
               </div>
             </div>
@@ -321,112 +294,8 @@ export function BonusPointsSection({
             target={uploadConversion}
             targetType="upload"
             dailyBonus={dailyEarning?.dailyBonus}
+            store={uploadData.store}
           />
-
-          {/* Limit Progress / Status Cards (if rules exist) */}
-          {uploadConversion.limits && (
-            <div className="bg-surface hover:bg-raised rounded-xl border border-line hover:border-line-emphasis p-4 shadow-xs hover:shadow-md transition-all">
-              {/* Max Buffer Limit (e.g. LST 10 TiB) */}
-              {uploadConversion.limits.max_buffer != null && (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
-                    <div className="flex items-center gap-1.5 font-bold text-fg-secondary">
-                      <span>BON Store Buffer Limit</span>
-                      <span className="font-mono text-fg-subtle font-normal">
-                        ({bytesToString(uploadConversion.limits.max_buffer, settings.unitSystem)} cap)
-                      </span>
-                    </div>
-                    <span
-                      className={`font-semibold px-2 py-0.5 rounded-md text-2xs ${
-                        uploadData.limitsCheck.isBufferCapped
-                          ? "bg-danger-soft text-danger-strong"
-                          : "bg-accent-soft text-accent-strong"
-                      }`}
-                    >
-                      {uploadData.limitsCheck.isBufferCapped
-                        ? `Above Buffer Limit (+${bytesToString(uploadData.limitsCheck.bufferOverAmount ?? 0, settings.unitSystem)})`
-                        : `Until Buffer Limit: ${bytesToString(uploadData.limitsCheck.bufferHeadroom ?? 0, settings.unitSystem)}`}
-                    </span>
-                  </div>
-                  {/* Headroom Progress Bar */}
-                  <div className="w-full bg-track h-2 rounded-full overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all duration-300 ${
-                        uploadData.limitsCheck.isBufferCapped ? "bg-danger" : "bg-tone"
-                      }`}
-                      style={{
-                        ...toneStyle(metricColor("buffer")),
-                        width: `${Math.min(
-                          100,
-                          Math.max(
-                            0,
-                            ((currentBufferBytes ?? 0) / uploadConversion.limits.max_buffer) * 100
-                          )
-                        )}%`,
-                      }}
-                    />
-                  </div>
-                  <p className="text-2xs text-fg-muted leading-tight">
-                    {uploadConversion.note
-                      ? uploadConversion.note
-                      : uploadData.limitsCheck.isBufferCapped
-                      ? "You already have enough buffer. Upload exchange items in the store cannot be purchased until buffer drops below the limit."
-                      : `Upload credit purchases in the store are permitted until your buffer reaches the ${bytesToString(
-                          uploadConversion.limits.max_buffer,
-                          settings.unitSystem
-                        )} limit.`}
-                  </p>
-                </div>
-              )}
-
-              {/* Ratio + Upload Gate (e.g. Retroflix: ratio > 3.0 & upload > 250 GiB) */}
-              {uploadConversion.limits.ratio_above != null && uploadConversion.limits.upload_above != null && (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-fg-secondary">
-                      Bonus Exchange Eligibility Gate
-                    </span>
-                    <span
-                      className={`font-semibold px-2 py-0.5 rounded-md text-2xs ${
-                        uploadData.limitsCheck.isRatioBlocked
-                          ? "bg-danger-soft text-danger-strong"
-                          : "bg-success-soft text-success-strong"
-                      }`}
-                    >
-                      {uploadData.limitsCheck.isRatioBlocked ? "Exchange Locked" : "Eligible for Exchange"}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-fg-muted">
-                    <div className="flex items-center justify-between bg-well px-2.5 py-1.5 rounded-lg border border-line">
-                      <span>Ratio Threshold (&gt; {uploadConversion.limits.ratio_above}):</span>
-                      <span className={`font-bold ${uploadData.limitsCheck.isRatioAbove ? "text-warning-fg" : "text-success-fg"}`}>
-                        {currentRatioStr} {uploadData.limitsCheck.isRatioAbove ? "(Met)" : "(Below)"}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between bg-well px-2.5 py-1.5 rounded-lg border border-line">
-                      <span>Upload Threshold (&gt; {bytesToString(uploadConversion.limits.upload_above, settings.unitSystem)}):</span>
-                      <span className={`font-bold ${uploadData.limitsCheck.isUploadAbove ? "text-warning-fg" : "text-success-fg"}`}>
-                        {currentUpload != null ? bytesToString(currentUpload, settings.unitSystem) : "—"} {uploadData.limitsCheck.isUploadAbove ? "(Met)" : "(Below)"}
-                      </span>
-                    </div>
-                  </div>
-                  <p className="text-2xs text-fg-muted leading-tight">
-                    {uploadConversion.note
-                      ? uploadConversion.note
-                      : uploadData.limitsCheck.isRatioBlocked
-                      ? `Bonus exchange is disabled when ratio exceeds ${uploadConversion.limits.ratio_above} AND total upload exceeds ${bytesToString(
-                          uploadConversion.limits.upload_above,
-                          settings.unitSystem
-                        )}.`
-                      : `Both ratio (>${uploadConversion.limits.ratio_above}) and upload (>${bytesToString(
-                          uploadConversion.limits.upload_above,
-                          settings.unitSystem
-                        )}) thresholds must be concurrently exceeded before bonus exchange locks.`}
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
         </div>
       )}
 

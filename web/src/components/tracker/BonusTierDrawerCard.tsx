@@ -1,7 +1,9 @@
 import { useState } from "react";
 import type { BonusConversionTarget } from "../../types/tracker";
 import { useSettings } from "../../context/SettingsContext";
-import { calculateTierBreakdowns } from "../../utils/bonusTierCalculator";
+import { calculateTierBreakdowns, type CalculatedTier } from "../../utils/bonusTierCalculator";
+import type { PurchasePlan, StoreGate, StoreState, StoreStatus } from "../../utils/bonusConversion";
+import { bytesToString } from "../../utils/format";
 import { CheckIcon, ChevronDownIcon } from "../ui/icons";
 
 interface BonusTierDrawerCardProps {
@@ -9,6 +11,32 @@ interface BonusTierDrawerCardProps {
   target?: BonusConversionTarget;
   targetType: "upload" | "tokens";
   dailyBonus?: number | null;
+  // Whether the store sells upload now and what to buy. Tokens have neither.
+  store?: StoreInfo;
+}
+
+interface StoreInfo {
+  status: StoreStatus;
+  plan: PurchasePlan | null;
+  // Download that would reopen the store; null when it isn't known.
+  reopenNow: number | null;
+}
+
+const PILL: Record<StoreState, { label: string; className: string }> = {
+  unlimited: { label: "Open", className: "bg-success-soft text-success-strong ring-success-line" },
+  open: { label: "Open", className: "bg-success-soft text-success-strong ring-success-line" },
+  locked: { label: "Locked", className: "bg-danger-soft text-danger-strong ring-danger-line" },
+  unknown: { label: "Unknown", className: "bg-muted text-fg-muted ring-line" },
+};
+
+// Whether the store sells upload right now, in the same words wherever it shows.
+export function StoreStatePill({ state }: { state: StoreState }) {
+  const { label, className } = PILL[state];
+  return (
+    <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-2xs font-semibold shrink-0 ring-1 ${className}`}>
+      {label}
+    </span>
+  );
 }
 
 // Drawn in the --tone around it: the bonus points colour in BonusPointsSection.
@@ -17,8 +45,15 @@ export function BonusTierDrawerCard({
   target,
   targetType,
   dailyBonus,
+  store,
 }: BonusTierDrawerCardProps) {
   const { settings } = useSettings();
+  // A store with no limits shows just as it would without them.
+  const limited = store != null && store.status.state !== "unlimited" ? store : null;
+  const locked = limited?.status.state === "locked";
+  // Nothing can be bought while the store is locked, so no tier counts as affordable.
+  const buyable = (tier: CalculatedTier) => tier.isUnlocked && !locked;
+  const next = (tier: CalculatedTier) => tier.isNextTarget && !locked;
 
   // Multi-tier starts closed no matter what
   const [isExpanded, setIsExpanded] = useState<boolean>(false);
@@ -56,8 +91,9 @@ export function BonusTierDrawerCard({
               </svg>
             </div>
             <h3 className="text-xs font-bold text-fg-muted uppercase tracking-wider">
-              Bonus Exchange Rate
+              Bonus Store
             </h3>
+            {limited && <StoreStatePill state={limited.status.state} />}
           </div>
           <div className="text-xs text-fg-muted font-medium">
             <span>Rate: </span>
@@ -101,7 +137,9 @@ export function BonusTierDrawerCard({
                 Purchasable Balance
               </span>
               <div>
-                {singleTier.isUnlocked ? (
+                {locked ? (
+                  <LockedChip />
+                ) : singleTier.isUnlocked ? (
                   <div className="space-y-0.5">
                     <span className="inline-flex items-center gap-1 text-xs font-bold text-success-strong bg-success-soft px-2 py-0.5 rounded-md ring-1 ring-success/20">
                       <span>{singleTier.timesHit}x Affordable</span>
@@ -161,6 +199,7 @@ export function BonusTierDrawerCard({
             </div>
           </div>
         </div>
+        {limited && <StoreDetails store={limited} showLimits />}
       </div>
     );
   }
@@ -191,8 +230,9 @@ export function BonusTierDrawerCard({
             </svg>
           </div>
           <h3 className="text-xs font-bold text-fg-muted uppercase tracking-wider">
-            Bonus Exchange Rates
+            Bonus Store
           </h3>
+          {limited && <StoreStatePill state={limited.status.state} />}
         </div>
 
         {/* Right: Best Rate & Simple Chevron Arrow */}
@@ -235,14 +275,14 @@ export function BonusTierDrawerCard({
                     {/* Dot icon */}
                     <div
                       className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-transform group-hover/dot:scale-115 ${
-                        tier.isUnlocked
+                        buyable(tier)
                           ? "bg-success text-on-solid shadow-xs"
-                          : tier.isNextTarget
+                          : next(tier)
                           ? "bg-tone text-on-solid ring-2 ring-tone/30 shadow-2xs"
                           : "bg-raised text-fg-subtle border-2 border-line-emphasis"
                       }`}
                     >
-                      {tier.isUnlocked ? (
+                      {buyable(tier) ? (
                         <CheckIcon className="w-3.5 h-3.5" strokeWidth={3} />
                       ) : (
                         tier.tierIndex
@@ -257,7 +297,7 @@ export function BonusTierDrawerCard({
                       <span className="text-2xs font-medium text-fg-subtle whitespace-nowrap">
                         {tier.points >= 1000 ? `${(tier.points / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 })}k` : tier.points} BP
                       </span>
-                      {tier.isNextTarget && (
+                      {next(tier) && (
                         <span className="text-3xs font-bold text-tone-fg whitespace-nowrap mt-0.5">
                           {tier.neededPoints.toLocaleString()} needed
                         </span>
@@ -267,6 +307,7 @@ export function BonusTierDrawerCard({
                 );
               })}
             </div>
+            {limited && <StoreDetails store={limited} />}
           </div>
         </div>
       </div>
@@ -299,14 +340,14 @@ export function BonusTierDrawerCard({
                     {/* Dot on the vertical line */}
                     <div
                       className={`absolute -left-7 sm:-left-9 top-3.5 w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center text-xs font-bold z-10 transition-all duration-200 ${
-                        tier.isUnlocked
+                        buyable(tier)
                           ? "bg-success text-on-solid shadow-xs"
-                          : tier.isNextTarget
+                          : next(tier)
                           ? "bg-tone text-on-solid ring-2 ring-tone/30 shadow-2xs"
                           : "bg-raised text-fg-subtle border-2 border-line-emphasis"
                       }`}
                     >
-                      {tier.isUnlocked ? (
+                      {buyable(tier) ? (
                         <CheckIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={3} />
                       ) : (
                         tier.tierIndex
@@ -360,7 +401,9 @@ export function BonusTierDrawerCard({
                           Purchasable Balance
                         </span>
                         <div>
-                          {tier.isUnlocked ? (
+                          {locked ? (
+                            <LockedChip />
+                          ) : tier.isUnlocked ? (
                             <div className="space-y-0.5">
                               <span className="inline-flex items-center gap-1 text-xs font-bold text-success-strong bg-success-soft px-2 py-0.5 rounded-md ring-1 ring-success/20">
                                 <span>{tier.timesHit}x Affordable</span>
@@ -422,8 +465,171 @@ export function BonusTierDrawerCard({
                 );
               })}
             </div>
+            {limited && <StoreDetails store={limited} showLimits />}
           </div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+function LockedChip() {
+  return (
+    <span className="inline-flex items-center text-xs font-semibold text-danger-strong bg-danger-soft px-2 py-0.5 rounded-md">
+      Store locked
+    </span>
+  );
+}
+
+// Under the tiers: one quiet line on where the store stands and, when the
+// card is open, the best buy and each limit.
+function StoreDetails({ store, showLimits = false }: { store: StoreInfo; showLimits?: boolean }) {
+  const { settings } = useSettings();
+  const bytes = (n: number) => bytesToString(n, settings.unitSystem);
+  const { status } = store;
+  const locked = status.state === "locked";
+  const amount = (n: number | null) => <span className="font-semibold text-fg">{n != null ? bytes(n) : "—"}</span>;
+
+  return (
+    <div className="pt-3 mt-1 border-t border-line-strong space-y-3 text-xs">
+      {/* Locked: how much download reopens it. Open: how much upload until it locks. */}
+      <p className="text-fg-muted">
+        {locked ? (
+          <>Download {amount(store.reopenNow)} to reopen the store</>
+        ) : (
+          <>{amount(status.room)} upload until the store locks</>
+        )}
+      </p>
+      {showLimits && !locked && <BestBuy plan={store.plan} bytes={bytes} />}
+      {showLimits &&
+        status.gates.map((gate) => <GateBars key={gate.kind} gate={gate} locked={locked} bytes={bytes} />)}
+    </div>
+  );
+}
+
+const shortPoints = (n: number) =>
+  n >= 1000 ? `${(n / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 })}k` : Math.floor(n).toLocaleString();
+
+function BestBuy({ plan, bytes }: { plan: PurchasePlan | null; bytes: (n: number) => string }) {
+  return (
+    <div className="space-y-1.5">
+      <span className="text-3xs font-bold uppercase tracking-wider text-fg-subtle block">Best Buy</span>
+      {plan == null ? (
+        <p className="font-bold text-fg">—</p>
+      ) : plan.steps.length === 0 ? (
+        <p className="text-fg-muted">Not enough points for the smallest tier</p>
+      ) : (
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {plan.steps.map((step, i) => (
+            <span
+              key={i}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold bg-tone-soft text-tone-fg ring-1 ring-tone-line"
+            >
+              {i === 0 && <span aria-hidden>★</span>}
+              {step.count.toLocaleString()} × {bytes(step.tier.value)}
+              <span className="font-medium opacity-75">· {shortPoints(step.count * step.tier.points)} BP</span>
+            </span>
+          ))}
+          <span className="text-fg-muted">
+            → <span className="font-bold text-fg">{bytes(plan.upload)}</span> for {Math.floor(plan.pointsSpent).toLocaleString()} BP
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function GateBars({ gate, locked, bytes }: { gate: StoreGate; locked: boolean; bytes: (n: number) => string }) {
+  // A bar over its limit is red once the store is locked, amber while
+  // another condition still keeps it open.
+  const overTone = locked ? "bg-danger" : "bg-warning";
+  const heading = (rule: string) => (
+    <span className="text-3xs font-bold uppercase tracking-wider text-fg-subtle block">
+      Store Limits <span className="font-medium normal-case tracking-normal">· {rule}</span>
+    </span>
+  );
+
+  if (gate.kind === "buffer") {
+    const { buffer, limit } = gate;
+    return (
+      <div className="space-y-1.5">
+        {heading(`locks at ${bytes(limit)} of buffer`)}
+        <LimitBar
+          label="Buffer"
+          current={buffer}
+          limit={limit}
+          value={buffer != null ? `${bytes(buffer)} of ${bytes(limit)}` : "—"}
+          note={gate.blocking && buffer != null ? `${bytes(buffer - limit)} over` : null}
+          over={gate.blocking}
+          overTone={overTone}
+        />
+      </div>
+    );
+  }
+
+  const { ratio, upload, ratioLimit, uploadLimit } = gate;
+  return (
+    <div className="space-y-1.5">
+      {heading("locks when both are over")}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
+        <LimitBar
+          label="Ratio"
+          current={ratio}
+          limit={ratioLimit}
+          value={ratio == null ? "—" : `${Number.isFinite(ratio) ? ratio.toFixed(2) : "∞"} of ${ratioLimit.toFixed(2)}`}
+          overTone={overTone}
+        />
+        <LimitBar
+          label="Upload"
+          current={upload}
+          limit={uploadLimit}
+          value={upload != null ? `${bytes(upload)} of ${bytes(uploadLimit)}` : "—"}
+          overTone={overTone}
+        />
+      </div>
+    </div>
+  );
+}
+
+// The progression card's label / bar / caption, for one limit.
+function LimitBar({
+  label,
+  current,
+  limit,
+  value,
+  note = null,
+  over = current != null && current > limit,
+  overTone,
+}: {
+  label: string;
+  current: number | null;
+  limit: number;
+  value: string;
+  note?: string | null;
+  // Past the point where this limit counts against the store.
+  over?: boolean;
+  overTone: string;
+}) {
+  const pct = current != null ? (current / limit) * 100 : null;
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center justify-between">
+        <span className="text-fg-muted font-medium">{label}</span>
+        <span className="font-bold text-fg">
+          {pct == null ? "—" : Number.isFinite(pct) ? `${Math.round(pct)}%` : "Over"}
+        </span>
+      </div>
+      <div className="w-full bg-muted h-2 rounded-full overflow-hidden">
+        {pct != null && (
+          <div
+            className={`h-full rounded-full transition-all duration-300 ${over ? overTone : "bg-tone"}`}
+            style={{ width: `${Math.min(100, pct)}%` }}
+          />
+        )}
+      </div>
+      <div className="flex items-center justify-between text-2xs text-fg-muted">
+        <span>{value}</span>
+        {note && <span className="font-semibold">{note}</span>}
       </div>
     </div>
   );

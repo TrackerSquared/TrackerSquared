@@ -7,6 +7,7 @@ import {
     calculateRedeemableBonus,
     planPurchase,
     storeStatus,
+    downloadToReopen,
     calculateTokensConversion,
     getNextTierProgress,
 } from "./bonusConversion.ts";
@@ -150,6 +151,33 @@ describe("bonusConversion utility engine", () => {
         it("is unlimited with no limits, whatever the stats", () => {
             assert.deepEqual(storeStatus(undefined, MAM_RATIO), { state: "unlimited", room: Infinity, gates: [] });
             assert.equal(storeStatus({}, MAM_RATIO, { upload: null }).state, "unlimited");
+        });
+    });
+
+    describe("downloadToReopen", () => {
+        it("is 0 while the store is open, or with no limits", () => {
+            assert.equal(downloadToReopen(lstTarget.limits, LST_RATIO, { buffer: 8 * TiB }), 0);
+            assert.equal(downloadToReopen(undefined, MAM_RATIO), 0);
+        });
+
+        it("is the LST buffer over the limit, plus a byte to get under it", () => {
+            const buffer = 11 * TiB;
+            const needed = downloadToReopen(lstTarget.limits, LST_RATIO, { buffer });
+            assert.equal(needed, TiB + 1);
+            assert.equal(storeStatus(lstTarget.limits, LST_RATIO, { buffer: buffer - (needed ?? 0) }).state, "open");
+        });
+
+        it("brings the Retroflix ratio back to the limit", () => {
+            // 300 GiB at ratio 4: 100 GiB of download brings it to 3.
+            const stats = { upload: 300 * GiB, download: 75 * GiB };
+            const needed = downloadToReopen(rfTarget.limits, RF_RATIO, stats);
+            assert.equal(needed, 25 * GiB);
+            assert.equal(storeStatus(rfTarget.limits, RF_RATIO, { ...stats, download: stats.download + (needed ?? 0) }).state, "open");
+        });
+
+        it("is unknown when the stats a limit needs aren't known", () => {
+            assert.equal(downloadToReopen(rfTarget.limits, RF_RATIO, { upload: TiB }), null);
+            assert.equal(downloadToReopen(lstTarget.limits, LST_RATIO), null);
         });
     });
 

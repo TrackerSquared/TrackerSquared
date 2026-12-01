@@ -118,6 +118,11 @@ export default defineConfig({
     },
   },
   server: {
+    // Listen on every interface so the dev server is reachable over Tailscale.
+    host: true,
+    // Full MagicDNS names (machine.tailnet.ts.net). For the short machine name,
+    // set __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS in your shell (Vite reads it).
+    allowedHosts: ['.ts.net'],
     port: 5173,
     proxy: {
       '/api': {
