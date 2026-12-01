@@ -94,15 +94,21 @@ export async function getTracker(slug: string): Promise<Tracker> {
     }
 }
 
-// Takes the tracker's slug or its slug: the server resolves either.
+// Takes the tracker's slug or its slug: the server resolves either. A `from`
+// replaces the range, running to `to`, or to now without one.
 export async function getTrackerWithStats(
     idOrSlug: number | string,
-    { range = "1w" }: { range?: QueryRange } = {}
+    { range = "1w", from, to }: { range?: QueryRange; from?: Date; to?: Date | null } = {}
 ): Promise<TrackerWithStats> {
     const normalizedRange = normalizeQueryRange(range);
     try {
         const params: Record<string, string> = { include_stats: "true" };
-        if (normalizedRange) params.range = normalizedRange;
+        if (from) {
+            params.from = from.toISOString();
+            if (to) params.to = to.toISOString();
+        } else if (normalizedRange) {
+            params.range = normalizedRange;
+        }
         const { data } = await api.get<TrackerWithStatsDTO>(`/trackers/${encodeURIComponent(idOrSlug)}`, { params });
         return parseTrackerWithStats(data);
     } catch (error) {

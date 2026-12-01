@@ -21,7 +21,7 @@ import { getAuthStatus, getMe } from "./auth";
 import { listApiKeys, listKeyScopes } from "./apiKeys";
 import { getJoinable, getPathwaysStatus, getPathwayTracker, getPathwayTrackers, getRoutesTo } from "./pathways";
 import { presetRangeStart } from "../utils/ranges";
-import { trackerChartWindow } from "../utils/trackerChart";
+import { isCustomRange, trackerChartWindow, type TrackerWindow } from "../utils/trackerChart";
 
 /**
  * Every query the app runs: its key, its fetch, and how long its data stays
@@ -54,17 +54,17 @@ export const queries = {
     },
 
     tracker: {
-        stats: (slug: string, range: QueryRange) =>
+        stats: (slug: string, trackerWindow: TrackerWindow) =>
             queryOptions({
-                queryKey: queryKeys.tracker.stats(slug, range),
-                queryFn: () => getTrackerWithStats(slug, { range }),
+                queryKey: queryKeys.tracker.stats(slug, trackerWindow),
+                queryFn: () => getTrackerWithStats(slug, isCustomRange(trackerWindow) ? trackerWindow : { range: trackerWindow }),
                 retry: retryUnlessNotFound,
             }),
         // The window ends when the fetch runs, so a refetch moves it up to now.
-        data: (slug: string, range: QueryRange, resolution: Resolution = "auto") =>
+        data: (slug: string, trackerWindow: TrackerWindow, resolution: Resolution = "auto") =>
             queryOptions({
-                queryKey: queryKeys.tracker.data(slug, range, resolution),
-                queryFn: () => getTrackerData(slug, { resolution, ...trackerChartWindow(range, new Date()) }),
+                queryKey: queryKeys.tracker.data(slug, trackerWindow, resolution),
+                queryFn: () => getTrackerData(slug, { resolution, ...trackerChartWindow(trackerWindow, new Date()) }),
             }),
         sources: (slug: string) => queryOptions({ queryKey: queryKeys.tracker.sources(slug), queryFn: () => getSources(slug) }),
         actions: (slug: string) => queryOptions({ queryKey: queryKeys.tracker.actions(slug), queryFn: () => getTrackerActions(slug) }),

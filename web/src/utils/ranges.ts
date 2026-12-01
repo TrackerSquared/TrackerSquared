@@ -1,6 +1,6 @@
 import type { QueryRange } from "../types/tracker";
 import type { DashboardRangeOption } from "../types/settings";
-import { oneOfParam, type ParamCodec } from "./viewState.ts";
+import { dateTimeParam, oneOfParam, optionalParam, type ParamCodec } from "./viewState.ts";
 
 export interface RangePreset {
   value: QueryRange;
@@ -87,3 +87,23 @@ export const analyticsRangeParam: ParamCodec<QueryRange> = oneOfParam(["1d", "1w
 
 // The tracker page's ranges as a URL param.
 export const trackerRangeParam: ParamCodec<QueryRange> = oneOfParam(TRACKER_RANGE_PRESETS.map((p) => p.value));
+
+// One end of a custom range in the URL, e.g. ?from=2026-11-02T08:30, or null
+// when unset. A custom range replaces the preset ?range=.
+export const rangeBoundParam: ParamCodec<Date | null> = optionalParam(dateTimeParam);
+
+// A short label for a custom range, e.g. "3 Oct – 1 Nov", or "3 Oct – now"
+// without an end. The year shows only when it isn't this year; a range within
+// one day shows its times.
+export function customRangeLabel(from: Date, to: Date | null | undefined, now = new Date()): string {
+  const day = (d: Date) =>
+    d.toLocaleDateString(undefined, {
+      day: "numeric",
+      month: "short",
+      ...(d.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}),
+    });
+  const time = (d: Date) => d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  const end = to ?? now;
+  if (from.toDateString() === end.toDateString()) return `${day(from)}, ${time(from)}–${to ? time(to) : "now"}`;
+  return `${day(from)} – ${to ? day(to) : "now"}`;
+}

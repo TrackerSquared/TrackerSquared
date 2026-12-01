@@ -29,6 +29,10 @@ export function CheckIcon(p: IconProps) {
 export function XIcon(p: IconProps) {
     return <Outline {...p} d="M6 18 18 6M6 6l12 12" />;
 }
+// A calendar page: picks a custom date range.
+export function CalendarIcon(p: IconProps) {
+    return <Outline {...p} d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 9v7.5" />;
+}
 export function ChevronDownIcon(p: IconProps) {
     return <Outline {...p} d="m19.5 8.25-7.5 7.5-7.5-7.5" />;
 }

@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { DAY_MS, normalizeQueryRange, presetRangeDays, presetRangeStart, rangeFromSetting, rangeLabel, rangePresetsWithDefault } from "./ranges.ts";
+import { DAY_MS, normalizeQueryRange, presetRangeDays, presetRangeStart, rangeFromSetting, rangeLabel, rangePresetsWithDefault, customRangeLabel } from "./ranges.ts";
 
 describe("normalizeQueryRange", () => {
   it("maps aliases onto API values", () => {
@@ -81,4 +81,23 @@ describe("presetRangeStart", () => {
     assert.equal(presetRangeStart("all", now), undefined);
     assert.equal(presetRangeStart("", now), undefined);
   });
+});
+
+describe("customRangeLabel", () => {
+    const now = new Date(2026, 11, 1, 12, 0);
+
+    it("ends in now without an end", () => {
+        assert.match(customRangeLabel(new Date(2026, 10, 3), null, now), / – now$/);
+    });
+
+    it("shows times for a range within one day", () => {
+        const label = customRangeLabel(new Date(2026, 10, 3, 8, 30), new Date(2026, 10, 3, 17, 45), now);
+        assert.match(label, /,.*–/);
+        assert.doesNotMatch(label, / – /);
+    });
+
+    it("shows the year only when it isn't this year", () => {
+        assert.match(customRangeLabel(new Date(2025, 10, 3), new Date(2025, 10, 9), now), /2025/);
+        assert.doesNotMatch(customRangeLabel(new Date(2026, 10, 3), new Date(2026, 10, 9), now), /2026/);
+    });
 });

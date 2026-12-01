@@ -27,3 +27,17 @@ describe("trackerChartWindow", () => {
         assert.deepEqual(trackerChartWindow("all", now), { from: new Date("2026-01-08T12:00:00Z"), to: now });
     });
 });
+
+describe("trackerChartWindow with a custom range", () => {
+    const now = new Date("2026-01-15T12:00:00Z");
+    const from = new Date("2025-11-02T08:30:00Z");
+
+    it("runs from the start to the end", () => {
+        const to = new Date("2025-11-20T18:00:00Z");
+        assert.deepEqual(trackerChartWindow({ from, to }, now), { from, to });
+    });
+
+    it("runs to now without an end", () => {
+        assert.deepEqual(trackerChartWindow({ from, to: null }, now), { from, to: now });
+    });
+});

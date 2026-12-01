@@ -15,10 +15,10 @@ import { HistoricalTrendsTab } from "../components/analytics/HistoricalTrendsTab
 import { ProgressionTimelineTab } from "../components/analytics/timeline/ProgressionTimelineTab";
 import { useSettings } from "../context/SettingsContext";
 import { WidgetErrorBoundary } from "../components/common/WidgetErrorBoundary";
-import { analyticsRangeParam, rangeFromSetting } from "../utils/ranges";
+import { analyticsRangeParam, rangeBoundParam, rangeFromSetting } from "../utils/ranges";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useUrlState } from "../hooks/useUrlState";
-import { dateTimeParam, oneOfParam, optionalParam } from "../utils/viewState";
+import { oneOfParam } from "../utils/viewState";
 import { ANALYTICS_TAB_PARAMS } from "../components/analytics/tabParams";
 import { ErrorBanner } from "../components/ui/ErrorBanner"
 import { Card } from "../components/ui/Card";
@@ -30,7 +30,6 @@ import { Link } from "react-router-dom";
 
 const TAB_PARAM = oneOfParam<AnalyticsTab>(["portfolio", "comparative", "efficiency", "defense", "trends", "timeline"]);
 // A custom range has no end until one is chosen; null leaves it out.
-const BOUND_PARAM = optionalParam(dateTimeParam);
 
 export function Analytics() {
     const { settings } = useSettings();
@@ -40,8 +39,8 @@ export function Analytics() {
     // ?from=&to= and replaces the preset range.
     const [activeTab, setActiveTab] = useUrlState("tab", TAB_PARAM, "portfolio", { history: "push" });
     const [presetRange, setPresetRange] = useUrlState("range", analyticsRangeParam, defaultRange);
-    const [fromParam, setFrom] = useUrlState("from", BOUND_PARAM, null);
-    const [toParam, setTo] = useUrlState("to", BOUND_PARAM, null);
+    const [fromParam, setFrom] = useUrlState("from", rangeBoundParam, null);
+    const [toParam, setTo] = useUrlState("to", rangeBoundParam, null);
     const customFrom = fromParam ?? undefined;
     const customTo = fromParam ? toParam ?? undefined : undefined;
     const range: QueryRange = customFrom ? "" : presetRange;

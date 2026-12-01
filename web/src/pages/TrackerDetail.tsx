@@ -34,7 +34,9 @@ import {
 import { MetricToggle } from "../components/dashboard/MetricToggle"
 import { RangePills } from "../components/common/RangePills"
 import { ErrorBanner } from "../components/ui/ErrorBanner"
-import { TRACKER_RANGE_PRESETS, trackerRangeParam, rangeFromSetting } from "../utils/ranges"
+import { TRACKER_RANGE_PRESETS, rangeBoundParam, trackerRangeParam, rangeFromSetting } from "../utils/ranges"
+import { CustomRangePill } from "../components/common/CustomRangePill"
+import { isCustomRange, type TrackerWindow } from "../utils/trackerChart"
 import { TrackerEditDrawer } from "../ui/TrackerEditDrawer"
 import { isTrackerEditTab, type TrackerEditTab } from "../ui/tracker-settings/editTabs"
 import { UserscriptDrawer } from "../ui/UserscriptDrawer"
@@ -50,7 +52,7 @@ import { BonusPointsSection } from "../components/tracker/BonusPointsSection"
 import { UserGroupProgressionSection } from "../components/tracker/UserGroupProgressionSection"
 import { calculateEffectiveBuffer } from "../utils/bonusConversion"
 import { bufferOf, bufferRatioOf } from "../utils/buffer"
-import type { DataPointSource, QueryRange, Stats, TrackerStats } from "../types/tracker"
+import type { DataPointSource, Stats, TrackerStats } from "../types/tracker"
 import { useQueryClient } from "@tanstack/react-query"
 import { useMediaQuery } from "../hooks/useMediaQuery"
 import { cachedTrackerBySlug, type CachedTracker } from "../api/trackerCache"
@@ -123,6 +125,60 @@ function HistoryIcon() {
 function trackerRangePresets(defaultRange: Parameters<typeof rangeFromSetting>[0]) {
     const def = rangeFromSetting(defaultRange)
     return TRACKER_RANGE_PRESETS.map((p) => (p.value === def ? { ...p, title: `${p.title} (default)` } : p))
+}
+
+// What the page covers, kept in the URL: a preset ?range=, or a custom
+// ?from=&to= that replaces it (no ?to= runs up to now). The page and its
+// skeleton both read it, so the pills work before the tracker arrives.
+function useTrackerWindow() {
+    const { settings } = useSettings()
+    const defaultRange = rangeFromSetting(settings.defaultDashboardRange || "1w")
+    const [range, setRange] = useUrlState("range", trackerRangeParam, defaultRange)
+    const [from, setFrom] = useUrlState("from", rangeBoundParam, null)
+    const [to, setTo] = useUrlState("to", rangeBoundParam, null)
+    const rangePresets = useMemo(() => trackerRangePresets(settings.defaultDashboardRange || "1w"), [settings.defaultDashboardRange])
+    const custom = from ? { from, to } : null
+    const pills = (
+        <RangePills
+            presets={rangePresets}
+            value={custom ? null : range}
+            onChange={(preset) => setRange(preset, { clear: ["from", "to"] })}
+            trailing={
+                <CustomRangePill
+                    value={custom}
+                    onApply={(next) => {
+                        setFrom(next.from, { clear: ["range"] })
+                        setTo(next.to)
+                    }}
+                />
+            }
+        />
+    )
+    const trackerWindow: TrackerWindow = custom ?? range
+    return { trackerWindow, defaultRange, pills }
+}
+
+// What Bonus Points and Progression read from a set of stats. They describe
+// what can be done now, so a range that ends in the past gives them the
+// latest stats instead of the range's.
+function liveSectionFigures(stats: TrackerStats, bufferRatio: number) {
+    const { upload, download, bonus_points, seedsize, average_seedtime, uploads } = stats.current
+    const prevBonus = stats.previous.bonus_points
+    return {
+        stats,
+        currentUpload: upload,
+        currentDownload: download,
+        currentBufferBytes: bufferOf(upload, download, bufferRatio),
+        currentRatio: formatRatio(upload, download).ratio,
+        currentSeedsize: seedsize,
+        currentAvgSeedtime: average_seedtime,
+        currentBonus: bonus_points,
+        currentUploads: uploads,
+        prevBonus,
+        bonusDelta: formatDeltaNumber(
+            stats.delta.bonus_points ?? (bonus_points != null && prevBonus != null ? bonus_points - prevBonus : null)
+        ),
+    }
 }
 
 type ChartPrefs = typeof HISTORY_CHART_DEFAULTS
@@ -273,18 +329,24 @@ function TrackerDetailView({ slug }: { slug: string }) {
     const navigate = useNavigate()
     const back = useBack()
     const [searchParams, setSearchParams] = useSearchParams()
-    const defaultRange = settings.defaultDashboardRange || "1w"
-    const [range, setRange] = useUrlState("range", trackerRangeParam, rangeFromSetting(defaultRange))
+    const { trackerWindow, defaultRange, pills: rangePills } = useTrackerWindow()
     const activeTab = searchParams.get("tab")
     const progressionSectionRef = useRef<HTMLDivElement>(null)
 
-    const { tracker, stats: loadedStats, customMetrics, sources, isLoading, isShowingPreviousRange, error, refetch } = useTracker(slug, range)
+    const { tracker, stats: loadedStats, customMetrics, sources, isLoading, isShowingPreviousRange, error, refetch } = useTracker(slug, trackerWindow)
     // Names the page after the tracker, for Back links on pages opened from here.
     usePageTitle(tracker?.name)
     // A tracker with no data points yet has no stats. Reading from an all-null
     // stats object keeps every metric showing "—" without null checks everywhere.
     const hasData = loadedStats !== null
     const stats = loadedStats ?? emptyTrackerStats()
+
+    // A range that ends in the past shows the figures as they were then.
+    // Bonus Points and Progression stay on today's figures, from the default
+    // range. Otherwise this is the same query as above.
+    const endsInPast = isCustomRange(trackerWindow) && trackerWindow.to != null
+    const live = useTracker(slug, endsInPast ? defaultRange : trackerWindow)
+    const liveStats = live.stats ?? emptyTrackerStats()
 
     // The sections below mount once the tracker has loaded; start their
     // requests now, alongside the tracker's own.
@@ -309,7 +371,6 @@ function TrackerDetailView({ slug }: { slug: string }) {
         selected: chartPrefs.metrics.includes(key),
         onToggle: () => setChartPrefs((prev) => ({ ...prev, metrics: toggleMetric(prev.metrics, key) })),
     })
-    const rangePresets = useMemo(() => trackerRangePresets(defaultRange), [defaultRange])
 
     // Edit drawer. ?edit=<tab> opens it, e.g. from a dashboard warning link.
     const [editTab, setEditTab] = useState<TrackerEditTab | null>(() => {
@@ -340,9 +401,10 @@ function TrackerDetailView({ slug }: { slug: string }) {
         isShowingPreviousRange: isChartShowingPreviousRange,
         error: chartError,
         refetch: refetchChart,
-    } = useTrackerData(slug, range)
+    } = useTrackerData(slug, trackerWindow)
     // A new range keeps the last one's figures and chart up, faded, until it lands.
     const statsDim = usePreviousDataDim(isShowingPreviousRange)
+    const liveDim = usePreviousDataDim(live.isShowingPreviousRange)
     const chartDim = usePreviousDataDim(isChartShowingPreviousRange)
 
     const [isRefreshingAll, setIsRefreshingAll] = useState(false)
@@ -360,10 +422,6 @@ function TrackerDetailView({ slug }: { slug: string }) {
     // Syncing reloads everything on the page once it finishes.
     const { canSync, isSyncing: isSyncingSources, feedback: sourceSyncFeedback, sync: syncSources } =
         useSourceSync(slug, sources, () => void handleRefresh())
-
-    const handleRangeChange = (newRange: QueryRange) => {
-        setRange(newRange)
-    }
 
     const handlePointClick = (point: { timestamp: Date; source?: DataPointSource }) => {
         // Downsampled chart points are "aggregated", which the datapoints page
@@ -422,6 +480,7 @@ function TrackerDetailView({ slug }: { slug: string }) {
 
     // Current Buffer & Delta, at the site's buffer ratio
     const bufferRatio = bufferRatioOf(tracker.definition)
+    const liveFigures = liveSectionFigures(liveStats, bufferRatio)
     const currentBufferBytes = bufferOf(currentUpload, currentDownload, bufferRatio)
     const prevBufferBytes = bufferOf(prevUpload, prevDownload, bufferRatio)
     const deltaBufferBytes = (currentBufferBytes != null && prevBufferBytes != null) ? currentBufferBytes - prevBufferBytes : null
@@ -772,7 +831,7 @@ function TrackerDetailView({ slug }: { slug: string }) {
                     title="Performance Metrics"
                     icon={<PerformanceIcon />}
                     note={hasData && stats.start && stats.end && <>{formatDate(stats.start)} – {formatDate(stats.end)}</>}
-                    trailing={<RangePills presets={rangePresets} value={range} onChange={handleRangeChange} />}
+                    trailing={rangePills}
                 />
 
                 {/* 1. Key Performance Metrics (Always 4-wide on desktop, prominent Hero cards) */}
@@ -887,15 +946,15 @@ function TrackerDetailView({ slug }: { slug: string }) {
             {/* Dedicated Bonus Points Section (renders when bonus_conversion is configured) */}
             <BonusPointsSection
                 tracker={tracker}
-                stats={stats}
-                currentUpload={currentUpload}
-                currentDownload={currentDownload}
-                currentBufferBytes={currentBufferBytes}
+                stats={liveFigures.stats}
+                currentUpload={liveFigures.currentUpload}
+                currentDownload={liveFigures.currentDownload}
+                currentBufferBytes={liveFigures.currentBufferBytes}
                 bufferRatio={bufferRatio}
-                currentBonus={currentBonus}
-                prevBonus={prevBonus}
-                bonusDelta={bonusDelta}
-                dimClass={statsDim}
+                currentBonus={liveFigures.currentBonus}
+                prevBonus={liveFigures.prevBonus}
+                bonusDelta={liveFigures.bonusDelta}
+                dimClass={liveDim}
                 bonusChart={hasBonus ? chartToggle("bonus_points") : undefined}
                 redeemableChart={chartsUpload ? chartToggle("redeemable") : undefined}
                 potentialUploadChart={chartsUpload ? chartToggle("potential_upload") : undefined}
@@ -907,16 +966,16 @@ function TrackerDetailView({ slug }: { slug: string }) {
             <div ref={progressionSectionRef}>
                 <UserGroupProgressionSection
                     tracker={tracker}
-                    stats={stats}
-                    currentUpload={currentUpload}
-                    currentDownload={currentDownload}
-                    currentRatio={currentRatioNum}
-                    currentSeedsize={currentSeedsize}
-                    currentAvgSeedtime={currentAvgSeedtime}
-                    currentBonus={currentBonus}
-                    currentUploads={currentUploads}
+                    stats={liveFigures.stats}
+                    currentUpload={liveFigures.currentUpload}
+                    currentDownload={liveFigures.currentDownload}
+                    currentRatio={liveFigures.currentRatio}
+                    currentSeedsize={liveFigures.currentSeedsize}
+                    currentAvgSeedtime={liveFigures.currentAvgSeedtime}
+                    currentBonus={liveFigures.currentBonus}
+                    currentUploads={liveFigures.currentUploads}
                     customMetrics={customMetrics}
-                    dimClass={statsDim}
+                    dimClass={liveDim}
                     initialExpanded={activeTab === "progression"}
                 />
             </div>
@@ -972,10 +1031,7 @@ function TrackerDetailView({ slug }: { slug: string }) {
 // so the page picks them up when it arrives). With a cached tracker the header
 // is the real one too, without its buttons.
 function TrackerDetailSkeleton({ cached }: { cached?: CachedTracker }) {
-    const { settings } = useSettings()
-    const defaultRange = settings.defaultDashboardRange || "1w"
-    const [range, setRange] = useUrlState("range", trackerRangeParam, rangeFromSetting(defaultRange))
-    const rangePresets = useMemo(() => trackerRangePresets(defaultRange), [defaultRange])
+    const { pills: rangePills } = useTrackerWindow()
     const [chartPrefs, setChartPrefs] = useStoredState(HISTORY_CHART_KEY, HISTORY_CHART_DEFAULTS, parseHistoryChartPrefs)
     const heroes = [
         { label: "Upload", icon: ICON_ARROW_UP, color: metricColor("upload") },
@@ -1015,7 +1071,7 @@ function TrackerDetailSkeleton({ cached }: { cached?: CachedTracker }) {
                 <StatSectionHeading
                     title="Performance Metrics"
                     icon={<PerformanceIcon />}
-                    trailing={<RangePills presets={rangePresets} value={range} onChange={setRange} />}
+                    trailing={rangePills}
                 />
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                     {heroes.map((h) => (

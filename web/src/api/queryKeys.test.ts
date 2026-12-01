@@ -33,6 +33,28 @@ describe("queryKeys.tracker.data", () => {
     });
 });
 
+describe("tracker keys for a custom range", () => {
+    const from = new Date("2025-11-02T08:30:00Z");
+    const to = new Date("2025-11-20T18:00:00Z");
+
+    it("names the bounds, so a revisit hits the cache", () => {
+        same(queryKeys.tracker.stats(1, { from, to }), queryKeys.tracker.stats(1, { from: new Date(from), to: new Date(to) }));
+        same(queryKeys.tracker.data(1, { from, to: null }), queryKeys.tracker.data(1, { from: new Date(from), to: null }));
+    });
+
+    it("differs from every quick range and from other bounds", () => {
+        differ(queryKeys.tracker.stats(1, { from, to: null }), queryKeys.tracker.stats(1, "1w"));
+        differ(queryKeys.tracker.data(1, { from, to: null }), queryKeys.tracker.data(1, "1w"));
+        differ(queryKeys.tracker.stats(1, { from, to }), queryKeys.tracker.stats(1, { from, to: null }));
+        differ(queryKeys.tracker.data(1, { from, to }), queryKeys.tracker.data(1, { from: to, to: null }));
+    });
+
+    it("stays under the tracker's stats and data", () => {
+        assert.deepEqual(queryKeys.tracker.stats(1, { from, to }).slice(0, 3), ["tracker", 1, "stats"]);
+        assert.deepEqual(queryKeys.tracker.data(1, { from, to }).slice(0, 3), ["tracker", 1, "data"]);
+    });
+});
+
 describe("queryKeys.trackers.withStats", () => {
     it("matches the week getTrackersWithStats asks for when no range is given", () => {
         same(queryKeys.trackers.withStats(), queryKeys.trackers.withStats({ range: "1w" }));

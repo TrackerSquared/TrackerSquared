@@ -4,7 +4,7 @@ import { queries } from "./api/queries";
 import type { QueryRange } from "./types/tracker";
 import type { UserSettings as Settings } from "./types/settings";
 import { TRACKERS_VIEWS, type TrackersView } from "./components/trackers/metricValues";
-import { analyticsRangeParam, presetRangeParam, rangeFromSetting, trackerRangeParam } from "./utils/ranges";
+import { analyticsRangeParam, presetRangeParam, rangeFromSetting, rangeBoundParam, trackerRangeParam } from "./utils/ranges";
 import { oneOfParam } from "./utils/viewState";
 import { matchParams } from "./utils/routeParams";
 
@@ -89,12 +89,15 @@ export const ROUTES: AppRoute[] = [
         Page: lazyPage(() => import("./pages/TrackerDetail"), (m) => m.TrackerDetail),
         prefetch: ({ queryClient, params, search, settings }) => {
             const range = urlRange(search, trackerRangeParam.parse, defaultRange(settings));
+            const bound = (name: string) => rangeBoundParam.parse(search.get(name) ?? "") ?? null;
+            const from = bound("from");
+            const trackerWindow = from ? { from, to: bound("to") } : range;
             // The slug is all the page needs. The sections' data is left for
             // the page, so sweeping across tracker links stays cheap.
             const slug = params.slug ?? "";
             if (!slug) return;
-            void queryClient.prefetchQuery(queries.tracker.stats(slug, range));
-            void queryClient.prefetchQuery(queries.tracker.data(slug, range));
+            void queryClient.prefetchQuery(queries.tracker.stats(slug, trackerWindow));
+            void queryClient.prefetchQuery(queries.tracker.data(slug, trackerWindow));
         },
     },
     {

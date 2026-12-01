@@ -1,7 +1,7 @@
 import type { QueryRange, Resolution } from "../types/tracker";
 import type { RouteFilters } from "../types/pathways.ts";
 import { normalizeQueryRange } from "../utils/ranges.ts";
-import { trackerChartRange } from "../utils/trackerChart.ts";
+import { isCustomRange, trackerChartRange, type TrackerWindow } from "../utils/trackerChart.ts";
 import { joinableFiltersToParams, routeFiltersToParams } from "../utils/pathwayFilters.ts";
 
 /**
@@ -34,6 +34,10 @@ export type TrackerQueryKind =
     | "credentials"
     | "prowlarr_indexers";
 
+// A preset as its (normalised) name, a custom range as its two bounds.
+const windowKey = (trackerWindow: TrackerWindow, preset: (range: QueryRange) => QueryRange): string[] =>
+    isCustomRange(trackerWindow) ? [iso(trackerWindow.from), iso(trackerWindow.to ?? undefined)] : [preset(trackerWindow)];
+
 const trackerKey = <K extends TrackerQueryKind>(slug: string, kind: K) => ["tracker", slug, kind] as const;
 
 export interface StatsRange {
@@ -55,9 +59,12 @@ export const queryKeys = {
     tracker: {
         all: ["tracker"] as const,
         one: (slug: string) => ["tracker", slug] as const,
-        stats: (slug: string, range: QueryRange) => [...trackerKey(slug, "stats"), normalizeQueryRange(range)] as const,
-        data: (slug: string, range: QueryRange, resolution: Resolution = "auto") =>
-            [...trackerKey(slug, "data"), trackerChartRange(range), resolution] as const,
+        // A custom range is keyed by its bounds; one without an end runs to
+        // whenever the fetch happens.
+        stats: (slug: string, trackerWindow: TrackerWindow) =>
+            [...trackerKey(slug, "stats"), ...windowKey(trackerWindow, normalizeQueryRange)] as const,
+        data: (slug: string, trackerWindow: TrackerWindow, resolution: Resolution = "auto") =>
+            [...trackerKey(slug, "data"), ...windowKey(trackerWindow, trackerChartRange), resolution] as const,
         sources: (slug: string) => trackerKey(slug, "sources"),
         actions: (slug: string) => trackerKey(slug, "actions"),
         automations: (slug: string) => trackerKey(slug, "automations"),
