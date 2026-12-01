@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import {
     getBestConversionRate,
     calculateReserveBuffer,
-    checkExchangeLimits,
     calculateEffectiveBuffer,
     calculateRedeemableBonus,
-    bestPurchase,
+    planPurchase,
+    storeStatus,
     calculateTokensConversion,
     getNextTierProgress,
 } from "./bonusConversion.ts";
@@ -74,216 +74,243 @@ describe("bonusConversion utility engine", () => {
         assert.equal(calculateReserveBuffer(null, mamTarget), 0);
     });
 
-    describe("limits and effective buffer", () => {
-        it("evaluates LST 10 TiB limit headroom and capping", () => {
-            const max = 10995116277760; // 10 TiB
-            const currentBuffer = 8796093022208; // 8 TiB
-            const check = checkExchangeLimits({ buffer: currentBuffer }, lstTarget.limits, LST_RATIO);
+    describe("storeStatus", () => {
+        it("is open under the LST buffer limit, with room as upload", () => {
+            const buffer = 8 * TiB;
+            const status = storeStatus(lstTarget.limits, LST_RATIO, { buffer });
+            assert.equal(status.state, "open");
+            // 2 TiB of buffer headroom is 0.8 TiB of upload at 0.4, less a byte
+            // so the buffer stays under the limit.
+            assert.equal(status.room, Math.ceil(2 * TiB * LST_RATIO) - 1);
+            assert.deepEqual(status.gates, [
+                { kind: "buffer", buffer, limit: 10 * TiB, room: status.room, blocking: false },
+            ]);
+        });
 
-            assert.equal(check.isBufferCapped, false);
-            assert.equal(check.isBlocked, false);
-            assert.equal(check.bufferHeadroom, max - currentBuffer);
-
-            // 40,000 points buy 100 GiB of upload, worth 250 GiB of buffer at 0.4.
-            const effective = calculateEffectiveBuffer(currentBuffer, 40000, lstTarget, LST_RATIO);
-            assert.equal(effective, currentBuffer + 250 * GiB);
-
-            // When buffer is at 11 TiB (over limit)
-            const overBuffer = 12094627905536; // 11 TiB
-            const overCheck = checkExchangeLimits({ buffer: overBuffer }, lstTarget.limits, LST_RATIO);
-            assert.equal(overCheck.isBufferCapped, true);
-            assert.equal(overCheck.isBlocked, true);
-            assert.equal(overCheck.bufferHeadroom, 0);
-            assert.equal(overCheck.bufferOverAmount, overBuffer - max);
-
-            // Effective buffer is potential, so the points still count over the limit.
-            const effectiveOver = calculateEffectiveBuffer(overBuffer, 40000, lstTarget, LST_RATIO);
-            assert.equal(effectiveOver, overBuffer + 250 * GiB);
+        it("is locked at or over the LST buffer limit", () => {
+            assert.equal(storeStatus(lstTarget.limits, LST_RATIO, { buffer: 10 * TiB }).state, "locked");
+            assert.equal(storeStatus(lstTarget.limits, LST_RATIO, { buffer: 11 * TiB }).state, "locked");
         });
 
         // A real account: 4.31 TiB more upload than download, which at LST's
         // 0.4 is 11.25 TiB of buffer, over the 10 TiB limit.
         const lstUpload = 5090738836603;
         const lstDownload = 356621872005;
-        const lstBuffer = Math.round(lstUpload / LST_RATIO) - lstDownload;
 
-        it("works the LST limit out from upload and download at the buffer ratio", () => {
-            const check = checkExchangeLimits({ upload: lstUpload, download: lstDownload }, lstTarget.limits, LST_RATIO);
-            assert.equal(check.isBufferCapped, true);
-            assert.equal(check.isBlocked, true);
-            assert.equal(check.bufferHeadroom, 0);
-            assert.equal(check.bufferOverAmount, lstBuffer - 10 * TiB);
-            assert.ok(Math.abs((check.bufferOverAmount ?? 0) / TiB - 1.2507) < 0.001);
+        it("works the LST buffer out from upload and download at the buffer ratio", () => {
+            const status = storeStatus(lstTarget.limits, LST_RATIO, { upload: lstUpload, download: lstDownload });
+            assert.equal(status.state, "locked");
+            const gate = status.gates[0];
+            assert.equal(gate.kind, "buffer");
+            assert.equal(gate.kind === "buffer" && gate.buffer, Math.round(lstUpload / LST_RATIO) - lstDownload);
+            assert.equal(gate.blocking, true);
         });
 
-        it("doesn't cap effective buffer at the limit", () => {
-            // 9.9 TiB of buffer plus 250 GiB from bonus goes past 10 TiB.
-            const buffer = 9.9 * TiB;
-            assert.equal(calculateEffectiveBuffer(buffer, 40000, lstTarget, LST_RATIO), buffer + 250 * GiB);
+        it("is locked on Retroflix only when both ratio and upload are over", () => {
+            // Ratio 4 but only 100 GiB uploaded: open on upload.
+            assert.equal(storeStatus(rfTarget.limits, RF_RATIO, { upload: 100 * GiB, download: 25 * GiB }).state, "open");
+            // 300 GiB uploaded but ratio 2: open on ratio.
+            assert.equal(storeStatus(rfTarget.limits, RF_RATIO, { upload: 300 * GiB, download: 150 * GiB }).state, "open");
+            // 300 GiB uploaded at ratio 4: locked.
+            const locked = storeStatus(rfTarget.limits, RF_RATIO, { upload: 300 * GiB, download: 75 * GiB });
+            assert.equal(locked.state, "locked");
+            assert.deepEqual(locked.gates, [
+                {
+                    kind: "ratio",
+                    ratio: 4,
+                    upload: 300 * GiB,
+                    ratioLimit: 3,
+                    uploadLimit: 250 * GiB,
+                    // Open again below 250 GiB: ratio 3 at 75 GiB download is only 225 GiB.
+                    room: -50 * GiB,
+                    blocking: true,
+                },
+            ]);
+        });
+
+        it("has room up to whichever Retroflix limit is higher", () => {
+            // Ratio 3 at 500 GiB download is 1500 GiB, above the 250 GiB upload limit.
+            assert.equal(storeStatus(rfTarget.limits, RF_RATIO, { upload: 1300 * GiB, download: 500 * GiB }).room, 200 * GiB);
+            assert.equal(storeStatus(rfTarget.limits, RF_RATIO, { upload: 100 * GiB, download: 25 * GiB }).room, 150 * GiB);
+        });
+
+        it("is unknown when the stats a limit needs aren't known", () => {
+            assert.equal(storeStatus(rfTarget.limits, RF_RATIO, { upload: TiB }).state, "unknown");
+            assert.equal(storeStatus(rfTarget.limits, RF_RATIO).room, null);
+            assert.equal(storeStatus(lstTarget.limits, LST_RATIO, {}).state, "unknown");
+        });
+
+        it("is locked when one limit locks it, even if another is unknown", () => {
+            const limits = { max_buffer: 10 * TiB, ratio_above: 3, upload_above: 250 * GiB };
+            const status = storeStatus(limits, LST_RATIO, { buffer: 11 * TiB, upload: TiB });
+            assert.equal(status.state, "locked");
+            assert.equal(status.room, null);
+        });
+
+        it("is unlimited with no limits, whatever the stats", () => {
+            assert.deepEqual(storeStatus(undefined, MAM_RATIO), { state: "unlimited", room: Infinity, gates: [] });
+            assert.equal(storeStatus({}, MAM_RATIO, { upload: null }).state, "unlimited");
+        });
+    });
+
+    describe("effective buffer ignores the store's limits", () => {
+        it("adds the points over the LST limit", () => {
+            // 40,000 points buy 100 GiB of upload, worth 250 GiB of buffer at 0.4.
+            assert.equal(calculateEffectiveBuffer(8 * TiB, 40000, lstTarget, LST_RATIO), 8 * TiB + 250 * GiB);
+            assert.equal(calculateEffectiveBuffer(11 * TiB, 40000, lstTarget, LST_RATIO), 11 * TiB + 250 * GiB);
+            assert.equal(calculateEffectiveBuffer(9.9 * TiB, 40000, lstTarget, LST_RATIO), 9.9 * TiB + 250 * GiB);
         });
 
         it("adds bonus at 1:1 when the buffer ratio is 1.0", () => {
             assert.equal(calculateEffectiveBuffer(5 * GiB, 1000, mamTarget, MAM_RATIO), 7 * GiB);
         });
 
-        it("evaluates Retroflix ratio + upload compound limit", () => {
-            // Case 1: ratio 4.0 but upload only 100 GiB -> Eligible
-            const check1 = checkExchangeLimits(
-                { upload: 107374182400, download: 26843545600 },
-                rfTarget.limits,
-                RF_RATIO
-            );
-            assert.equal(check1.isRatioBlocked, false);
-            assert.equal(check1.isBlocked, false);
-
-            // Case 2: upload 300 GiB but ratio 2.0 -> Eligible
-            const check2 = checkExchangeLimits(
-                { upload: 322122547200, download: 161061273600 },
-                rfTarget.limits,
-                RF_RATIO
-            );
-            assert.equal(check2.isRatioBlocked, false);
-            assert.equal(check2.isBlocked, false);
-
-            // Case 3: upload 300 GiB AND ratio 4.0 -> Blocked!
-            const check3 = checkExchangeLimits(
-                { upload: 322122547200, download: 80530636800 },
-                rfTarget.limits,
-                RF_RATIO
-            );
-            assert.equal(check3.isRatioBlocked, true);
-            assert.equal(check3.isBlocked, true);
-            assert.equal(check3.reason, "Ineligible: Ratio > 3 and Upload > 250.00 GiB");
-
-            // Effective buffer is potential, so it adds the points while blocked:
+        it("adds the points while the Retroflix store is locked", () => {
             // 1,000 points buy 20 GiB of upload at the best rate, 25 GiB of buffer at 0.8.
-            const realBuffer = Math.round(322122547200 / RF_RATIO) - 80530636800;
-            const effective = calculateEffectiveBuffer(realBuffer, 1000, rfTarget, RF_RATIO);
-            assert.equal(effective, realBuffer + Math.round(calculateReserveBuffer(1000, rfTarget) / RF_RATIO));
+            const realBuffer = Math.round((300 * GiB) / RF_RATIO) - 75 * GiB;
+            assert.equal(
+                calculateEffectiveBuffer(realBuffer, 1000, rfTarget, RF_RATIO),
+                realBuffer + Math.round(calculateReserveBuffer(1000, rfTarget) / RF_RATIO)
+            );
         });
     });
 
-    describe("calculateRedeemableBonus", () => {
-        it("calculates liquid buffer affordable right now", () => {
-            // MAM: 1,200 points -> 2x 500 = 1,000 points = 2 GiB
-            assert.equal(calculateRedeemableBonus(1200, mamTarget, MAM_RATIO), 2 * 1073741824);
+    describe("planPurchase and calculateRedeemableBonus", () => {
+        const steps = (plan: ReturnType<typeof planPurchase>) => plan?.steps.map((s) => [s.tier.value, s.count]);
 
-            // LST: 45,000 points -> 1x 40,000 (100 GiB) + 1x 3,500 (2 GiB) = 102 GiB
-            assert.equal(
-                calculateRedeemableBonus(45000, lstTarget, LST_RATIO, { buffer: 1000 }),
-                107374182400 + 2147483648
-            );
+        it("buys the best rate first, then smaller tiers with what's left", () => {
+            // MAM: 1,200 points -> 2x 500 = 2 GiB.
+            assert.equal(calculateRedeemableBonus(1200, mamTarget, MAM_RATIO), 2 * GiB);
 
-            // When buffer is over 10 TiB on LST -> Redeemable is 0
-            assert.equal(
-                calculateRedeemableBonus(45000, lstTarget, LST_RATIO, { buffer: 12000000000000 }),
-                0
-            );
+            // LST: 45,000 points -> 1x 100 GiB, then 5,000 left buys 1x 2 GiB.
+            const plan = planPurchase(45000, lstTarget, LST_RATIO, { buffer: 1000 });
+            assert.deepEqual(steps(plan), [
+                [100 * GiB, 1],
+                [2 * GiB, 1],
+            ]);
+            assert.equal(plan?.upload, 102 * GiB);
+            assert.equal(plan?.pointsSpent, 43500);
+            assert.equal(plan?.pointsLeft, 1500);
+            assert.equal(plan?.locksAfter, false);
         });
 
-        it("fills the buffer headroom, then lets the last purchase go past the limit", () => {
-            // 10 GiB of buffer headroom is under 4 GiB of upload at 0.4: one 2 GiB
-            // purchase fits, then the store is still open for a 100 GiB one.
-            const buffer = 10 * TiB - 10 * GiB;
-            assert.equal(calculateRedeemableBonus(45000, lstTarget, LST_RATIO, { buffer }), 102 * GiB);
+        it("lets the last purchase go past the buffer limit, then stops", () => {
+            // About 4 GiB of upload room: one 100 GiB purchase is allowed, and
+            // it locks the store, so the 2 GiB one can't follow.
+            const plan = planPurchase(45000, lstTarget, LST_RATIO, { buffer: 10 * TiB - 10 * GiB });
+            assert.deepEqual(steps(plan), [[100 * GiB, 1]]);
+            assert.equal(plan?.locksAfter, true);
         });
 
         it("allows a final 100 GiB purchase just under the buffer limit", () => {
-            const buffer = 10 * TiB - GiB;
-            assert.equal(calculateRedeemableBonus(40000, lstTarget, LST_RATIO, { buffer }), 100 * GiB);
-        });
-
-        it("fills the room with the tiers that fit it best, not largest first", () => {
-            // About 30 GiB of upload room under the limit. With 65,500 points the
-            // 100 GiB tier goes last, leaving 25,500 for the room: 3 x 10 GiB fills
-            // it, where 25 GiB first would only reach 25 + 2 + 2.
-            const buffer = 10 * TiB - 75 * GiB - 3;
-            assert.equal(calculateRedeemableBonus(65500, lstTarget, LST_RATIO, { buffer }), 130 * GiB);
+            assert.equal(calculateRedeemableBonus(40000, lstTarget, LST_RATIO, { buffer: 10 * TiB - GiB }), 100 * GiB);
         });
 
         it("works the limit out from upload and download when no buffer is given", () => {
             // 1 TiB of upload and nothing downloaded is 2.5 TiB of buffer at 0.4,
             // nowhere near the limit, so everything affordable can be bought.
-            assert.equal(
-                calculateRedeemableBonus(45000, lstTarget, LST_RATIO, { upload: TiB, download: 0 }),
-                107374182400 + 2147483648
-            );
+            assert.equal(calculateRedeemableBonus(45000, lstTarget, LST_RATIO, { upload: TiB, download: 0 }), 102 * GiB);
         });
 
         // Retroflix: more than 250 GiB uploaded, so only the ratio keeps the store open.
         const rfDownload = 500 * GiB;
 
-        it("buys small tiers up to the ratio limit, then a 1 TiB one last", () => {
-            // Ratio 2.6: 200 GiB of room under ratio 3, filled with 1 GiB purchases,
-            // and the store is still open for a 1 TiB one.
-            const upload = 1300 * GiB;
-            assert.equal(calculateRedeemableBonus(184000, rfTarget, RF_RATIO, { upload, download: rfDownload }), TiB + 200 * GiB);
+        it("buys 1 TiB first even when it locks the store", () => {
+            // Ratio 2.6: 200 GiB of room under ratio 3. 1 TiB has the best rate
+            // and is allowed, and after it the store is locked.
+            const plan = planPurchase(184000, rfTarget, RF_RATIO, { upload: 1300 * GiB, download: rfDownload });
+            assert.deepEqual(steps(plan), [[TiB, 1]]);
+            assert.equal(plan?.locksAfter, true);
         });
 
         it("plans a real Retroflix account at ratio 2.63", () => {
             // 30 Nov: 177.49 GiB of room under ratio 3.
-            const plan = bestPurchase(207190.4, rfTarget, RF_RATIO, { upload: 1338355533135, download: 509644100247 });
-            assert.deepEqual(plan?.steps.map((s) => [s.tier.value, s.count]), [
-                [GiB, 177],
-                [TiB, 1],
-            ]);
-            assert.equal(plan?.upload, TiB + 177 * GiB);
-            assert.equal(plan?.pointsSpent, 177 * 50 + 25000);
-            assert.ok(Math.abs((plan?.pointsLeft ?? 0) - (207190.4 - 33850)) < 1e-6);
-        });
-
-        it("spends the points on a 1 TiB purchase last when they can't fill the room as well", () => {
-            // 1 GiB of room: 1 GiB then 1 GiB is 2 GiB, but 1 TiB on its own is more.
-            const upload = 3 * rfDownload - GiB;
-            assert.equal(calculateRedeemableBonus(25040, rfTarget, RF_RATIO, { upload, download: rfDownload }), TiB);
+            const plan = planPurchase(207190.4, rfTarget, RF_RATIO, { upload: 1338355533135, download: 509644100247 });
+            assert.deepEqual(steps(plan), [[TiB, 1]]);
+            assert.equal(plan?.upload, TiB);
+            assert.equal(plan?.pointsSpent, 25000);
+            assert.ok(Math.abs((plan?.pointsLeft ?? 0) - (207190.4 - 25000)) < 1e-6);
         });
 
         it("plans nothing while the store is locked", () => {
-            const plan = bestPurchase(184000, rfTarget, RF_RATIO, { upload: 2 * TiB, download: 500 * GiB });
-            assert.deepEqual(plan, { steps: [], upload: 0, pointsSpent: 0, pointsLeft: 184000 });
+            const plan = planPurchase(184000, rfTarget, RF_RATIO, { upload: 2 * TiB, download: 500 * GiB });
+            assert.deepEqual(plan, { steps: [], upload: 0, pointsSpent: 0, pointsLeft: 184000, locksAfter: false });
+            assert.equal(calculateRedeemableBonus(184000, rfTarget, RF_RATIO, { upload: 2 * TiB, download: 500 * GiB }), 0);
         });
 
         it("keeps buying smaller tiers while the ratio is still under the limit", () => {
-            // Ratio 0.5 with 5 TiB of download: room for 12.5 TiB more upload
-            // before the ratio passes 3, so the 1 TiB tier is limited by
-            // points (2x), then 1 GiB purchases fill the rest of the points.
-            const download = 5 * TiB;
-            const upload = 2.5 * TiB;
-            assert.equal(
-                calculateRedeemableBonus(50000 + 500, rfTarget, RF_RATIO, { upload, download }),
-                2 * TiB + 10 * GiB
-            );
+            // Ratio 0.5 with 5 TiB of download: room for 12.5 TiB more upload, so
+            // the 1 TiB tier is limited by points (2x), then 1 GiB purchases
+            // spend the rest.
+            const plan = planPurchase(50500, rfTarget, RF_RATIO, { upload: 2.5 * TiB, download: 5 * TiB });
+            assert.deepEqual(steps(plan), [
+                [TiB, 2],
+                [GiB, 10],
+            ]);
+            assert.equal(plan?.locksAfter, false);
         });
 
         it("lets the last small purchase cross the ratio limit", () => {
             // 2.5 GiB of room under ratio 3: purchases at +0, +1 and +2 GiB are
             // checked while still at or under it, so 3 GiB is bought.
-            const upload = 3 * rfDownload - 2.5 * GiB;
-            assert.equal(calculateRedeemableBonus(1000, rfTarget, RF_RATIO, { upload, download: rfDownload }), 3 * GiB);
+            const plan = planPurchase(1000, rfTarget, RF_RATIO, { upload: 3 * rfDownload - 2.5 * GiB, download: rfDownload });
+            assert.deepEqual(steps(plan), [[GiB, 3]]);
+            assert.equal(plan?.locksAfter, true);
         });
 
         it("keeps the store open on upload alone while it is under the upload limit", () => {
             // Ratio 4 but only 100 GiB uploaded: open until upload passes 250 GiB.
             // 150 GiB of room means purchases at 100..250 GiB, 151 of them.
-            const upload = 100 * GiB;
-            assert.equal(
-                calculateRedeemableBonus(200 * 50, rfTarget, RF_RATIO, { upload, download: 25 * GiB }),
-                151 * GiB
-            );
+            assert.equal(calculateRedeemableBonus(200 * 50, rfTarget, RF_RATIO, { upload: 100 * GiB, download: 25 * GiB }), 151 * GiB);
         });
 
-        it("is unknown when the store has a ratio limit but upload or download isn't known", () => {
-            assert.equal(calculateRedeemableBonus(184000, rfTarget, RF_RATIO, { upload: null, download: null }), null);
+        it("buys the larger tier when rates are equal", () => {
+            const target: BonusConversionTarget = {
+                tiers: [
+                    { points: 50, value: GiB },
+                    { points: 500, value: 10 * GiB },
+                ],
+            };
+            assert.deepEqual(steps(planPurchase(1050, target, MAM_RATIO)), [
+                [10 * GiB, 2],
+                [GiB, 1],
+            ]);
+        });
+
+        it("is unknown when the store has limits but the stats they need aren't known", () => {
+            assert.equal(planPurchase(184000, rfTarget, RF_RATIO, { upload: null, download: null }), null);
             assert.equal(calculateRedeemableBonus(184000, rfTarget, RF_RATIO, { upload: TiB }), null);
             assert.equal(calculateRedeemableBonus(184000, rfTarget, RF_RATIO), null);
+            assert.equal(calculateRedeemableBonus(45000, lstTarget, LST_RATIO, {}), null);
         });
 
-        it("is unknown when the store has a buffer limit but the buffer isn't known", () => {
-            assert.equal(calculateRedeemableBonus(45000, lstTarget, LST_RATIO, {}), null);
+        it("is nothing to redeem with no points, even when the store's state is unknown", () => {
+            assert.equal(calculateRedeemableBonus(0, rfTarget, RF_RATIO), 0);
+            assert.equal(calculateRedeemableBonus(null, rfTarget, RF_RATIO), 0);
         });
 
         it("doesn't need stats when the store has no limits", () => {
             assert.equal(calculateRedeemableBonus(1000, mamTarget, MAM_RATIO, { upload: null, download: null }), 2 * GiB);
+        });
+
+        it("plans a large balance with a lot of room quickly", () => {
+            // The real Retroflix tiers, 1M points and 3 TiB downloaded.
+            const target: BonusConversionTarget = {
+                limits: rfTarget.limits,
+                tiers: [
+                    [50, 1],
+                    [250, 5],
+                    [500, 10],
+                    [2000, 50],
+                    [6000, 200],
+                    [25000, 1024],
+                ].map(([points, gib]) => ({ points, value: gib * GiB })),
+            };
+            const start = performance.now();
+            for (let i = 0; i < 1000; i++) {
+                planPurchase(1_000_000 + i, target, RF_RATIO, { upload: 100 * GiB, download: 3 * TiB });
+            }
+            assert.ok(performance.now() - start < 50);
         });
     });
 
