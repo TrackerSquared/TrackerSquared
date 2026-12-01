@@ -11,7 +11,7 @@ import type {
 import { bytesToString, formatBuffer, formatDeltaBytes, formatDeltaNumber, formatRatio } from "./format.ts";
 import { trackerColors } from "./theme.ts";
 import { DATA_SOURCES } from "./sources.ts";
-import { calculateEffectiveBuffer, calculateReserveBuffer, calculateRedeemableBonus, checkExchangeLimits } from "./bonusConversion.ts";
+import { calculateEffectiveBuffer, calculateReserveBuffer, calculateRedeemableBonus, storeStatus } from "./bonusConversion.ts";
 import { trackerLabel } from "./trackers.ts";
 import { bufferOf, bufferRatioOf, uploadAsBuffer } from "./buffer.ts";
 
@@ -83,20 +83,21 @@ export function calculatePortfolioShares(
             if (isSupported && uploadConversion) {
                 const bpDelta = stats.delta.bonus_points ?? null;
                 if (bpDelta != null) {
-                    // Points earned, as buffer at the site's buffer ratio, within its limit.
+                    // Points earned, as buffer at the site's buffer ratio, up to what
+                    // the store would sell now. Unknown when the store's state is.
                     const ratio = bufferRatioOf(tracker.definition);
                     const theoretical = uploadAsBuffer(calculateReserveBuffer(bpDelta, uploadConversion), ratio);
-                    const limits = checkExchangeLimits({
+                    const store = storeStatus(uploadConversion.limits, ratio, {
                         upload: stats.current.upload,
                         download: stats.current.download,
-                    }, uploadConversion.limits, ratio);
+                    });
 
-                    if (limits.isBlocked) {
+                    if (store.state === "locked") {
                         rawVal = 0;
-                    } else if (limits.bufferHeadroom != null) {
-                        rawVal = Math.min(theoretical, limits.bufferHeadroom);
+                    } else if (store.room == null) {
+                        rawVal = null;
                     } else {
-                        rawVal = theoretical;
+                        rawVal = Math.min(theoretical, uploadAsBuffer(store.room, ratio));
                     }
                 } else {
                     rawVal = null;

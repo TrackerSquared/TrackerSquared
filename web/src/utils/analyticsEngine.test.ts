@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { calculateHeadToHead, calculateRatioSafety } from "./analyticsEngine.ts";
+import { calculateHeadToHead, calculatePortfolioShares, calculateRatioSafety } from "./analyticsEngine.ts";
 import type { Stats, TrackerWithStats } from "../types/tracker";
 
 const EMPTY: Stats = { upload: null, download: null, bonus_points: null, seeding: null };
@@ -101,6 +101,50 @@ describe("calculateRatioSafety", () => {
     // 5 TiB up is 12.5 TiB of buffer at 0.4: over the 10 TiB limit, so nothing can be bought.
     const [s] = calculateRatioSafety([tws("lst", { upload: 5 * 1024 * GiB, download: 0, bonus_points: 100 }, definition)]);
     assert.equal(s.bonusReserveBytes, 0);
+  });
+});
+
+describe("calculatePortfolioShares bonus buffer", () => {
+  // 1 point buys 1 GiB, so 100 points earned is 100 GiB of upload.
+  const tiers = [{ points: 1, value: GiB }];
+
+  function earned(current: Partial<Stats>, definition: object): number | null {
+    const t = tws("t", current, { buffer_ratio: 1, ...definition });
+    t.stats!.delta = { ...EMPTY, bonus_points: 100 };
+    const { items } = calculatePortfolioShares([t], "bonus_points_buffer");
+    return items[0]?.value ?? null;
+  }
+
+  it("counts all the points earned when the store has no limits", () => {
+    assert.equal(earned({}, { bonus_conversion: { upload: { tiers } } }), 100 * GiB);
+  });
+
+  it("caps the points earned at the store's room", () => {
+    // 40 GiB of buffer under the limit at 1.0.
+    const limits = { max_buffer: 1000 * GiB };
+    assert.equal(
+      earned({ upload: 960 * GiB, download: 0 }, { bonus_conversion: { upload: { limits, tiers } } }),
+      40 * GiB - 1
+    );
+  });
+
+  it("caps at the ratio gate's room too", () => {
+    // Ratio 3 at 100 GiB download is 300 GiB: 50 GiB of room.
+    const limits = { ratio_above: 3, upload_above: 10 * GiB };
+    assert.equal(
+      earned({ upload: 250 * GiB, download: 100 * GiB }, { bonus_conversion: { upload: { limits, tiers } } }),
+      50 * GiB
+    );
+  });
+
+  it("is nothing while the store is locked", () => {
+    const limits = { max_buffer: 1000 * GiB };
+    assert.equal(earned({ upload: 2000 * GiB, download: 0 }, { bonus_conversion: { upload: { limits, tiers } } }), 0);
+  });
+
+  it("is unreported when the store's state isn't known", () => {
+    const limits = { ratio_above: 3, upload_above: 10 * GiB };
+    assert.equal(earned({ upload: 250 * GiB }, { bonus_conversion: { upload: { limits, tiers } } }), null);
   });
 });
 
