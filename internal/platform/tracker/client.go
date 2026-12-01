@@ -111,7 +111,7 @@ func (c *Client) makeRequest(req *http.Request) ([]byte, error) {
 	return rawBody, nil
 }
 
-func (c *Client) FetchStats(ctx context.Context) (*domain.TrackerData, error) {
+func (c *Client) FetchStats(ctx context.Context) (*domain.TrackerData, []domain.ResponseWarning, error) {
 	var data domain.TrackerData
 	var warnings []domain.ResponseWarning
 	templateData := &domain.TemplateData{
@@ -121,22 +121,22 @@ func (c *Client) FetchStats(ctx context.Context) (*domain.TrackerData, error) {
 	for _, step := range c.def.GetSteps() {
 		req, err := c.newRequest(ctx, step.Request, templateData)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		rawBody, err := c.makeRequest(req)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 
 		trackerData, responseWarnings, err := readResponse(rawBody, step)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		warnings = append(warnings, responseWarnings...)
 
 		e, err := readExports(rawBody, step)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		maps.Copy(templateData.Vars, e)
 
@@ -151,11 +151,11 @@ func (c *Client) FetchStats(ctx context.Context) (*domain.TrackerData, error) {
 		slog.Log(ctx, level, "could not read tracker field", "tracker_slug", c.def.Slug, "step", w.Step, "field", w.Field, "error", w.Err)
 	}
 	if data.IsEmpty() {
-		return nil, fmt.Errorf("no fields were read: %w", errors.Join(domain.ErrResponseNotMatching, warningsErr(warnings)))
+		return nil, nil, fmt.Errorf("no fields were read: %w", errors.Join(domain.ErrResponseNotMatching, warningsErr(warnings)))
 	}
 
 	data.DataSource = domain.APISource
-	return &data, nil
+	return &data, warnings, nil
 }
 
 func warningsErr(warnings []domain.ResponseWarning) error {

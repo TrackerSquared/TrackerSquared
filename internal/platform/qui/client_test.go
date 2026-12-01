@@ -90,7 +90,7 @@ var allMetrics = []string{"seedsize", "seeding"}
 
 func fetch(t *testing.T, q *Qui, groupName string, metrics []string) *domain.TrackerData {
 	t.Helper()
-	data, err := NewClient(q, domain.QuiTracker{GroupName: groupName, SyncMetrics: metrics}).FetchStats(context.Background())
+	data, _, err := NewClient(q, domain.QuiTracker{GroupName: groupName, SyncMetrics: metrics}).FetchStats(context.Background())
 	if err != nil {
 		t.Fatalf("FetchStats: %v", err)
 	}
@@ -182,7 +182,7 @@ func TestFetchStatsMissingGroupIsNotFound(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			c := NewClient(NewQui(f.srv.URL, "key"), domain.QuiTracker{GroupName: groupName, SyncMetrics: allMetrics})
-			if _, err := c.FetchStats(context.Background()); !errors.Is(err, domain.ErrNotFound) {
+			if _, _, err := c.FetchStats(context.Background()); !errors.Is(err, domain.ErrNotFound) {
 				t.Errorf("B46: err = %v, want ErrNotFound", err)
 			}
 		})
@@ -196,14 +196,14 @@ func TestFetchStatsErrors(t *testing.T) {
 	}
 	f := newFakeQui(t, map[int][]group{1: {{Group: "Alpha"}}})
 
-	if _, err := client(NewQui("", "")).FetchStats(ctx); !errors.Is(err, domain.ErrNotConfigured) {
+	if _, _, err := client(NewQui("", "")).FetchStats(ctx); !errors.Is(err, domain.ErrNotConfigured) {
 		t.Errorf("unconfigured: err = %v, want ErrNotConfigured", err)
 	}
-	if _, err := client(NewQui(f.srv.URL, "wrong")).FetchStats(ctx); !errors.Is(err, domain.ErrInvalidCredentials) {
+	if _, _, err := client(NewQui(f.srv.URL, "wrong")).FetchStats(ctx); !errors.Is(err, domain.ErrInvalidCredentials) {
 		t.Errorf("bad key: err = %v, want ErrInvalidCredentials", err)
 	}
 	f.status.Store(http.StatusInternalServerError)
-	if _, err := client(NewQui(f.srv.URL, "key")).FetchStats(ctx); !errors.Is(err, domain.ErrUpstreamUnreachable) {
+	if _, _, err := client(NewQui(f.srv.URL, "key")).FetchStats(ctx); !errors.Is(err, domain.ErrUpstreamUnreachable) {
 		t.Errorf("500: err = %v, want ErrUpstreamUnreachable", err)
 	}
 }
@@ -214,7 +214,7 @@ func TestFetchStatsOldQuiIsBadVersion(t *testing.T) {
 	f := newFakeQui(t, map[int][]group{1: {{Group: "Alpha"}}})
 	f.noGroupsEndpoint.Store(true)
 	c := NewClient(NewQui(f.srv.URL, "key"), domain.QuiTracker{GroupName: "Alpha", SyncMetrics: allMetrics})
-	if _, err := c.FetchStats(context.Background()); !errors.Is(err, domain.ErrBadVersion) {
+	if _, _, err := c.FetchStats(context.Background()); !errors.Is(err, domain.ErrBadVersion) {
 		t.Errorf("tracker-groups 404: err = %v, want ErrBadVersion", err)
 	}
 }
@@ -293,7 +293,7 @@ func TestConcurrentClients(t *testing.T) {
 	for range 4 {
 		wg.Go(func() {
 			c := NewClient(q, domain.QuiTracker{GroupName: "Alpha", SyncMetrics: allMetrics})
-			if _, err := c.FetchStats(context.Background()); err != nil {
+			if _, _, err := c.FetchStats(context.Background()); err != nil {
 				t.Errorf("FetchStats: %v", err)
 			}
 		})
@@ -350,7 +350,7 @@ func TestConcurrentFetchAndNewCredentials(t *testing.T) {
 			wg.Go(func() {
 				for range 10 {
 					c := NewClient(q, domain.QuiTracker{GroupName: "Alpha", SyncMetrics: allMetrics})
-					if _, err := c.FetchStats(context.Background()); err != nil {
+					if _, _, err := c.FetchStats(context.Background()); err != nil {
 						t.Errorf("FetchStats: %v", err)
 					}
 				}

@@ -3,10 +3,23 @@ package app
 import (
 	"fmt"
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+	"maps"
 	"net/http"
 	"strings"
 	"testing"
 )
+
+// partialStatsBody has upload readable, downloaded unparseable, seedbonus absent and seeding null.
+const partialStatsBody = `{"user":{"uploaded":1000,"downloaded":"lots","seeding":null}}`
+
+type testCredentialsBody struct {
+	Warnings []struct {
+		Step    string `json:"step"`
+		Field   string `json:"field"`
+		Kind    string `json:"kind"`
+		Message string `json:"message"`
+	} `json:"warnings"`
+}
 
 func credsURL(trackerSlug string) string {
 	return fmt.Sprintf("/api/trackers/%s/credentials", trackerSlug)
@@ -33,7 +46,7 @@ var upstreamCases = []struct {
 	{"403 rejected", respond(http.StatusForbidden, `{}`), false, http.StatusUnprocessableEntity, ""},
 	{"500 upstream error", respond(http.StatusInternalServerError, `{}`), false, http.StatusBadGateway, ""},
 	{"unreachable", nil, true, http.StatusBadGateway, ""},
-	{"unrecognised response", respond(http.StatusOK, `{"user":{"uploaded":1}}`), false, http.StatusBadGateway, "B14: "},
+	{"no mapped field readable", respond(http.StatusOK, `{"user":{}}`), false, http.StatusBadGateway, "B14: "},
 	{"not json", respond(http.StatusOK, `<html>log in</html>`), false, http.StatusBadGateway, "B14: "},
 }
 
@@ -61,6 +74,16 @@ func TestSaveNewCredentials(t *testing.T) {
 	}
 	if strings.Contains(rec.Body.String(), "abcd-secret") {
 		t.Errorf("GET credentials leaked the secret: %s", rec.Body.String())
+	}
+}
+
+// A response missing some fields still proves the credentials work, so they are saved.
+func TestSaveCredentialsPartialResponse(t *testing.T) {
+	e := newTestEnv(t)
+	site := e.newFakeSite("crd", respond(http.StatusOK, partialStatsBody))
+	assertStatus(t, e.do(http.MethodPatch, credsURL(site.tracker.Slug), map[string]any{"api_key": "key"}), http.StatusNoContent)
+	if c := e.storedCreds(site.tracker.Slug); c == nil || c.APIKey != "key" {
+		t.Errorf("stored credentials = %v, want the new key", c)
 	}
 }
 
@@ -123,7 +146,11 @@ func TestTestCredentialsNeverPersists(t *testing.T) {
 	t.Run("new credentials accepted", func(t *testing.T) {
 		e := newTestEnv(t)
 		site := e.newFakeSite("crd", nil)
-		assertStatus(t, e.do(http.MethodPost, credsURL(site.tracker.Slug)+"/test", map[string]any{"api_key": "trial"}), http.StatusNoContent)
+		rec := e.do(http.MethodPost, credsURL(site.tracker.Slug)+"/test", map[string]any{"api_key": "trial"})
+		assertStatus(t, rec, http.StatusOK)
+		if got := decodeJSON[testCredentialsBody](t, rec); got.Warnings == nil || len(got.Warnings) != 0 {
+			t.Errorf("warnings = %v, want an empty list", got.Warnings)
+		}
 		if got := site.lastAPIKey.Load(); got != "trial" {
 			t.Errorf("tested with X-Api-Key %v, want trial", got)
 		}
@@ -136,9 +163,28 @@ func TestTestCredentialsNeverPersists(t *testing.T) {
 		site := e.newFakeSite("crd", nil)
 		e.seedCreds(domain.Credentials{TrackerSlug: site.tracker.Slug, Username: "old", APIKey: "stored-key"})
 		before := e.snapshotTables("credentials")
-		assertStatus(t, e.do(http.MethodPost, credsURL(site.tracker.Slug)+"/test", map[string]any{"username": "other"}), http.StatusNoContent)
+		assertStatus(t, e.do(http.MethodPost, credsURL(site.tracker.Slug)+"/test", map[string]any{"username": "other"}), http.StatusOK)
 		if got := site.lastAPIKey.Load(); got != "stored-key" {
 			t.Errorf("tested with X-Api-Key %v, want the stored key", got)
+		}
+		e.assertTablesUnchanged(before)
+	})
+	t.Run("partial response passes with a warning per unreadable field", func(t *testing.T) {
+		e := newTestEnv(t)
+		site := e.newFakeSite("crd", respond(http.StatusOK, partialStatsBody))
+		before := e.snapshotTables("credentials")
+		rec := e.do(http.MethodPost, credsURL(site.tracker.Slug)+"/test", map[string]any{"api_key": "trial"})
+		assertStatus(t, rec, http.StatusOK)
+		got := map[string]string{}
+		for _, w := range decodeJSON[testCredentialsBody](t, rec).Warnings {
+			if w.Step != "stats" || w.Message == "" {
+				t.Errorf("warning %+v, want step stats and a message", w)
+			}
+			got[w.Field] = w.Kind
+		}
+		want := map[string]string{"bonusPoints": "missing", "seeding": "null", "downloaded": "invalid"}
+		if !maps.Equal(got, want) {
+			t.Errorf("warnings (field: kind) = %v, want %v", got, want)
 		}
 		e.assertTablesUnchanged(before)
 	})

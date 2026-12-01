@@ -63,7 +63,7 @@ func (s *SyncService) fetchTrackerSource(ctx context.Context, tracker *domain.Tr
 		return nil, domain.ErrNotConfigured
 	}
 
-	stats, err := client.FetchStats(ctx)
+	stats, _, err := client.FetchStats(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("fetch %s stats: %w", dataSource, err)
 	}

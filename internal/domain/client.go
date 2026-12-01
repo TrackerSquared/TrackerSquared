@@ -138,7 +138,7 @@ func (d *TrackerData) KeepFields(fields ...string) {
 }
 
 type StatsFetcher interface {
-	FetchStats(ctx context.Context) (*TrackerData, error)
+	FetchStats(ctx context.Context) (*TrackerData, []ResponseWarning, error)
 }
 
 type Actioner interface {

@@ -18,17 +18,17 @@ func NewClient(qui *Qui, quiTracker domain.QuiTracker) *Client {
 	}
 }
 
-func (c *Client) FetchStats(ctx context.Context) (*domain.TrackerData, error) {
+func (c *Client) FetchStats(ctx context.Context) (*domain.TrackerData, []domain.ResponseWarning, error) {
 	groups, err := c.qui.GetGroups(ctx)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	group, ok := groups[c.quiTracker.GroupName]
 	if !ok {
-		return nil, fmt.Errorf("tracker group name (%s) not found, %w", c.quiTracker.GroupName, domain.ErrNotFound)
+		return nil, nil, fmt.Errorf("tracker group name (%s) not found, %w", c.quiTracker.GroupName, domain.ErrNotFound)
 	}
 	data := group.toTrackerData()
 	data.KeepFields(c.quiTracker.SyncMetrics...)
 	data.DataSource = domain.QuiSource
-	return &data, nil
+	return &data, nil, nil
 }

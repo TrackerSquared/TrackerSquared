@@ -126,7 +126,7 @@ func (h *CredentialsHandler) testCredentials(w http.ResponseWriter, r *http.Requ
 
 	credParams := credsReq.toParams()
 
-	err = h.credentialsService.TestCredentials(r.Context(), tracker.Slug, credParams)
+	warnings, err := h.credentialsService.TestCredentials(r.Context(), tracker.Slug, credParams)
 	if err != nil {
 		slog.Debug("error with testing credentials", "tracker_slug", slug, "error", err)
 		if errors.Is(err, domain.ErrNotFound) {
@@ -153,5 +153,5 @@ func (h *CredentialsHandler) testCredentials(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	w.WriteHeader(http.StatusNoContent)
+	sendJSON(w, http.StatusOK, toCredentialsTestResponse(warnings))
 }

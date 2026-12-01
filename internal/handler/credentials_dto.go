@@ -1,6 +1,10 @@
 package handler
 
-import "github.com/TrackerSquared/TrackerSquared/internal/domain"
+import (
+	"errors"
+
+	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+)
 
 type credentialsResponse struct {
 	TrackerSlug string `json:"tracker_slug"`
@@ -44,4 +48,35 @@ func (req *UpdateCredentialRequest) toParams() domain.UpdateCredsParams {
 		APIKey:   req.APIKey,
 		Cookies:  req.Cookies,
 	}
+}
+
+type credentialsTestResponse struct {
+	Warnings []responseWarningDTO `json:"warnings"`
+}
+
+type responseWarningDTO struct {
+	Step    string `json:"step"`
+	Field   string `json:"field"`
+	Kind    string `json:"kind"`
+	Message string `json:"message"`
+}
+
+func toCredentialsTestResponse(warnings []domain.ResponseWarning) credentialsTestResponse {
+	resp := credentialsTestResponse{Warnings: make([]responseWarningDTO, 0, len(warnings))}
+	for _, w := range warnings {
+		kind := "invalid"
+		switch {
+		case errors.Is(w, domain.ErrMissingResponseField):
+			kind = "missing"
+		case errors.Is(w, domain.ErrNilResponseField):
+			kind = "null"
+		}
+		resp.Warnings = append(resp.Warnings, responseWarningDTO{
+			Step:    w.Step,
+			Field:   w.Field,
+			Kind:    kind,
+			Message: w.Err.Error(),
+		})
+	}
+	return resp
 }

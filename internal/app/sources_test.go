@@ -416,8 +416,20 @@ func TestSyncSourceSuccess(t *testing.T) {
 	assertNear(t, "last_sync", e.mustTracker(site.tracker.Slug).LastSync, before, time.Now().UTC())
 }
 
+// A response with some fields unreadable still stores the fields it has.
+func TestSyncSourcePartialResponse(t *testing.T) {
+	e := newTestEnv(t)
+	site := e.syncSite(respond(http.StatusOK, partialStatsBody))
+	assertStatus(t, e.do(http.MethodPost, syncURL(site.tracker.Slug, "api"), nil), http.StatusNoContent)
+
+	where := "tracker_slug = ? AND source = ? AND upload = 1000 AND download IS NULL AND bonus_points IS NULL AND seeding IS NULL"
+	if n := e.rowCount("data_points", where, site.tracker.Slug, domain.APISource); n != 1 {
+		t.Errorf("points with upload only = %d, want 1", n)
+	}
+}
+
 func TestSyncSourceUpstreamFailures(t *testing.T) {
-	missingPath := `{"user":{"uploaded":1000}}`
+	nothingReadable := `{"user":{}}`
 	cases := []struct {
 		name    string
 		handler http.HandlerFunc
@@ -429,7 +441,7 @@ func TestSyncSourceUpstreamFailures(t *testing.T) {
 		{"403 rejected credentials", respond(http.StatusForbidden, `{}`), false, http.StatusUnprocessableEntity, ""},
 		{"500 upstream error", respond(http.StatusInternalServerError, `{}`), false, http.StatusBadGateway, ""},
 		{"connection refused", nil, true, http.StatusBadGateway, ""},
-		{"200 missing a required field", respond(http.StatusOK, missingPath), false, http.StatusBadGateway, "B14: "},
+		{"200 with no mapped field readable", respond(http.StatusOK, nothingReadable), false, http.StatusBadGateway, "B14: "},
 		{"200 not json", respond(http.StatusOK, `<html>login</html>`), false, http.StatusBadGateway, "B14: "},
 	}
 	for _, c := range cases {
