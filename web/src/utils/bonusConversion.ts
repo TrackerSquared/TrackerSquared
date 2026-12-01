@@ -123,52 +123,20 @@ export function checkExchangeLimits(
 }
 
 /**
- * Calculates Effective Buffer: Real Buffer + Converted Bonus Points, constrained by active tracker limits.
- * The points convert to upload, which is worth upload / bufferRatio of buffer.
+ * Effective Buffer: the buffer you'd have if every bonus point were spent at
+ * the best rate. It's potential, so the store's limits don't apply: what can
+ * be bought right now is calculateRedeemableBonus.
  */
 export function calculateEffectiveBuffer(
     realBuffer: number | null | undefined,
     bonusPoints: number | null | undefined,
     target: BonusConversionTarget | undefined,
-    bufferRatio: number,
-    stats?: {
-        upload?: number | null;
-        download?: number | null;
-    }
+    bufferRatio: number
 ): number | null {
     if (realBuffer == null) {
         return null;
     }
-    if (bonusPoints == null || bonusPoints <= 0 || !target || !target.tiers || target.tiers.length === 0) {
-        return realBuffer;
-    }
-
-    const limits = checkExchangeLimits(
-        {
-            upload: stats?.upload,
-            download: stats?.download,
-            buffer: realBuffer,
-        },
-        target.limits,
-        bufferRatio
-    );
-
-    // If compound rule (ratio + upload) is completely blocking exchange, effective buffer is just real buffer
-    if (limits.isRatioBlocked) {
-        return realBuffer;
-    }
-
-    const theoreticalReserve = uploadAsBuffer(calculateReserveBuffer(bonusPoints, target), bufferRatio);
-
-    // If tracker has a max_buffer cap (e.g. LST 10 TiB):
-    if (target.limits?.max_buffer != null) {
-        if (realBuffer >= target.limits.max_buffer) {
-            return realBuffer;
-        }
-        return Math.min(target.limits.max_buffer, realBuffer + theoreticalReserve);
-    }
-
-    return realBuffer + theoreticalReserve;
+    return realBuffer + uploadAsBuffer(calculateReserveBuffer(bonusPoints, target), bufferRatio);
 }
 
 /**

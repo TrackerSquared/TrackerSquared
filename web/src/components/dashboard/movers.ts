@@ -24,7 +24,7 @@ function ratio(upload: number | null | undefined, download: number | null | unde
 function effectiveBuffer(s: Stats, bonusPoints: number | null, target: BonusConversionTarget | undefined, ratio: number): number | null {
   const real = bufferOf(s.upload, s.download, ratio);
   if (real == null) return null;
-  return calculateEffectiveBuffer(real, bonusPoints, target, ratio, { upload: s.upload, download: s.download });
+  return calculateEffectiveBuffer(real, bonusPoints, target, ratio);
 }
 
 // A metric's value at one end of the range, or null when it can't be told.

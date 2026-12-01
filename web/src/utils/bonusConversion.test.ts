@@ -95,9 +95,9 @@ describe("bonusConversion utility engine", () => {
             assert.equal(overCheck.bufferHeadroom, 0);
             assert.equal(overCheck.bufferOverAmount, overBuffer - max);
 
-            // Effective buffer is capped at current buffer (no more can be added)
+            // Effective buffer is potential, so the points still count over the limit.
             const effectiveOver = calculateEffectiveBuffer(overBuffer, 40000, lstTarget, LST_RATIO);
-            assert.equal(effectiveOver, overBuffer);
+            assert.equal(effectiveOver, overBuffer + 250 * GiB);
         });
 
         // A real account: 4.31 TiB more upload than download, which at LST's
@@ -115,10 +115,10 @@ describe("bonusConversion utility engine", () => {
             assert.ok(Math.abs((check.bufferOverAmount ?? 0) / TiB - 1.2507) < 0.001);
         });
 
-        it("caps effective buffer at the limit when the bonus would take it past", () => {
+        it("doesn't cap effective buffer at the limit", () => {
             // 9.9 TiB of buffer plus 250 GiB from bonus goes past 10 TiB.
             const buffer = 9.9 * TiB;
-            assert.equal(calculateEffectiveBuffer(buffer, 40000, lstTarget, LST_RATIO), 10 * TiB);
+            assert.equal(calculateEffectiveBuffer(buffer, 40000, lstTarget, LST_RATIO), buffer + 250 * GiB);
         });
 
         it("adds bonus at 1:1 when the buffer ratio is 1.0", () => {
@@ -154,13 +154,11 @@ describe("bonusConversion utility engine", () => {
             assert.equal(check3.isBlocked, true);
             assert.equal(check3.reason, "Ineligible: Ratio > 3 and Upload > 250.00 GiB");
 
-            // Effective buffer does not add reserve when blocked
+            // Effective buffer is potential, so it adds the points while blocked:
+            // 1,000 points buy 20 GiB of upload at the best rate, 25 GiB of buffer at 0.8.
             const realBuffer = Math.round(322122547200 / RF_RATIO) - 80530636800;
-            const effective = calculateEffectiveBuffer(realBuffer, 1000, rfTarget, RF_RATIO, {
-                upload: 322122547200,
-                download: 80530636800,
-            });
-            assert.equal(effective, realBuffer);
+            const effective = calculateEffectiveBuffer(realBuffer, 1000, rfTarget, RF_RATIO);
+            assert.equal(effective, realBuffer + Math.round(calculateReserveBuffer(1000, rfTarget) / RF_RATIO));
         });
     });
 
@@ -195,6 +193,22 @@ describe("bonusConversion utility engine", () => {
                 calculateRedeemableBonus(45000, lstTarget, LST_RATIO, { upload: TiB, download: 0 }),
                 107374182400 + 2147483648
             );
+        });
+    });
+
+    describe("effective buffer is potential", () => {
+        it("counts leftover points that don't reach the smallest tier", () => {
+            // 1,200 MAM points are worth 2.34 GiB at the best rate.
+            assert.equal(calculateEffectiveBuffer(5 * GiB, 1200, mamTarget, MAM_RATIO), 5 * GiB + calculateReserveBuffer(1200, mamTarget));
+        });
+
+        it("is null when the real buffer isn't known", () => {
+            assert.equal(calculateEffectiveBuffer(null, 1000, mamTarget, MAM_RATIO), null);
+        });
+
+        it("is the real buffer when there are no points or no conversion", () => {
+            assert.equal(calculateEffectiveBuffer(5 * GiB, null, mamTarget, MAM_RATIO), 5 * GiB);
+            assert.equal(calculateEffectiveBuffer(5 * GiB, 1000, undefined, MAM_RATIO), 5 * GiB);
         });
     });
 

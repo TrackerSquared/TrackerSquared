@@ -101,7 +101,7 @@ export function TrackerHistoryChart({ data, metrics, bonusConversion, bufferRati
             data.map((dp) => {
                 const hasTraffic = dp.upload != null && dp.download != null
                 const rawBuffer = bufferOf(dp.upload, dp.download, bufferRatio)
-                const effective = calculateEffectiveBuffer(rawBuffer, dp.bonus_points, uploadConversion, bufferRatio, { upload: dp.upload, download: dp.download })
+                const effective = calculateEffectiveBuffer(rawBuffer, dp.bonus_points, uploadConversion, bufferRatio)
                 const bonusUpload = calculateReserveBuffer(dp.bonus_points, uploadConversion)
                 const ratio = hasTraffic ? formatRatio(dp.upload, dp.download).ratio : null
                 // What the points would buy. A point without bonus points has

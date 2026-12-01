@@ -268,8 +268,8 @@ export function calculateHeadToHead(
     const bpA = statsA?.bonus_points ?? null;
     const bpB = statsB?.bonus_points ?? null;
     // Same rule as the leaderboard table, so both show the same figure.
-    const effBufferA = calculateEffectiveBuffer(bufferA, bpA, a.tracker.definition?.bonus_conversion?.upload, ratioOfA, { upload: upA, download: downA }) ?? bufferA;
-    const effBufferB = calculateEffectiveBuffer(bufferB, bpB, b.tracker.definition?.bonus_conversion?.upload, ratioOfB, { upload: upB, download: downB }) ?? bufferB;
+    const effBufferA = calculateEffectiveBuffer(bufferA, bpA, a.tracker.definition?.bonus_conversion?.upload, ratioOfA) ?? bufferA;
+    const effBufferB = calculateEffectiveBuffer(bufferB, bpB, b.tracker.definition?.bonus_conversion?.upload, ratioOfB) ?? bufferB;
 
     const metrics: Array<{
         key: string;

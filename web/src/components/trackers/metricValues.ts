@@ -61,7 +61,7 @@ function bufferOf(s: Stats, row: TrackerWithStats, combineBonus: boolean): numbe
   const real = siteBuffer(s.upload, s.download, ratio);
   if (real == null || !combineBonus) return real;
   const target = row.tracker.definition?.bonus_conversion?.upload;
-  return calculateEffectiveBuffer(real, s.bonus_points, target, ratio, { upload: s.upload, download: s.download }) ?? real;
+  return calculateEffectiveBuffer(real, s.bonus_points, target, ratio) ?? real;
 }
 
 const change = (now: number | null, before: number | null) =>

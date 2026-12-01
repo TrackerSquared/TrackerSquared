@@ -67,8 +67,8 @@ export function sumFleet(trackersWithStats: TrackerWithStats[]): FleetTotals {
     const prevRealBuf = bufferOf(prevUp, prevDown, ratio) ?? 0;
     t.buffer += curRealBuf;
     t.bufferDelta += bufferOf(stats.delta.upload ?? 0, stats.delta.download ?? 0, ratio) ?? 0;
-    const curEff = calculateEffectiveBuffer(curRealBuf, curBP, uploadTarget, ratio, { upload: curUp, download: curDown }) ?? curRealBuf;
-    const prevEff = calculateEffectiveBuffer(prevRealBuf, prevBP, uploadTarget, ratio, { upload: prevUp, download: prevDown }) ?? prevRealBuf;
+    const curEff = calculateEffectiveBuffer(curRealBuf, curBP, uploadTarget, ratio) ?? curRealBuf;
+    const prevEff = calculateEffectiveBuffer(prevRealBuf, prevBP, uploadTarget, ratio) ?? prevRealBuf;
     t.effectiveBuffer += curEff;
     t.effectiveBufferDelta += curEff - prevEff;
 

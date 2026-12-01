@@ -513,14 +513,8 @@ function TrackerDetailView({ slug }: { slug: string }) {
 
     // Bonus Conversion & Effective Buffer
     const uploadConversion = tracker.definition?.bonus_conversion?.upload
-    const effectiveBuffer = calculateEffectiveBuffer(currentBufferBytes, currentBonus, uploadConversion, bufferRatio, {
-        upload: currentUpload,
-        download: currentDownload,
-    })
-    const prevEffectiveBuffer = calculateEffectiveBuffer(prevBufferBytes, prevBonus, uploadConversion, bufferRatio, {
-        upload: prevUpload,
-        download: prevDownload,
-    })
+    const effectiveBuffer = calculateEffectiveBuffer(currentBufferBytes, currentBonus, uploadConversion, bufferRatio)
+    const prevEffectiveBuffer = calculateEffectiveBuffer(prevBufferBytes, prevBonus, uploadConversion, bufferRatio)
     const deltaEffectiveBuffer = (effectiveBuffer != null && prevEffectiveBuffer != null)
         ? effectiveBuffer - prevEffectiveBuffer
         : null

@@ -155,7 +155,7 @@ export function trackerValue(known: Known, metric: TrendMetricKey, ctx: BufferCo
         case "buffer": {
             const raw = bufferOf(upload, download, ctx.bufferRatio);
             if (raw == null || !combine) return raw;
-            return calculateEffectiveBuffer(raw, known.bonus_points, ctx.conversion, ctx.bufferRatio, { upload, download });
+            return calculateEffectiveBuffer(raw, known.bonus_points, ctx.conversion, ctx.bufferRatio);
         }
         case "ratio":
             return upload == null || download == null || download <= 0 ? null : upload / download;

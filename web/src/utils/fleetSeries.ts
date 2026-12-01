@@ -29,10 +29,7 @@ function valueOf(known: Known, metric: FleetMetric, ctx: BufferContext): number 
     case "buffer":
       return bufferOf(known.upload, known.download, ctx.bufferRatio);
     case "effectiveBuffer":
-      return calculateEffectiveBuffer(bufferOf(known.upload, known.download, ctx.bufferRatio), known.bonus, ctx.conversion, ctx.bufferRatio, {
-        upload: known.upload,
-        download: known.download,
-      });
+      return calculateEffectiveBuffer(bufferOf(known.upload, known.download, ctx.bufferRatio), known.bonus, ctx.conversion, ctx.bufferRatio);
   }
 }
 
