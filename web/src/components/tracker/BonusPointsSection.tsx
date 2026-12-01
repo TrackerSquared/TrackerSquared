@@ -4,11 +4,11 @@ import { useSettings } from "../../context/SettingsContext";
 import { bytesToString } from "../../utils/format";
 import {
   calculateReserveBuffer,
+  getBestConversionRate,
   planPurchase,
   storeStatus,
   downloadToReopen,
   calculateTokensConversion,
-  getNextTierProgress,
 } from "../../utils/bonusConversion";
 import { uploadAsBuffer } from "../../utils/buffer";
 import { BonusTierDrawerCard, StoreStatePill } from "./BonusTierDrawerCard";
@@ -96,58 +96,28 @@ export function BonusPointsSection({
       reopenNow: downloadToReopen(uploadConversion.limits, bufferRatio, storeStats),
     };
 
-    const nextTier = getNextTierProgress(currentBonus, uploadConversion);
-
     return {
       reserveBuffer,
       status,
       plan,
       store,
-      nextTier,
     };
   }, [uploadConversion, currentBonus, currentBufferBytes, currentUpload, currentDownload, bufferRatio]);
 
-  // Best tier & rate for Upload
-  const bestUploadTier = useMemo(() => {
-    if (!uploadConversion?.tiers || uploadConversion.tiers.length === 0) return null;
-    let best = uploadConversion.tiers[0];
-    let bestRate = best.value / best.points;
-    for (const tier of uploadConversion.tiers) {
-      const rate = tier.value / tier.points;
-      if (rate > bestRate) {
-        bestRate = rate;
-        best = tier;
-      }
-    }
-    return best;
-  }, [uploadConversion]);
+  // Upload and tokens per point at the best tier, for the per-day figures.
+  const bestUploadRate = getBestConversionRate(uploadConversion);
+  const bestTokenRate = getBestConversionRate(tokensConversion);
 
   // Tokens Conversion Calculations (e.g. OPS)
   const tokensData = useMemo(() => {
     if (!tokensConversion) return null;
 
     const tokenCalc = calculateTokensConversion(currentBonus, tokensConversion);
-    const nextTier = getNextTierProgress(currentBonus, tokensConversion);
 
     return {
       tokenCalc,
-      nextTier,
     };
   }, [tokensConversion, currentBonus]);
-
-  const bestTokenTier = useMemo(() => {
-    if (!tokensConversion?.tiers || tokensConversion.tiers.length === 0) return null;
-    let best = tokensConversion.tiers[0];
-    let bestRate = best.value / best.points;
-    for (const tier of tokensConversion.tiers) {
-      const rate = tier.value / tier.points;
-      if (rate > bestRate) {
-        bestRate = rate;
-        best = tier;
-      }
-    }
-    return best;
-  }, [tokensConversion]);
 
   if (!uploadConversion && !tokensConversion) {
     return null;
@@ -171,49 +141,13 @@ export function BonusPointsSection({
         <div className="space-y-3">
           <div className={`grid grid-cols-1 sm:grid-cols-3 gap-2.5 ${dimClass}`}>
             {/* 1. Current Bonus Points, which also toggles its line on the history chart */}
-            <div
-              {...selectableProps(bonusChart, "Bonus Points")}
-              className={`flex-1 min-w-[200px] bg-surface hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-3 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-1.5 ${selectableClass(bonusChart)}`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <div className={`w-6 h-6 rounded-lg border ${TONE_ICON} flex items-center justify-center shrink-0 shadow-2xs`}>
-                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z" />
-                    </svg>
-                  </div>
-                  <span className="text-xs font-bold text-fg-muted uppercase tracking-wider truncate">
-                    Bonus Points
-                  </span>
-                </div>
-                <span
-                  className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-2xs font-semibold shrink-0 ${
-                    bonusDelta.isPositive
-                      ? TONE_CHIP
-                      : bonusDelta.isNegative
-                      ? "bg-danger-soft text-danger-strong ring-1 ring-danger-line"
-                      : "bg-muted text-fg-muted"
-                  }`}
-                >
-                  {bonusDelta.isPositive && "↑"}
-                  {bonusDelta.isNegative && "↓"}
-                  {bonusDelta.text}
-                </span>
-              </div>
-
-              <div>
-                <div className="flex items-baseline justify-between gap-2 pl-0.5">
-                  <span className="text-base sm:text-lg font-black text-fg tracking-tight leading-none">
-                    {currentBonus != null ? currentBonus.toLocaleString() : "—"}
-                  </span>
-                  {prevBonus != null && (
-                    <span className="text-2xs text-fg-subtle font-medium whitespace-nowrap">
-                      Prev: {prevBonus.toLocaleString()}
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
+            <BonusPointsCard
+              chart={bonusChart}
+              currentBonus={currentBonus}
+              prevBonus={prevBonus}
+              bonusDelta={bonusDelta}
+              note={uploadConversion.note}
+            />
 
             {/* 2. Redeemable Now, which toggles its line on the history chart */}
             <div
@@ -276,9 +210,9 @@ export function BonusPointsSection({
                   {bytesToString(uploadData.reserveBuffer, settings.unitSystem)}
                 </span>
                 <span className="text-2xs text-fg-subtle font-medium truncate max-w-[150px]">
-                  {dailyEarning && bestUploadTier ? (
-                    <span title={`~+${bytesToString(Math.round(dailyEarning.dailyBonus * (bestUploadTier.value / bestUploadTier.points)), settings.unitSystem)}/day (+${Math.round(dailyEarning.dailyBonus).toLocaleString()} BP)`}>
-                      ~+{bytesToString(Math.round(dailyEarning.dailyBonus * (bestUploadTier.value / bestUploadTier.points)), settings.unitSystem)}/day
+                  {dailyEarning && bestUploadRate > 0 ? (
+                    <span title={`~+${bytesToString(Math.round(dailyEarning.dailyBonus * bestUploadRate), settings.unitSystem)}/day (+${Math.round(dailyEarning.dailyBonus).toLocaleString()} BP)`}>
+                      ~+{bytesToString(Math.round(dailyEarning.dailyBonus * bestUploadRate), settings.unitSystem)}/day
                     </span>
                   ) : (
                     <span>Optimal rate</span>
@@ -304,55 +238,13 @@ export function BonusPointsSection({
         <div className="space-y-3">
           <div className={`grid grid-cols-1 sm:grid-cols-3 gap-2.5 ${dimClass}`}>
             {/* 1. Current Bonus Points, which also toggles its line on the history chart */}
-            <div
-              {...selectableProps(bonusChart, "Bonus Points")}
-              className={`flex-1 min-w-[200px] bg-surface hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-3 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-1.5 ${selectableClass(bonusChart)}`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <div className={`w-6 h-6 rounded-lg border ${TONE_ICON} flex items-center justify-center shrink-0 shadow-2xs`}>
-                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z" />
-                    </svg>
-                  </div>
-                  <span className="text-xs font-bold text-fg-muted uppercase tracking-wider truncate">
-                    Bonus Points
-                  </span>
-                </div>
-                <span
-                  className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-2xs font-semibold shrink-0 ${
-                    bonusDelta.isPositive
-                      ? TONE_CHIP
-                      : bonusDelta.isNegative
-                      ? "bg-danger-soft text-danger-strong ring-1 ring-danger-line"
-                      : "bg-muted text-fg-muted"
-                  }`}
-                >
-                  {bonusDelta.isPositive && "↑"}
-                  {bonusDelta.isNegative && "↓"}
-                  {bonusDelta.text}
-                </span>
-              </div>
-
-              <div>
-                <div className="flex items-baseline justify-between gap-2 pl-0.5">
-                  <span className="text-base sm:text-lg font-black text-fg tracking-tight leading-none">
-                    {currentBonus != null ? currentBonus.toLocaleString() : "—"}
-                  </span>
-                  {prevBonus != null && (
-                    <span className="text-2xs text-fg-subtle font-medium whitespace-nowrap">
-                      Prev: {prevBonus.toLocaleString()}
-                    </span>
-                  )}
-                </div>
-                {tokensConversion.note && (
-                  <p className="text-2xs text-fg-muted mt-1.5 pl-0.5 leading-normal flex items-start gap-1">
-                    <span className="text-fg-subtle shrink-0 mt-0.5">ℹ</span>
-                    <span className="break-words">{tokensConversion.note}</span>
-                  </p>
-                )}
-              </div>
-            </div>
+            <BonusPointsCard
+              chart={bonusChart}
+              currentBonus={currentBonus}
+              prevBonus={prevBonus}
+              bonusDelta={bonusDelta}
+              note={tokensConversion.note}
+            />
 
             {/* 2. Current Redeemable Tokens, which toggles its line on the history chart */}
             <div
@@ -370,9 +262,7 @@ export function BonusPointsSection({
                     Redeemable Now
                   </span>
                 </div>
-                <span className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-2xs font-semibold shrink-0 ${TONE_CHIP}`}>
-                  Liquid
-                </span>
+                <StoreStatePill state="unlimited" />
               </div>
 
               <div className="flex items-baseline justify-between gap-2 pl-0.5">
@@ -408,9 +298,9 @@ export function BonusPointsSection({
                   {tokensData.tokenCalc.totalTokens.toLocaleString()} tokens
                 </span>
                 <span className="text-2xs text-fg-subtle font-medium truncate max-w-[150px]">
-                  {dailyEarning && bestTokenTier ? (
-                    <span title={`~+${(dailyEarning.dailyBonus * (bestTokenTier.value / bestTokenTier.points)).toFixed(1)} tokens/day (+${Math.round(dailyEarning.dailyBonus).toLocaleString()} BP)`}>
-                      ~+{(dailyEarning.dailyBonus * (bestTokenTier.value / bestTokenTier.points)).toFixed(1)} tokens/day
+                  {dailyEarning && bestTokenRate > 0 ? (
+                    <span title={`~+${(dailyEarning.dailyBonus * bestTokenRate).toFixed(1)} tokens/day (+${Math.round(dailyEarning.dailyBonus).toLocaleString()} BP)`}>
+                      ~+{(dailyEarning.dailyBonus * bestTokenRate).toFixed(1)} tokens/day
                     </span>
                   ) : (
                     <span>Optimal rate</span>
@@ -430,5 +320,73 @@ export function BonusPointsSection({
         </div>
       )}
     </section>
+  );
+}
+
+// The points balance, its change over the range, and the site's note on its
+// store. Also toggles the points line on the history chart.
+function BonusPointsCard({
+  chart,
+  currentBonus,
+  prevBonus,
+  bonusDelta,
+  note,
+}: {
+  chart?: ChartSelection;
+  currentBonus?: number | null;
+  prevBonus?: number | null;
+  bonusDelta: BonusPointsSectionProps["bonusDelta"];
+  note?: string;
+}) {
+  return (
+    <div
+      {...selectableProps(chart, "Bonus Points")}
+      className={`flex-1 min-w-[200px] bg-surface hover:bg-raised border border-line hover:border-line-emphasis rounded-xl p-3 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-1.5 ${selectableClass(chart)}`}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className={`w-6 h-6 rounded-lg border ${TONE_ICON} flex items-center justify-center shrink-0 shadow-2xs`}>
+            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z" />
+            </svg>
+          </div>
+          <span className="text-xs font-bold text-fg-muted uppercase tracking-wider truncate">
+            Bonus Points
+          </span>
+        </div>
+        <span
+          className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-2xs font-semibold shrink-0 ${
+            bonusDelta.isPositive
+              ? TONE_CHIP
+              : bonusDelta.isNegative
+              ? "bg-danger-soft text-danger-strong ring-1 ring-danger-line"
+              : "bg-muted text-fg-muted"
+          }`}
+        >
+          {bonusDelta.isPositive && "↑"}
+          {bonusDelta.isNegative && "↓"}
+          {bonusDelta.text}
+        </span>
+      </div>
+
+      <div>
+        <div className="flex items-baseline justify-between gap-2 pl-0.5">
+          <span className="text-base sm:text-lg font-black text-fg tracking-tight leading-none">
+            {currentBonus != null ? currentBonus.toLocaleString() : "—"}
+          </span>
+          {prevBonus != null && (
+            <span className="text-2xs text-fg-subtle font-medium whitespace-nowrap">
+              Prev: {prevBonus.toLocaleString()}
+            </span>
+          )}
+        </div>
+        {note && (
+          <p className="text-2xs text-fg-muted mt-1.5 pl-0.5 leading-normal flex items-start gap-1">
+            <span className="text-fg-subtle shrink-0 mt-0.5">ℹ</span>
+            <span className="break-words">{note}</span>
+          </p>
+        )}
+      </div>
+    </div>
   );
 }
