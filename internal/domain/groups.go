@@ -36,7 +36,7 @@ type Snapshot struct {
 	Tracker       *Tracker
 	DataPoint     *DataPoint
 	CustomMetrics map[string]any
-	Taken time.Time
+	Taken         time.Time
 }
 
 type Progression struct {

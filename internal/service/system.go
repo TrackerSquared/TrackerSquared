@@ -96,7 +96,7 @@ func updateVersion(v domain.Version, data []byte) (domain.Version, error) {
 	}
 	v.LatestVersion = &releases.TagName
 	latest := semver.Compare(v.Version, releases.TagName)
-	if v.Version == "dev" {
+	if !semver.IsValid(v.Version) || semver.Prerelease(v.Version) != "" {
 	} else if latest < 0 {
 		v.UpdateAvailable = new(true)
 	} else {

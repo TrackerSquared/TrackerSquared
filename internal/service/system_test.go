@@ -126,6 +126,13 @@ func TestSystemVersionCheck(t *testing.T) {
 		{"same release", "v1.2.3", "v1.2.3", &no},
 		{"running ahead of release", "v1.3.0", "v1.2.3", &no},
 		{"dev build is never told to update", "dev", "v1.2.3", nil},
+		// Builds that are not a release tag (git describe output) are dev builds
+		// too, even though they parse as semver prereleases of the last tag.
+		{"bare commit hash is a dev build", "48a58df", "v1.2.3", nil},
+		{"dirty release build is a dev build", "v1.2.3-dirty", "v1.2.3", nil},
+		{"build past a tag is a dev build", "v1.2.3-4-g48a58df", "v1.2.3", nil},
+		{"dirty build past a tag is a dev build", "v1.2.3-4-g48a58df-dirty", "v1.2.3", nil},
+		{"dev build behind a newer release is still a dev build", "v1.2.3-4-g48a58df", "v1.3.0", nil},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
