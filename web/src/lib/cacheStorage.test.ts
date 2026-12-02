@@ -20,6 +20,7 @@ describe("shouldPersist", () => {
             k.settings.general(),
             k.userscripts.list(),
             k.system.version(),
+            k.system.changelog(),
             k.analytics.sources({ range: "1w" }),
             k.pathways.status(),
         ]) {

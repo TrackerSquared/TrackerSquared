@@ -2,7 +2,7 @@ import { useSettings } from "../../context/SettingsContext";
 import { useVersion } from "../../hooks/useVersion";
 import type { ChangelogEntry, SystemVersion } from "../../types/system";
 import { formatTimestamp } from "../../utils/format";
-import { formatCommit, formatVersion } from "../../utils/version";
+import { formatCommit, formatVersion, sameVersion } from "../../utils/version";
 import { BrandMark } from "../layout/BrandMark";
 import { buttonClass } from "../ui/buttonStyles";
 import { SectionCard } from "../ui/SectionCard";
@@ -72,7 +72,7 @@ function UpdateStatus({ version }: { version: SystemVersion }) {
 
     const checkedNote = version.checked_at ? `Checked ${formatTimestamp(version.checked_at, settings.timeFormat)}` : undefined;
 
-    if (version.latest_version === version.version) {
+    if (sameVersion(version.latest_version, version.version)) {
         return (
             <StatusChip tone="ok" title={checkedNote}>
                 Up to date
@@ -104,12 +104,12 @@ function WhatsNew({ entries }: { entries?: ChangelogEntry[] }) {
                             <span className="text-sm font-bold text-fg">{formatVersion(entry.version)}</span>
                             <span className="text-2xs text-fg-subtle">{entry.date}</span>
                         </div>
-                        {Object.entries(entry.sections).map(([heading, items]) => (
+                        {entry.sections.map(({ heading, items }) => (
                             <div key={heading}>
                                 <p className="text-3xs font-semibold uppercase tracking-wider text-fg-subtle">{heading}</p>
                                 <ul className="mt-1 list-disc pl-4 space-y-0.5 text-xs text-fg-secondary">
                                     {items.map((item, i) => (
-                                        <li key={i}>{item}</li>
+                                        <li key={i}>{item.text}</li>
                                     ))}
                                 </ul>
                             </div>

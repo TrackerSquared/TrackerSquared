@@ -9,11 +9,28 @@ export interface SystemVersion {
     checked_at?: string;
 }
 
-// TODO(backend): one release from CHANGELOG.md, served by GET /api/changelog.
-// Nothing fetches this yet.
+// One release from CHANGELOG.md (GET /api/system/changelog), parsed by
+// utils/changelog.ts.
 export interface ChangelogEntry {
+    // "0.3.3", or "Unreleased".
     version: string;
-    date: string;
-    // Heading ("Added", "Fixed", ...) to its bullet points, in file order.
-    sections: Record<string, string[]>;
+    date?: string;
+    // The compare link from the file's link references.
+    url?: string;
+    // Plain lines that aren't bullets, such as a one-line release summary.
+    notes: string[];
+    // "Added", "Fixed", ... in file order.
+    sections: ChangelogSection[];
+}
+
+export interface ChangelogSection {
+    // Empty for bullets with no heading above them.
+    heading: string;
+    items: ChangelogItem[];
+}
+
+// One bullet. Text keeps its inline markdown (**bold**, `code`).
+export interface ChangelogItem {
+    text: string;
+    children: ChangelogItem[];
 }
