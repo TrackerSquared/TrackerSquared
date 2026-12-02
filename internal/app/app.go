@@ -68,13 +68,14 @@ type App struct {
 
 	Auth *service.AuthService
 
-	registry    *tracker.Registry
-	notifier    *notification.Notifier
-	trackers    *service.TrackerService
-	sources     *service.SourcesService
-	jobs        *service.JobsService
-	scheduler   *service.SchedulerService
-	eventBroker *service.EventBroker[domain.Event]
+	registry        *tracker.Registry
+	notifier        *notification.Notifier
+	trackers        *service.TrackerService
+	sources         *service.SourcesService
+	jobs            *service.JobsService
+	scheduler       *service.SchedulerService
+	eventBroker     *service.EventBroker[domain.Event]
+	generalSettings domain.GeneralSettings
 }
 
 func New(ctx context.Context, cfg Config) (*App, error) {
@@ -139,6 +140,10 @@ func build(ctx context.Context, cfg Config, db *sql.DB, sender domain.Shoutrrr) 
 	apiKeyRepo := repository.NewAPIKeysRepository(db)
 
 	settingService := service.NewSettingService(settingsRepo)
+	generalSettings, err := settingService.GetGeneralSettings(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	notifier, err := newNotifier(ctx, settingService)
 	if err != nil {
@@ -193,6 +198,7 @@ func build(ctx context.Context, cfg Config, db *sql.DB, sender domain.Shoutrrr) 
 	ingestionService := service.NewIngestionService(trackerService, dataPointService, evaluator, groupService, customMetricService, targetService, notifService, sourcesRepo, transactor, eventBroker)
 	syncService := service.NewSyncService(trackerService, dataPointService, clientFactory, ingestionService, sourcesRepo, credsService)
 	systemService := service.NewSystemService(
+		generalSettings.CheckForUpdates,
 		"https://api.github.com/repos/trackersquared/trackersquared/releases/latest",
 		"https://raw.githubusercontent.com/TrackerSquared/TrackerSquared/refs/tags/v0.3.3/CHANGELOG.md",
 	)
@@ -291,9 +297,11 @@ func (a *App) Start(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	err = a.jobs.SetupSystemJobs(ctx)
-	if err != nil {
-		return err
+	if a.generalSettings.CheckForUpdates {
+		err = a.jobs.SetupSystemJobs(ctx)
+		if err != nil {
+			return err
+		}
 	}
 
 	go a.scheduler.Start(ctx)

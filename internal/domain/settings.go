@@ -48,12 +48,14 @@ func getGeneralSetting(key string, val string) *Setting {
 type GeneralSettings struct {
 	UserscriptWarningTime  units.Duration `json:"userscript_warning_time"`
 	APIFailureCountWarning int            `json:"failure_count_before_warning"`
+	CheckForUpdates        bool           `json:"check_for_updates"`
 }
 
 func NewGeneralSettings() *GeneralSettings {
 	return &GeneralSettings{
 		UserscriptWarningTime:  units.GetDuration(time.Hour * 24 * 2),
 		APIFailureCountWarning: 3,
+		CheckForUpdates:        true,
 	}
 }
 
@@ -61,6 +63,7 @@ func (g *GeneralSettings) ToSettings() []*Setting {
 	settings := make([]*Setting, 0, 2)
 	settings = append(settings, getGeneralSetting("userscript_warning_time", g.UserscriptWarningTime.String()))
 	settings = append(settings, getGeneralSetting("failure_count_before_warning", strconv.Itoa(g.APIFailureCountWarning)))
+	settings = append(settings, getGeneralSetting("check_for_updates", strconv.FormatBool(g.CheckForUpdates)))
 	return settings
 }
 
@@ -87,6 +90,12 @@ func (g *GeneralSettings) UpdateSetting(s *Setting) error {
 			return err
 		}
 		g.APIFailureCountWarning = r
+	case "check_for_updates":
+		v, err := strconv.ParseBool(s.Value)
+		if err != nil {
+			return err
+		}
+		g.CheckForUpdates = v
 	default:
 		return ErrNotFound
 	}

@@ -12,6 +12,11 @@ import (
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 )
 
+type Fetcher[T any] interface {
+	Fetch(ctx context.Context) (bool, error)
+	Get(ctx context.Context) (T, error)
+}
+
 type RemoteData struct {
 	ETag string
 	Data []byte

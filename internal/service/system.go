@@ -13,29 +13,36 @@ import (
 )
 
 type SystemService struct {
-	versionCache   *fetch.Cacher[domain.Version]
-	changelogCache *fetch.Cacher[[]byte]
+	versionCache   fetch.Fetcher[domain.Version]
+	changelogCache fetch.Fetcher[[]byte]
 }
 
-func NewSystemService(releasesURL, changelogURL string) *SystemService {
+func NewSystemService(willUpdateVersion bool, releasesURL, changelogURL string) *SystemService {
+	version := domain.Version{
+		Version: config.Version,
+		Commit:  config.Commit,
+	}
+	if willUpdateVersion {
+		return &SystemService{
+			versionCache: fetch.NewCacher(
+				releasesURL,
+				time.Hour*12,
+				version,
+				updateVersion,
+			),
+			changelogCache: fetch.NewCacher(
+				changelogURL,
+				time.Hour*1, // only updates when version does, so as long as its less than version cache time
+				trackersquared.Changelog,
+				func(_, b2 []byte) ([]byte, error) {
+					return b2, nil
+				},
+			),
+		}
+	}
 	return &SystemService{
-		versionCache: fetch.NewCacher(
-			releasesURL,
-			time.Hour*12,
-			domain.Version{
-				Version: config.Version,
-				Commit:  config.Commit,
-			},
-			updateVersion,
-		),
-		changelogCache: fetch.NewCacher(
-			changelogURL,
-			time.Hour*1, // only updates when version does, so as long as its less than version cache time
-			trackersquared.Changelog,
-			func(_, b2 []byte) ([]byte, error) {
-				return b2, nil
-			},
-		),
+		versionCache: fetch.NewStaticData(version),
+		changelogCache: fetch.NewStaticData(trackersquared.Changelog),
 	}
 }
 
