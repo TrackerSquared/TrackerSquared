@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"time"
 
 	trackersquared "github.com/TrackerSquared/TrackerSquared"
@@ -13,8 +14,9 @@ import (
 )
 
 type SystemService struct {
-	versionCache   fetch.Fetcher[domain.Version]
-	changelogCache fetch.Fetcher[[]byte]
+	versionCache fetch.Fetcher[domain.Version]
+	changelog    []byte
+	changelogURL string
 }
 
 func NewSystemService(willUpdateVersion bool, releasesURL, changelogURL string) *SystemService {
@@ -24,25 +26,19 @@ func NewSystemService(willUpdateVersion bool, releasesURL, changelogURL string) 
 	}
 	if willUpdateVersion {
 		return &SystemService{
+			changelogURL: changelogURL,
 			versionCache: fetch.NewCacher(
 				releasesURL,
 				time.Hour*12,
 				version,
 				updateVersion,
 			),
-			changelogCache: fetch.NewCacher(
-				changelogURL,
-				time.Hour*1, // only updates when version does, so as long as its less than version cache time
-				trackersquared.Changelog,
-				func(_, b2 []byte) ([]byte, error) {
-					return b2, nil
-				},
-			),
+			changelog: trackersquared.Changelog,
 		}
 	}
 	return &SystemService{
 		versionCache: fetch.NewStaticData(version),
-		changelogCache: fetch.NewStaticData(trackersquared.Changelog),
+		changelog:    trackersquared.Changelog,
 	}
 }
 
@@ -60,20 +56,23 @@ func (s *SystemService) UpdateLatestVersion(ctx context.Context) error {
 		return err
 	}
 	if changed {
-		_, err := s.changelogCache.Fetch(ctx)
+		v, err := s.versionCache.Get(ctx)
 		if err != nil {
 			return err
+		}
+		if v.UpdateAvailable != nil && *v.UpdateAvailable {
+			data, _, err := fetch.FetchIfChanged(ctx, fmt.Sprintf("%s/%s/CHANGELOG.md", s.changelogURL, *v.LatestVersion), "")
+			if err != nil {
+				return err
+			}
+			s.changelog = data.Data
 		}
 	}
 	return nil
 }
 
-func (s *SystemService) GetChangelog(ctx context.Context) ([]byte, error) {
-	c, err := s.changelogCache.Get(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return c, nil
+func (s *SystemService) GetChangelog(ctx context.Context) []byte {
+	return s.changelog
 }
 
 func updateVersion(v domain.Version, data []byte) (domain.Version, error) {

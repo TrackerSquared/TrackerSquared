@@ -29,17 +29,6 @@ func NewCacher[T any](reqURL string, cacheTime time.Duration, initialVal T, data
 
 func (c *Cacher[T]) Get(ctx context.Context) (T, error) {
 	c.mu.RLock()
-	lastChecked := c.lastChecked
-	c.mu.RUnlock()
-	if lastChecked.IsZero() {
-		_, err := c.Fetch(ctx)
-		if err != nil {
-			c.mu.RLock()
-			defer c.mu.RUnlock()
-			return c.data, err
-		}
-	}
-	c.mu.RLock()
 	defer c.mu.RUnlock()
 	return c.data, nil
 }

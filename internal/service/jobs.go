@@ -74,8 +74,9 @@ func (s *JobsService) SetupSystemJobs(ctx context.Context) error {
 			}
 			s.jobsRepo.Delete(ctx, j.ID)
 		}
+		return nil
 	}
-	err = s.AddJob(ctx, &domain.Job{Category: domain.VersionJob})
+	err = s.AddJob(ctx, &domain.Job{Category: domain.VersionJob, CooldownSeconds: 60 * 60 * 24})
 	if err != nil {
 		slog.Error("failed to add version check job")
 	}

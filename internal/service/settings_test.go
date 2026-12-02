@@ -117,3 +117,46 @@ func TestDeleteGeneralSetting(t *testing.T) {
 		}
 	})
 }
+
+func TestGeneralSettingsCheckForUpdates(t *testing.T) {
+	t.Run("on by default", func(t *testing.T) {
+		a := newTestApp(t)
+		if !a.generalSettings().CheckForUpdates {
+			t.Error("check_for_updates = false, want true by default")
+		}
+	})
+	t.Run("can be turned off", func(t *testing.T) {
+		a := newTestApp(t)
+		g := *domain.NewGeneralSettings()
+		g.CheckForUpdates = false
+		if err := a.settings.UpdateGeneralSettings(a.ctx, &g); err != nil {
+			t.Fatalf("UpdateGeneralSettings: %v", err)
+		}
+		if a.generalSettings().CheckForUpdates {
+			t.Error("check_for_updates = true, want false after turning it off")
+		}
+	})
+	t.Run("corrupt value falls back to the default", func(t *testing.T) {
+		a := newTestApp(t)
+		if err := a.settingsRepo.Upsert(a.ctx, domain.Setting{Key: "check_for_updates", Category: domain.GeneralCategory, Value: "maybe"}); err != nil {
+			t.Fatalf("Upsert: %v", err)
+		}
+		if !a.generalSettings().CheckForUpdates {
+			t.Error("check_for_updates = false, want the default true")
+		}
+	})
+	t.Run("delete returns to the default", func(t *testing.T) {
+		a := newTestApp(t)
+		g := *domain.NewGeneralSettings()
+		g.CheckForUpdates = false
+		if err := a.settings.UpdateGeneralSettings(a.ctx, &g); err != nil {
+			t.Fatalf("UpdateGeneralSettings: %v", err)
+		}
+		if err := a.settings.DeleteGeneralSetting(a.ctx, "check_for_updates"); err != nil {
+			t.Fatalf("DeleteGeneralSetting: %v", err)
+		}
+		if !a.generalSettings().CheckForUpdates {
+			t.Error("check_for_updates = false, want the default true")
+		}
+	})
+}

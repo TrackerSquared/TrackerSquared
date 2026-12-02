@@ -125,3 +125,41 @@ func TestJobsDeleteRemovesOnlyThatJob(t *testing.T) {
 		t.Errorf("remaining jobs = %v, want only %d", left, jobs[1].ID)
 	}
 }
+
+func TestJobsGetJobsByCategory(t *testing.T) {
+	repo, ctx := newJobsRepo(t)
+	for _, j := range []*domain.Job{
+		{Category: domain.TargetJob, Payload: domain.JobPayload{}, LastRun: baseTime, NextRun: baseTime},
+		{Category: domain.VersionJob, Payload: domain.JobPayload{}, LastRun: baseTime, NextRun: baseTime},
+		{Category: domain.TargetJob, Payload: domain.JobPayload{}, LastRun: baseTime, NextRun: baseTime},
+	} {
+		if err := repo.Create(ctx, j); err != nil {
+			t.Fatalf("Create: %v", err)
+		}
+	}
+
+	got, err := repo.GetJobsByCategory(ctx, domain.TargetJob)
+	if err != nil {
+		t.Fatalf("GetJobsByCategory: %v", err)
+	}
+	if len(got) != 2 {
+		t.Fatalf("target jobs = %d, want 2", len(got))
+	}
+	for _, j := range got {
+		if j.Category != domain.TargetJob {
+			t.Errorf("job %d category = %s, want %s", j.ID, j.Category, domain.TargetJob)
+		}
+	}
+
+	none, err := repo.GetJobsByCategory(ctx, domain.AutomationJob)
+	if err != nil {
+		t.Fatalf("GetJobsByCategory with no matches: %v, want an empty list", err)
+	}
+	if len(none) != 0 {
+		t.Errorf("automation jobs = %d, want 0", len(none))
+	}
+
+	if all := mustGetJobs(t, repo); len(all) != 3 {
+		t.Errorf("GetJobs = %d jobs, want all 3", len(all))
+	}
+}

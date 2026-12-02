@@ -139,6 +139,7 @@ type testApp struct {
 	targets     *TargetService
 	ingestion   *IngestionService
 	sync        *SyncService
+	system      *SystemService
 	scheduler   *SchedulerService
 }
 
@@ -222,7 +223,9 @@ func newTestApp(t *testing.T, opts ...appOption) *testApp {
 	a.dataPoints = NewDataPointService(a.dataPointRepo, a.trackers, a.evaluator, a.custom, a.settings, a.sources, a.transactor, a.targets)
 	a.ingestion = NewIngestionService(a.trackers, a.dataPoints, a.evaluator, a.groups, a.custom, a.targets, a.notif, a.sourcesRepo, a.transactor, a.events)
 	a.sync = NewSyncService(a.trackers, a.dataPoints, a.factory, a.ingestion, a.sourcesRepo, a.creds)
-	a.scheduler = NewSchedulerService(a.jobs, a.sync, a.evaluator, a.targets, a.automations)
+	// Update checks off: no test should reach GitHub. Tests that need them build their own.
+	a.system = NewSystemService(false, "", "")
+	a.scheduler = NewSchedulerService(a.jobs, a.sync, a.evaluator, a.targets, a.automations, a.system)
 	return a
 }
 

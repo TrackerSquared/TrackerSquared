@@ -75,7 +75,7 @@ type App struct {
 	jobs            *service.JobsService
 	scheduler       *service.SchedulerService
 	eventBroker     *service.EventBroker[domain.Event]
-	generalSettings domain.GeneralSettings
+	generalSettings *domain.GeneralSettings
 }
 
 func New(ctx context.Context, cfg Config) (*App, error) {
@@ -200,7 +200,7 @@ func build(ctx context.Context, cfg Config, db *sql.DB, sender domain.Shoutrrr) 
 	systemService := service.NewSystemService(
 		generalSettings.CheckForUpdates,
 		"https://api.github.com/repos/trackersquared/trackersquared/releases/latest",
-		"https://raw.githubusercontent.com/TrackerSquared/TrackerSquared/refs/tags/v0.3.3/CHANGELOG.md",
+		"https://raw.githubusercontent.com/TrackerSquared/TrackerSquared/refs/tags",
 	)
 	schedulerService := service.NewSchedulerService(jobsService, syncService, evaluator, targetService, automationService, systemService)
 	pathwaysService, err := service.NewPathwayService(defRegistry, progressionService)
@@ -236,16 +236,17 @@ func build(ctx context.Context, cfg Config, db *sql.DB, sender domain.Shoutrrr) 
 	}
 
 	return &App{
-		db:          db,
-		handler:     router,
-		Auth:        auth,
-		registry:    defRegistry,
-		notifier:    notifier,
-		trackers:    trackerService,
-		sources:     sourcesService,
-		jobs:        jobsService,
-		scheduler:   schedulerService,
-		eventBroker: eventBroker,
+		db:              db,
+		handler:         router,
+		Auth:            auth,
+		registry:        defRegistry,
+		notifier:        notifier,
+		trackers:        trackerService,
+		sources:         sourcesService,
+		jobs:            jobsService,
+		scheduler:       schedulerService,
+		eventBroker:     eventBroker,
+		generalSettings: generalSettings,
 	}, nil
 }
 

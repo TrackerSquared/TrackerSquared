@@ -35,11 +35,7 @@ func (h *SystemHandler) getVersion(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *SystemHandler) getChangelog(w http.ResponseWriter, r *http.Request) {
-	changelog, err := h.system.GetChangelog(r.Context())
-	if err != nil {
-		httpError(w, http.StatusInternalServerError)
-		return
-	}
+	changelog := h.system.GetChangelog(r.Context())
 
 	w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
 	w.Write(changelog)

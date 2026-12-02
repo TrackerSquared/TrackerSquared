@@ -37,7 +37,7 @@ func (r *JobsRepository) GetJobsByCategory(ctx context.Context, category domain.
 		args = append(args, category)
 	}
 
-	rows, err := conn(ctx, r.db).QueryContext(ctx, query, args)
+	rows, err := conn(ctx, r.db).QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}

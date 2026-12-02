@@ -217,3 +217,51 @@ func TestSetupTargetJob(t *testing.T) {
 		t.Errorf("automation jobs = %d, want 1 (kept)", n)
 	}
 }
+
+func (a *testApp) versionJobs() []*domain.Job {
+	a.t.Helper()
+	jobs, err := a.jobs.GetJobs(a.ctx)
+	if err != nil {
+		a.t.Fatalf("GetJobs: %v", err)
+	}
+	var out []*domain.Job
+	for _, j := range jobs {
+		if j.Category == domain.VersionJob {
+			out = append(out, j)
+		}
+	}
+	return out
+}
+
+// Jobs persist across restarts, so setting up again must not add another.
+func TestSetupSystemJobsKeepsOneVersionJob(t *testing.T) {
+	a := newTestApp(t)
+	a.addJob(&domain.Job{Category: domain.TargetJob, NextRun: baseTime, CooldownSeconds: 60})
+
+	for i := range 3 {
+		if err := a.jobs.SetupSystemJobs(a.ctx); err != nil {
+			t.Fatalf("SetupSystemJobs (call %d): %v", i+1, err)
+		}
+		if n := len(a.versionJobs()); n != 1 {
+			t.Fatalf("call %d: version jobs = %d, want 1", i+1, n)
+		}
+	}
+	if n := a.rowCount("scheduled_jobs", "category = ?", domain.TargetJob); n != 1 {
+		t.Errorf("target jobs = %d, want 1 (kept)", n)
+	}
+}
+
+// Duplicates left by an older build are collapsed to one.
+func TestSetupSystemJobsRemovesDuplicates(t *testing.T) {
+	a := newTestApp(t)
+	for range 3 {
+		a.addJob(&domain.Job{Category: domain.VersionJob, NextRun: baseTime})
+	}
+
+	if err := a.jobs.SetupSystemJobs(a.ctx); err != nil {
+		t.Fatalf("SetupSystemJobs: %v", err)
+	}
+	if n := len(a.versionJobs()); n != 1 {
+		t.Errorf("version jobs = %d, want 1", n)
+	}
+}
