@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"slices"
 	"time"
 
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
@@ -56,6 +57,23 @@ func (s *JobsService) RemoveUsingPayload(ctx context.Context, key string, value 
 				return err
 			}
 		}
+	}
+	return nil
+}
+
+func (s *JobsService) SetupSystemJobs(ctx context.Context) error {
+	jobs, err := s.jobsRepo.GetJobs(ctx)
+	if err != nil {
+		return err
+	}
+	if slices.ContainsFunc(jobs, func(j *domain.Job) bool {
+		return j.Category == domain.VersionJob
+	}) {
+
+	}
+	err = s.AddJob(ctx, &domain.Job{Category: domain.VersionJob})
+	if err != nil {
+		slog.Error("failed to add version check job")
 	}
 	return nil
 }

@@ -15,6 +15,7 @@ type SchedulerService struct {
 	evaluator         *EvaluatorService
 	targetService     *TargetService
 	automationService *AutomationService
+	systemService     *SystemService
 	now               time.Time
 }
 
@@ -24,6 +25,7 @@ func NewSchedulerService(
 	evaluator *EvaluatorService,
 	targetService *TargetService,
 	automationService *AutomationService,
+	systemService *SystemService,
 ) *SchedulerService {
 	return &SchedulerService{
 		jobsService:       jobsService,
@@ -31,6 +33,7 @@ func NewSchedulerService(
 		evaluator:         evaluator,
 		automationService: automationService,
 		targetService:     targetService,
+		systemService:     systemService,
 	}
 }
 
@@ -93,6 +96,16 @@ func (s *SchedulerService) runTargetJob(ctx context.Context) {
 	}()
 }
 
+func (s *SchedulerService) runVersionJob(ctx context.Context) {
+	go func() {
+
+		err := s.systemService.UpdateLatestVersion(ctx)
+		if err != nil {
+			slog.Error("failed to check latest version", "error", err)
+		}
+	}()
+}
+	
 func (s *SchedulerService) runJobs(ctx context.Context) error {
 	jobs, err := s.jobsService.GetJobs(ctx)
 	if err != nil {
@@ -117,6 +130,8 @@ func (s *SchedulerService) runJobs(ctx context.Context) error {
 			s.runAutomationJob(ctx, job)
 		case domain.TargetJob:
 			s.runTargetJob(ctx)
+		case domain.VersionJob:
+			s.runVersionJob(ctx)
 		default:
 			slog.Warn("unknown job type", "job_id", job.ID, "type", job.Category)
 		}

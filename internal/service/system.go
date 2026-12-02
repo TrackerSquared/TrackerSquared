@@ -16,11 +16,11 @@ type SystemService struct {
 	versionCache *fetch.Cacher[domain.Version]
 }
 
-func NewSystemService() *SystemService {
+func NewSystemService(releasesURL, changelogURL string) *SystemService {
 	return &SystemService{
 		versionCache: fetch.NewCacher(
-			"https://api.github.com/repos/trackersquared/trackersquared/releases/latest",
-			time.Hour*24,
+			releasesURL,
+			time.Hour*12,
 			domain.Version{
 				Version: config.Version,
 				Commit:  config.Commit,

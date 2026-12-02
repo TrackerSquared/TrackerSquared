@@ -23,6 +23,7 @@ const (
 	TrackerSync   Category = "tracker_sync"
 	AutomationJob Category = "automation_job"
 	TargetJob     Category = "target_job"
+	VersionJob     Category = "version"
 )
 
 type Job struct {

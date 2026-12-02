@@ -192,8 +192,11 @@ func build(ctx context.Context, cfg Config, db *sql.DB, sender domain.Shoutrrr) 
 	dataPointService := service.NewDataPointService(dataPointRepo, trackerService, evaluator, customMetricService, settingService, sourcesService, transactor, targetService)
 	ingestionService := service.NewIngestionService(trackerService, dataPointService, evaluator, groupService, customMetricService, targetService, notifService, sourcesRepo, transactor, eventBroker)
 	syncService := service.NewSyncService(trackerService, dataPointService, clientFactory, ingestionService, sourcesRepo, credsService)
-	schedulerService := service.NewSchedulerService(jobsService, syncService, evaluator, targetService, automationService)
-	systemService := service.NewSystemService()
+	systemService := service.NewSystemService(
+		"https://api.github.com/repos/trackersquared/trackersquared/releases/latest",
+		"https://raw.githubusercontent.com/TrackerSquared/TrackerSquared/refs/tags/v0.3.3/CHANGELOG.md",
+	)
+	schedulerService := service.NewSchedulerService(jobsService, syncService, evaluator, targetService, automationService, systemService)
 	pathwaysService, err := service.NewPathwayService(defRegistry, progressionService)
 	if err != nil {
 		return nil, fmt.Errorf("start pathways service: %w", err)
@@ -285,6 +288,10 @@ func (a *App) Start(ctx context.Context) error {
 		return err
 	}
 	err = a.jobs.SetupTargetJob(ctx)
+	if err != nil {
+		return err
+	}
+	err = a.jobs.SetupSystemJobs(ctx)
 	if err != nil {
 		return err
 	}
