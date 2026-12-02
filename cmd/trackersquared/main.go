@@ -71,6 +71,8 @@ func run() int {
 		BuiltinDefinitionsDir: "./definitions",
 		BuiltinIconsDir:       "./icons",
 		UserscriptsDir:        "./userscripts",
+		ReleasesURL:           app.GitHubReleasesURL,
+		ChangelogBaseURL:      app.GitHubChangelogBaseURL,
 		BcryptCost:            12,
 		HostRateLimit:         5 * time.Second,
 		Frontend:              web.DistFS(),

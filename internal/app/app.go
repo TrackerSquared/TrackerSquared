@@ -26,12 +26,20 @@ import (
 	"github.com/TrackerSquared/TrackerSquared/internal/service"
 )
 
+const (
+	GitHubReleasesURL      = "https://api.github.com/repos/trackersquared/trackersquared/releases/latest"
+	GitHubChangelogBaseURL = "https://raw.githubusercontent.com/TrackerSquared/TrackerSquared/refs/tags"
+)
+
 type Config struct {
 	config.AppConfig
 
 	BuiltinDefinitionsDir string
 	BuiltinIconsDir       string
 	UserscriptsDir        string
+
+	ReleasesURL      string
+	ChangelogBaseURL string
 
 	BcryptCost    int
 	HostRateLimit time.Duration
@@ -53,6 +61,8 @@ func (c Config) validate() error {
 	check(c.BuiltinDefinitionsDir != "", "BuiltinDefinitionsDir")
 	check(c.BuiltinIconsDir != "", "BuiltinIconsDir")
 	check(c.UserscriptsDir != "", "UserscriptsDir")
+	check(c.ReleasesURL != "", "ReleasesURL")
+	check(c.ChangelogBaseURL != "", "ChangelogBaseURL")
 	check(c.BcryptCost != 0, "BcryptCost")
 	check(c.HostRateLimit != 0, "HostRateLimit")
 	check(c.Frontend != nil, "Frontend")
@@ -199,8 +209,8 @@ func build(ctx context.Context, cfg Config, db *sql.DB, sender domain.Shoutrrr) 
 	syncService := service.NewSyncService(trackerService, dataPointService, clientFactory, ingestionService, sourcesRepo, credsService)
 	systemService := service.NewSystemService(
 		generalSettings.CheckForUpdates,
-		"https://api.github.com/repos/trackersquared/trackersquared/releases/latest",
-		"https://raw.githubusercontent.com/TrackerSquared/TrackerSquared/refs/tags",
+		cfg.ReleasesURL,
+		cfg.ChangelogBaseURL,
 	)
 	schedulerService := service.NewSchedulerService(jobsService, syncService, evaluator, targetService, automationService, systemService)
 	pathwaysService, err := service.NewPathwayService(defRegistry, progressionService)

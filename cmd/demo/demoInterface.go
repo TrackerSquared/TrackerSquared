@@ -52,6 +52,8 @@ func StartDemo(ctx context.Context, port int) (*Demo, error) {
 		BuiltinDefinitionsDir: "./definitions",
 		BuiltinIconsDir:       "./icons",
 		UserscriptsDir:        "./userscripts",
+		ReleasesURL:           app.GitHubReleasesURL,
+		ChangelogBaseURL:      app.GitHubChangelogBaseURL,
 		BcryptCost:            bcrypt.MinCost,
 		HostRateLimit:         5 * time.Second,
 		Frontend:              web.DistFS(),

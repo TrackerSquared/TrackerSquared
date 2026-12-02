@@ -75,6 +75,8 @@ type testEnv struct {
 	session *http.Cookie
 	// notifier is the real webhook sender the settings handler adds and removes webhooks on.
 	notifier *notification.Notifier
+	// github stands in for the releases API and raw changelogs the update check reads.
+	github *fakeGitHub
 
 	// Repositories hold no state of their own, so these share the app's database
 	// without being the app's instances.
@@ -95,6 +97,7 @@ func newTestEnv(t *testing.T) *testEnv {
 	ctx := context.Background()
 
 	shoutrrr := &fakeShoutrrr{}
+	github := newFakeGitHub(t)
 	a, err := newApp(ctx, Config{
 		AppConfig: config.AppConfig{
 			DatabaseDir:          t.TempDir(),
@@ -109,6 +112,8 @@ func newTestEnv(t *testing.T) *testEnv {
 		BuiltinDefinitionsDir: t.TempDir(),
 		BuiltinIconsDir:       "../../icons",
 		UserscriptsDir:        "../../userscripts",
+		ReleasesURL:           github.releasesURL(),
+		ChangelogBaseURL:      github.changelogBaseURL(),
 		BcryptCost:            bcrypt.MinCost,
 		// 1ms per-host limit: the production 5s limiter would make every fake-upstream test slow.
 		HostRateLimit: time.Millisecond,
@@ -141,6 +146,7 @@ func newTestEnv(t *testing.T) *testEnv {
 		registry: a.registry,
 		shoutrrr: shoutrrr,
 		notifier: a.notifier,
+		github:   github,
 
 		trackerRepo:      repository.NewTrackerRepository(a.db),
 		dataPointRepo:    repository.NewDataPointRepository(a.db, repository.NewTransactor(a.db)),
@@ -483,3 +489,45 @@ func TestHarness(t *testing.T) {
 	}
 	assertStatus(t, e.do(http.MethodGet, "/api/trackers/abc", nil), http.StatusOK)
 }
+
+// fakeGitHub serves the latest release as the releases API does, and each tag's
+// CHANGELOG.md as raw.githubusercontent.com does. Every request is counted.
+type fakeGitHub struct {
+	srv      *httptest.Server
+	requests atomic.Int64
+
+	mu         sync.Mutex
+	tag        string
+	changelogs map[string]string
+}
+
+func newFakeGitHub(t testing.TB) *fakeGitHub {
+	t.Helper()
+	g := &fakeGitHub{tag: "v1.0.0", changelogs: map[string]string{"v1.0.0": "# v1.0.0 changelog\n"}}
+	g.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		g.requests.Add(1)
+		g.mu.Lock()
+		defer g.mu.Unlock()
+		if r.URL.Path == "/releases/latest" {
+			w.Header().Set("ETag", fmt.Sprintf("%q", g.tag))
+			if r.Header.Get("If-None-Match") == fmt.Sprintf("%q", g.tag) {
+				w.WriteHeader(http.StatusNotModified)
+				return
+			}
+			json.NewEncoder(w).Encode(map[string]string{"tag_name": g.tag})
+			return
+		}
+		tag, ok := strings.CutSuffix(strings.TrimPrefix(r.URL.Path, "/tags/"), "/CHANGELOG.md")
+		body, found := g.changelogs[tag]
+		if !ok || !found {
+			http.NotFound(w, r)
+			return
+		}
+		w.Write([]byte(body))
+	}))
+	t.Cleanup(g.srv.Close)
+	return g
+}
+
+func (g *fakeGitHub) releasesURL() string      { return g.srv.URL + "/releases/latest" }
+func (g *fakeGitHub) changelogBaseURL() string { return g.srv.URL + "/tags" }

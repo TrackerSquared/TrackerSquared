@@ -1,10 +1,12 @@
 package app
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	trackersquared "github.com/TrackerSquared/TrackerSquared"
 	"github.com/TrackerSquared/TrackerSquared/internal/config"
@@ -27,6 +29,10 @@ func TestSystemVersion(t *testing.T) {
 				t.Errorf("version = %+v, want %+v", got, want)
 			}
 		})
+	}
+	// Reading the version never waits on GitHub: only the version job checks.
+	if n := e.github.requests.Load(); n != 0 {
+		t.Errorf("github requests = %d, want 0", n)
 	}
 }
 
@@ -69,5 +75,97 @@ func TestSystemRoutesNeedSystemReadScope(t *testing.T) {
 			assertStatus(t, e.doWithKey(allowed, http.MethodGet, path, nil), http.StatusOK)
 			assertStatus(t, e.doWithKey(other, http.MethodGet, path, nil), http.StatusForbidden)
 		})
+	}
+}
+
+// setBuildVersion stands in for the -ldflags a release build sets. The app reads
+// it when built, so call it before newTestEnv.
+func setBuildVersion(t *testing.T, version string) {
+	t.Helper()
+	old := config.Version
+	config.Version = version
+	t.Cleanup(func() { config.Version = old })
+}
+
+// startApp runs Start as main.go does, stopping the scheduler before the app closes.
+func (e *testEnv) startApp() {
+	e.t.Helper()
+	ctx, cancel := context.WithCancel(e.ctx)
+	e.t.Cleanup(cancel)
+	if err := e.app.Start(ctx); err != nil {
+		e.t.Fatalf("Start: %v", err)
+	}
+}
+
+func waitUntil(t *testing.T, timeout time.Duration, cond func() bool) bool {
+	t.Helper()
+	deadline := time.Now().Add(timeout)
+	for time.Now().Before(deadline) {
+		if cond() {
+			return true
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	return cond()
+}
+
+// On start the version job checks GitHub straight away; a newer release shows
+// on /version and its changelog replaces the embedded one.
+func TestSystemUpdateCheckFindsNewerRelease(t *testing.T) {
+	setBuildVersion(t, "v0.9.0")
+	e := newTestEnv(t)
+	e.startApp()
+
+	var got domain.Version
+	if !waitUntil(t, 5*time.Second, func() bool {
+		got = decodeJSON[domain.Version](t, e.do(http.MethodGet, "/api/system/version", nil))
+		return got.LatestVersion != nil
+	}) {
+		t.Fatalf("version = %+v, latest version never set", got)
+	}
+	if *got.LatestVersion != "v1.0.0" || got.UpdateAvailable == nil || !*got.UpdateAvailable {
+		t.Errorf("version = %+v, want latest v1.0.0 with an update available", got)
+	}
+	if !waitUntil(t, 5*time.Second, func() bool {
+		return e.do(http.MethodGet, "/api/system/changelog", nil).Body.String() == "# v1.0.0 changelog\n"
+	}) {
+		t.Error("changelog is not the latest release's")
+	}
+}
+
+func TestSystemUpdateCheckUpToDateKeepsEmbeddedChangelog(t *testing.T) {
+	setBuildVersion(t, "v1.0.0")
+	e := newTestEnv(t)
+	e.startApp()
+
+	var got domain.Version
+	if !waitUntil(t, 5*time.Second, func() bool {
+		got = decodeJSON[domain.Version](t, e.do(http.MethodGet, "/api/system/version", nil))
+		return got.LatestVersion != nil
+	}) {
+		t.Fatalf("version = %+v, latest version never set", got)
+	}
+	if got.UpdateAvailable == nil || *got.UpdateAvailable {
+		t.Errorf("update_available = %v, want false", got.UpdateAvailable)
+	}
+	if body := e.do(http.MethodGet, "/api/system/changelog", nil).Body.String(); body != string(trackersquared.Changelog) {
+		t.Error("changelog is not the embedded CHANGELOG.md")
+	}
+}
+
+// Start leaves exactly one version job, however many times the app has started.
+func TestSystemStartSetsUpOneVersionJob(t *testing.T) {
+	e := newTestEnv(t)
+	e.startApp()
+
+	jobs, err := e.jobsRepo.GetJobsByCategory(e.ctx, domain.VersionJob)
+	if err != nil {
+		t.Fatalf("GetJobsByCategory: %v", err)
+	}
+	if len(jobs) != 1 {
+		t.Fatalf("version jobs = %d, want 1", len(jobs))
+	}
+	if jobs[0].CooldownSeconds <= 0 {
+		t.Errorf("version job cooldown = %d, want a positive interval", jobs[0].CooldownSeconds)
 	}
 }

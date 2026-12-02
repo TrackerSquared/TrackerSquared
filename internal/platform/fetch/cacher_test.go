@@ -62,48 +62,22 @@ func (u *upstream) ifNoneMatch() string {
 // replace stores the body as the new value.
 func replace(_ string, b []byte) (string, error) { return string(b), nil }
 
-func TestCacherFirstGetFetches(t *testing.T) {
-	u := newUpstream(t, "remote")
-	c := NewCacher(u.srv.URL, time.Hour, "initial", replace)
-
-	got, err := c.Get(t.Context())
-	if err != nil {
-		t.Fatalf("Get: %v", err)
-	}
-	if got != "remote" {
-		t.Errorf("Get = %q, want %q", got, "remote")
-	}
-	if n := u.requests.Load(); n != 1 {
-		t.Errorf("requests = %d, want 1", n)
-	}
-}
-
-// Refreshing is the job's work: once something has been fetched, Get only reads.
-func TestCacherGetDoesNotRefetchOnceChecked(t *testing.T) {
+// Refreshing is the caller's work (the version job): Get only ever reads.
+func TestCacherGetNeverFetches(t *testing.T) {
 	u := newUpstream(t, "remote")
 	c := NewCacher(u.srv.URL, 0, "initial", replace)
 
 	for range 3 {
-		if _, err := c.Get(t.Context()); err != nil {
+		got, err := c.Get(t.Context())
+		if err != nil {
 			t.Fatalf("Get: %v", err)
 		}
+		if got != "initial" {
+			t.Errorf("Get = %q, want the initial value", got)
+		}
 	}
-	if n := u.requests.Load(); n != 1 {
-		t.Errorf("requests = %d, want 1", n)
-	}
-}
-
-func TestCacherGetUpstreamFailureReturnsCurrentValue(t *testing.T) {
-	u := newUpstream(t, "remote")
-	u.set("remote", http.StatusInternalServerError)
-	c := NewCacher(u.srv.URL, time.Hour, "initial", replace)
-
-	got, err := c.Get(t.Context())
-	if err == nil {
-		t.Error("Get: expected the upstream error")
-	}
-	if got != "initial" {
-		t.Errorf("Get = %q, want the initial value", got)
+	if n := u.requests.Load(); n != 0 {
+		t.Errorf("requests = %d, want 0", n)
 	}
 }
 

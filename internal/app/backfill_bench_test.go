@@ -47,6 +47,7 @@ func newBenchEnv(b *testing.B) *benchEnv {
 	}
 	slog.SetDefault(slog.New(slog.NewTextHandler(io.Discard, nil)))
 
+	github := newFakeGitHub(b)
 	a, err := newApp(context.Background(), Config{
 		AppConfig: config.AppConfig{
 			DatabaseDir:          dbDir,
@@ -60,6 +61,8 @@ func newBenchEnv(b *testing.B) *benchEnv {
 		BuiltinDefinitionsDir: "../../definitions",
 		BuiltinIconsDir:       "../../icons",
 		UserscriptsDir:        "../../userscripts",
+		ReleasesURL:           github.releasesURL(),
+		ChangelogBaseURL:      github.changelogBaseURL(),
 		BcryptCost:            bcrypt.MinCost,
 		HostRateLimit:         time.Millisecond,
 		Frontend:              fstest.MapFS{"index.html": &fstest.MapFile{Data: []byte("<html></html>")}},

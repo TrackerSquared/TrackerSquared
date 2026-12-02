@@ -24,7 +24,7 @@ func setBuildInfo(t *testing.T, version, commit string) {
 	t.Cleanup(func() { config.Version, config.Commit = oldVersion, oldCommit })
 }
 
-// fakeGitHub serves the latest release and its changelog, with etags, or
+// fakeGitHub serves the latest release and that tag's changelog, with etags, or
 // fails every request with status when it is set.
 type fakeGitHub struct {
 	tag       string
@@ -47,7 +47,7 @@ func newFakeGitHub(t *testing.T, tag, changelog string) *fakeGitHub {
 		switch r.URL.Path {
 		case "/releases/latest":
 			body = fmt.Sprintf(`{"tag_name":%q,"name":"release"}`, g.tag)
-		case "/CHANGELOG.md":
+		case "/tags/" + g.tag + "/CHANGELOG.md":
 			body = g.changelog
 		default:
 			http.NotFound(w, r)
@@ -66,14 +66,14 @@ func newFakeGitHub(t *testing.T, tag, changelog string) *fakeGitHub {
 }
 
 func (g *fakeGitHub) service() *SystemService {
-	return NewSystemService(true, g.srv.URL+"/releases/latest", g.srv.URL+"/CHANGELOG.md")
+	return NewSystemService(true, g.srv.URL+"/releases/latest", g.srv.URL+"/tags")
 }
 
 func TestSystemGetVersionReportsBuildInfo(t *testing.T) {
 	setBuildInfo(t, "1.2.3", "abc1234")
 	gh := newFakeGitHub(t, "v9.9.9", "")
 
-	got, err := NewSystemService(false, gh.srv.URL+"/releases/latest", gh.srv.URL+"/CHANGELOG.md").GetVersion(context.Background())
+	got, err := NewSystemService(false, gh.srv.URL+"/releases/latest", gh.srv.URL+"/tags").GetVersion(context.Background())
 	if err != nil {
 		t.Fatalf("GetVersion: %v", err)
 	}
@@ -87,10 +87,7 @@ func TestSystemGetVersionReportsBuildInfo(t *testing.T) {
 }
 
 func TestSystemGetChangelogIsTheEmbeddedChangelog(t *testing.T) {
-	got, err := NewSystemService(false, "", "").GetChangelog(context.Background())
-	if err != nil {
-		t.Fatalf("GetChangelog: %v", err)
-	}
+	got := NewSystemService(false, "", "").GetChangelog(context.Background())
 	if len(got) == 0 {
 		t.Fatal("GetChangelog returned an empty changelog")
 	}
@@ -101,7 +98,7 @@ func TestSystemGetChangelogIsTheEmbeddedChangelog(t *testing.T) {
 
 func TestSystemUpdateLatestVersionDisabledMakesNoRequests(t *testing.T) {
 	gh := newFakeGitHub(t, "v9.9.9", "remote")
-	s := NewSystemService(false, gh.srv.URL+"/releases/latest", gh.srv.URL+"/CHANGELOG.md")
+	s := NewSystemService(false, gh.srv.URL+"/releases/latest", gh.srv.URL+"/tags")
 
 	if err := s.UpdateLatestVersion(context.Background()); err != nil {
 		t.Fatalf("UpdateLatestVersion: %v", err)
@@ -128,8 +125,12 @@ func TestSystemVersionCheck(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			setBuildInfo(t, c.running, "abc1234")
 			gh := newFakeGitHub(t, c.latest, "")
+			s := gh.service()
+			if err := s.UpdateLatestVersion(context.Background()); err != nil {
+				t.Fatalf("UpdateLatestVersion: %v", err)
+			}
 
-			got, err := gh.service().GetVersion(context.Background())
+			got, err := s.GetVersion(context.Background())
 			if err != nil {
 				t.Fatalf("GetVersion: %v", err)
 			}
@@ -155,8 +156,12 @@ func TestSystemVersionCheckUnreachableStillReportsBuildInfo(t *testing.T) {
 	setBuildInfo(t, "v1.2.3", "abc1234")
 	gh := newFakeGitHub(t, "v1.3.0", "")
 	gh.status = http.StatusServiceUnavailable
+	s := gh.service()
+	if err := s.UpdateLatestVersion(context.Background()); err == nil {
+		t.Error("UpdateLatestVersion: expected the upstream error")
+	}
 
-	got, err := gh.service().GetVersion(context.Background())
+	got, err := s.GetVersion(context.Background())
 	if err != nil {
 		t.Fatalf("GetVersion: %v, want the build info without an error", err)
 	}
@@ -166,28 +171,64 @@ func TestSystemVersionCheckUnreachableStillReportsBuildInfo(t *testing.T) {
 	}
 }
 
-func TestSystemChangelogComesFromUpstreamWhenChecking(t *testing.T) {
+// Reading never waits on GitHub: until a check has run, everything is the build's own.
+func TestSystemReadsMakeNoRequests(t *testing.T) {
+	setBuildInfo(t, "v1.2.3", "abc1234")
 	gh := newFakeGitHub(t, "v1.3.0", "# remote changelog")
+	s := gh.service()
 
-	got, err := gh.service().GetChangelog(context.Background())
+	v, err := s.GetVersion(context.Background())
 	if err != nil {
-		t.Fatalf("GetChangelog: %v", err)
+		t.Fatalf("GetVersion: %v", err)
 	}
-	if string(got) != "# remote changelog" {
-		t.Errorf("GetChangelog = %q, want the remote changelog", got)
+	if want := (domain.Version{Version: "v1.2.3", Commit: "abc1234"}); v != want {
+		t.Errorf("GetVersion = %+v, want %+v", v, want)
+	}
+	if !bytes.Equal(s.GetChangelog(context.Background()), trackersquared.Changelog) {
+		t.Error("GetChangelog is not the embedded CHANGELOG.md before a check")
+	}
+	if n := gh.requests.Load(); n != 0 {
+		t.Errorf("requests = %d, want 0", n)
 	}
 }
 
-func TestSystemChangelogUnreachableFallsBackToEmbedded(t *testing.T) {
+func TestSystemChangelogIsNewReleasesWhenUpdateAvailable(t *testing.T) {
+	setBuildInfo(t, "v1.2.3", "abc1234")
 	gh := newFakeGitHub(t, "v1.3.0", "# remote changelog")
-	gh.status = http.StatusServiceUnavailable
-
-	got, err := gh.service().GetChangelog(context.Background())
-	if err != nil {
-		t.Fatalf("GetChangelog: %v, want the embedded changelog without an error", err)
+	s := gh.service()
+	if err := s.UpdateLatestVersion(context.Background()); err != nil {
+		t.Fatalf("UpdateLatestVersion: %v", err)
 	}
-	if !bytes.Equal(got, trackersquared.Changelog) {
-		t.Errorf("GetChangelog = %q, want the embedded CHANGELOG.md", got)
+
+	if got := s.GetChangelog(context.Background()); string(got) != "# remote changelog" {
+		t.Errorf("GetChangelog = %q, want the v1.3.0 changelog", got)
+	}
+}
+
+func TestSystemChangelogStaysEmbeddedWhenUpToDate(t *testing.T) {
+	setBuildInfo(t, "v1.3.0", "abc1234")
+	gh := newFakeGitHub(t, "v1.3.0", "# remote changelog")
+	s := gh.service()
+	if err := s.UpdateLatestVersion(context.Background()); err != nil {
+		t.Fatalf("UpdateLatestVersion: %v", err)
+	}
+
+	if !bytes.Equal(s.GetChangelog(context.Background()), trackersquared.Changelog) {
+		t.Error("GetChangelog is not the embedded CHANGELOG.md")
+	}
+}
+
+// The release was found but its changelog was not: keep the embedded one.
+func TestSystemChangelogMissingKeepsEmbedded(t *testing.T) {
+	setBuildInfo(t, "v1.2.3", "abc1234")
+	gh := newFakeGitHub(t, "v1.3.0", "# remote changelog")
+	s := NewSystemService(true, gh.srv.URL+"/releases/latest", gh.srv.URL+"/missing")
+	if err := s.UpdateLatestVersion(context.Background()); err == nil {
+		t.Error("UpdateLatestVersion: expected an error for the missing changelog")
+	}
+
+	if !bytes.Equal(s.GetChangelog(context.Background()), trackersquared.Changelog) {
+		t.Error("GetChangelog is not the embedded CHANGELOG.md")
 	}
 }
 

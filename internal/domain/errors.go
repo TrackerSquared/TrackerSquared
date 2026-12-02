@@ -26,7 +26,7 @@ var (
 	ErrNotConfigured = errors.New("action cannot be completed because its not configured")
 	ErrDisabled      = errors.New("action cannot be completed its disabled")
 
-	ErrUpstreamUnreachable  = errors.New("could not reach tracker host")
+	ErrUpstreamUnreachable  = errors.New("could not reach host")
 	ErrActionRejected       = errors.New("action rejected by tracker")
 	MakeErrActionRejected   = func(msg string) error { return fmt.Errorf("%s: %w", msg, ErrActionRejected) }
 	ErrResponseUnrecognised = errors.New("tracker returned an unrecognised response")
