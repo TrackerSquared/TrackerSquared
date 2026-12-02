@@ -27,7 +27,7 @@ export async function getPathwayTracker(name: string): Promise<PathwayTrackerDet
         };
     } catch (err: unknown) {
         if (isAxiosError(err) && err.response?.status === 404) return null;
-        console.error(`Failed to fetch pathway tracker ${name}`, err);
+        console.error("Failed to fetch pathway tracker %s", name, err);
         throw err;
     }
 }
@@ -40,7 +40,7 @@ export async function getRoutesTo(to: string, filters: RouteFilters): Promise<Fu
         const { data } = await api.get<FullRoute[]>("/pathways/routes", { params });
         return Array.isArray(data) ? data : [];
     } catch (error) {
-        console.error(`Failed to fetch routes to ${to}`, error);
+        console.error("Failed to fetch routes to %s", to, error);
         throw error;
     }
 }

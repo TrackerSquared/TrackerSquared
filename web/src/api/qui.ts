@@ -65,7 +65,7 @@ export async function getTrackerQui(trackerSlug: string): Promise<QuiTracker | n
         if (isAxiosError(err) && err.response?.status === 404) {
             return null
         }
-        console.error(`Failed to fetch qui settings for tracker ${trackerSlug}`, err)
+        console.error("Failed to fetch qui settings for tracker %s", trackerSlug, err)
         throw err
     }
 }
@@ -75,7 +75,7 @@ export async function saveTrackerQui(trackerSlug: string, quiTracker: QuiTracker
         await api.put(`/trackers/${trackerSlug}/qui`, quiTracker)
         trackerQuiChanged(trackerSlug);
     } catch (err) {
-        console.error(`Failed to save qui settings for tracker ${trackerSlug}`, err)
+        console.error("Failed to save qui settings for tracker %s", trackerSlug, err)
         throw err
     }
 }
@@ -85,7 +85,7 @@ export async function deleteTrackerQui(trackerSlug: string): Promise<void> {
         await api.delete(`/trackers/${trackerSlug}/qui`)
         trackerQuiChanged(trackerSlug);
     } catch (err) {
-        console.error(`Failed to delete qui settings for tracker ${trackerSlug}`, err)
+        console.error("Failed to delete qui settings for tracker %s", trackerSlug, err)
         throw err
     }
 }

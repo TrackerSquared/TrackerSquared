@@ -23,7 +23,7 @@ export async function getAutomation(id: number): Promise<Automation> {
         const { data } = await api.get<Automation>(`/automations/${id}`)
         return data
     } catch (error) {
-        console.error(`Failed to fetch automation ${id}`, error)
+        console.error("Failed to fetch automation %s", id, error)
         throw error
     }
 }
@@ -44,7 +44,7 @@ export async function updateAutomation(id: number, input: UpdateAutomationInput)
         await api.patch(`/automations/${id}`, input)
         automationsChanged();
     } catch (error) {
-        console.error(`Failed to update automation ${id}`, error)
+        console.error("Failed to update automation %s", id, error)
         throw error
     }
 }
@@ -54,7 +54,7 @@ export async function deleteAutomation(id: number): Promise<void> {
         await api.delete(`/automations/${id}`)
         automationsChanged();
     } catch (error) {
-        console.error(`Failed to delete automation ${id}`, error)
+        console.error("Failed to delete automation %s", id, error)
         throw error
     }
 }
@@ -66,7 +66,7 @@ export async function testAutomation(id: number, trackerSlug?: string): Promise<
             : `/automations/${id}/test`
         await api.post(url)
     } catch (error) {
-        console.error(`Failed to test automation ${id}`, error)
+        console.error("Failed to test automation %s", id, error)
         throw error
     }
 }
@@ -79,7 +79,7 @@ export async function getTrackerAutomations(trackerSlug: string): Promise<Automa
         if (isAxiosError(error) && error.response?.status === 404) {
             return []
         }
-        console.error(`Failed to fetch automations for tracker ${trackerSlug}`, error)
+        console.error("Failed to fetch automations for tracker %s", trackerSlug, error)
         throw error
     }
 }
@@ -89,7 +89,7 @@ export async function linkTrackersToAutomation(automationId: number, trackerSlug
         await api.post(`/automations/${automationId}/trackers`, { tracker_slugs: trackerSlugs })
         automationsChanged();
     } catch (error) {
-        console.error(`Failed to link trackers to automation ${automationId}`, error)
+        console.error("Failed to link trackers to automation %s", automationId, error)
         throw error
     }
 }
@@ -99,7 +99,7 @@ export async function replaceAutomationTrackers(automationId: number, trackerSlu
         await api.put(`/automations/${automationId}/trackers`, { tracker_slugs: trackerSlugs })
         automationsChanged();
     } catch (error) {
-        console.error(`Failed to replace trackers for automation ${automationId}`, error)
+        console.error("Failed to replace trackers for automation %s", automationId, error)
         throw error
     }
 }
@@ -109,7 +109,7 @@ export async function unlinkTrackerFromAutomation(automationId: number, trackerS
         await api.delete(`/automations/${automationId}/trackers/${trackerSlug}`)
         automationsChanged();
     } catch (error) {
-        console.error(`Failed to unlink tracker ${trackerSlug} from automation ${automationId}`, error)
+        console.error("Failed to unlink tracker %s from automation %s", trackerSlug, automationId, error)
         throw error
     }
 }

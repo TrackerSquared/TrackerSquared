@@ -39,7 +39,7 @@ export async function getTrackerProgression(
     if (!data || !Array.isArray(data)) return [];
     return data;
   } catch (error) {
-    console.error(`Failed to fetch progression for tracker ${trackerSlug}`, error);
+    console.error("Failed to fetch progression for tracker %s", trackerSlug, error);
     throw error;
   }
 }
@@ -52,7 +52,7 @@ export async function getTrackerGroupEvents(
     if (!data || !Array.isArray(data)) return [];
     return data.map(parseGroupEvent);
   } catch (error) {
-    console.error(`Failed to fetch group events for tracker ${trackerSlug}`, error);
+    console.error("Failed to fetch group events for tracker %s", trackerSlug, error);
     throw error;
   }
 }
@@ -65,7 +65,7 @@ export async function getTrackerTargets(
     if (!data || !Array.isArray(data)) return [];
     return data.map(parseTarget);
   } catch (error) {
-    console.error(`Failed to fetch targets for tracker ${trackerSlug}`, error);
+    console.error("Failed to fetch targets for tracker %s", trackerSlug, error);
     throw error;
   }
 }

@@ -30,7 +30,7 @@ export async function getTrackerIndexers(trackerSlug: string): Promise<TrackerIn
         const { data } = await api.get<TrackerIndexers>(`/trackers/${trackerSlug}/prowlarr`)
         return data
     } catch (err) {
-        console.error(`Failed to fetch indexers for tracker ${trackerSlug}`, err)
+        console.error("Failed to fetch indexers for tracker %s", trackerSlug, err)
         throw err
     }
 }
@@ -42,7 +42,7 @@ export async function saveTrackerIndexers(trackerSlug: string, prowlarrIds: numb
         })
         prowlarrIndexersChanged();
     } catch (err) {
-        console.error(`Failed to save indexers for tracker ${trackerSlug}`, err)
+        console.error("Failed to save indexers for tracker %s", trackerSlug, err)
         throw err
     }
 }
@@ -52,7 +52,7 @@ export async function unlinkTrackerIndexers(trackerSlug: string): Promise<void> 
         await api.delete(`/trackers/${trackerSlug}/prowlarr`)
         prowlarrIndexersChanged();
     } catch (err) {
-        console.error(`Failed to unlink indexers for tracker ${trackerSlug}`, err)
+        console.error("Failed to unlink indexers for tracker %s", trackerSlug, err)
         throw err
     }
 }
