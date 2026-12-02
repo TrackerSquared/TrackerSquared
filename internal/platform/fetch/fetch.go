@@ -41,7 +41,7 @@ func FetchIfChanged(ctx context.Context, reqURL, ETag string) (RemoteData, bool,
 		return RemoteData{}, false, fmt.Errorf("response rejected")
 	}
 	if resp.StatusCode == http.StatusNotModified {
-		return RemoteData{}, true, nil
+		return RemoteData{}, false, nil
 	} else if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return RemoteData{}, false, fmt.Errorf("%w: status %d", domain.ErrUpstreamUnreachable, resp.StatusCode)
 	}
@@ -53,5 +53,5 @@ func FetchIfChanged(ctx context.Context, reqURL, ETag string) (RemoteData, bool,
 	return RemoteData{
 		ETag: resp.Header.Get("etag"),
 		Data: data,
-	}, false, nil
+	}, true, nil
 }
