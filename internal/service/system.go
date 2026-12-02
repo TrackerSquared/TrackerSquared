@@ -3,9 +3,6 @@ package service
 import (
 	"context"
 	"encoding/json"
-	"fmt"
-	"log/slog"
-	"sync"
 	"time"
 
 	trackersquared "github.com/TrackerSquared/TrackerSquared"
@@ -16,70 +13,58 @@ import (
 )
 
 type SystemService struct {
-	versionETag        string
-	version            *domain.Version
-	versionLastChecked time.Time
-	verMutex           sync.RWMutex
+	versionCache *fetch.Cacher[domain.Version]
 }
 
 func NewSystemService() *SystemService {
 	return &SystemService{
-		version: &domain.Version{
-			Version: config.Version,
-			Commit:  config.Commit,
-		},
+		versionCache: fetch.NewCacher(
+			"https://api.github.com/repos/trackersquared/trackersquared/releases/latest",
+			time.Hour*24,
+			domain.Version{
+				Version: config.Version,
+				Commit:  config.Commit,
+			},
+			updateVersion,
+		),
 	}
 }
 
 func (s *SystemService) GetVersion(ctx context.Context) (domain.Version, error) {
-	err := s.UpdateLatestVersion(ctx)
+	v, err := s.versionCache.Get(ctx)
 	if err != nil {
-		slog.Error("failed to fetch latest version from github", "error", err)
+		return domain.Version{}, err
 	}
-
-	s.verMutex.RLock()
-	defer s.verMutex.RUnlock()
-	if s.version == nil {
-		return domain.Version{}, fmt.Errorf("version is nil")
-	}
-	return *s.version, nil
+	return v, nil
 }
 
 func (s *SystemService) UpdateLatestVersion(ctx context.Context) error {
-	s.verMutex.Lock()
-	defer s.verMutex.Unlock()
-
-	if s.versionLastChecked.After(time.Now().UTC().Add(-time.Hour * 24)) {
-		return nil
-	}
-
-	reqURL := "https://api.github.com/repos/trackersquared/trackersquared/releases/latest"
-	data, changed, err := fetch.FetchIfChanged(ctx, reqURL, s.versionETag)
+	err := s.versionCache.Fetch(ctx)
 	if err != nil {
 		return err
 	}
-	if changed {
-		s.versionETag = data.ETag
-		var releases struct {
-			TagName string `json:"tag_name"`
-		}
-		err := json.Unmarshal(data.Data, &releases)
-		if err != nil {
-			return err
-		}
-		s.version.LatestVersion = &releases.TagName
-		latest := semver.Compare(s.version.Version, releases.TagName)
-		if s.version.Version == "dev" {
-		} else if latest < 0 {
-			s.version.UpdateAvailable = new(true)
-		} else {
-			s.version.UpdateAvailable = new(false)
-		}
-	}
-	s.versionLastChecked = time.Now().UTC()
 	return nil
 }
 
 func (s *SystemService) GetChangelog(ctx context.Context) ([]byte, error) {
 	return trackersquared.Changelog, nil
+}
+
+func updateVersion(v domain.Version, data []byte) (domain.Version, error) {
+	var releases struct {
+		TagName string `json:"tag_name"`
+	}
+	err := json.Unmarshal(data, &releases)
+	if err != nil {
+		return domain.Version{}, err
+	}
+	v.LatestVersion = &releases.TagName
+	latest := semver.Compare(v.Version, releases.TagName)
+	if v.Version == "dev" {
+	} else if latest < 0 {
+		v.UpdateAvailable = new(true)
+	} else {
+		v.UpdateAvailable = new(false)
+	}
+	return v, nil
 }
