@@ -22,7 +22,7 @@ func main() {
 
 	path := "./pathways/trackers.json"
 
-	changed, err := pathways.FetchRemoteData(path)
+	changed, err := pathways.FetchRemoteData(ctx, path)
 	if err != nil {
 		slog.Error("error when fetching file", "error", err)
 		return

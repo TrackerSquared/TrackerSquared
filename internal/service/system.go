@@ -9,6 +9,7 @@ import (
 )
 
 type SystemService struct {
+
 }
 
 func NewSystemService() *SystemService {

@@ -1,0 +1,57 @@
+// Package fetch downloads remote resources over HTTP, using ETags to skip
+// downloads when the resource has not changed since the last fetch.
+package fetch
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"net/http"
+	"time"
+
+	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+)
+
+type RemoteData struct {
+	ETag string
+	Data []byte
+}
+
+func FetchIfChanged(ctx context.Context, reqURL, ETag string) (RemoteData, bool, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, reqURL, nil)
+	if err != nil {
+		return RemoteData{}, false, err
+	}
+
+	if ETag != "" {
+		req.Header.Add("If-None-Match", ETag)
+	}
+
+	c := http.Client{
+		Timeout: 60 * time.Second,
+	}
+
+	resp, err := c.Do(req)
+	if err != nil {
+		return RemoteData{}, false, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
+		return RemoteData{}, false, fmt.Errorf("response rejected")
+	}
+	if resp.StatusCode == http.StatusNotModified {
+		return RemoteData{}, true, nil
+	} else if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return RemoteData{}, false, fmt.Errorf("%w: status %d", domain.ErrUpstreamUnreachable, resp.StatusCode)
+	}
+	data, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return RemoteData{}, false, err
+	}
+
+	return RemoteData{
+		ETag: resp.Header.Get("etag"),
+		Data: data,
+	}, false, nil
+}

@@ -5,13 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
-	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+	"github.com/TrackerSquared/TrackerSquared/internal/platform/fetch"
 )
 
 type PathwaysGetter interface {
@@ -41,7 +40,7 @@ func (f *fileGetter) Get(ctx context.Context) (domain.Invites, Report, error) {
 	return r.ToInvites(), report, nil
 }
 
-func FetchRemoteData(path string) (bool, error) {
+func FetchRemoteData(ctx context.Context, path string) (bool, error) {
 	dir, file := filepath.Split(path)
 	noExt, found := strings.CutSuffix(file, ".json")
 	if !found {
@@ -67,44 +66,22 @@ func FetchRemoteData(path string) (bool, error) {
 	}
 
 	reqURL := "https://raw.githubusercontent.com/handokota/trackerpathways/refs/heads/main/src/data/trackers.json"
-
-	req, err := http.NewRequest(http.MethodGet, reqURL, nil)
+	data, changed, err := fetch.FetchIfChanged(ctx, reqURL, r.Etag)
 	if err != nil {
 		return false, err
 	}
-
-	req.Header.Add("If-None-Match", r.Etag)
-
-	c := http.Client{}
-
-	resp, err := c.Do(req)
-	if err != nil {
-		return false, err
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		return false, fmt.Errorf("response rejected by github")
-	}
-	if resp.StatusCode == http.StatusNotModified {
+	if !changed {
 		return false, nil
-	} else if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return false, fmt.Errorf("%w: status %d", domain.ErrUpstreamUnreachable, resp.StatusCode)
 	}
 
 	tmpPath := filepath.Join(dir, noExt+"_tmp.json")
-	f, err := os.Create(tmpPath)
-	if err != nil {
-		return false, err
-	}
-	defer f.Close()
 
-	_, err = io.Copy(f, resp.Body)
+	err = os.WriteFile(tmpPath, data.Data, 0644)
 	if err != nil {
 		return false, err
 	}
 
-	r.Etag = resp.Header.Get("etag")
+	r.Etag = data.ETag
 	bytes, err := json.Marshal(r)
 	if err != nil {
 		return false, err
