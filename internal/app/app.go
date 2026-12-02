@@ -193,6 +193,7 @@ func build(ctx context.Context, cfg Config, db *sql.DB, sender domain.Shoutrrr) 
 	ingestionService := service.NewIngestionService(trackerService, dataPointService, evaluator, groupService, customMetricService, targetService, notifService, sourcesRepo, transactor, eventBroker)
 	syncService := service.NewSyncService(trackerService, dataPointService, clientFactory, ingestionService, sourcesRepo, credsService)
 	schedulerService := service.NewSchedulerService(jobsService, syncService, evaluator, targetService, automationService)
+	systemService := service.NewSystemService()
 	pathwaysService, err := service.NewPathwayService(defRegistry, progressionService)
 	if err != nil {
 		return nil, fmt.Errorf("start pathways service: %w", err)
@@ -212,7 +213,7 @@ func build(ctx context.Context, cfg Config, db *sql.DB, sender domain.Shoutrrr) 
 		handler.NewUserscriptsHandler(userscriptService),
 		handler.NewSettingHandler(settingService, notifier),
 		handler.NewQuiHandler(quiService, trackerService, settingService),
-		handler.NewSystemHandler(),
+		handler.NewSystemHandler(systemService),
 		handler.NewGroupsHandler(groupsRepo, trackerService, progressionService),
 		handler.NewTargetsHandler(targetRepo, targetService, trackerService),
 		handler.NewNotificationsHandler(notificationRepo),

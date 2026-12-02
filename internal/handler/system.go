@@ -3,16 +3,20 @@ package handler
 import (
 	"net/http"
 
-	trackersquared "github.com/TrackerSquared/TrackerSquared"
-	"github.com/TrackerSquared/TrackerSquared/internal/config"
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+	"github.com/TrackerSquared/TrackerSquared/internal/service"
 )
 
 type SystemHandler struct {
+	system *service.SystemService
 }
 
-func NewSystemHandler() *SystemHandler {
-	return &SystemHandler{}
+func NewSystemHandler(
+	system *service.SystemService,
+) *SystemHandler {
+	return &SystemHandler{
+		system: system,
+	}
 }
 
 func (h *SystemHandler) RegisterRoutes(mux *MuxWithScope) {
@@ -22,17 +26,21 @@ func (h *SystemHandler) RegisterRoutes(mux *MuxWithScope) {
 }
 
 func (h *SystemHandler) getVersion(w http.ResponseWriter, r *http.Request) {
-	version := struct {
-		Version string `json:"version"`
-		Commit  string `json:"commit"`
-	}{
-		Version: config.Version,
-		Commit:  config.Commit,
+	version, err := h.system.GetVersion(r.Context())
+	if err != nil {
+		httpError(w, http.StatusInternalServerError)
+		return
 	}
 	sendJSON(w, http.StatusOK, version)
 }
 
 func (h *SystemHandler) getChangelog(w http.ResponseWriter, r *http.Request) {
+	changelog, err := h.system.GetChangelog(r.Context())
+	if err != nil {
+		httpError(w, http.StatusInternalServerError)
+		return
+	}
+
 	w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
-	w.Write(trackersquared.Changelog)
+	w.Write(changelog)
 }
