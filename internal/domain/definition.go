@@ -155,6 +155,16 @@ func (d *Definition) Validate() error {
 		if err := s.Request.Validate(); err != nil {
 			return err
 		}
+		for _, c := range s.Response.CustomMetrics {
+			v, ok := d.CustomMetrics[c.Key]
+			if !ok {
+				return fmt.Errorf("custom metric (%s) listed in steps but not definition: %w", c.Key, ErrBadDefinition)
+			}
+			if v != c.Type {
+				return fmt.Errorf("custom metric (%s) type (%s) different to definition type (%s): %w", c.Key, c.Type, v, ErrBadDefinition)
+			}
+
+		}
 	}
 	for _, a := range d.Actions {
 		if err := a.Request.Validate(); err != nil {
