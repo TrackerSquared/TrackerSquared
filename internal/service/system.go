@@ -67,7 +67,7 @@ func (s *SystemService) UpdateLatestVersion(ctx context.Context) error {
 	changelogVer := s.changelogVer
 	s.changelogMu.RUnlock()
 
-	if v.LatestVersion != nil && semver.Compare(*v.LatestVersion, changelogVer) < 0 {
+	if v.LatestVersion != nil && semver.Compare(*v.LatestVersion, changelogVer) > 0 {
 		data, _, err := fetch.FetchIfChanged(ctx, fmt.Sprintf("%s/%s/CHANGELOG.md", s.changelogURL, *v.LatestVersion), "")
 		if err != nil {
 			return err

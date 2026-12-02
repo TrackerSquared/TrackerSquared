@@ -5,12 +5,12 @@ import (
 )
 
 type StaticData[T any] struct {
-	data        T
+	data T
 }
 
 func NewStaticData[T any](initialVal T) *StaticData[T] {
 	return &StaticData[T]{
-		data:       initialVal,
+		data: initialVal,
 	}
 }
 

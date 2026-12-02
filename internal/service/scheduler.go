@@ -105,7 +105,7 @@ func (s *SchedulerService) runVersionJob(ctx context.Context) {
 		}
 	}()
 }
-	
+
 func (s *SchedulerService) runJobs(ctx context.Context) error {
 	jobs, err := s.jobsService.GetJobs(ctx)
 	if err != nil {
