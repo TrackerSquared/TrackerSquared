@@ -32,7 +32,7 @@ func (c *Cacher[T]) Get(ctx context.Context) (T, error) {
 	lastChecked := c.lastChecked
 	c.mu.RUnlock()
 	if lastChecked.IsZero() {
-		err := c.Fetch(ctx)
+		_, err := c.Fetch(ctx)
 		if err != nil {
 			c.mu.RLock()
 			defer c.mu.RUnlock()
@@ -44,7 +44,7 @@ func (c *Cacher[T]) Get(ctx context.Context) (T, error) {
 	return c.data, nil
 }
 
-func (c *Cacher[T]) Fetch(ctx context.Context) error {
+func (c *Cacher[T]) Fetch(ctx context.Context) (bool, error) {
 	c.mu.RLock()
 	lastChecked := c.lastChecked
 	reqURL := c.reqURL
@@ -52,12 +52,12 @@ func (c *Cacher[T]) Fetch(ctx context.Context) error {
 	c.mu.RUnlock()
 
 	if lastChecked.After(time.Now().UTC().Add(-c.cacheTime)) {
-		return nil
+		return false, nil
 	}
 
 	data, changed, err := FetchIfChanged(ctx, reqURL, eTag)
 	if err != nil {
-		return err
+		return false, err
 	}
 
 	c.mu.Lock()
@@ -66,10 +66,10 @@ func (c *Cacher[T]) Fetch(ctx context.Context) error {
 	if changed {
 		d, err := c.dataParser(c.data, data.Data)
 		if err != nil {
-			return err
+			return false, err
 		}
 		c.data = d
 		c.eTag = data.ETag
 	}
-	return nil
+	return changed, nil
 }

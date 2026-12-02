@@ -13,7 +13,8 @@ import (
 )
 
 type SystemService struct {
-	versionCache *fetch.Cacher[domain.Version]
+	versionCache   *fetch.Cacher[domain.Version]
+	changelogCache *fetch.Cacher[[]byte]
 }
 
 func NewSystemService(releasesURL, changelogURL string) *SystemService {
@@ -27,6 +28,14 @@ func NewSystemService(releasesURL, changelogURL string) *SystemService {
 			},
 			updateVersion,
 		),
+		changelogCache: fetch.NewCacher(
+			changelogURL,
+			time.Hour*1, // only updates when version does, so as long as its less than version cache time
+			trackersquared.Changelog,
+			func(_, b2 []byte) ([]byte, error) {
+				return b2, nil
+			},
+		),
 	}
 }
 
@@ -39,15 +48,25 @@ func (s *SystemService) GetVersion(ctx context.Context) (domain.Version, error) 
 }
 
 func (s *SystemService) UpdateLatestVersion(ctx context.Context) error {
-	err := s.versionCache.Fetch(ctx)
+	changed, err := s.versionCache.Fetch(ctx)
 	if err != nil {
 		return err
+	}
+	if changed {
+		_, err := s.changelogCache.Fetch(ctx)
+		if err != nil {
+			return err
+		}
 	}
 	return nil
 }
 
 func (s *SystemService) GetChangelog(ctx context.Context) ([]byte, error) {
-	return trackersquared.Changelog, nil
+	c, err := s.changelogCache.Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return c, nil
 }
 
 func updateVersion(v domain.Version, data []byte) (domain.Version, error) {
