@@ -14,10 +14,10 @@ describe("system API client", () => {
         // @ts-expect-error mocking for test
         apiClient.get = async (url: string) => {
             assert.equal(url, "/system/version");
-            return { data: { version: "v1.2.3", commit: "abc1234" } };
+            return { data: { version: "v1.2.3", commit: "abc1234", latest_version: "v1.3.0", update_available: true } };
         };
 
-        assert.deepEqual(await getVersion(), { version: "v1.2.3", commit: "abc1234" });
+        assert.deepEqual(await getVersion(), { version: "v1.2.3", commit: "abc1234", latest_version: "v1.3.0", update_available: true });
     });
 
     // Caching belongs to useQuery, so every call asks the server.

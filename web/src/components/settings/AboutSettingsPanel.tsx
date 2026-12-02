@@ -1,8 +1,6 @@
-import { useSettings } from "../../context/SettingsContext";
 import { useVersion } from "../../hooks/useVersion";
 import type { SystemVersion } from "../../types/system";
-import { formatTimestamp } from "../../utils/format";
-import { formatCommit, formatVersion, sameVersion } from "../../utils/version";
+import { formatCommit, formatVersion } from "../../utils/version";
 import { BrandMark } from "../layout/BrandMark";
 import { buttonClass } from "../ui/buttonStyles";
 import { ChangelogCard } from "./ChangelogCard";
@@ -62,29 +60,23 @@ export function AboutSettingsPanel() {
     );
 }
 
-// Whether a newer release is out. Shows nothing until the server reports the
-// latest version (see SystemVersion.latest_version).
+// Whether a newer release is out, as the server decided. Shows nothing when
+// it can't say (see SystemVersion.update_available).
 function UpdateStatus({ version }: { version: SystemVersion }) {
-    const { settings } = useSettings();
-    if (!version.latest_version) return null;
-
-    const checkedNote = version.checked_at ? `Checked ${formatTimestamp(version.checked_at, settings.timeFormat)}` : undefined;
-
-    if (sameVersion(version.latest_version, version.version)) {
-        return (
-            <StatusChip tone="ok" title={checkedNote}>
-                Up to date
-            </StatusChip>
-        );
+    if (version.update_available === false) {
+        return <StatusChip tone="ok">Up to date</StatusChip>;
     }
-    const label = `${formatVersion(version.latest_version)} available`;
-    return version.release_url ? (
-        <a href={version.release_url} target="_blank" rel="noreferrer" title={checkedNote} className="hover:opacity-80 transition-opacity">
-            <StatusChip tone="warn">{label}</StatusChip>
+    if (version.update_available !== true || !version.latest_version) return null;
+
+    return (
+        <a
+            href={`${REPO_URL}/releases/tag/${encodeURIComponent(version.latest_version)}`}
+            target="_blank"
+            rel="noreferrer"
+            title="See the release on GitHub"
+            className="hover:opacity-80 transition-opacity"
+        >
+            <StatusChip tone="warn">{formatVersion(version.latest_version)} available</StatusChip>
         </a>
-    ) : (
-        <StatusChip tone="warn" title={checkedNote}>
-            {label}
-        </StatusChip>
     );
 }

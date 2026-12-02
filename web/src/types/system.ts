@@ -1,12 +1,13 @@
+// GET /api/system/version.
 export interface SystemVersion {
     version: string;
     commit: string;
-    // TODO(backend): the newest release, looked up and cached by the server
-    // (GET /api/version, or a separate GET /api/version/latest). Absent until
-    // the backend sends it, and the About tab shows no update check until then.
+    // The newest release on GitHub, as its tag ("v0.3.3"). Absent until the
+    // server has checked, or when update checks are off.
     latest_version?: string;
-    release_url?: string;
-    checked_at?: string;
+    // The server's verdict. Absent when it can't say: a dev or prerelease
+    // build, or no check yet.
+    update_available?: boolean;
 }
 
 // One release from CHANGELOG.md (GET /api/system/changelog), parsed by
