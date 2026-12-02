@@ -161,6 +161,12 @@ export function DefinitionsSettingsPanel() {
     const [stagedIconFile, setStagedIconFile] = useState<File | null>(null);
     const [stagedIconPreview, setStagedIconPreview] = useState<string | null>(null);
 
+    // Release each staged preview's object URL when it's replaced, cleared or the panel unmounts.
+    useEffect(() => {
+        if (!stagedIconPreview) return;
+        return () => URL.revokeObjectURL(stagedIconPreview);
+    }, [stagedIconPreview]);
+
     const { hasUserscript } = useUserscripts();
     const userscript = useUserscriptInstall();
     const handleOpenUserscript = (slug: string, name: string) => userscript.install(slug, name);
