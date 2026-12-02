@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"sync"
 	"time"
 
 	trackersquared "github.com/TrackerSquared/TrackerSquared"
@@ -16,6 +17,7 @@ import (
 type SystemService struct {
 	versionCache fetch.Fetcher[domain.Version]
 	changelog    []byte
+	changelogMu  sync.RWMutex
 	changelogURL string
 }
 
@@ -65,13 +67,17 @@ func (s *SystemService) UpdateLatestVersion(ctx context.Context) error {
 			if err != nil {
 				return err
 			}
+			s.changelogMu.Lock()
 			s.changelog = data.Data
+			s.changelogMu.Unlock()
 		}
 	}
 	return nil
 }
 
 func (s *SystemService) GetChangelog(ctx context.Context) []byte {
+	s.changelogMu.RLock()
+	defer s.changelogMu.RUnlock()
 	return s.changelog
 }
 
