@@ -6,7 +6,7 @@ MAJOR := $(shell echo $(VERSION) | sed -nE 's/^v([0-9]+)\.[0-9]+\.[0-9]+$$/\1/p'
 MINOR := $(shell echo $(VERSION) | sed -nE 's/^v([0-9]+\.[0-9]+)\.[0-9]+$$/\1/p')
 FLOATING := $(if $(MAJOR),$(MAJOR) $(MINOR) latest)
 
-.PHONY: all build push build-dev push-dev run clean test format fmt-check ci ci-go ci-web
+.PHONY: all build push build-dev push-dev check-clean run clean test format fmt-check ci ci-go ci-web
 all: build
 
 build:
@@ -15,7 +15,7 @@ build:
 		-t $(REGISTRY):$(VERSION) \
 		$(foreach t,$(FLOATING),-t $(REGISTRY):$(t)) .
 
-push: build
+push: check-clean build
 	docker push $(REGISTRY):$(VERSION)
 	$(foreach t,$(FLOATING),docker push $(REGISTRY):$(t) &&) true
 
@@ -24,8 +24,11 @@ build-dev:
 		--build-arg VERSION=$(VERSION) --build-arg COMMIT=$(COMMIT) \
 		-t $(REGISTRY):develop .
 
-push-dev: build-dev
+push-dev: check-clean build-dev
 	docker push $(REGISTRY):develop
+
+check-clean:
+	@case "$(VERSION)" in *-dirty) echo "Refusing to push a dirty build ($(VERSION)). Commit or stash first."; exit 1;; esac
 
 run:
 	cd web && npm run build
