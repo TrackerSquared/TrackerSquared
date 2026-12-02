@@ -311,10 +311,11 @@ func (a *App) Start(ctx context.Context) error {
 		return err
 	}
 	if a.generalSettings.CheckForUpdates {
-		err := a.system.UpdateLatestVersion(ctx)
-		if err != nil {
-			slog.Error("failed to update latest version")
-		}
+		go func() {
+			if err := a.system.UpdateLatestVersion(ctx); err != nil {
+				slog.Error("failed to update latest version")
+			}
+		}()
 		err = a.jobs.SetupSystemJobs(ctx)
 		if err != nil {
 			return err

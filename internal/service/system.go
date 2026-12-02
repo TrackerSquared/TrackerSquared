@@ -36,7 +36,8 @@ func NewSystemService(willUpdateVersion bool, releasesURL, changelogURL string) 
 				version,
 				updateVersion,
 			),
-			changelog: trackersquared.Changelog,
+			changelog:    trackersquared.Changelog,
+			changelogVer: config.Version,
 		}
 	}
 	return &SystemService{
@@ -54,29 +55,27 @@ func (s *SystemService) GetVersion(ctx context.Context) (domain.Version, error) 
 }
 
 func (s *SystemService) UpdateLatestVersion(ctx context.Context) error {
-	changed, err := s.versionCache.Fetch(ctx)
+	_, err := s.versionCache.Fetch(ctx)
 	if err != nil {
 		return err
 	}
-	if changed {
-		v, err := s.versionCache.Get(ctx)
+	v, err := s.versionCache.Get(ctx)
+	if err != nil {
+		return err
+	}
+	s.changelogMu.RLock()
+	changelogVer := s.changelogVer
+	s.changelogMu.RUnlock()
+
+	if v.LatestVersion != nil && semver.Compare(*v.LatestVersion, changelogVer) < 0 {
+		data, _, err := fetch.FetchIfChanged(ctx, fmt.Sprintf("%s/%s/CHANGELOG.md", s.changelogURL, *v.LatestVersion), "")
 		if err != nil {
 			return err
 		}
-		s.changelogMu.RLock()
-		changelogVer := s.changelogVer
-		s.changelogMu.RUnlock()
-
-		if v.LatestVersion != nil && semver.Compare(*v.LatestVersion, changelogVer) < 0 {
-			data, _, err := fetch.FetchIfChanged(ctx, fmt.Sprintf("%s/%s/CHANGELOG.md", s.changelogURL, *v.LatestVersion), "")
-			if err != nil {
-				return err
-			}
-			s.changelogMu.Lock()
-			s.changelog = data.Data
-			s.changelogVer = *v.LatestVersion
-			s.changelogMu.Unlock()
-		}
+		s.changelogMu.Lock()
+		s.changelog = data.Data
+		s.changelogVer = *v.LatestVersion
+		s.changelogMu.Unlock()
 	}
 	return nil
 }

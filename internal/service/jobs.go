@@ -65,10 +65,7 @@ func (s *JobsService) SetupSystemJobs(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	for i, j := range versionJobs {
-		if i == 0 {
-			continue
-		}
+	for _, j := range versionJobs {
 		s.jobsRepo.Delete(ctx, j.ID)
 	}
 	now := time.Now()

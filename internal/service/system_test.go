@@ -32,6 +32,8 @@ type fakeGitHub struct {
 	status    int
 	requests  atomic.Int64
 	srv       *httptest.Server
+	// changelogStatus, when set, fails only the changelog with that status.
+	changelogStatus atomic.Int64
 }
 
 func newFakeGitHub(t *testing.T, tag, changelog string) *fakeGitHub {
@@ -48,6 +50,10 @@ func newFakeGitHub(t *testing.T, tag, changelog string) *fakeGitHub {
 		case "/releases/latest":
 			body = fmt.Sprintf(`{"tag_name":%q,"name":"release"}`, g.tag)
 		case "/tags/" + g.tag + "/CHANGELOG.md":
+			if st := g.changelogStatus.Load(); st != 0 {
+				w.WriteHeader(int(st))
+				return
+			}
 			body = g.changelog
 		default:
 			http.NotFound(w, r)
@@ -229,6 +235,26 @@ func TestSystemChangelogMissingKeepsEmbedded(t *testing.T) {
 
 	if !bytes.Equal(s.GetChangelog(context.Background()), trackersquared.Changelog) {
 		t.Error("GetChangelog is not the embedded CHANGELOG.md")
+	}
+}
+
+// A changelog that failed to download is tried again on the next check, even
+// though the release itself has not changed since.
+func TestSystemChangelogRetriedAfterFailure(t *testing.T) {
+	setBuildInfo(t, "v1.2.3", "abc1234")
+	gh := newFakeGitHub(t, "v1.3.0", "# remote changelog")
+	gh.changelogStatus.Store(http.StatusBadGateway)
+	s := gh.service()
+	if err := s.UpdateLatestVersion(context.Background()); err == nil {
+		t.Error("first UpdateLatestVersion: expected the changelog error")
+	}
+
+	gh.changelogStatus.Store(0)
+	if err := s.UpdateLatestVersion(context.Background()); err != nil {
+		t.Fatalf("second UpdateLatestVersion: %v", err)
+	}
+	if got := s.GetChangelog(context.Background()); string(got) != "# remote changelog" {
+		t.Errorf("GetChangelog = %.40q..., want the v1.3.0 changelog", got)
 	}
 }
 
