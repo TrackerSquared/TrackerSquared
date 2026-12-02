@@ -12,6 +12,8 @@ import { ClockIcon, LinkIcon } from "../components/ui/icons";
 import { Card } from "../components/ui/Card";
 import { PageHeader } from "../components/ui/PageHeader";
 import { PageShell } from "../components/ui/PageShell";
+import { NoticeDot } from "../components/ui/NoticeDot";
+import { useUpdateNotice } from "../hooks/useUpdateNotice";
 
 type SettingsTab = "general" | "definitions" | "userscripts" | "integrations" | "notifications" | "jobs" | "account" | "about";
 
@@ -106,6 +108,9 @@ const TABS: TabItem[] = [
 
 export function Settings() {
     const [activeTab, setActiveTab] = useUrlState("tab", TAB_PARAM, "general", { history: "push" });
+    const { pending: updatePending } = useUpdateNotice();
+    // Tabs with something new to look at.
+    const hasNotice = (tab: SettingsTab) => tab === "about" && updatePending;
 
     // Each panel's own params (the open definition, the userscript filter)
     // don't carry over to another tab.
@@ -131,7 +136,8 @@ export function Settings() {
                                 key={tab.id}
                                 type="button"
                                 onClick={() => setTab(tab.id)}
-                                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                                aria-label={hasNotice(tab.id) ? `${tab.label} (update available)` : undefined}
+                                className={`relative flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
                                     isActive
                                         ? "bg-accent text-on-solid shadow-xs"
                                         : "bg-raised text-fg-muted hover:bg-muted border border-line-strong"
@@ -139,6 +145,7 @@ export function Settings() {
                             >
                                 {tab.icon(isActive)}
                                 <span>{tab.label}</span>
+                                {hasNotice(tab.id) && <NoticeDot className="absolute -top-0.5 -right-0.5" />}
                             </button>
                         );
                     })}
@@ -156,6 +163,7 @@ export function Settings() {
                                 key={tab.id}
                                 type="button"
                                 onClick={() => setTab(tab.id)}
+                                aria-label={hasNotice(tab.id) ? `${tab.label} (update available)` : undefined}
                                 className={`w-full flex items-start gap-3 p-3 rounded-xl text-left transition-all cursor-pointer ${
                                     isActive
                                         ? "bg-accent-soft/80 text-accent-strong font-semibold border-l-4 border-accent"
@@ -166,7 +174,10 @@ export function Settings() {
                                     {tab.icon(isActive)}
                                 </span>
                                 <div className="flex-1 min-w-0">
-                                    <div className="text-xs font-bold leading-tight">{tab.label}</div>
+                                    <div className="flex items-center gap-1.5 text-xs font-bold leading-tight">
+                                        {tab.label}
+                                        {hasNotice(tab.id) && <NoticeDot className="ring-0" />}
+                                    </div>
                                     <div className="text-2xs text-fg-subtle leading-tight mt-0.5">{tab.description}</div>
                                 </div>
                             </button>

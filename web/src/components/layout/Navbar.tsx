@@ -7,11 +7,14 @@ import { NotificationDropdown } from "../notifications/NotificationDropdown";
 import { useNotification } from "../../context/NotificationContext";
 import { XIcon } from "../ui/icons";
 import { BrandMark } from "./BrandMark";
+import { NoticeDot } from "../ui/NoticeDot";
+import { useUpdateNotice } from "../../hooks/useUpdateNotice";
 
 export function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const { unreadCount } = useNotification();
+  const { pending: updatePending } = useUpdateNotice();
   const location = useLocation();
   const [prevPath, setPrevPath] = useState(location.pathname);
   const bellButtonRef = useRef<HTMLButtonElement>(null);
@@ -114,10 +117,10 @@ export function Navbar() {
           <NavLink
             to="/settings"
             state={NAV_ROOT_STATE}
-            aria-label="Settings"
-            title="Settings"
+            aria-label={updatePending ? "Settings (update available)" : "Settings"}
+            title={updatePending ? "Settings: update available" : "Settings"}
             className={({ isActive }) =>
-              `p-2 rounded-xl transition-colors cursor-pointer ${
+              `relative p-2 rounded-xl transition-colors cursor-pointer ${
                 isActive
                   ? "bg-accent-soft text-accent-fg"
                   : "text-fg-secondary hover:text-fg hover:bg-muted"
@@ -125,6 +128,7 @@ export function Navbar() {
             }
           >
             <SettingsCogIcon className="w-5 h-5 sm:w-6 sm:h-6" />
+            {updatePending && <NoticeDot className="absolute top-1.5 right-1.5" />}
           </NavLink>
 
           {/* Mobile Hamburger Toggle Button */}

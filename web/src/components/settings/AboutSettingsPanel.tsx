@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { useUpdateNotice } from "../../hooks/useUpdateNotice";
 import { useVersion } from "../../hooks/useVersion";
 import type { SystemVersion } from "../../types/system";
 import { formatCommit, formatVersion } from "../../utils/version";
@@ -18,6 +20,12 @@ const LINKS = [
 
 export function AboutSettingsPanel() {
     const { version, isLoading, error } = useVersion();
+    const { pending, markSeen } = useUpdateNotice();
+
+    // Opening About counts as seeing the update, so the dots go until the next release.
+    useEffect(() => {
+        if (pending) markSeen();
+    }, [pending, markSeen]);
 
     return (
         <div className="space-y-6">
