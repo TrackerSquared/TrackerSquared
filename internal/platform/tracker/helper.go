@@ -97,14 +97,23 @@ func readExports(jsonBody []byte, def domain.StepsDef) (map[string]string, error
 func extractCustom(jsonBody []byte, custom domain.CustomField) (any, error) {
 	switch custom.Type {
 	case domain.IntMT:
-		i, errs := extractInt(jsonBody, &custom.FieldExtractor)
-		return i, errs
+		i, err := extractInt(jsonBody, &custom.FieldExtractor)
+		if i == nil {
+			return nil, err
+		}
+		return *i, err
 	case domain.FloatMT:
-		f, errs := extractFloat(jsonBody, &custom.FieldExtractor)
-		return f, errs
+		f, err := extractFloat(jsonBody, &custom.FieldExtractor)
+		if f == nil {
+			return nil, err
+		}
+		return *f, err
 	case domain.ByteMT:
-		b, errs := extractBytes(jsonBody, &custom.FieldExtractor)
-		return b, errs
+		b, err := extractBytes(jsonBody, &custom.FieldExtractor)
+		if b == nil {
+			return nil, err
+		}
+		return *b, err
 	default:
 		return nil, domain.ErrMetricNotSupported
 	}

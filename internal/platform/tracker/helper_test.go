@@ -211,3 +211,67 @@ func Test_readExports(t *testing.T) {
 		})
 	}
 }
+
+// Custom metrics leave the tracker client as plain values (int, float64, units.ByteSize),
+// the same types the custom metric service stores. A pointer here fails every sync.
+func Test_readResponseCustomMetricValues(t *testing.T) {
+	jsonBody := []byte(`{"adoptions": 7, "karma": "12.5", "bonusUpload": "2 GiB", "a": 3, "b": "4"}`)
+	def := domain.StepsDef{
+		Name: "stats",
+		Response: domain.ResponseDef{
+			CustomMetrics: []domain.CustomField{
+				{Key: "adoptions", Type: domain.IntMT, FieldExtractor: domain.FieldExtractor{Path: []string{"adoptions"}}},
+				{Key: "karma", Type: domain.FloatMT, FieldExtractor: domain.FieldExtractor{Path: []string{"karma"}}},
+				{Key: "bonusUpload", Type: domain.ByteMT, FieldExtractor: domain.FieldExtractor{Path: []string{"bonusUpload"}}},
+				{Key: "summed", Type: domain.IntMT, FieldExtractor: domain.FieldExtractor{Path: []string{"a", "b"}}},
+			},
+		},
+	}
+
+	got, warnings, err := readResponse(jsonBody, def)
+	if err != nil {
+		t.Fatalf("readResponse() failed: %v", err)
+	}
+	if len(warnings) != 0 {
+		t.Errorf("warnings = %v, want none", warnings)
+	}
+	want := map[string]any{
+		"adoptions":   7,
+		"karma":       12.5,
+		"bonusUpload": units.ByteSize(2 << 30),
+		"summed":      7,
+	}
+	if !reflect.DeepEqual(got.CustomMetrics, want) {
+		t.Errorf("custom metrics:\nGOT:  %#v\nWANT: %#v", got.CustomMetrics, want)
+	}
+}
+
+// An unreadable custom metric is a warning and is left out, not stored as nil.
+func Test_readResponseUnreadableCustomMetric(t *testing.T) {
+	jsonBody := []byte(`{"seeding": 1, "adoptions": null}`)
+	def := domain.StepsDef{
+		Name: "stats",
+		Response: domain.ResponseDef{
+			Seeding: &domain.FieldExtractor{Path: []string{"seeding"}},
+			CustomMetrics: []domain.CustomField{
+				{Key: "adoptions", Type: domain.IntMT, FieldExtractor: domain.FieldExtractor{Path: []string{"adoptions"}}},
+				{Key: "missing", Type: domain.FloatMT, FieldExtractor: domain.FieldExtractor{Path: []string{"nope"}}},
+			},
+		},
+	}
+
+	got, warnings, err := readResponse(jsonBody, def)
+	if err != nil {
+		t.Fatalf("readResponse() failed: %v", err)
+	}
+	if len(got.CustomMetrics) != 0 {
+		t.Errorf("custom metrics = %#v, want none", got.CustomMetrics)
+	}
+	var fields []string
+	for _, w := range warnings {
+		fields = append(fields, w.Field)
+	}
+	if want := []string{"custom.adoptions", "custom.missing"}; !reflect.DeepEqual(fields, want) {
+		t.Errorf("warnings = %v, want %v", fields, want)
+	}
+}
