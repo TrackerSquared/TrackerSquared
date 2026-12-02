@@ -1,0 +1,8 @@
+# Fake credentials used as test fixtures ("abcd-secret-123...").
+
+# Git history scans (gitleaks git)
+52a9a018f76379f0f50c8f2d446956c36ca52601:internal/app/credentials_test.go:generic-api-key:44
+faacbf4de3fbc73746ca0aaa38d1a595dc60deb6:internal/handler/credentials_test.go:generic-api-key:42
+
+# Working tree scans (gitleaks dir)
+internal/app/credentials_test.go:generic-api-key:57
