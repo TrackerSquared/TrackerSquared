@@ -10,6 +10,7 @@ import (
 
 type JobsRepository interface {
 	GetJobs(ctx context.Context) ([]*Job, error)
+	GetJobsByCategory(ctx context.Context, category Category) ([]*Job, error)
 	Create(ctx context.Context, job *Job) error
 	Delete(ctx context.Context, id int64) error
 	UpdateRunTimes(ctx context.Context, id int64, lastRun time.Time, nextRun time.Time) error
@@ -23,7 +24,7 @@ const (
 	TrackerSync   Category = "tracker_sync"
 	AutomationJob Category = "automation_job"
 	TargetJob     Category = "target_job"
-	VersionJob     Category = "version"
+	VersionJob    Category = "version"
 )
 
 type Job struct {

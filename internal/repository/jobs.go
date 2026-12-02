@@ -23,12 +23,21 @@ func NewJobsRepository(db *sql.DB) *JobsRepository {
 }
 
 func (r *JobsRepository) GetJobs(ctx context.Context) ([]*domain.Job, error) {
+	return r.GetJobsByCategory(ctx, "")
+}
+
+func (r *JobsRepository) GetJobsByCategory(ctx context.Context, category domain.Category) ([]*domain.Job, error) {
 	query := `
 		SELECT id, category, payload, last_run, next_run, cooldown_seconds
 		FROM scheduled_jobs
 	`
+	args := []any{}
+	if category != "" {
+		query += " WHERE category = ?"
+		args = append(args, category)
+	}
 
-	rows, err := conn(ctx, r.db).QueryContext(ctx, query)
+	rows, err := conn(ctx, r.db).QueryContext(ctx, query, args)
 	if err != nil {
 		return nil, err
 	}

@@ -62,14 +62,19 @@ func (s *JobsService) RemoveUsingPayload(ctx context.Context, key string, value 
 }
 
 func (s *JobsService) SetupSystemJobs(ctx context.Context) error {
-	jobs, err := s.jobsRepo.GetJobs(ctx)
+	versionJobs, err := s.jobsRepo.GetJobsByCategory(ctx, domain.VersionJob)
 	if err != nil {
 		return err
 	}
-	if slices.ContainsFunc(jobs, func(j *domain.Job) bool {
-		return j.Category == domain.VersionJob
-	}) {
-
+	if len(versionJobs) == 1 {
+		return nil
+	} else if len(versionJobs) > 1 {
+		for i, j := range versionJobs {
+			if i == 0 {
+				continue
+			}
+			s.jobsRepo.Delete(ctx, j.ID)
+		}
 	}
 	err = s.AddJob(ctx, &domain.Job{Category: domain.VersionJob})
 	if err != nil {
