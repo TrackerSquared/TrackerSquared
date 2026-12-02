@@ -62,7 +62,7 @@ func customNumber(v any) (float64, bool) {
 }
 
 func TestRequirementEvaluatorEmptyRequirementsAreMet(t *testing.T) {
-	e := NewRequirementEvaluator(joinedDaysAgo(100), reqPoint(), nil)
+	e := NewRequirementEvaluator(joinedDaysAgo(100), reqPoint(), nil, time.Now().UTC())
 	progress, failed, met := evalReq(t, e, domain.Requirements{})
 	if !met || len(failed) != 0 || !progress.IsZero() {
 		t.Errorf("met = %v failed = %v progress = %+v, want met with nothing left or failed", met, failed, progress)
@@ -116,7 +116,7 @@ func TestRequirementEvaluatorBuiltInRequirements(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			e := NewRequirementEvaluator(joinedDaysAgo(100), reqPoint(), nil)
+			e := NewRequirementEvaluator(joinedDaysAgo(100), reqPoint(), nil, time.Now().UTC())
 			progress, failed, met := evalReq(t, e, c.req)
 			if met != c.met {
 				t.Errorf("met = %v, want %v", met, c.met)
@@ -166,7 +166,7 @@ func TestRequirementEvaluatorMissingDataCannotBeChecked(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			e := NewRequirementEvaluator(c.tracker, c.point, nil)
+			e := NewRequirementEvaluator(c.tracker, c.point, nil, time.Now().UTC())
 			_, failed, met := evalReq(t, e, c.req)
 			if met || !sameFailed(failed, []string{c.want}) {
 				t.Errorf("met = %v failed = %v, want unmet with only %s not checkable", met, failed, c.want)
@@ -178,7 +178,7 @@ func TestRequirementEvaluatorMissingDataCannotBeChecked(t *testing.T) {
 // With nothing known about the tracker (no tracker, data point or custom metrics), every
 // requirement is uncheckable rather than a panic or an error.
 func TestRequirementEvaluatorNilInputs(t *testing.T) {
-	e := NewRequirementEvaluator(nil, nil, nil)
+	e := NewRequirementEvaluator(nil, nil, nil, time.Now().UTC())
 	req := domain.Requirements{
 		Upload: byteSize(1), Download: byteSize(1), Seedsize: byteSize(1), Ratio: new(1.0), MaxRatio: new(1.0),
 		AccountAge: days(1), AvgSeedtime: days(1), Uploads: new(1), BonusPoints: new(1.0),
@@ -194,7 +194,7 @@ func TestRequirementEvaluatorNilInputs(t *testing.T) {
 
 // Account age is measured from the join date to now.
 func TestRequirementEvaluatorAccountAge(t *testing.T) {
-	e := NewRequirementEvaluator(joinedDaysAgo(100), reqPoint(), nil)
+	e := NewRequirementEvaluator(joinedDaysAgo(100), reqPoint(), nil, time.Now().UTC())
 
 	for _, d := range []int{30, 99} {
 		progress, failed, met := evalReq(t, e, domain.Requirements{AccountAge: days(d)})
@@ -217,7 +217,7 @@ func TestRequirementEvaluatorAccountAge(t *testing.T) {
 // met and a maximum ratio is exceeded.
 func TestRequirementEvaluatorZeroDownloadRatio(t *testing.T) {
 	dp := &domain.DataPoint{TrackerSlug: "t1", Timestamp: baseTime, DataSource: domain.APISource, Upload: new(int64(500)), Download: new(int64(0))}
-	e := NewRequirementEvaluator(joinedDaysAgo(100), dp, nil)
+	e := NewRequirementEvaluator(joinedDaysAgo(100), dp, nil, time.Now().UTC())
 
 	_, failed, met := evalReq(t, e, domain.Requirements{Ratio: new(1.0)})
 	if !met || len(failed) != 0 {
@@ -233,7 +233,7 @@ func TestRequirementEvaluatorZeroDownloadRatio(t *testing.T) {
 func TestRequirementEvaluatorCombinesRequirements(t *testing.T) {
 	dp := reqPoint()
 	dp.Seedsize = nil
-	e := NewRequirementEvaluator(joinedDaysAgo(100), dp, nil)
+	e := NewRequirementEvaluator(joinedDaysAgo(100), dp, nil, time.Now().UTC())
 	req := domain.Requirements{
 		Upload:      byteSize(1000), // met
 		Ratio:       new(2.5),       // short by 0.5
@@ -283,7 +283,7 @@ func TestRequirementEvaluatorCustom(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			k := c.key
-			e := NewRequirementEvaluator(joinedDaysAgo(100), reqPoint(), metrics)
+			e := NewRequirementEvaluator(joinedDaysAgo(100), reqPoint(), metrics, time.Now().UTC())
 			progress, failed, met := evalReq(t, e, domain.Requirements{Custom: map[string]any{k: c.want}})
 			if met != c.met || len(failed) != 0 {
 				t.Errorf("met = %v failed = %v, want met %v and nothing failed", met, failed, c.met)
@@ -320,7 +320,7 @@ func TestRequirementEvaluatorCustomCannotBeChecked(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			e := NewRequirementEvaluator(joinedDaysAgo(100), reqPoint(), metrics)
+			e := NewRequirementEvaluator(joinedDaysAgo(100), reqPoint(), metrics, time.Now().UTC())
 			progress, err := e.EvaluateRequirement(domain.Requirements{Custom: map[string]any{c.key: c.want}})
 			if err != nil {
 				t.Fatalf("EvaluateRequirement: %v, want the requirement reported as not checkable", err)
@@ -331,7 +331,7 @@ func TestRequirementEvaluatorCustomCannotBeChecked(t *testing.T) {
 		})
 	}
 
-	e := NewRequirementEvaluator(joinedDaysAgo(100), reqPoint(), metrics)
+	e := NewRequirementEvaluator(joinedDaysAgo(100), reqPoint(), metrics, time.Now().UTC())
 	progress, failed, met := evalReq(t, e, domain.Requirements{Custom: map[string]any{"nope": 1, "adoptions": 20}})
 	if met || !sameFailed(failed, []string{"custom.nope"}) {
 		t.Errorf("mixed: met = %v failed = %v, want unmet with [custom.nope]", met, failed)
@@ -343,7 +343,7 @@ func TestRequirementEvaluatorCustomCannotBeChecked(t *testing.T) {
 
 // any_of is met when one branch is; its progression has one entry per branch, in order.
 func TestRequirementEvaluatorAnyOf(t *testing.T) {
-	e := NewRequirementEvaluator(joinedDaysAgo(100), reqPoint(), nil)
+	e := NewRequirementEvaluator(joinedDaysAgo(100), reqPoint(), nil, time.Now().UTC())
 
 	progress, failed, met := evalReq(t, e, domain.Requirements{AnyOf: []domain.Requirements{
 		{Upload: byteSize(5000)},
@@ -407,7 +407,7 @@ func TestRequirementEvaluatorAnyOf(t *testing.T) {
 
 // any_of sits alongside the other requirements: both it and they must hold.
 func TestRequirementEvaluatorAnyOfWithOtherRequirements(t *testing.T) {
-	e := NewRequirementEvaluator(joinedDaysAgo(100), reqPoint(), nil)
+	e := NewRequirementEvaluator(joinedDaysAgo(100), reqPoint(), nil, time.Now().UTC())
 	metBranch := []domain.Requirements{{Upload: byteSize(5000)}, {Uploads: new(1)}}
 	unmetBranch := []domain.Requirements{{Upload: byteSize(5000)}, {Uploads: new(10)}}
 
@@ -433,7 +433,7 @@ func TestRequirementEvaluatorAnyOfWithOtherRequirements(t *testing.T) {
 // all_of is met only when every entry is; its progression has one entry per entry, in
 // order. It is how two independent "or" clauses are both required: (A or B) and (C or D).
 func TestRequirementEvaluatorAllOf(t *testing.T) {
-	e := NewRequirementEvaluator(joinedDaysAgo(100), reqPoint(), nil)
+	e := NewRequirementEvaluator(joinedDaysAgo(100), reqPoint(), nil, time.Now().UTC())
 	metClause := domain.Requirements{AnyOf: []domain.Requirements{{Upload: byteSize(5000)}, {Uploads: new(1)}}}
 	unmetClause := domain.Requirements{AnyOf: []domain.Requirements{{Upload: byteSize(5000)}, {Uploads: new(10)}}}
 
@@ -469,7 +469,7 @@ func TestRequirementEvaluatorAllOf(t *testing.T) {
 
 // An all_of entry that can't be checked is reported, and the requirements are not met.
 func TestRequirementEvaluatorAllOfCannotBeChecked(t *testing.T) {
-	e := NewRequirementEvaluator(joinedDaysAgo(100), reqPoint(), nil)
+	e := NewRequirementEvaluator(joinedDaysAgo(100), reqPoint(), nil, time.Now().UTC())
 	_, failed, met := evalReq(t, e, domain.Requirements{AllOf: []domain.Requirements{
 		{Upload: byteSize(1)},
 		{Custom: map[string]any{"nope": 1}},
@@ -481,7 +481,7 @@ func TestRequirementEvaluatorAllOfCannotBeChecked(t *testing.T) {
 
 // A requirement that can't be checked is listed once however often it appears.
 func TestRequirementEvaluatorFailedListedOnce(t *testing.T) {
-	e := NewRequirementEvaluator(joinedDaysAgo(100), &domain.DataPoint{}, nil)
+	e := NewRequirementEvaluator(joinedDaysAgo(100), &domain.DataPoint{}, nil, time.Now().UTC())
 	_, failed, met := evalReq(t, e, domain.Requirements{
 		Seedsize: byteSize(1),
 		AnyOf:    []domain.Requirements{{Seedsize: byteSize(2)}, {Seedsize: byteSize(3), Upload: byteSize(1)}},
@@ -493,7 +493,7 @@ func TestRequirementEvaluatorFailedListedOnce(t *testing.T) {
 
 // One evaluator is reused for every group of a tracker, so nothing may carry over between calls.
 func TestRequirementEvaluatorReuse(t *testing.T) {
-	e := NewRequirementEvaluator(joinedDaysAgo(100), reqPoint(), map[string]any{"adoptions": 15})
+	e := NewRequirementEvaluator(joinedDaysAgo(100), reqPoint(), map[string]any{"adoptions": 15}, time.Now().UTC())
 	_, _, _ = evalReq(t, e, domain.Requirements{
 		Upload: byteSize(5000), Seedsize: byteSize(1),
 		Custom: map[string]any{"nope": 1, "adoptions": 20},
@@ -567,7 +567,7 @@ func TestRequirementEvaluatorUserGroup(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.current+" needs "+c.required, func(t *testing.T) {
-			e := NewRequirementEvaluator(inGroup(c.current), reqPoint(), nil)
+			e := NewRequirementEvaluator(inGroup(c.current), reqPoint(), nil, time.Now().UTC())
 			progress, failed, met := evalReq(t, e, domain.Requirements{UserGroup: new(c.required)})
 			if met != c.met {
 				t.Errorf("met = %v, want %v", met, c.met)
@@ -584,7 +584,7 @@ func TestRequirementEvaluatorUserGroup(t *testing.T) {
 
 // The group requirement combines with the others like any requirement.
 func TestRequirementEvaluatorUserGroupWithOtherRequirements(t *testing.T) {
-	e := NewRequirementEvaluator(inGroup("Member"), reqPoint(), nil)
+	e := NewRequirementEvaluator(inGroup("Member"), reqPoint(), nil, time.Now().UTC())
 	cases := []struct {
 		name string
 		req  domain.Requirements
@@ -610,7 +610,7 @@ func TestRequirementEvaluatorUserGroupWithOtherRequirements(t *testing.T) {
 func TestRequirementEvaluatorUserGroupUnknownCurrentGroup(t *testing.T) {
 	for name, tr := range map[string]*domain.Tracker{"no group event": inGroup(""), "no tracker": nil} {
 		t.Run(name, func(t *testing.T) {
-			e := NewRequirementEvaluator(tr, reqPoint(), nil)
+			e := NewRequirementEvaluator(tr, reqPoint(), nil, time.Now().UTC())
 			_, failed, met := evalReq(t, e, domain.Requirements{UserGroup: new("User")})
 			if met || !sameFailed(failed, []string{"user_group"}) {
 				t.Errorf("met = %v failed = %v, want unmet with [user_group]", met, failed)
@@ -631,7 +631,7 @@ func TestRequirementEvaluatorUserGroupNotInDefinition(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			e := NewRequirementEvaluator(inGroup(c.current), reqPoint(), nil)
+			e := NewRequirementEvaluator(inGroup(c.current), reqPoint(), nil, time.Now().UTC())
 			progress, err := e.EvaluateRequirement(domain.Requirements{UserGroup: new(c.required)})
 			if err != nil {
 				return
@@ -669,5 +669,24 @@ func TestProgressionUserGroupFromGroupEvents(t *testing.T) {
 		if g := got[name]; g.IsMet != want || len(g.FailedToCheck) != 0 {
 			t.Errorf("%s: is_met = %v failed = %v, want is_met %v and nothing failed", name, g.IsMet, g.FailedToCheck, want)
 		}
+	}
+}
+
+// Account age is measured to the evaluator's now, not the wall clock, so the
+// remaining time is exact and the same however long evaluation takes.
+func TestRequirementEvaluatorAccountAgeUsesGivenNow(t *testing.T) {
+	joined := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	now := joined.Add(10 * 24 * time.Hour)
+	e := NewRequirementEvaluator(&domain.Tracker{JoinDate: &joined}, reqPoint(), nil, now)
+
+	for range 2 {
+		progress, _, met := evalReq(t, e, domain.Requirements{AccountAge: days(30)})
+		if met {
+			t.Fatal("30 days needed after 10: met, want unmet")
+		}
+		if want := *days(20); progress.AccountAge == nil || *progress.AccountAge != want {
+			t.Errorf("account age left = %v, want exactly %v (20 days)", progress.AccountAge, want)
+		}
+		time.Sleep(1100 * time.Millisecond) // a wall-clock second passing must change nothing
 	}
 }

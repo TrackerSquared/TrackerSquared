@@ -14,12 +14,14 @@ type RequirementEvaluator struct {
 	tracker       *domain.Tracker
 	latestDP      *domain.DataPoint
 	customMetrics map[string]any
+	now           time.Time
 }
 
 func NewRequirementEvaluator(
 	tracker *domain.Tracker,
 	latestDataPoint *domain.DataPoint,
 	customMetrics map[string]any,
+	now time.Time,
 ) *RequirementEvaluator {
 	if customMetrics == nil {
 		customMetrics = map[string]any{}
@@ -34,13 +36,14 @@ func NewRequirementEvaluator(
 		tracker:       tracker,
 		latestDP:      latestDataPoint,
 		customMetrics: customMetrics,
+		now:           now,
 	}
 }
 
 func NewRequirementEvaluatorSnapshot(
 	snapshot domain.Snapshot,
 ) *RequirementEvaluator {
-	return NewRequirementEvaluator(snapshot.Tracker, snapshot.DataPoint, snapshot.CustomMetrics)
+	return NewRequirementEvaluator(snapshot.Tracker, snapshot.DataPoint, snapshot.CustomMetrics, snapshot.Taken)
 }
 
 func (e *RequirementEvaluator) EvaluateRequirement(requirement domain.Requirements) (domain.Progression, error) {
@@ -128,7 +131,7 @@ func (e *RequirementEvaluator) EvaluateRequirement(requirement domain.Requiremen
 			failedMap["account_age"] = true
 			progress.IsMet = false
 		} else {
-			accountAge := time.Now().UTC().Sub(*e.tracker.JoinDate)
+			accountAge := e.now.Sub(*e.tracker.JoinDate)
 			if met, v := evaluateNumber(*requirement.AccountAge, units.Duration(accountAge.Seconds())); !met {
 				progress.IsMet = false
 				progress.Remaining.AccountAge = &v

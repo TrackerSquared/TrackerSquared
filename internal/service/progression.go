@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 )
@@ -38,7 +39,7 @@ func (s *ProgressionService) GetTrackerProgression(ctx context.Context, tracker 
 
 	progression := []domain.GroupProgression{}
 	groups := tracker.Definition.UserGroups
-	reqEvaluator := NewRequirementEvaluator(tracker, latestDataPoint, customMetrics)
+	reqEvaluator := NewRequirementEvaluator(tracker, latestDataPoint, customMetrics, time.Now().UTC())
 	for _, group := range groups {
 		progress, err := reqEvaluator.EvaluateRequirement(group.Requirements)
 		if err != nil {
@@ -62,7 +63,7 @@ func (s *ProgressionService) GetRequirementProgression(ctx context.Context, trac
 		return domain.Progression{}, err
 	}
 
-	reqEvaluator := NewRequirementEvaluator(tracker, latestDataPoint, customMetrics)
+	reqEvaluator := NewRequirementEvaluator(tracker, latestDataPoint, customMetrics, time.Now().UTC())
 	progress, err := reqEvaluator.EvaluateRequirement(req)
 	if err != nil {
 		return domain.Progression{}, err
@@ -76,6 +77,7 @@ func (s *ProgressionService) GetSnapshots(ctx context.Context) (map[string]domai
 		return nil, err
 	}
 
+	taken := time.Now().UTC()
 	snapshots := make(map[string]domain.Snapshot, len(trackers))
 	for _, t := range trackers {
 		if !t.IsActive {
@@ -93,6 +95,7 @@ func (s *ProgressionService) GetSnapshots(ctx context.Context) (map[string]domai
 			Tracker:       t,
 			DataPoint:     latestDataPoint,
 			CustomMetrics: customMetrics,
+			Taken:         taken,
 		}
 	}
 

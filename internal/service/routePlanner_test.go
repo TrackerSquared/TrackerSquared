@@ -29,7 +29,7 @@ func member(name string, daysAgo int, group string, groups []domain.UserGroup) d
 	if group != "" {
 		tr.GroupEvent = &domain.GroupEvent{ToGroup: group}
 	}
-	return domain.Snapshot{Tracker: tr, DataPoint: lstPoint(), CustomMetrics: map[string]any{}}
+	return domain.Snapshot{Tracker: tr, DataPoint: lstPoint(), CustomMetrics: map[string]any{}, Taken: time.Now().UTC()}
 }
 
 func members(snaps ...domain.Snapshot) map[string]domain.Snapshot {

@@ -152,7 +152,7 @@ func lstSnapshot(daysAgo int, group string, dp *domain.DataPoint) domain.Snapsho
 	if group != "" {
 		tr.GroupEvent = &domain.GroupEvent{TrackerSlug: "lst", ToGroup: group}
 	}
-	return domain.Snapshot{Tracker: tr, DataPoint: dp, CustomMetrics: map[string]any{}}
+	return domain.Snapshot{Tracker: tr, DataPoint: dp, CustomMetrics: map[string]any{}, Taken: time.Now().UTC()}
 }
 
 // lstPoint: ratio 2, 20 uploads.
@@ -463,4 +463,33 @@ func groupsOf(rp domain.RouteProgression) []domain.UserGroup {
 		out = append(out, g.UserGroup)
 	}
 	return out
+}
+
+// Every snapshot in one set is taken at the same moment, so two trackers with
+// equal requirements always get equal costs.
+func TestGetSnapshotsShareOneMoment(t *testing.T) {
+	a := newTestApp(t)
+	for _, slug := range []string{"one", "two", "three"} {
+		a.seedTracker(slug, true)
+	}
+
+	before := time.Now().UTC()
+	snaps, err := a.progression.GetSnapshots(a.ctx)
+	if err != nil {
+		t.Fatalf("GetSnapshots: %v", err)
+	}
+	if len(snaps) != 3 {
+		t.Fatalf("snapshots = %d, want 3", len(snaps))
+	}
+	var taken time.Time
+	for name, s := range snaps {
+		if s.Taken.Before(before) || s.Taken.After(time.Now().UTC()) {
+			t.Errorf("%s taken = %v, want during the call", name, s.Taken)
+		}
+		if taken.IsZero() {
+			taken = s.Taken
+		} else if !s.Taken.Equal(taken) {
+			t.Errorf("%s taken = %v, want the same moment as the others (%v)", name, s.Taken, taken)
+		}
+	}
 }
