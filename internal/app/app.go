@@ -85,6 +85,7 @@ type App struct {
 	jobs            *service.JobsService
 	scheduler       *service.SchedulerService
 	eventBroker     *service.EventBroker[domain.Event]
+	system          *service.SystemService
 	generalSettings *domain.GeneralSettings
 }
 
@@ -256,6 +257,7 @@ func build(ctx context.Context, cfg Config, db *sql.DB, sender domain.Shoutrrr) 
 		jobs:            jobsService,
 		scheduler:       schedulerService,
 		eventBroker:     eventBroker,
+		system:          systemService,
 		generalSettings: generalSettings,
 	}, nil
 }
@@ -309,6 +311,10 @@ func (a *App) Start(ctx context.Context) error {
 		return err
 	}
 	if a.generalSettings.CheckForUpdates {
+		err := a.system.UpdateLatestVersion(ctx)
+		if err != nil {
+			slog.Error("failed to update latest version")
+		}
 		err = a.jobs.SetupSystemJobs(ctx)
 		if err != nil {
 			return err

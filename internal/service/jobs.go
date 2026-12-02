@@ -65,18 +65,19 @@ func (s *JobsService) SetupSystemJobs(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if len(versionJobs) == 1 {
-		return nil
-	} else if len(versionJobs) > 1 {
-		for i, j := range versionJobs {
-			if i == 0 {
-				continue
-			}
-			s.jobsRepo.Delete(ctx, j.ID)
+	for i, j := range versionJobs {
+		if i == 0 {
+			continue
 		}
-		return nil
+		s.jobsRepo.Delete(ctx, j.ID)
 	}
-	err = s.AddJob(ctx, &domain.Job{Category: domain.VersionJob, CooldownSeconds: 60 * 60 * 24})
+	now := time.Now()
+	nextMidnight := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	if !nextMidnight.After(now) {
+		nextMidnight = nextMidnight.AddDate(0, 0, 1)
+	}
+	nextMidnight = nextMidnight.UTC()
+	err = s.AddJob(ctx, &domain.Job{Category: domain.VersionJob, CooldownSeconds: 60 * 60 * 24, NextRun: nextMidnight})
 	if err != nil {
 		slog.Error("failed to add version check job")
 	}
