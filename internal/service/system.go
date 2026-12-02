@@ -17,6 +17,7 @@ import (
 type SystemService struct {
 	versionCache fetch.Fetcher[domain.Version]
 	changelog    []byte
+	changelogVer string
 	changelogMu  sync.RWMutex
 	changelogURL string
 }
@@ -62,13 +63,18 @@ func (s *SystemService) UpdateLatestVersion(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		if v.UpdateAvailable != nil && *v.UpdateAvailable {
+		s.changelogMu.RLock()
+		changelogVer := s.changelogVer
+		s.changelogMu.RUnlock()
+
+		if v.LatestVersion != nil && semver.Compare(*v.LatestVersion, changelogVer) < 0 {
 			data, _, err := fetch.FetchIfChanged(ctx, fmt.Sprintf("%s/%s/CHANGELOG.md", s.changelogURL, *v.LatestVersion), "")
 			if err != nil {
 				return err
 			}
 			s.changelogMu.Lock()
 			s.changelog = data.Data
+			s.changelogVer = *v.LatestVersion
 			s.changelogMu.Unlock()
 		}
 	}
