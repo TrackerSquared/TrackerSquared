@@ -95,6 +95,7 @@ export function saveUserSettings(settings: UserSettings): void {
 export interface GeneralSettings {
     userscript_warning_time: number; // seconds without userscript data before it's stale
     failure_count_before_warning: number; // missed api/qui syncs before a source is stale
+    check_for_updates: boolean; // check GitHub daily for a new release
 }
 
 export type GeneralSettingKey = keyof GeneralSettings;

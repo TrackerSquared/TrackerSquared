@@ -7,6 +7,7 @@ import { RangePills, type RangePillOption } from "../common/RangePills";
 import { Switch } from "../common/Switch";
 import { SectionCard } from "../ui/SectionCard";
 import { DataFreshnessSettings } from "./DataFreshnessSettings";
+import { UpdateSettings } from "./UpdateSettings";
 import { SettingRow, SettingRows } from "./SettingRow";
 import { SettingsPanelHeader } from "./SettingsPanelHeader";
 import { ThemePicker } from "./ThemePicker";
@@ -37,8 +38,8 @@ const TIME_FORMATS: RangePillOption<TimeFormatOption>[] = [
 // 2.5 TiB, so the two unit systems give visibly different numbers.
 const SAMPLE_BYTES = 2.5 * 1024 ** 4;
 
-// Display preferences are kept in this browser; data freshness is stored on
-// the server (see DataFreshnessSettings).
+// Display preferences are kept in this browser; data freshness and update
+// checks are stored on the server (see DataFreshnessSettings, UpdateSettings).
 export function GeneralSettingsPanel() {
     const { settings, updateSetting } = useSettings();
     const [sampleTime] = useState(() => new Date(Date.now() - 15 * 60 * 1000));
@@ -118,6 +119,8 @@ export function GeneralSettingsPanel() {
             </SectionCard>
 
             <DataFreshnessSettings />
+
+            <UpdateSettings />
         </div>
     );
 }

@@ -68,7 +68,7 @@ export async function getGeneralSettingDefaults(): Promise<GeneralSettings> {
 }
 
 // Takes the same JSON types GET returns; keys left out of the body are unchanged.
-export async function patchGeneralSetting(key: GeneralSettingKey, value: number): Promise<void> {
+export async function patchGeneralSetting<K extends GeneralSettingKey>(key: K, value: GeneralSettings[K]): Promise<void> {
     try {
         await api.patch("/settings", { [key]: value });
     } catch (err) {

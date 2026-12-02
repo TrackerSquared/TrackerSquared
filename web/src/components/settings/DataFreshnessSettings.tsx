@@ -1,5 +1,5 @@
 import { queries } from "../../api/queries";
-import { useEffect, useState, type FocusEvent, type ReactNode } from "react";
+import { useEffect, useState, type FocusEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getGeneralSettings, patchGeneralSetting, resetGeneralSetting } from "../../api/settings";
 import { getApiErrorMessage } from "../../api/client";
@@ -7,10 +7,9 @@ import { DurationInput } from "../common/DurationInput";
 import type { GeneralSettings, GeneralSettingKey } from "../../types/settings";
 import { formatCooldown } from "../../utils/binaryUnits";
 import { SectionCard, SectionSkeleton } from "../ui/SectionCard";
-import { SettingRow, SettingRows } from "./SettingRow";
+import { SettingRows } from "./SettingRow";
+import { ServerSettingRow, type FieldState } from "./ServerSettingRow";
 import { inputClass } from "../ui/formStyles";
-
-type FieldState = { kind: "saving" | "saved" | "error"; message?: string };
 
 // Settings that decide when a source counts as stale. They're stored on the
 // server, so each field saves on its own when focus leaves it.
@@ -108,7 +107,7 @@ export function DataFreshnessSettings() {
 
             {values && (
                 <SettingRows>
-                    <FreshnessRow
+                    <ServerSettingRow
                         label="Userscript stale after"
                         help="How long a userscript can go without sending data."
                         state={fieldState.userscript_warning_time}
@@ -126,9 +125,9 @@ export function DataFreshnessSettings() {
                                 }}
                             />
                         </div>
-                    </FreshnessRow>
+                    </ServerSettingRow>
 
-                    <FreshnessRow
+                    <ServerSettingRow
                         label="Missed syncs before API and qui go stale"
                         help={`How many syncs can be missed. A source syncing hourly would be stale after ${formatCooldown(
                             Math.max(0, values.failure_count_before_warning) * 3600
@@ -151,51 +150,9 @@ export function DataFreshnessSettings() {
                                 className={`${inputClass("sm")} w-20`}
                             />
                         </div>
-                    </FreshnessRow>
+                    </ServerSettingRow>
                 </SettingRows>
             )}
         </SectionCard>
-    );
-}
-
-interface FreshnessRowProps {
-    label: string;
-    help: string;
-    state?: FieldState;
-    // Undefined when the defaults couldn't be loaded; Reset is then always offered.
-    isDefault?: boolean;
-    defaultLabel?: string;
-    onReset: () => void;
-    children: ReactNode;
-}
-
-// A SettingRow with its save state and a Reset link.
-function FreshnessRow({ label, help, state, isDefault, defaultLabel, onReset, children }: FreshnessRowProps) {
-    return (
-        <SettingRow
-            label={label}
-            help={help}
-            error={state?.kind === "error" ? state.message : undefined}
-            status={
-                <span className="flex items-center gap-3 text-2xs font-semibold">
-                    {state?.kind === "saving" && <span className="text-fg-subtle">Saving...</span>}
-                    {state?.kind === "saved" && <span className="text-success-fg">{state.message ?? "Saved"}</span>}
-                    {!state && isDefault && <span className="text-fg-subtle font-medium">Default</span>}
-                    {isDefault !== true && (
-                        <button
-                            type="button"
-                            onClick={onReset}
-                            disabled={state?.kind === "saving"}
-                            className="text-fg-muted hover:text-accent-fg cursor-pointer disabled:opacity-50 whitespace-nowrap"
-                            title="Go back to the server's default"
-                        >
-                            Reset{defaultLabel ? ` to ${defaultLabel}` : ""}
-                        </button>
-                    )}
-                </span>
-            }
-        >
-            {children}
-        </SettingRow>
     );
 }
