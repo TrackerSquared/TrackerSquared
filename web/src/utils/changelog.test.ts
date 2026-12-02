@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { hasChanges, isUnreleased, parseChangelog } from "./changelog.ts";
+import { collapsedRows, hasChanges, isUnreleased, parseChangelog, tagChangelog } from "./changelog.ts";
 
 const SAMPLE = `# Changelog
 
@@ -145,5 +145,80 @@ describe("isUnreleased", () => {
     it("does not match a release", () => {
         const [entry] = parseChangelog("## [1.0.0] - 2026-01-01\n");
         assert.equal(isUnreleased(entry), false);
+    });
+});
+
+describe("tagChangelog", () => {
+    const entries = parseChangelog(SAMPLE);
+    const withUnreleased = parseChangelog(SAMPLE.replace("## [Unreleased]\n", "## [Unreleased]\n\n### Added\n\n- Coming soon\n"));
+    const tagsOf = (rows: ReturnType<typeof tagChangelog>) => rows.map((r) => [r.entry.version, r.tags]);
+
+    it("drops an empty Unreleased section", () => {
+        assert.ok(!tagChangelog(entries, "0.3.3").some((r) => r.entry.version === "Unreleased"));
+    });
+
+    it("tags a non-empty Unreleased section, and only as unreleased", () => {
+        const [first] = tagChangelog(withUnreleased, "0.3.3");
+        assert.deepEqual([first.entry.version, first.tags], ["Unreleased", ["unreleased"]]);
+    });
+
+    it("puts current and latest on the same release when up to date", () => {
+        assert.deepEqual(tagsOf(tagChangelog(entries, "0.3.3")), [
+            ["0.3.3", ["current", "latest"]],
+            ["0.2.0", []],
+            ["0.1.0", []],
+        ]);
+    });
+
+    it("tags an older running version as current and the newest as latest", () => {
+        assert.deepEqual(tagsOf(tagChangelog(entries, "0.2.0")), [
+            ["0.3.3", ["latest"]],
+            ["0.2.0", ["current"]],
+            ["0.1.0", []],
+        ]);
+    });
+
+    it("matches a running version with a leading v", () => {
+        assert.deepEqual(tagChangelog(entries, "v0.2.0")[1].tags, ["current"]);
+    });
+
+    it("gives no release the current tag on a dev build", () => {
+        assert.ok(!tagChangelog(entries, "dev").some((r) => r.tags.includes("current")));
+        assert.ok(!tagChangelog(entries, undefined).some((r) => r.tags.includes("current")));
+    });
+
+    it("uses the server's latest version over the changelog's newest", () => {
+        // The server knows of a newer release than this build's changelog.
+        assert.ok(!tagChangelog(entries, "0.3.3", "v0.4.0").some((r) => r.tags.includes("latest")));
+        assert.deepEqual(tagChangelog(entries, "0.1.0", "0.2.0")[1].tags, ["latest"]);
+    });
+
+    it("never tags Unreleased as latest", () => {
+        const [first] = tagChangelog(withUnreleased, undefined);
+        assert.deepEqual(first.tags, ["unreleased"]);
+    });
+});
+
+describe("collapsedRows", () => {
+    const many = parseChangelog(
+        ["## [Unreleased]", "- next", "## [5.0.0]", "## [4.0.0]", "## [3.0.0]", "## [2.0.0]", "## [1.0.0]"].join("\n"),
+    );
+    const versionsOf = (rows: ReturnType<typeof collapsedRows>) => rows.map((r) => r.entry.version);
+
+    it("shows Unreleased and the newest releases up to the limit", () => {
+        assert.deepEqual(versionsOf(collapsedRows(tagChangelog(many, "5.0.0"), 3)), ["Unreleased", "5.0.0", "4.0.0", "3.0.0"]);
+    });
+
+    it("does not add an extra release when the running version is already shown", () => {
+        assert.deepEqual(versionsOf(collapsedRows(tagChangelog(many, "4.0.0"), 3)), ["Unreleased", "5.0.0", "4.0.0", "3.0.0"]);
+    });
+
+    it("also shows an older running version beyond the limit", () => {
+        assert.deepEqual(versionsOf(collapsedRows(tagChangelog(many, "1.0.0"), 3)), ["Unreleased", "5.0.0", "4.0.0", "3.0.0", "1.0.0"]);
+    });
+
+    it("shows everything when there are fewer releases than the limit", () => {
+        const rows = tagChangelog(many, "5.0.0");
+        assert.equal(collapsedRows(rows, 100).length, rows.length);
     });
 });

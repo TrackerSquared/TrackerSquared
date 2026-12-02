@@ -1,10 +1,11 @@
 import { useSettings } from "../../context/SettingsContext";
 import { useVersion } from "../../hooks/useVersion";
-import type { ChangelogEntry, SystemVersion } from "../../types/system";
+import type { SystemVersion } from "../../types/system";
 import { formatTimestamp } from "../../utils/format";
 import { formatCommit, formatVersion, sameVersion } from "../../utils/version";
 import { BrandMark } from "../layout/BrandMark";
 import { buttonClass } from "../ui/buttonStyles";
+import { ChangelogCard } from "./ChangelogCard";
 import { SectionCard } from "../ui/SectionCard";
 import { StatusChip } from "../ui/StatusChip";
 import { SettingsPanelHeader } from "./SettingsPanelHeader";
@@ -19,9 +20,6 @@ const LINKS = [
 
 export function AboutSettingsPanel() {
     const { version, isLoading, error } = useVersion();
-
-    // TODO(backend): load these from GET /api/changelog once it exists.
-    const changelog: ChangelogEntry[] | undefined = undefined;
 
     return (
         <div className="space-y-6">
@@ -59,7 +57,7 @@ export function AboutSettingsPanel() {
                 </div>
             </SectionCard>
 
-            <WhatsNew entries={changelog} />
+            <ChangelogCard version={version} />
         </div>
     );
 }
@@ -88,35 +86,5 @@ function UpdateStatus({ version }: { version: SystemVersion }) {
         <StatusChip tone="warn" title={checkedNote}>
             {label}
         </StatusChip>
-    );
-}
-
-// Recent releases from the changelog. Shows nothing until the server serves
-// it (see ChangelogEntry).
-function WhatsNew({ entries }: { entries?: ChangelogEntry[] }) {
-    if (!entries || entries.length === 0) return null;
-    return (
-        <SectionCard title="What's new">
-            <div className="divide-y divide-line-subtle">
-                {entries.slice(0, 3).map((entry) => (
-                    <div key={entry.version} className="py-4 first:pt-0 last:pb-0 space-y-2">
-                        <div className="flex items-baseline gap-2">
-                            <span className="text-sm font-bold text-fg">{formatVersion(entry.version)}</span>
-                            <span className="text-2xs text-fg-subtle">{entry.date}</span>
-                        </div>
-                        {entry.sections.map(({ heading, items }) => (
-                            <div key={heading}>
-                                <p className="text-3xs font-semibold uppercase tracking-wider text-fg-subtle">{heading}</p>
-                                <ul className="mt-1 list-disc pl-4 space-y-0.5 text-xs text-fg-secondary">
-                                    {items.map((item, i) => (
-                                        <li key={i}>{item.text}</li>
-                                    ))}
-                                </ul>
-                            </div>
-                        ))}
-                    </div>
-                ))}
-            </div>
-        </SectionCard>
     );
 }

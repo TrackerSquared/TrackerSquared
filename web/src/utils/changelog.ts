@@ -1,4 +1,5 @@
 import type { ChangelogEntry, ChangelogItem } from "../types/system.ts";
+import { sameVersion } from "./version.ts";
 
 // "## [0.3.3] - 2026-12-02" or "## [Unreleased]".
 const ENTRY_HEADING = /^##\s+\[([^\]]+)\](?:\s+-\s+(.+))?\s*$/;
@@ -91,4 +92,48 @@ export function hasChanges(entry: ChangelogEntry): boolean {
 
 export function isUnreleased(entry: ChangelogEntry): boolean {
     return entry.version.toLowerCase() === "unreleased";
+}
+
+export type ChangelogTag = "current" | "latest" | "unreleased";
+
+export interface ChangelogRow {
+    entry: ChangelogEntry;
+    tags: ChangelogTag[];
+}
+
+/**
+ * Tags each release for the About panel.
+ *
+ * - current: the running version. Nothing gets it on a dev build.
+ * - latest: the newest release the server reports, or else the newest in the
+ *   changelog.
+ * - unreleased: the Unreleased section, dropped when it has nothing in it.
+ */
+export function tagChangelog(entries: ChangelogEntry[], current?: string, latest?: string): ChangelogRow[] {
+    const newest = latest ?? entries.find((e) => !isUnreleased(e))?.version;
+    return entries
+        .filter((e) => !isUnreleased(e) || hasChanges(e))
+        .map((entry) => {
+            const tags: ChangelogTag[] = [];
+            if (isUnreleased(entry)) {
+                tags.push("unreleased");
+            } else {
+                if (sameVersion(entry.version, current)) tags.push("current");
+                if (sameVersion(entry.version, newest)) tags.push("latest");
+            }
+            return { entry, tags };
+        });
+}
+
+/**
+ * The rows shown before "Show all": Unreleased, the newest `limit` releases,
+ * and the running version wherever it is, so users always see their own.
+ */
+export function collapsedRows(rows: ChangelogRow[], limit: number): ChangelogRow[] {
+    let releases = 0;
+    return rows.filter((row) => {
+        if (row.tags.includes("unreleased")) return true;
+        releases++;
+        return releases <= limit || row.tags.includes("current");
+    });
 }

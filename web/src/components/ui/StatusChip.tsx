@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { CHIP_CLASS, NEUTRAL_CHIP_COLORS } from "./chipStyles";
 
-export type StatusTone = "ok" | "warn" | "error" | "neutral";
+export type StatusTone = "ok" | "warn" | "error" | "accent" | "neutral";
 
 // Full literal class names so Tailwind can find them. Warn and error use the
 // same stale and danger colours as the stale and failing warnings elsewhere.
@@ -17,6 +17,11 @@ const TONES: Record<StatusTone, { chip: string; dot: string }> = {
     error: {
         chip: "bg-danger-soft text-danger-strong ring-danger-line",
         dot: "bg-danger",
+    },
+    // Highlights without a good/bad meaning, such as the newest release.
+    accent: {
+        chip: "bg-accent-soft text-accent-strong ring-accent-line",
+        dot: "bg-accent",
     },
     neutral: { chip: NEUTRAL_CHIP_COLORS, dot: "bg-fg-subtle" },
 };
