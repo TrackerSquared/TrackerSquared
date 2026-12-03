@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { actionProblem, groupActions, lastRun, prowlarrScope, upgradeProwlarrPayload } from "./automationSummary.ts";
+import { actionProblem, groupActions, lastRun, prowlarrScope } from "./automationSummary.ts";
 import type { Automation, AutomationAction } from "../../types/automation";
 
 const action = (action_type: AutomationAction["action_type"]): AutomationAction => ({
@@ -105,44 +105,5 @@ describe("actionProblem", () => {
       actionProblem([{ action_type: "tracker", action_target: "", action_payload: { tracker_slug: "t1" } }]),
       "Action 1: choose a tracker action."
     );
-  });
-});
-
-describe("upgradeProwlarrPayload", () => {
-  it("moves a saved single tracker onto tracker_slugs", () => {
-    assert.deepEqual(
-      upgradeProwlarrPayload(prowlarr("set_tracker_active", { tracker_slug: "t4", set_active: "false" })).action_payload,
-      { tracker_slugs: "t4", set_active: "false" }
-    );
-  });
-
-  it("keeps an existing tracker_slugs and drops the old copy", () => {
-    assert.deepEqual(
-      upgradeProwlarrPayload(prowlarr("set_tracker_active", { tracker_slugs: "t1,t2", tracker_slug: "t1" })).action_payload,
-      { tracker_slugs: "t1,t2" }
-    );
-  });
-
-  it("moves a saved single indexer onto indexer_ids", () => {
-    assert.deepEqual(
-      upgradeProwlarrPayload(prowlarr("set_sync_profile", { tracker_prowlarr_id: "28", sync_profile_id: "2" })).action_payload,
-      { indexer_ids: "28", sync_profile_id: "2" }
-    );
-  });
-
-  it("keeps an existing indexer_ids and drops the old copy", () => {
-    assert.deepEqual(
-      upgradeProwlarrPayload(prowlarr("set_indexer_active", { indexer_ids: "5,6", tracker_prowlarr_id: "5" })).action_payload,
-      { indexer_ids: "5,6" }
-    );
-  });
-
-  it("leaves a triggering-tracker action alone", () => {
-    assert.deepEqual(upgradeProwlarrPayload(prowlarr("set_tracker_active", { set_active: "false" })).action_payload, { set_active: "false" });
-  });
-
-  it("leaves other action types alone", () => {
-    const tracker: AutomationAction = { action_type: "tracker", action_target: "claim", action_payload: { tracker_slug: "t1" } };
-    assert.equal(upgradeProwlarrPayload(tracker), tracker);
   });
 });

@@ -28,7 +28,7 @@ import { inputClass } from "../../components/ui/formStyles"
 import { TrackerAvatar } from "../../components/ui/TrackerAvatar"
 import { TrackerMultiSelect } from "../../components/common/TrackerMultiSelect"
 import { DRAWER_BODY_CLASS, DRAWER_FOOTER_CLASS } from "../../components/common/drawerStyles"
-import { actionProblem, upgradeProwlarrPayload } from "./automationSummary"
+import { actionProblem } from "./automationSummary"
 
 const DRAFT_KEY = storageKey("automations", "draft")
 
@@ -185,7 +185,7 @@ export function AutomationEditor({
 
     const [actions, setActions] = useState<AutomationAction[]>(() => {
         if (automation?.actions && automation.actions.length > 0) {
-            return (JSON.parse(JSON.stringify(automation.actions)) as AutomationAction[]).map(upgradeProwlarrPayload)
+            return JSON.parse(JSON.stringify(automation.actions))
         }
         return [
             {
@@ -246,7 +246,7 @@ export function AutomationEditor({
             if (d.isRepeating !== undefined) setIsRepeating(d.isRepeating)
             if (d.cooldownSeconds !== undefined) setCooldownSeconds(d.cooldownSeconds)
             if (d.trigger) setTrigger(d.trigger)
-            if (d.actions && d.actions.length > 0) setActions(d.actions.map(upgradeProwlarrPayload))
+            if (d.actions && d.actions.length > 0) setActions(d.actions)
             if (Array.isArray(d.trackerSlugs) && d.trackerSlugs.length > 0 && !lockTrackerSelection) {
                 setSelectedTrackerSlugs(new Set(d.trackerSlugs))
             }

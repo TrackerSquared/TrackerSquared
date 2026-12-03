@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Prowlarr automations will need setting up again, dropped use of tracker_prowlarr_id.
+
 ### Fixed
 
 - Actions wouldn't execute on all picked prowlarr indexers/trackers

@@ -140,7 +140,7 @@ func (s *ProwlarrService) Validate(ctx context.Context, action *domain.Action) e
 			return fmt.Errorf("incorrect active value: %w", domain.ErrBadAction)
 		}
 		if _, ok := action.Payload["tracker_slug"]; ok {
-			return fmt.Errorf("tracker_slug is replaced by tracker_slugs: %w", domain.ErrBadAction)
+			return fmt.Errorf("tracker_slug is set to the triggering tracker, name trackers in tracker_slugs: %w", domain.ErrBadAction)
 		}
 		raw, ok := action.Payload["tracker_slugs"]
 		if !ok {
