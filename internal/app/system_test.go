@@ -97,6 +97,17 @@ func (e *testEnv) startApp() {
 	}
 }
 
+// newTestEnvCheckingForUpdates is an app restarted after check_for_updates was
+// turned on, since update checks are off by default.
+func newTestEnvCheckingForUpdates(t *testing.T) *testEnv {
+	t.Helper()
+	dbDir := t.TempDir()
+	first := newTestEnvIn(t, dbDir)
+	assertStatus(t, first.do(http.MethodPatch, "/api/settings", map[string]any{"check_for_updates": true}), http.StatusNoContent)
+	first.app.Close()
+	return newTestEnvIn(t, dbDir)
+}
+
 func waitUntil(t *testing.T, timeout time.Duration, cond func() bool) bool {
 	t.Helper()
 	deadline := time.Now().Add(timeout)
@@ -113,7 +124,7 @@ func waitUntil(t *testing.T, timeout time.Duration, cond func() bool) bool {
 // on /version and its changelog replaces the embedded one.
 func TestSystemUpdateCheckFindsNewerRelease(t *testing.T) {
 	setBuildVersion(t, "v0.9.0")
-	e := newTestEnv(t)
+	e := newTestEnvCheckingForUpdates(t)
 	e.startApp()
 
 	var got domain.Version
@@ -135,7 +146,7 @@ func TestSystemUpdateCheckFindsNewerRelease(t *testing.T) {
 
 func TestSystemUpdateCheckUpToDateKeepsEmbeddedChangelog(t *testing.T) {
 	setBuildVersion(t, "v1.0.0")
-	e := newTestEnv(t)
+	e := newTestEnvCheckingForUpdates(t)
 	e.startApp()
 
 	var got domain.Version
@@ -153,9 +164,31 @@ func TestSystemUpdateCheckUpToDateKeepsEmbeddedChangelog(t *testing.T) {
 	}
 }
 
+// With update checks off (the default), Start sets up no version job and never asks GitHub.
+func TestSystemStartWithoutUpdateChecks(t *testing.T) {
+	e := newTestEnv(t)
+	e.startApp()
+
+	jobs, err := e.jobsRepo.GetJobsByCategory(e.ctx, domain.VersionJob)
+	if err != nil {
+		t.Fatalf("GetJobsByCategory: %v", err)
+	}
+	if len(jobs) != 0 {
+		t.Errorf("version jobs = %d, want 0", len(jobs))
+	}
+	// Give a wrongly started check time to reach the fake GitHub.
+	time.Sleep(200 * time.Millisecond)
+	if n := e.github.requests.Load(); n != 0 {
+		t.Errorf("github requests = %d, want 0", n)
+	}
+	if got := decodeJSON[domain.Version](t, e.do(http.MethodGet, "/api/system/version", nil)); got.LatestVersion != nil {
+		t.Errorf("latest version = %v, want unset", *got.LatestVersion)
+	}
+}
+
 // Start leaves exactly one version job, however many times the app has started.
 func TestSystemStartSetsUpOneVersionJob(t *testing.T) {
-	e := newTestEnv(t)
+	e := newTestEnvCheckingForUpdates(t)
 	e.startApp()
 
 	jobs, err := e.jobsRepo.GetJobsByCategory(e.ctx, domain.VersionJob)

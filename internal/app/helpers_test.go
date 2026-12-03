@@ -94,13 +94,20 @@ type testEnv struct {
 
 func newTestEnv(t *testing.T) *testEnv {
 	t.Helper()
+	return newTestEnvIn(t, t.TempDir())
+}
+
+// newTestEnvIn is newTestEnv on the database in dbDir. Opening a second env on
+// the same dbDir is the app restarting with what the first one saved.
+func newTestEnvIn(t *testing.T, dbDir string) *testEnv {
+	t.Helper()
 	ctx := context.Background()
 
 	shoutrrr := &fakeShoutrrr{}
 	github := newFakeGitHub(t)
 	a, err := newApp(ctx, Config{
 		AppConfig: config.AppConfig{
-			DatabaseDir:          t.TempDir(),
+			DatabaseDir:          dbDir,
 			RegistryDir:          t.TempDir(),
 			IconDir:              t.TempDir(),
 			SecretKey:            testSecret,
