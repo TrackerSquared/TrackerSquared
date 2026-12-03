@@ -13,6 +13,7 @@ type JobsRepository interface {
 	GetJobsByCategory(ctx context.Context, category Category) ([]*Job, error)
 	Create(ctx context.Context, job *Job) error
 	Delete(ctx context.Context, id int64) error
+	DeleteByCategory(ctx context.Context, category Category) error
 	UpdateRunTimes(ctx context.Context, id int64, lastRun time.Time, nextRun time.Time) error
 	Update(ctx context.Context, job *Job) error
 }

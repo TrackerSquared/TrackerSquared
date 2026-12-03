@@ -105,6 +105,20 @@ func (r *JobsRepository) Delete(ctx context.Context, id int64) error {
 	return nil
 }
 
+func (r *JobsRepository) DeleteByCategory(ctx context.Context, category domain.Category) error {
+	query := `
+		DELETE
+		FROM scheduled_jobs
+		WHERE category = ?
+	`
+	_, err := conn(ctx, r.db).ExecContext(ctx, query, category)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
 func (r *JobsRepository) UpdateRunTimes(ctx context.Context, id int64, lastRun time.Time, nextRun time.Time) error {
 	query := `
 	UPDATE scheduled_jobs SET last_run = ?, next_run = ? WHERE id = ?

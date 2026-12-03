@@ -61,12 +61,9 @@ func (s *JobsService) RemoveUsingPayload(ctx context.Context, key string, value 
 }
 
 func (s *JobsService) SetupSystemJobs(ctx context.Context) error {
-	versionJobs, err := s.jobsRepo.GetJobsByCategory(ctx, domain.VersionJob)
+	err := s.jobsRepo.DeleteByCategory(ctx, domain.VersionJob)
 	if err != nil {
 		return err
-	}
-	for _, j := range versionJobs {
-		s.jobsRepo.Delete(ctx, j.ID)
 	}
 	now := time.Now()
 	nextMidnight := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
@@ -82,14 +79,9 @@ func (s *JobsService) SetupSystemJobs(ctx context.Context) error {
 }
 
 func (s *JobsService) SetupSyncJobs(ctx context.Context, allSources map[string][]*domain.Source) error {
-	jobs, err := s.jobsRepo.GetJobs(ctx)
+	err := s.jobsRepo.DeleteByCategory(ctx, domain.TrackerSync)
 	if err != nil {
 		return err
-	}
-	for _, j := range jobs {
-		if j.Category == domain.TrackerSync {
-			s.Remove(ctx, j.ID)
-		}
 	}
 
 	for trackerSlug, sources := range allSources {
@@ -104,14 +96,9 @@ func (s *JobsService) SetupSyncJobs(ctx context.Context, allSources map[string][
 }
 
 func (s *JobsService) SetupTargetJob(ctx context.Context) error {
-	jobs, err := s.jobsRepo.GetJobs(ctx)
+	err := s.jobsRepo.DeleteByCategory(ctx, domain.TargetJob)
 	if err != nil {
 		return err
-	}
-	for _, j := range jobs {
-		if j.Category == domain.TargetJob {
-			s.Remove(ctx, j.ID)
-		}
 	}
 
 	cooldownSeconds := int64(60 * 60)
@@ -198,16 +185,9 @@ func (s *JobsService) OnSettingChange(ctx context.Context, oldSetting, newSettin
 		if newSetting.CheckForUpdates {
 			s.SetupSystemJobs(ctx)
 		} else {
-			jobs, err := s.GetJobs(ctx)
+			err := s.jobsRepo.DeleteByCategory(ctx, domain.VersionJob)
 			if err != nil {
 				slog.Error("failed to remove version check job", "error", err)
-			}
-			for _, j := range jobs {
-				if j.Category == domain.VersionJob {
-					if err := s.jobsRepo.Delete(ctx, j.ID); err != nil {
-						slog.Error("failed to remove version check job", "error", err)
-					}
-				}
 			}
 		}
 	}
