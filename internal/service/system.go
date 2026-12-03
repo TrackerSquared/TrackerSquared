@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -92,6 +93,14 @@ func (s *SystemService) OnSettingChange(ctx context.Context, oldSetting, newSett
 	if oldSetting.CheckForUpdates != newSetting.CheckForUpdates {
 		s.willUpdateVersion.Store(newSetting.CheckForUpdates)
 	}
+	go func() {
+		ctxWithTimeout, cancel := context.WithTimeout(context.Background(), time.Second*60)
+		defer cancel()
+		err := s.UpdateLatestVersion(ctxWithTimeout)
+		if err != nil {
+			slog.Error("failed to update version")
+		}
+	}()
 }
 
 func updateVersion(v domain.Version, data []byte) (domain.Version, error) {

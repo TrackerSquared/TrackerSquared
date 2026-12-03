@@ -103,6 +103,8 @@ func (s *SettingService) DeleteGeneralSetting(ctx context.Context, key string) e
 	err = s.settingRepo.Delete(ctx, key)
 	if errors.Is(err, domain.ErrNotFound) {
 		return nil
+	} else if err != nil {
+		return err
 	}
 
 	generalSettings, err := s.GetGeneralSettings(ctx)
@@ -110,7 +112,7 @@ func (s *SettingService) DeleteGeneralSetting(ctx context.Context, key string) e
 		return err
 	}
 	s.broadcast(ctx, oldSettings, generalSettings)
-	return err
+	return nil
 }
 
 func (s *SettingService) AddListener(listener domain.GeneralSettingListener) {

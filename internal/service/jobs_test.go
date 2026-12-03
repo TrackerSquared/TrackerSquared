@@ -239,7 +239,7 @@ func TestSetupSystemJobsKeepsOneVersionJob(t *testing.T) {
 	a.addJob(&domain.Job{Category: domain.TargetJob, NextRun: baseTime, CooldownSeconds: 60})
 
 	for i := range 3 {
-		if err := a.jobs.SetupSystemJobs(a.ctx); err != nil {
+		if err := a.jobs.SetupSystemJobs(a.ctx, true); err != nil {
 			t.Fatalf("SetupSystemJobs (call %d): %v", i+1, err)
 		}
 		if n := len(a.versionJobs()); n != 1 {
@@ -258,10 +258,68 @@ func TestSetupSystemJobsRemovesDuplicates(t *testing.T) {
 		a.addJob(&domain.Job{Category: domain.VersionJob, NextRun: baseTime})
 	}
 
-	if err := a.jobs.SetupSystemJobs(a.ctx); err != nil {
+	if err := a.jobs.SetupSystemJobs(a.ctx, true); err != nil {
 		t.Fatalf("SetupSystemJobs: %v", err)
 	}
 	if n := len(a.versionJobs()); n != 1 {
 		t.Errorf("version jobs = %d, want 1", n)
+	}
+}
+
+// With update checks off there is nothing to schedule, so any version job is
+// removed and none is added. Other jobs are left alone.
+func TestSetupSystemJobsOffRemovesVersionJobs(t *testing.T) {
+	a := newTestApp(t)
+	a.addJob(&domain.Job{Category: domain.TargetJob, NextRun: baseTime, CooldownSeconds: 60})
+	for range 2 {
+		a.addJob(&domain.Job{Category: domain.VersionJob, NextRun: baseTime})
+	}
+
+	if err := a.jobs.SetupSystemJobs(a.ctx, false); err != nil {
+		t.Fatalf("SetupSystemJobs: %v", err)
+	}
+	if n := len(a.versionJobs()); n != 0 {
+		t.Errorf("version jobs = %d, want 0", n)
+	}
+	if n := a.rowCount("scheduled_jobs", "category = ?", domain.TargetJob); n != 1 {
+		t.Errorf("target jobs = %d, want 1 (kept)", n)
+	}
+}
+
+// Switching update checks on adds the version job; switching them off removes it.
+func TestJobsOnSettingChangeFollowsCheckForUpdates(t *testing.T) {
+	a := newTestApp(t)
+	off := domain.NewGeneralSettings()
+	off.CheckForUpdates = false
+	on := domain.NewGeneralSettings()
+	on.CheckForUpdates = true
+
+	a.jobs.OnSettingChange(a.ctx, off, on)
+	if n := len(a.versionJobs()); n != 1 {
+		t.Fatalf("after switching on: version jobs = %d, want 1", n)
+	}
+
+	a.jobs.OnSettingChange(a.ctx, on, off)
+	if n := len(a.versionJobs()); n != 0 {
+		t.Errorf("after switching off: version jobs = %d, want 0", n)
+	}
+}
+
+// A change to another setting leaves the version job as it is.
+func TestJobsOnSettingChangeIgnoresOtherSettings(t *testing.T) {
+	a := newTestApp(t)
+	if err := a.jobs.SetupSystemJobs(a.ctx, true); err != nil {
+		t.Fatalf("SetupSystemJobs: %v", err)
+	}
+	before := a.versionJobs()
+
+	oldSettings := domain.NewGeneralSettings()
+	newSettings := domain.NewGeneralSettings()
+	newSettings.APIFailureCountWarning = oldSettings.APIFailureCountWarning + 1
+	a.jobs.OnSettingChange(a.ctx, oldSettings, newSettings)
+
+	after := a.versionJobs()
+	if len(after) != 1 || after[0].ID != before[0].ID {
+		t.Errorf("version jobs = %v, want the same job %d", after, before[0].ID)
 	}
 }
