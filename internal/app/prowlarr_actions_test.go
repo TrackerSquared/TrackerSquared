@@ -281,6 +281,9 @@ func TestIndexerActionsRejected(t *testing.T) {
 		{"sync profile: indexer_ids missing", "set_sync_profile", map[string]string{"sync_profile_id": "2"}},
 		{"sync profile: old tracker_prowlarr_id field", "set_sync_profile", map[string]string{"tracker_prowlarr_id": "5", "sync_profile_id": "2"}},
 		{"sync profile: id not a number", "set_sync_profile", map[string]string{"indexer_ids": "x", "sync_profile_id": "2"}},
+		{"sync profile: sync_profile_id missing", "set_sync_profile", map[string]string{"indexer_ids": "5"}},
+		{"sync profile: sync_profile_id empty", "set_sync_profile", map[string]string{"indexer_ids": "5", "sync_profile_id": ""}},
+		{"sync profile: sync_profile_id not a number", "set_sync_profile", map[string]string{"indexer_ids": "5", "sync_profile_id": "default"}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
