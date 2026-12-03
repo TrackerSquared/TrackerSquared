@@ -307,6 +307,19 @@ func TestIntegrationCredentials(t *testing.T) {
 				t.Errorf("key changed when only the url was sent")
 			}
 
+			// a new key without a url keeps the stored url and stores the new key
+			assertStatus(t, e.do(http.MethodPut, credsURL, map[string]any{"api_key": "other-key"}), http.StatusNoContent)
+			rec = e.do(http.MethodGet, credsURL, nil)
+			assertStatus(t, rec, http.StatusOK)
+			if got := decodeJSON[map[string]any](t, rec); got["url"] != "http://new.example" {
+				t.Errorf("GET after key-only PUT = %s, want url http://new.example", rec.Body.String())
+			}
+			var rotated string
+			e.db.QueryRow(`SELECT value FROM app_settings WHERE key = ?`, svc+"_api_key").Scan(&rotated)
+			if rotated == "" || rotated == raw {
+				t.Errorf("key not replaced when only the key was sent")
+			}
+
 			assertStatus(t, e.do(http.MethodDelete, credsURL, nil), http.StatusNoContent)
 			if rec := e.do(http.MethodGet, credsURL, nil); rec.Code != http.StatusNotFound {
 				t.Errorf("GET after DELETE = %d, want 404", rec.Code)
