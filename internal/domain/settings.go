@@ -59,6 +59,10 @@ func NewGeneralSettings() *GeneralSettings {
 	}
 }
 
+type GeneralSettingListener interface {
+	OnSettingChange(ctx context.Context, oldSetting, newSetting *GeneralSettings)
+}
+
 func (g *GeneralSettings) ToSettings() []*Setting {
 	settings := make([]*Setting, 0, 2)
 	settings = append(settings, getGeneralSetting("userscript_warning_time", g.UserscriptWarningTime.String()))

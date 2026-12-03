@@ -186,6 +186,7 @@ func build(ctx context.Context, cfg Config, db *sql.DB, sender domain.Shoutrrr) 
 	eventBroker := service.NewEventBroker[domain.Event]()
 
 	jobsService := service.NewJobsService(jobsRepo, cfg.MinimumSyncFrequency)
+	settingService.AddListener(jobsService)
 	quiService := service.NewQuiService(quiRepo, quiClient)
 	notifService := service.NewNotificationService(notificationRepo, sender, eventBroker)
 	customMetricService := service.NewCustomMetricService(customRepo)
@@ -213,6 +214,7 @@ func build(ctx context.Context, cfg Config, db *sql.DB, sender domain.Shoutrrr) 
 		cfg.ReleasesURL,
 		cfg.ChangelogBaseURL,
 	)
+	settingService.AddListener(systemService)
 	schedulerService := service.NewSchedulerService(jobsService, syncService, evaluator, targetService, automationService, systemService)
 	pathwaysService, err := service.NewPathwayService(defRegistry, progressionService)
 	if err != nil {

@@ -192,3 +192,23 @@ func (s *JobsService) RemoveTrackerSyncJobs(ctx context.Context, trackerSlug str
 	}
 	return nil
 }
+
+func (s *JobsService) OnSettingChange(ctx context.Context, oldSetting, newSetting *domain.GeneralSettings) {
+	if oldSetting.CheckForUpdates != newSetting.CheckForUpdates {
+		if newSetting.CheckForUpdates {
+			s.SetupSystemJobs(ctx)
+		} else {
+			jobs, err := s.GetJobs(ctx)
+			if err != nil {
+				slog.Error("failed to remove version check job", "error", err)
+			}
+			for _, j := range jobs {
+				if j.Category == domain.VersionJob {
+					if err := s.jobsRepo.Delete(ctx, j.ID); err != nil {
+						slog.Error("failed to remove version check job", "error", err)
+					}
+				}
+			}
+		}
+	}
+}

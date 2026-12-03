@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	trackersquared "github.com/TrackerSquared/TrackerSquared"
@@ -15,11 +16,12 @@ import (
 )
 
 type SystemService struct {
-	versionCache fetch.Fetcher[domain.Version]
-	changelog    []byte
-	changelogVer string
-	changelogMu  sync.RWMutex
-	changelogURL string
+	versionCache      fetch.Fetcher[domain.Version]
+	changelog         []byte
+	changelogVer      string
+	changelogMu       sync.RWMutex
+	changelogURL      string
+	willUpdateVersion *atomic.Bool
 }
 
 func NewSystemService(willUpdateVersion bool, releasesURL, changelogURL string) *SystemService {
@@ -27,22 +29,19 @@ func NewSystemService(willUpdateVersion bool, releasesURL, changelogURL string) 
 		Version: config.Version,
 		Commit:  config.Commit,
 	}
-	if willUpdateVersion {
-		return &SystemService{
-			changelogURL: changelogURL,
-			versionCache: fetch.NewCacher(
-				releasesURL,
-				time.Hour*12,
-				version,
-				updateVersion,
-			),
-			changelog:    trackersquared.Changelog,
-			changelogVer: config.Version,
-		}
-	}
+	willUpdate := atomic.Bool{}
+	willUpdate.Store(willUpdateVersion)
 	return &SystemService{
-		versionCache: fetch.NewStaticData(version),
-		changelog:    trackersquared.Changelog,
+		changelogURL: changelogURL,
+		versionCache: fetch.NewCacher(
+			releasesURL,
+			time.Hour*12,
+			version,
+			updateVersion,
+		),
+		changelog:         trackersquared.Changelog,
+		changelogVer:      config.Version,
+		willUpdateVersion: &willUpdate,
 	}
 }
 
@@ -55,6 +54,9 @@ func (s *SystemService) GetVersion(ctx context.Context) (domain.Version, error) 
 }
 
 func (s *SystemService) UpdateLatestVersion(ctx context.Context) error {
+	if !s.willUpdateVersion.Load() {
+		return nil
+	}
 	_, err := s.versionCache.Fetch(ctx)
 	if err != nil {
 		return err
@@ -84,6 +86,12 @@ func (s *SystemService) GetChangelog(ctx context.Context) []byte {
 	s.changelogMu.RLock()
 	defer s.changelogMu.RUnlock()
 	return s.changelog
+}
+
+func (s *SystemService) OnSettingChange(ctx context.Context, oldSetting, newSetting *domain.GeneralSettings) {
+	if oldSetting.CheckForUpdates != newSetting.CheckForUpdates {
+		s.willUpdateVersion.Store(newSetting.CheckForUpdates)
+	}
 }
 
 func updateVersion(v domain.Version, data []byte) (domain.Version, error) {

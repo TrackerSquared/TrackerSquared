@@ -8,6 +8,7 @@ import (
 
 type SettingService struct {
 	settingRepo domain.SettingsRepository
+	listeners   []domain.GeneralSettingListener
 }
 
 func NewSettingService(
@@ -76,10 +77,16 @@ func (s *SettingService) UpdateGeneralSettings(ctx context.Context, generalSetti
 			return err
 		}
 	}
+	s.broadcast(ctx, oldSettings, generalSettings)
 	return nil
 }
 
 func (s *SettingService) DeleteGeneralSetting(ctx context.Context, key string) error {
+	oldSettings, err := s.GetGeneralSettings(ctx)
+	if err != nil {
+		return err
+	}
+
 	setting, err := s.settingRepo.GetByKey(ctx, key)
 	if errors.Is(err, domain.ErrNotFound) {
 		if err := domain.NewGeneralSettings().UpdateSetting(&domain.Setting{Key: key}); errors.Is(err, domain.ErrNotFound) {
@@ -97,5 +104,21 @@ func (s *SettingService) DeleteGeneralSetting(ctx context.Context, key string) e
 	if errors.Is(err, domain.ErrNotFound) {
 		return nil
 	}
+
+	generalSettings, err := s.GetGeneralSettings(ctx)
+	if err != nil {
+		return err
+	}
+	s.broadcast(ctx, oldSettings, generalSettings)
 	return err
+}
+
+func (s *SettingService) AddListener(listener domain.GeneralSettingListener) {
+	s.listeners = append(s.listeners, listener)
+}
+
+func (s *SettingService) broadcast(ctx context.Context, oldSetting, newSetting *domain.GeneralSettings) {
+	for _, l := range s.listeners {
+		l.OnSettingChange(ctx, oldSetting, newSetting)
+	}
 }
