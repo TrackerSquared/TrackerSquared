@@ -20,7 +20,7 @@ type Requirements struct {
 	Uploads     *int            `json:"uploads,omitempty" yaml:"uploads,omitempty"`
 	BonusPoints *float64        `json:"bonus_points,omitempty" yaml:"bonusPoints,omitempty"`
 	Seeding     *int            `json:"seeding,omitempty" yaml:"seeding,omitempty"`
-	Snatched    *int            `json:"snatches,omitempty" yaml:"snatches,omitempty"`
+	Snatched    *int            `json:"snatched,omitempty" yaml:"snatched,omitempty"`
 	UserGroup   *string         `json:"user_group,omitempty" yaml:"userGroup,omitempty"`
 
 	Custom map[string]any `json:"custom,omitempty" yaml:"custom,omitempty"`
@@ -115,7 +115,7 @@ var needsKeys = map[string]struct{}{
 	"uploads":          {},
 	"bonus_points":     {},
 	"seeding":          {},
-	"snatches":         {},
+	"snatched":         {},
 	"user_group":       {},
 	"manual":           {},
 }
@@ -163,7 +163,7 @@ func (r *Requirements) Needs(key string) bool {
 		return r.BonusPoints != nil || checkInner()
 	case "seeding":
 		return r.Seeding != nil || checkInner()
-	case "snatches":
+	case "snatched":
 		return r.Snatched != nil || checkInner()
 	case "user_group":
 		return r.UserGroup != nil || checkInner()

@@ -1,6 +1,7 @@
 package tracker
 
 import (
+	"bytes"
 	"fmt"
 	"log/slog"
 	"os"
@@ -116,7 +117,9 @@ func (r *Registry) LoadDir(dirPath string) error {
 		}
 
 		var def domain.Definition
-		if err := yaml.Unmarshal(data, &def); err != nil {
+		dec := yaml.NewDecoder(bytes.NewReader(data))
+		dec.KnownFields(true)
+		if err := dec.Decode(&def); err != nil {
 			return fmt.Errorf("failed to parse %s: %w", entry.Name(), err)
 		}
 		slug, ok := strings.CutSuffix(entry.Name(), filepath.Ext(entry.Name()))

@@ -312,7 +312,7 @@ func TestRequirementsNeeds(t *testing.T) {
 		"uploads":          {Uploads: new(5)},
 		"bonus_points":     {BonusPoints: new(1000.0)},
 		"seeding":          {Seeding: new(5)},
-		"snatches":         {Snatched: new(5)},
+		"snatched":         {Snatched: new(5)},
 		"user_group":       {UserGroup: new("Elite")},
 		"manual":           {Custom: map[string]any{"manual:3 profile links": true}},
 	}

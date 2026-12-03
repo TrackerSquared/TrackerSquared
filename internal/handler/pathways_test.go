@@ -20,7 +20,7 @@ func filterRequest(query string) *http.Request {
 func TestParseRouteFilterExcludeAcceptsMetrics(t *testing.T) {
 	keys := []string{
 		"upload", "download", "seedsize", "ratio", "max_ratio", "account_age",
-		"average_seedtime", "uploads", "bonus_points", "seeding", "snatches",
+		"average_seedtime", "uploads", "bonus_points", "seeding", "snatched",
 		"user_group", "manual",
 	}
 	for _, key := range keys {
@@ -36,12 +36,12 @@ func TestParseRouteFilterExcludeAcceptsMetrics(t *testing.T) {
 	}
 
 	t.Run("several", func(t *testing.T) {
-		filter, err := parseRouteFilter(filterRequest("to=B&exclude=upload,manual,snatches"))
+		filter, err := parseRouteFilter(filterRequest("to=B&exclude=upload,manual,snatched"))
 		if err != nil {
 			t.Fatalf("parseRouteFilter: %v", err)
 		}
-		if !slices.Equal(filter.ExcludeMetrics, []string{"upload", "manual", "snatches"}) {
-			t.Errorf("ExcludeMetrics = %v, want [upload manual snatches]", filter.ExcludeMetrics)
+		if !slices.Equal(filter.ExcludeMetrics, []string{"upload", "manual", "snatched"}) {
+			t.Errorf("ExcludeMetrics = %v, want [upload manual snatched]", filter.ExcludeMetrics)
 		}
 	})
 	t.Run("none", func(t *testing.T) {

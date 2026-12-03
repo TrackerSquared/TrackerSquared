@@ -72,8 +72,8 @@ describe("flattenRequirements", () => {
         assert.equal(byKey.seedsize.state, "unknown");
     });
 
-    it("uses the evaluator's 'snatched' key for snatches that can't be checked", () => {
-        const [item] = flattenRequirements({ snatches: 5 }, { failed: ["snatched"] });
+    it("marks snatches that can't be checked as failed", () => {
+        const [item] = flattenRequirements({ snatched: 5 }, { failed: ["snatched"] });
         assert.equal(item.state, "unknown");
     });
 

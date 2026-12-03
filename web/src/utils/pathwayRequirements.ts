@@ -60,7 +60,7 @@ const METRICS: MetricDef[] = [
     { key: "average_seedtime", failedKey: "average_seedtime", label: "Avg seedtime", format: "duration" },
     { key: "uploads", failedKey: "uploads", label: "Torrent uploads", format: "count" },
     { key: "seeding", failedKey: "seeding", label: "Seeding", format: "count" },
-    { key: "snatches", failedKey: "snatched", label: "Snatches", format: "count" },
+    { key: "snatched", failedKey: "snatched", label: "Snatches", format: "count" },
     { key: "bonus_points", failedKey: "bonus_points", label: "Bonus points", format: "count" },
 ];
 

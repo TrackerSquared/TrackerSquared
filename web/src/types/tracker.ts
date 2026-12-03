@@ -39,7 +39,7 @@ export interface Requirements {
     uploads?: number;
     bonus_points?: number;
     seeding?: number;
-    snatches?: number;
+    snatched?: number;
     user_group?: string;
     custom?: Record<string, unknown>;
     any_of?: Requirements[];
