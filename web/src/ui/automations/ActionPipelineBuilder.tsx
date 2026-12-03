@@ -324,13 +324,13 @@ function ProwlarrActionConfig({
             onChange({
                 action_type: "prowlarr",
                 action_target: "set_tracker_active",
-                action_payload: { tracker_slug: "", tracker_slugs: "", set_active: payload.set_active || "false" },
+                action_payload: { tracker_slugs: "", set_active: payload.set_active || "false" },
             })
         } else {
             onChange({
                 action_type: "prowlarr",
                 action_target: "set_indexer_active",
-                action_payload: { tracker_prowlarr_id: "", indexer_ids: "", set_active: payload.set_active || "false" },
+                action_payload: { indexer_ids: "", set_active: payload.set_active || "false" },
             })
         }
     }
@@ -338,8 +338,8 @@ function ProwlarrActionConfig({
     const setPayload = (changes: Record<string, string>) =>
         onChange({ ...action, action_payload: { ...payload, ...changes } })
 
-    const selectedTrackers = "tracker_slugs" in payload ? splitIds(payload.tracker_slugs) : splitIds(payload.tracker_slug)
-    const selectedIndexers = "indexer_ids" in payload ? splitIds(payload.indexer_ids) : splitIds(payload.tracker_prowlarr_id)
+    const selectedTrackers = splitIds(payload.tracker_slugs)
+    const selectedIndexers = splitIds(payload.indexer_ids)
 
     const activeSelect = (
         <div>
@@ -412,7 +412,7 @@ function ProwlarrActionConfig({
                     <label className={FIELD_LABEL}>Trackers</label>
                     <TrackerMultiSelect
                         value={selectedTrackers}
-                        onChange={(slugs) => setPayload({ tracker_slugs: slugs.join(","), tracker_slug: slugs[0] ?? "" })}
+                        onChange={(slugs) => setPayload({ tracker_slugs: slugs.join(",") })}
                         trackers={availableTrackers}
                         emptyMessage="Add the trackers whose Prowlarr indexers this changes."
                         aria-label="Add a tracker"
@@ -446,7 +446,7 @@ function ProwlarrActionConfig({
                         ) : (
                             <MultiSelectList
                                 value={selectedIndexers}
-                                onChange={(ids) => setPayload({ indexer_ids: ids.join(","), tracker_prowlarr_id: ids[0] ?? "" })}
+                                onChange={(ids) => setPayload({ indexer_ids: ids.join(",") })}
                                 options={allIndexers.map((idx) => ({ value: String(idx.id), label: idx.name || `Indexer #${idx.id}` }))}
                                 placeholder="Add an indexer"
                                 allAddedLabel="All indexers added"

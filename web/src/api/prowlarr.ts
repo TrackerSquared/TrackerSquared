@@ -72,7 +72,7 @@ export async function setIndexerActive(indexerId: number, active: boolean): Prom
         action_type: "prowlarr",
         action_target: "set_indexer_active",
         action_payload: {
-            tracker_prowlarr_id: String(indexerId),
+            indexer_ids: String(indexerId),
             set_active: String(active),
         },
     });
@@ -84,7 +84,7 @@ export async function setTrackerIndexersActive(trackerSlug: string, active: bool
         action_type: "prowlarr",
         action_target: "set_tracker_active",
         action_payload: {
-            tracker_slug: String(trackerSlug),
+            tracker_slugs: trackerSlug,
             set_active: String(active),
         },
     });
@@ -96,7 +96,7 @@ export async function setIndexerSyncProfile(indexerId: number, syncProfileId: nu
         action_type: "prowlarr",
         action_target: "set_sync_profile",
         action_payload: {
-            tracker_prowlarr_id: String(indexerId),
+            indexer_ids: String(indexerId),
             sync_profile_id: String(syncProfileId),
         },
     })

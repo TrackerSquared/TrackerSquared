@@ -93,6 +93,55 @@ func TestDeleteTrackerRemovesActionsNamingIt(t *testing.T) {
 	}
 }
 
+// An action naming several trackers in tracker_slugs loses just the deleted one, and is
+// removed only once none are left.
+func TestDeleteTrackerTrimsTrackerSlugs(t *testing.T) {
+	a := newTestApp(t)
+	one := a.seedTracker("one", true)
+	two := a.seedTracker("two", true)
+	a.seedTracker("other", true)
+
+	switchAction := func(slugs string) domain.Action {
+		return domain.Action{Type: domain.ProwlarrAction, Target: domain.SetTrackerActive,
+			Payload: map[string]string{"tracker_slugs": slugs, "set_active": "false"}}
+	}
+	auto := &domain.Automation{
+		Name: "lists", IsEnabled: false, CooldownSeconds: 60,
+		Trigger: mustNode(t, domain.Trigger{Operator: domain.True}),
+		Actions: domain.Actions{switchAction("one,two"), switchAction("other")},
+	}
+	if err := a.automations.AddAutomation(a.ctx, auto, []string{"other"}); err != nil {
+		t.Fatalf("AddAutomation: %v", err)
+	}
+
+	lists := func() []string {
+		t.Helper()
+		got, err := a.automationRepo.GetByAutomationID(a.ctx, auto.ID)
+		if err != nil {
+			t.Fatalf("GetByAutomationID: %v", err)
+		}
+		var out []string
+		for _, act := range got.Actions {
+			out = append(out, act.Payload["tracker_slugs"])
+		}
+		return out
+	}
+
+	if err := a.trackers.DeleteTracker(a.ctx, one.Slug); err != nil {
+		t.Fatalf("DeleteTracker(one): %v", err)
+	}
+	if got, want := lists(), []string{"two", "other"}; !slices.Equal(got, want) {
+		t.Errorf("after deleting one, tracker_slugs = %q, want %q", got, want)
+	}
+
+	if err := a.trackers.DeleteTracker(a.ctx, two.Slug); err != nil {
+		t.Fatalf("DeleteTracker(two): %v", err)
+	}
+	if got, want := lists(), []string{"other"}; !slices.Equal(got, want) {
+		t.Errorf("after deleting two, tracker_slugs = %q, want %q", got, want)
+	}
+}
+
 func TestDeleteUnknownTrackerIsNotFoundAndChangesNothing(t *testing.T) {
 	a := newTestApp(t)
 	tr := a.seedTracker("stay", true)

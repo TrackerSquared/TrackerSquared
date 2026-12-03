@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Actions wouldn't execute on all picked prowlarr indexers/trackers
+- Prowlarr handler would overwrite API key if no URL
+
 ## [0.3.4] - 2026-12-03
 
 ### Added

@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { actionProblem, groupActions, lastRun, prowlarrScope } from "./automationSummary.ts";
+import { actionProblem, groupActions, lastRun, prowlarrScope, upgradeProwlarrPayload } from "./automationSummary.ts";
 import type { Automation, AutomationAction } from "../../types/automation";
 
 const action = (action_type: AutomationAction["action_type"]): AutomationAction => ({
@@ -71,11 +71,7 @@ describe("prowlarrScope", () => {
   });
 
   it("stays on specific trackers when the last one is removed", () => {
-    assert.equal(prowlarrScope(prowlarr("set_tracker_active", { tracker_slugs: "", tracker_slug: "" })), "specific_trackers");
-  });
-
-  it("reads a saved single tracker as specific trackers", () => {
-    assert.equal(prowlarrScope(prowlarr("set_tracker_active", { tracker_slug: "t4" })), "specific_trackers");
+    assert.equal(prowlarrScope(prowlarr("set_tracker_active", { tracker_slugs: "" })), "specific_trackers");
   });
 
   it("is specific indexers for indexer targets", () => {
@@ -88,8 +84,8 @@ describe("actionProblem", () => {
     assert.equal(
       actionProblem([
         prowlarr("set_tracker_active", { set_active: "false" }),
-        prowlarr("set_tracker_active", { tracker_slugs: "t1,t2", tracker_slug: "t1" }),
-        prowlarr("set_indexer_active", { indexer_ids: "5", tracker_prowlarr_id: "5" }),
+        prowlarr("set_tracker_active", { tracker_slugs: "t1,t2" }),
+        prowlarr("set_indexer_active", { indexer_ids: "5,6" }),
         { action_type: "tracker", action_target: "claim", action_payload: { tracker_slug: "t1" } },
       ]),
       null
@@ -97,7 +93,7 @@ describe("actionProblem", () => {
   });
 
   it("rejects specific trackers with none added", () => {
-    assert.equal(actionProblem([prowlarr("set_tracker_active", { tracker_slugs: "", tracker_slug: "" })]), "Action 1: add at least one tracker.");
+    assert.equal(actionProblem([prowlarr("set_tracker_active", { tracker_slugs: "" })]), "Action 1: add at least one tracker.");
   });
 
   it("rejects specific indexers with none added", () => {
@@ -109,5 +105,44 @@ describe("actionProblem", () => {
       actionProblem([{ action_type: "tracker", action_target: "", action_payload: { tracker_slug: "t1" } }]),
       "Action 1: choose a tracker action."
     );
+  });
+});
+
+describe("upgradeProwlarrPayload", () => {
+  it("moves a saved single tracker onto tracker_slugs", () => {
+    assert.deepEqual(
+      upgradeProwlarrPayload(prowlarr("set_tracker_active", { tracker_slug: "t4", set_active: "false" })).action_payload,
+      { tracker_slugs: "t4", set_active: "false" }
+    );
+  });
+
+  it("keeps an existing tracker_slugs and drops the old copy", () => {
+    assert.deepEqual(
+      upgradeProwlarrPayload(prowlarr("set_tracker_active", { tracker_slugs: "t1,t2", tracker_slug: "t1" })).action_payload,
+      { tracker_slugs: "t1,t2" }
+    );
+  });
+
+  it("moves a saved single indexer onto indexer_ids", () => {
+    assert.deepEqual(
+      upgradeProwlarrPayload(prowlarr("set_sync_profile", { tracker_prowlarr_id: "28", sync_profile_id: "2" })).action_payload,
+      { indexer_ids: "28", sync_profile_id: "2" }
+    );
+  });
+
+  it("keeps an existing indexer_ids and drops the old copy", () => {
+    assert.deepEqual(
+      upgradeProwlarrPayload(prowlarr("set_indexer_active", { indexer_ids: "5,6", tracker_prowlarr_id: "5" })).action_payload,
+      { indexer_ids: "5,6" }
+    );
+  });
+
+  it("leaves a triggering-tracker action alone", () => {
+    assert.deepEqual(upgradeProwlarrPayload(prowlarr("set_tracker_active", { set_active: "false" })).action_payload, { set_active: "false" });
+  });
+
+  it("leaves other action types alone", () => {
+    const tracker: AutomationAction = { action_type: "tracker", action_target: "claim", action_payload: { tracker_slug: "t1" } };
+    assert.equal(upgradeProwlarrPayload(tracker), tracker);
   });
 });

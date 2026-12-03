@@ -2,6 +2,9 @@ package domain
 
 import (
 	"context"
+	"fmt"
+	"slices"
+	"strings"
 	"time"
 )
 
@@ -47,4 +50,12 @@ func NewSetJoinDateFunction(trackerSlug string, joinDate time.Time) Action {
 		Target:  SetJoinDate,
 		Payload: map[string]string{"tracker_slug": trackerSlug, "join_date": joinDate.Format(time.RFC3339)},
 	}
+}
+
+func SplitPayloadList(raw string) ([]string, error) {
+	items := strings.Split(raw, ",")
+	if slices.Contains(items, "") {
+		return nil, fmt.Errorf("empty item in list %q: %w", raw, ErrBadAction)
+	}
+	return items, nil
 }
