@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-03
+
 ### Added
 
 - About settings shows the changelog, can be fetched from GitHub
@@ -14,6 +16,12 @@
 - Automatically fill join date only appears on the add wizard when its in the API response
 - Updated look of server settings (settings -> general -> data freshness & updates), now have save buttons, reset buttons, less jumping of elements
 - Notification step in setup wizard is now a general "settings" wizard
+- Snatched is the term used everywhere
+
+### Fixed
+
+- Typos in MAM and BLU definitions
+- Strict definition matching applies to bundled definitions too
 
 ## [0.3.3] - 2026-12-02
 
@@ -155,7 +163,8 @@
 
 Moved repository to new clean repository.
 
-[Unreleased]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.3...HEAD
+[Unreleased]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.4...HEAD
+[0.3.4]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.0...v0.3.1
