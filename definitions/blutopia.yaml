@@ -68,7 +68,7 @@ userGroups:
     track: Seedsize
     requirements:
       ratio: 0.4
-      accoutnAge: 1M
+      accountAge: 1M
       seedtimeAvg: 1M
       seedsize: 5TiB
     unlocks:
@@ -88,7 +88,7 @@ userGroups:
     track: Seedsize
     requirements:
       ratio: 0.4
-      accoutnAge: 2M
+      accountAge: 2M
       seedtimeAvg: 2M
       seedsize: 10TiB
     unlocks:
@@ -99,7 +99,7 @@ userGroups:
     track: Seedsize
     requirements:
       ratio: 0.4
-      accoutnAge: 3M
+      accountAge: 3M
       seedtimeAvg: 3M
       seedsize: 20TiB
     unlocks:
