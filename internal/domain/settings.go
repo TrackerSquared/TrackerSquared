@@ -55,7 +55,7 @@ func NewGeneralSettings() *GeneralSettings {
 	return &GeneralSettings{
 		UserscriptWarningTime:  units.GetDuration(time.Hour * 24 * 2),
 		APIFailureCountWarning: 3,
-		CheckForUpdates:        true,
+		CheckForUpdates:        false,
 	}
 }
 

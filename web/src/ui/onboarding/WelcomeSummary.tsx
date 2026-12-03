@@ -11,6 +11,8 @@ export function WelcomeSummary({ onEdit }: { onEdit: (step: WelcomeStep) => void
     const prowlarr = useQuery(queries.prowlarr.configured());
     const webhooks = useQuery(queries.webhooks.list());
     const trackers = useQuery(queries.trackers.list());
+    const settings = useQuery(queries.settings.general());
+    const updates = settings.data?.check_for_updates;
     const trackerCount = trackers.data?.length ?? null;
     const webhookCount = webhooks.data?.length ?? null;
 
@@ -38,7 +40,7 @@ export function WelcomeSummary({ onEdit }: { onEdit: (step: WelcomeStep) => void
                         : "No trackers yet"}
                 </SummaryItem>
             </SummaryCard>
-            <SummaryCard title="Notifications" onEdit={() => onEdit("notifications")}>
+            <SummaryCard title="Settings" onEdit={() => onEdit("settings")}>
                 <SummaryItem state={webhooks.error ? "warn" : webhookCount ? "done" : "off"}>
                     {webhooks.error
                         ? "Couldn't check webhooks"
@@ -47,6 +49,15 @@ export function WelcomeSummary({ onEdit }: { onEdit: (step: WelcomeStep) => void
                         : webhookCount > 0
                         ? `${webhookCount} webhook${webhookCount === 1 ? "" : "s"}`
                         : "No webhooks"}
+                </SummaryItem>
+                <SummaryItem state={settings.error ? "warn" : updates ? "done" : "off"}>
+                    {settings.error
+                        ? "Couldn't load the update setting"
+                        : updates === undefined
+                        ? "Loading the update setting…"
+                        : updates
+                        ? "Checking for updates"
+                        : "Not checking for updates"}
                 </SummaryItem>
             </SummaryCard>
         </div>

@@ -7,11 +7,13 @@
 - About settings shows the changelog, can be fetched from GitHub
 - Update check every midnight for new github releases.
 - Option to disable update checks
+- Added check for updates setting to setup wizard, defaults to off. 
 
 ### Changed
 
 - Automatically fill join date only appears on the add wizard when its in the API response
 - Updated look of server settings (settings -> general -> data freshness & updates), now have save buttons, reset buttons, less jumping of elements
+- Notification step in setup wizard is now a general "settings" wizard
 
 ## [0.3.3] - 2026-12-02
 

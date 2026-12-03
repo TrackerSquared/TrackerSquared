@@ -6,7 +6,6 @@ import { StepIndicator, type WizardStep } from "../components/wizard/StepIndicat
 import { WizardStepPanel } from "../components/wizard/WizardStepPanel";
 import { WizardFooter } from "../components/wizard/WizardFooter";
 import { IntegrationsSettingsPanel } from "../components/settings/IntegrationsSettingsPanel";
-import { NotificationsSettingsPanel } from "../components/settings/NotificationsSettingsPanel";
 import { SettingsPanelHeader } from "../components/settings/SettingsPanelHeader";
 import { Button } from "../components/ui/Button";
 import { buttonClass } from "../components/ui/buttonStyles";
@@ -16,6 +15,7 @@ import { NAV_ROOT_STATE } from "../utils/navigationOrigins";
 import { WELCOME_STEPS, WELCOME_STEP_TEXT, type WelcomeStep } from "../ui/onboarding/steps";
 import { WelcomeSummary } from "../ui/onboarding/WelcomeSummary";
 import { WelcomeTrackers } from "../ui/onboarding/WelcomeTrackers";
+import { WelcomeSettings } from "../ui/onboarding/WelcomeSettings";
 
 const STEP_PARAM = oneOfParam<WelcomeStep>(WELCOME_STEPS);
 const INDICATOR_STEPS: WizardStep<WelcomeStep>[] = WELCOME_STEPS.map((id) => ({ id, label: WELCOME_STEP_TEXT[id].label }));
@@ -23,8 +23,10 @@ const LOCKED: WelcomeStep[] = ["account"];
 
 // First-run setup after the account is created: the optional services
 // first, so each tracker added next can be linked to them in its own wizard,
-// then trackers, notifications and a summary. Every step reuses what Settings shows, so there's one way to set
-// each thing up. Nothing is saved about the wizard itself; the summary reads
+// then trackers, settings (webhooks and update checks) and a summary. Steps
+// reuse what Settings shows where they can, so there's one way to set each
+// thing up; update checks are the exception, a yes or no that saves on click
+// rather than Settings' Save button. Nothing is saved about the wizard itself; the summary reads
 // what's set up from the server, so it can be left and come back to at any
 // time (it lives at /welcome).
 export function Welcome() {
@@ -55,7 +57,7 @@ export function Welcome() {
                 <SettingsPanelHeader title={text.title} subtitle={text.description} />
                 {step === "integrations" && <IntegrationsSettingsPanel embedded />}
                 {step === "trackers" && <WelcomeTrackers />}
-                {step === "notifications" && <NotificationsSettingsPanel embedded />}
+                {step === "settings" && <WelcomeSettings />}
                 {step === "done" && <WelcomeSummary onEdit={goTo} />}
             </WizardStepPanel>
 

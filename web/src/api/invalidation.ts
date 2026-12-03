@@ -152,6 +152,11 @@ export function quiSettingsChanged(): Promise<void> {
     return all(key(queryKeys.qui.all), trackerQueries(["qui"], "all"));
 }
 
+/** Update checks were turned on or off: the version and changelog come from them. */
+export function updateCheckChanged(): Promise<void> {
+    return all(key(queryKeys.settings.general()), key(queryKeys.system.version()), key(queryKeys.system.changelog()));
+}
+
 /** A key was created or revoked, including one made by a userscript install. */
 export function apiKeysChanged(): Promise<void> {
     return key(queryKeys.auth.keys());

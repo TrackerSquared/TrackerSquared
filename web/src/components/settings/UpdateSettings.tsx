@@ -1,5 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { queryKeys } from "../../api/queryKeys";
+import { updateCheckChanged } from "../../api/invalidation";
 import { Switch } from "../common/Switch";
 import { SettingRow, SettingRows } from "./SettingRow";
 import { ServerSettingsCard } from "./ServerSettingsCard";
@@ -10,12 +9,7 @@ const KEYS = ["check_for_updates"] as const;
 // Whether the server checks GitHub for new releases. Stored on the server and
 // saved with the card's Save button.
 export function UpdateSettings() {
-    const queryClient = useQueryClient();
-    // The version and changelog both come from the update check, so ask again.
-    const form = useServerSettingsDraft(KEYS, () => {
-        queryClient.invalidateQueries({ queryKey: queryKeys.system.version() });
-        queryClient.invalidateQueries({ queryKey: queryKeys.system.changelog() });
-    });
+    const form = useServerSettingsDraft(KEYS, updateCheckChanged);
     const { values, defaults } = form;
 
     return (
