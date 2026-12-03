@@ -7,6 +7,7 @@ import (
 
 type DefinitionRegistry interface {
 	Find(slug string) (*Definition, bool)
+	FindURL(url string) (*Definition, bool)
 	GetName(name string) (*Definition, bool)
 	Get() []*Definition
 	Add(definition *Definition) error
