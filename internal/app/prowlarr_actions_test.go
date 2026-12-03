@@ -118,7 +118,9 @@ func TestSetTrackerActiveActionRejected(t *testing.T) {
 	}{
 		// run directly there is no triggering tracker to fall back on
 		{"tracker slugs missing", map[string]string{"set_active": "false"}, []int{http.StatusBadRequest}},
-		{"old tracker_slug field", map[string]string{"tracker_slug": "one", "set_active": "false"}, []int{http.StatusBadRequest}},
+		// tracker_slug is filled in with the triggering tracker when an automation runs, so a
+		// caller can't set it; trackers are named in tracker_slugs
+		{"tracker_slug set by caller", map[string]string{"tracker_slug": "one", "set_active": "false"}, []int{http.StatusBadRequest}},
 		{"tracker_slug alongside tracker_slugs", map[string]string{"tracker_slugs": "one", "tracker_slug": "one", "set_active": "false"}, []int{http.StatusBadRequest}},
 		{"empty tracker list", map[string]string{"tracker_slugs": "", "set_active": "false"}, []int{http.StatusBadRequest}},
 		{"empty item in tracker list", map[string]string{"tracker_slugs": "one,,two", "set_active": "false"}, []int{http.StatusBadRequest}},
@@ -188,7 +190,7 @@ func TestSetTrackerActiveAutomationRejected(t *testing.T) {
 	}{
 		{"set_active missing", map[string]string{"tracker_slugs": "one"}},
 		{"set_active not a bool", map[string]string{"set_active": "maybe"}},
-		{"old tracker_slug field", map[string]string{"tracker_slug": "two", "set_active": "false"}},
+		{"tracker_slug set by caller", map[string]string{"tracker_slug": "two", "set_active": "false"}},
 		{"empty tracker list", map[string]string{"tracker_slugs": "", "set_active": "false"}},
 		{"unknown tracker in list", map[string]string{"tracker_slugs": "two,missing", "set_active": "false"}},
 	}
@@ -273,13 +275,10 @@ func TestIndexerActionsRejected(t *testing.T) {
 		payload map[string]string
 	}{
 		{"indexer_ids missing", "set_indexer_active", map[string]string{"set_active": "true"}},
-		{"old tracker_prowlarr_id field", "set_indexer_active", map[string]string{"tracker_prowlarr_id": "5", "set_active": "true"}},
-		{"tracker_prowlarr_id alongside indexer_ids", "set_indexer_active", map[string]string{"indexer_ids": "5", "tracker_prowlarr_id": "5", "set_active": "true"}},
 		{"empty list", "set_indexer_active", map[string]string{"indexer_ids": "", "set_active": "true"}},
 		{"empty item", "set_indexer_active", map[string]string{"indexer_ids": "5,,6", "set_active": "true"}},
 		{"id not a number", "set_indexer_active", map[string]string{"indexer_ids": "5,x", "set_active": "true"}},
 		{"sync profile: indexer_ids missing", "set_sync_profile", map[string]string{"sync_profile_id": "2"}},
-		{"sync profile: old tracker_prowlarr_id field", "set_sync_profile", map[string]string{"tracker_prowlarr_id": "5", "sync_profile_id": "2"}},
 		{"sync profile: id not a number", "set_sync_profile", map[string]string{"indexer_ids": "x", "sync_profile_id": "2"}},
 		{"sync profile: sync_profile_id missing", "set_sync_profile", map[string]string{"indexer_ids": "5"}},
 		{"sync profile: sync_profile_id empty", "set_sync_profile", map[string]string{"indexer_ids": "5", "sync_profile_id": ""}},
