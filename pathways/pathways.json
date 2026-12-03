@@ -1,6 +1,6 @@
 {
   "version": 0,
-  "generated_at": "2026-11-27T11:27:06.136595663Z",
+  "generated_at": "2026-12-03T12:09:41.921229313Z",
   "trackers": {
     "1PTBA": {
       "info": {
@@ -1733,7 +1733,7 @@
             "download": 250000000000,
             "account_age": 2419200,
             "bonus_points": 250000,
-            "snatches": 250
+            "snatched": 250
           },
           "demotion": {}
         }
@@ -3280,7 +3280,7 @@
             "ratio": 1.2,
             "account_age": 7257600,
             "seeding": 20,
-            "snatches": 50,
+            "snatched": 50,
             "user_group": "Elite"
           },
           "active": "no",
@@ -3381,7 +3381,7 @@
             "ratio": 1,
             "account_age": 6048000,
             "uploads": 10,
-            "snatches": 50,
+            "snatched": 50,
             "user_group": "Power User"
           },
           "active": "no",
@@ -4379,21 +4379,6 @@
           "updated": "Apr 2026",
           "text": "Whale or Sailboat"
         },
-        "Periodical": {
-          "metric_requirements": {
-            "any_of": [
-              {
-                "user_group": "Whale"
-              },
-              {
-                "user_group": "Sailboat"
-              }
-            ]
-          },
-          "active": "yes",
-          "updated": "Sep 2026",
-          "text": "Whale or Sailboat"
-        },
         "ReelFliX": {
           "metric_requirements": {
             "any_of": [
@@ -5301,7 +5286,7 @@
             "upload": 100000000000,
             "account_age": 2419200,
             "bonus_points": 100000,
-            "snatches": 100
+            "snatched": 100
           },
           "demotion": {}
         }
@@ -5666,13 +5651,6 @@
           "updated": "Feb 2026",
           "text": "TM+, 2 years"
         },
-        "Periodical": {
-          "metric_requirements": {},
-          "invite_forums": true,
-          "active": "yes",
-          "updated": "Aug 2026",
-          "text": "Invite forum access"
-        },
         "Phoenix Project": {
           "metric_requirements": {
             "ratio": 1.1,
@@ -5812,108 +5790,152 @@
       ],
       "invites": {
         "Aither": {
+          "metric_requirements": {
+            "ratio": 1.05,
+            "account_age": 2419200,
+            "custom": {
+              "Gib upload": "80",
+              "active upload": "1"
+            }
+          },
+          "active": "yes",
+          "updated": "Dec 2026",
+          "text": "4 weeks, 80Gib uploaded, 1 active upload, ratio\u003e1.05"
+        },
+        "AlphaRatio": {
           "metric_requirements": {},
           "invite_forums": true,
           "active": "yes",
-          "updated": "Nov 2024",
+          "updated": "Dec 2026",
           "text": "Invite forum access"
-        },
-        "AlphaRatio": {
-          "metric_requirements": {
-            "ratio": 1,
-            "account_age": 7776000
-          },
-          "active": "yes",
-          "updated": "Nov 2024",
-          "text": "3 months, ratio\u003e1.0"
         },
         "AnimeBytes": {
           "metric_requirements": {
-            "account_age": 7776000
+            "ratio": 1.05,
+            "account_age": 7776000,
+            "custom": {
+              "Gib upload": "80",
+              "active upload": "1"
+            }
           },
           "active": "yes",
-          "updated": "Nov 2024",
-          "text": "3 months"
+          "updated": "Dec 2026",
+          "text": "3 months, 80Gib uploaded, 1 active upload, ratio\u003e1.05"
         },
         "Anthelion": {
           "metric_requirements": {},
           "invite_forums": true,
           "active": "yes",
-          "updated": "Nov 2024",
+          "updated": "Dec 2026",
           "text": "Invite forum access"
         },
         "BakaBT": {
           "metric_requirements": {
-            "account_age": 15552000
+            "ratio": 1.05,
+            "account_age": 15552000,
+            "custom": {
+              "Gib upload": "80",
+              "active upload": "1"
+            }
           },
           "active": "yes",
-          "updated": "Nov 2024",
-          "text": "6 months"
+          "updated": "Dec 2026",
+          "text": "6 months, 80Gib uploaded, 1 active upload, ratio\u003e1.05"
         },
         "BeyondHD": {
           "metric_requirements": {
+            "ratio": 1.05,
             "account_age": 15552000,
-            "user_group": "Elite"
+            "custom": {
+              "Gib upload": "500",
+              "active uploads": "50"
+            }
           },
           "active": "yes",
-          "updated": "Jan 2026",
-          "text": "Elite + 6 months"
+          "updated": "Dec 2026",
+          "text": "6 months, 500Gib uploaded, 50 active uploads, ratio\u003e1.05"
         },
         "Bit-HDTV": {
           "metric_requirements": {},
           "invite_forums": true,
           "active": "yes",
-          "updated": "Nov 2024",
+          "updated": "Dec 2026",
           "text": "Invite forum access"
         },
         "BroadcasTheNet": {
           "metric_requirements": {
-            "account_age": 31536000,
-            "user_group": "Torrent Master"
+            "custom": {
+              "manual:TBD": true
+            }
           },
           "active": "no",
-          "updated": "Aug 2026",
-          "text": "TM, 1 year"
+          "updated": "Dec 2026",
+          "text": "TBD"
         },
         "Canal Street": {
           "metric_requirements": {
-            "account_age": 15552000
+            "ratio": 1.05,
+            "account_age": 15552000,
+            "custom": {
+              "Gib upload": "80",
+              "active upload": "1"
+            }
           },
           "active": "yes",
-          "updated": "Nov 2024",
-          "text": "6 months"
+          "updated": "Dec 2026",
+          "text": "6 months, 80Gib uploaded, 1 active upload, ratio\u003e1.05"
         },
         "Concertos": {
-          "metric_requirements": {},
-          "invite_forums": true,
+          "metric_requirements": {
+            "ratio": 1.05,
+            "account_age": 15552000,
+            "custom": {
+              "Gib upload": "80",
+              "active upload": "1"
+            }
+          },
           "active": "yes",
-          "updated": "Nov 2024",
-          "text": "Invite forum access"
+          "updated": "Dec 2026",
+          "text": "6 months, 80Gib uploaded, 1 active upload, ratio\u003e1.05"
         },
         "Cryptichaven Comedy Club": {
-          "metric_requirements": {},
-          "invite_forums": true,
+          "metric_requirements": {
+            "ratio": 1.05,
+            "account_age": 15552000,
+            "custom": {
+              "Gib upload": "80",
+              "active upload": "1"
+            }
+          },
           "active": "yes",
-          "updated": "Nov 2024",
-          "text": "Invite forum access"
+          "updated": "Dec 2026",
+          "text": "6 months, 80Gib uploaded, 1 active upload, ratio\u003e1.05"
         },
         "D3Si": {
           "metric_requirements": {
             "upload": 1649267441664,
+            "ratio": 1.05,
             "account_age": 46656000,
-            "uploads": 100
+            "custom": {
+              "active uploads": "100"
+            }
           },
           "active": "yes",
-          "updated": "Nov 2024",
-          "text": "18 months, 100 uploads, 1.5TiB uploaded"
+          "updated": "Dec 2026",
+          "text": "18 months, 1.5TiB uploaded, 100 active uploads, ratio\u003e1.05"
         },
         "Dolphin Is Coming": {
           "metric_requirements": {
-            "uploads": 5
+            "ratio": 1.05,
+            "account_age": 2419200,
+            "custom": {
+              "Gib upload": "80",
+              "active uploads": "5"
+            }
           },
           "active": "yes",
-          "updated": "Nov 2024",
-          "text": "5 uploads"
+          "updated": "Dec 2026",
+          "text": "4 weeks, 80Gib uploaded, 5 active uploads, ratio\u003e1.05"
         },
         "F1Carreras": {
           "metric_requirements": {
@@ -6084,17 +6106,6 @@
         "birthdate": ""
       },
       "invite_groups": null,
-      "invites": null
-    },
-    "Periodical": {
-      "info": {
-        "abbr": "PER",
-        "description": "Periodical is a Private Torrent Tracker for MAGAZINE",
-        "type": "Magazines",
-        "country": "",
-        "birthdate": ""
-      },
-      "invite_groups": [],
       "invites": null
     },
     "Phoenix Project": {
@@ -7077,13 +7088,6 @@
           "updated": "Aug 2026",
           "text": "Invite forum access"
         },
-        "Periodical": {
-          "metric_requirements": {},
-          "invite_forums": true,
-          "active": "yes",
-          "updated": "Sep 2026",
-          "text": "Invite forum access"
-        },
         "ReelFliX": {
           "metric_requirements": {},
           "invite_forums": true,
@@ -7345,14 +7349,6 @@
           },
           "active": "closed",
           "updated": "Apr 2025",
-          "text": "Elite+"
-        },
-        "Periodical": {
-          "metric_requirements": {
-            "user_group": "Elite"
-          },
-          "active": "yes",
-          "updated": "Oct 2026",
           "text": "Elite+"
         },
         "ReelFliX": {

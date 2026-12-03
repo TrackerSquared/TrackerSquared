@@ -1,12 +1,12 @@
 {
   "counts": {
-    "trackers": 199,
+    "trackers": 198,
     "routes": 377,
-    "issues": 17,
-    "manual_reqs": 102,
-    "manual_known_reqs": 89,
-    "invite_forum_access": 200,
-    "no_reqs_for_forum_specified": 8,
+    "issues": 18,
+    "manual_reqs": 112,
+    "manual_known_reqs": 98,
+    "invite_forum_access": 196,
+    "no_reqs_for_forum_specified": 7,
     "inactive_skipped": 18,
     "preprocessing_rewrites": {
       " and fulfill at least 2 of the 4 following requirements: 1\\..*$": 1,
@@ -28,7 +28,7 @@
       "\u003e=(\\d+)% of uploads are music": 3,
       "Additional profile links \\(one or two other reputable trackers\\)": 1,
       "BluArchivist\\+, 20 TiB seeding size, 3 months average seedtime, ratio \\\u003e= 0\\.40;": 0,
-      "Elite \\+": 1,
+      "Elite \\+": 0,
       "Iapetus\\+/Gigantes\\+ and 200 personal uploads/Titan\\+ and 200 uploads": 1,
       "Leviathan: 50 TiB upload or 20 TiB seedsize, 15 uploads, ratio \u003e= 1.5, 1 year account age, 3 months avg seedtime; or, Ship: 20 TiB seedsize, ratio \u003e= 1.5, 1 year account age, 3 months avg seedtime": 1,
       "No warning PU": 1,
@@ -84,7 +84,7 @@
       "music torrents": 3,
       "of upload": 1,
       "tb\\+": 1,
-      "upload(?:ed| volume| size)": 14
+      "upload(?:ed| volume| size)": 22
     }
   },
   "issues": [
@@ -147,6 +147,12 @@
       "message": "Profile will be reviewed",
       "tracker": "HD-Torrents",
       "route": "DigitalCore.Club"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "TBD",
+      "tracker": "PassThePopcorn",
+      "route": "BroadcasTheNet"
     },
     {
       "kind": "metric must be manually checked",
