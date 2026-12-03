@@ -65,8 +65,7 @@ func (s *ProwlarrService) Execute(ctx context.Context, action *domain.Action) er
 		if err != nil {
 			return err
 		}
-		syncProfileIDStr := action.Payload["sync_profile_id"]
-		syncProfileID, err := strconv.ParseInt(syncProfileIDStr, 10, 64)
+		syncProfileID, err := parseSyncProfileID(action.Payload)
 		if err != nil {
 			return err
 		}
@@ -129,8 +128,8 @@ func (s *ProwlarrService) Validate(ctx context.Context, action *domain.Action) e
 		if _, err := parseIndexerIDs(action.Payload); err != nil {
 			return err
 		}
-		if _, ok := action.Payload["sync_profile_id"]; !ok {
-			return fmt.Errorf("missing field: %w", domain.ErrBadAction)
+		if _, err := parseSyncProfileID(action.Payload); err != nil {
+			return err
 		}
 	case domain.SetTrackerActive:
 		active, ok := action.Payload["set_active"]
@@ -180,6 +179,18 @@ func parseIndexerIDs(payload map[string]string) ([]int64, error) {
 		ids = append(ids, id)
 	}
 	return ids, nil
+}
+
+func parseSyncProfileID(payload map[string]string) (int64, error) {
+	raw, ok := payload["sync_profile_id"]
+	if !ok {
+		return 0, fmt.Errorf("missing field sync_profile_id: %w", domain.ErrBadAction)
+	}
+	id, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil {
+		return 0, fmt.Errorf("incorrect sync profile id %q: %w", raw, domain.ErrBadAction)
+	}
+	return id, nil
 }
 
 func trackersToSwitch(payload map[string]string) ([]string, error) {
