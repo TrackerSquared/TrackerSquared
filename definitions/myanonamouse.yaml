@@ -29,7 +29,7 @@ userGroups:
     tier: 2
     requirements:
       accountAge: 4W
-      uploaded: 25GiB
+      upload: 25GiB
       ratio: 2.0
   - name: VIP
     tier: 3
