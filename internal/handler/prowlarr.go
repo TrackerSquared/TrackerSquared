@@ -235,10 +235,10 @@ func (h *prowlarrHandler) updateProwlarrCredentials(w http.ResponseWriter, r *ht
 	} else {
 		url, err := h.settingsService.Get(r.Context(), "prowlarr_url")
 		if err != nil {
-			http.Error(w, "no api key provided", http.StatusBadRequest)
+			http.Error(w, "no url provided", http.StatusBadRequest)
 			return
 		}
-		apiKeySetting = *url
+		urlSetting = *url
 	}
 
 	if changed {

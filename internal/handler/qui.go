@@ -262,7 +262,7 @@ func (h *quiHandler) updateQuiCredentials(w http.ResponseWriter, r *http.Request
 	} else {
 		url, err := h.settingsService.Get(r.Context(), "qui_url")
 		if err != nil {
-			http.Error(w, "no api key provided", http.StatusBadRequest)
+			http.Error(w, "no url provided", http.StatusBadRequest)
 			return
 		}
 		urlSetting = *url
