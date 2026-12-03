@@ -14,17 +14,20 @@ type ProwlarrService struct {
 	prowlarr      *prowlarr.Prowlarr
 	prowlarrRepo  domain.ProwlarrRepository
 	trackerFinder domain.TrackerFinder
+	transactor    domain.Transactor
 }
 
 func NewProwlarrService(
 	prowlarrRepo domain.ProwlarrRepository,
 	prowlarr *prowlarr.Prowlarr,
 	trackerFinder domain.TrackerFinder,
+	transactor domain.Transactor,
 ) *ProwlarrService {
 	return &ProwlarrService{
 		prowlarrRepo:  prowlarrRepo,
 		prowlarr:      prowlarr,
 		trackerFinder: trackerFinder,
+		transactor:    transactor,
 	}
 }
 
@@ -206,13 +209,15 @@ func (s *ProwlarrService) AddTracker(ctx context.Context, trackerSlug string, pr
 }
 
 func (s *ProwlarrService) PutTracker(ctx context.Context, trackerSlug string, prowlarrIds []int64) error {
-	err := s.RemoveTracker(ctx, trackerSlug)
-	if err != nil && !errors.Is(err, domain.ErrNotFound) {
-		return err
-	}
+	err := s.transactor.WithinTx(ctx, func(ctx context.Context) error {
+		err := s.RemoveTracker(ctx, trackerSlug)
+		if err != nil && !errors.Is(err, domain.ErrNotFound) {
+			return err
+		}
 
-	return s.AddTracker(ctx, trackerSlug, prowlarrIds)
-
+		return s.AddTracker(ctx, trackerSlug, prowlarrIds)
+	})
+	return err
 }
 
 func (s *ProwlarrService) RemoveTracker(ctx context.Context, trackerSlug string) error {

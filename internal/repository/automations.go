@@ -356,8 +356,6 @@ func (r *AutomationsRepository) UnlinkTrackerAndAutomation(ctx context.Context, 
 }
 
 func (r *AutomationsRepository) UpdateAutomationLinks(ctx context.Context, automationID int64, trackerSlugs []string) error {
-	// Slugs are text, so they are bound as parameters rather than joined into
-	// the query.
 	placeholders := strings.TrimSuffix(strings.Repeat("?,", len(trackerSlugs)), ",")
 	args := make([]any, 0, len(trackerSlugs)+1)
 	args = append(args, automationID)

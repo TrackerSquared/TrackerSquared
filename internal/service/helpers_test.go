@@ -208,7 +208,7 @@ func newTestApp(t *testing.T, opts ...appOption) *testApp {
 	a.progression = NewProgressionService(a.trackers, a.dataPointRepo, a.custom)
 	a.definitions = NewDefinitionService(registry)
 	a.actions = NewTrackerActionService(a.trackers, a.credRepo, a.factory, registry)
-	a.prowlarr = NewProwlarrService(a.prowlarrRepo, prowlarr.NewProwlarr("", ""), a.trackers)
+	a.prowlarr = NewProwlarrService(a.prowlarrRepo, prowlarr.NewProwlarr("", ""), a.trackers, transactor)
 	a.dispatcher = NewActionDispatcher(a.prowlarr, a.actions, a.notif)
 
 	var dispatch domain.ActionDispatcher = a.dispatcher
