@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+
+- About settings shows the changelog, can be fetched from GitHub
+- Update check every midnight for new github releases.
+- Option to disable update checks
+
 ## [0.3.3] - 2026-12-02
 
 ### Fixed
