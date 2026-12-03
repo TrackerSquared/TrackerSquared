@@ -1,88 +1,42 @@
-import { useEffect, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { queries } from "../../api/queries";
+import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../../api/queryKeys";
-import { getApiErrorMessage } from "../../api/client";
-import { getGeneralSettings, patchGeneralSetting, resetGeneralSetting } from "../../api/settings";
 import { Switch } from "../common/Switch";
-import { SectionCard, SectionSkeleton } from "../ui/SectionCard";
-import { SettingRows } from "./SettingRow";
-import { ServerSettingRow, type FieldState } from "./ServerSettingRow";
+import { SettingRow, SettingRows } from "./SettingRow";
+import { ServerSettingsCard } from "./ServerSettingsCard";
+import { useServerSettingsDraft } from "./useServerSettingsDraft";
 
-const KEY = "check_for_updates";
+const KEYS = ["check_for_updates"] as const;
 
-// Whether the server checks GitHub for new releases. Stored on the server, so
-// it saves as soon as it's switched.
+// Whether the server checks GitHub for new releases. Stored on the server and
+// saved with the card's Save button.
 export function UpdateSettings() {
     const queryClient = useQueryClient();
-    const settingsQuery = useQuery(queries.settings.general());
-    const values = settingsQuery.data;
-    const loadError = settingsQuery.error ? getApiErrorMessage(settingsQuery.error, "Couldn't load this setting.") : null;
-    const { data: defaults } = useQuery(queries.settings.generalDefaults());
-    const [state, setState] = useState<FieldState | undefined>(undefined);
-
-    // Clear "Saved" after a moment; errors stay until the next change.
-    useEffect(() => {
-        if (state?.kind !== "saved") return;
-        const timer = setTimeout(() => setState(undefined), 2000);
-        return () => clearTimeout(timer);
-    }, [state]);
-
     // The version and changelog both come from the update check, so ask again.
-    const refreshVersion = () => {
+    const form = useServerSettingsDraft(KEYS, () => {
         queryClient.invalidateQueries({ queryKey: queryKeys.system.version() });
         queryClient.invalidateQueries({ queryKey: queryKeys.system.changelog() });
-    };
-
-    const save = async (value: boolean) => {
-        if (!values) return;
-        setState({ kind: "saving" });
-        try {
-            await patchGeneralSetting(KEY, value);
-            queryClient.setQueryData(queries.settings.general().queryKey, { ...values, [KEY]: value });
-            setState({ kind: "saved" });
-            refreshVersion();
-        } catch (err) {
-            setState({ kind: "error", message: `Not saved: ${getApiErrorMessage(err, "request failed")}` });
-        }
-    };
-
-    const reset = async () => {
-        setState({ kind: "saving" });
-        try {
-            await resetGeneralSetting(KEY);
-            queryClient.setQueryData(queries.settings.general().queryKey, await getGeneralSettings());
-            setState({ kind: "saved", message: "Reset to default" });
-            refreshVersion();
-        } catch (err) {
-            setState({ kind: "error", message: getApiErrorMessage(err, "Couldn't reset.") });
-        }
-    };
+    });
+    const { values, defaults } = form;
 
     return (
-        <SectionCard title="Updates" subtitle="Saved on the server.">
-            {loadError && <p className="text-xs text-danger-fg">{loadError}</p>}
-            {!values && !loadError && <SectionSkeleton />}
-
+        <ServerSettingsCard title="Updates" form={form}>
             {values && (
                 <SettingRows>
-                    <ServerSettingRow
+                    <SettingRow
                         label="Check for updates"
-                        help="Asks GitHub once a day whether a new release is out, and shows it under About. Turning this off stops the server contacting GitHub."
-                        state={state}
-                        isDefault={defaults ? values[KEY] === defaults[KEY] : undefined}
-                        defaultLabel={defaults ? (defaults[KEY] ? "on" : "off") : undefined}
-                        onReset={reset}
+                        help={`Asks GitHub once a day whether a new release is out, and shows it under About. Turning this off stops the server contacting GitHub.${
+                            defaults ? ` Default ${defaults.check_for_updates ? "on" : "off"}.` : ""
+                        }`}
                     >
                         <Switch
-                            checked={values[KEY]}
-                            onChange={save}
-                            disabled={state?.kind === "saving"}
+                            checked={values.check_for_updates}
+                            onChange={(v) => form.set("check_for_updates", v)}
+                            disabled={form.saving}
                             aria-label="Check for updates"
                         />
-                    </ServerSettingRow>
+                    </SettingRow>
                 </SettingRows>
             )}
-        </SectionCard>
+        </ServerSettingsCard>
     );
 }

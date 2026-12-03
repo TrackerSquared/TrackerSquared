@@ -11,6 +11,7 @@
 ### Changed
 
 - Automatically fill join date only appears on the add wizard when its in the API response
+- Updated look of server settings (settings -> general -> data freshness & updates), now have save buttons, reset buttons, less jumping of elements
 
 ## [0.3.3] - 2026-12-02
 

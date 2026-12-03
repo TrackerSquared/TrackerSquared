@@ -1,27 +1,9 @@
 import { useState } from "react";
 import { CustomSelect } from "./CustomSelect";
 import { inputClass } from "../ui/formStyles";
-
-type DurationUnit = "minutes" | "hours" | "days";
-
-const UNIT_SECONDS: Record<DurationUnit, number> = {
-    minutes: 60,
-    hours: 3600,
-    days: 86400,
-};
+import { splitSeconds, UNIT_SECONDS, type DurationUnit } from "../../utils/duration";
 
 const UNIT_OPTIONS = (["minutes", "hours", "days"] as const).map((unit) => ({ value: unit, label: unit }));
-
-// Picks the largest unit that represents the value exactly, so 7200 shows as
-// "2 hours" rather than "120 minutes".
-function splitSeconds(seconds: number): { amount: string; unit: DurationUnit } {
-    for (const unit of ["days", "hours", "minutes"] as DurationUnit[]) {
-        if (seconds > 0 && seconds % UNIT_SECONDS[unit] === 0) {
-            return { amount: String(seconds / UNIT_SECONDS[unit]), unit };
-        }
-    }
-    return { amount: String(Math.max(1, Math.round(seconds / 60))), unit: "minutes" };
-}
 
 interface DurationInputProps {
     // Current value in seconds.

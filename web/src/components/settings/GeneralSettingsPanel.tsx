@@ -39,7 +39,7 @@ const TIME_FORMATS: RangePillOption<TimeFormatOption>[] = [
 const SAMPLE_BYTES = 2.5 * 1024 ** 4;
 
 // Display preferences are kept in this browser; data freshness and update
-// checks are stored on the server (see DataFreshnessSettings, UpdateSettings).
+// checks are stored on the server and wait for Save (see ServerSettingsCard).
 export function GeneralSettingsPanel() {
     const { settings, updateSetting } = useSettings();
     const [sampleTime] = useState(() => new Date(Date.now() - 15 * 60 * 1000));

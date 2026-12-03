@@ -1,158 +1,60 @@
-import { queries } from "../../api/queries";
-import { useEffect, useState, type FocusEvent } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { getGeneralSettings, patchGeneralSetting, resetGeneralSetting } from "../../api/settings";
-import { getApiErrorMessage } from "../../api/client";
-import { DurationInput } from "../common/DurationInput";
-import type { GeneralSettings, GeneralSettingKey } from "../../types/settings";
-import { formatCooldown } from "../../utils/binaryUnits";
-import { SectionCard, SectionSkeleton } from "../ui/SectionCard";
-import { SettingRows } from "./SettingRow";
-import { ServerSettingRow, type FieldState } from "./ServerSettingRow";
-import { inputClass } from "../ui/formStyles";
+import { formatLength } from "../../utils/duration";
+import { DurationPills, type DurationPreset } from "../common/DurationPills";
+import { NumberStepper } from "../common/NumberStepper";
+import { SettingRow, SettingRows } from "./SettingRow";
+import { ServerSettingsCard } from "./ServerSettingsCard";
+import { useServerSettingsDraft } from "./useServerSettingsDraft";
 
-// Settings that decide when a source counts as stale. They're stored on the
-// server, so each field saves on its own when focus leaves it.
+const KEYS = ["userscript_warning_time", "failure_count_before_warning"] as const;
+
+const STALE_PRESETS: DurationPreset[] = [
+    { seconds: 12 * 3600, label: "12h", title: "12 hours" },
+    { seconds: 86400, label: "1d", title: "1 day" },
+    { seconds: 2 * 86400, label: "2d", title: "2 days" },
+    { seconds: 7 * 86400, label: "1w", title: "1 week" },
+];
+
+// Settings that decide when a source counts as stale. Stored on the server and
+// saved together with the card's Save button.
 export function DataFreshnessSettings() {
-    const queryClient = useQueryClient();
-    const settingsQuery = useQuery(queries.settings.general());
-    const values = settingsQuery.data;
-    const setValues = (next: GeneralSettings) => queryClient.setQueryData(queries.settings.general().queryKey, next);
-    const loadError = settingsQuery.error ? getApiErrorMessage(settingsQuery.error, "Couldn't load these settings.") : null;
-    // Only used to label defaults and hide Reset, so the panel still works without them.
-    const { data: defaults } = useQuery(queries.settings.generalDefaults());
-    const [fieldState, setFieldState] = useState<Partial<Record<GeneralSettingKey, FieldState>>>({});
-    // Unsaved edits; undefined means "unchanged". null is an invalid duration.
-    const [warningDraft, setWarningDraft] = useState<number | null | undefined>(undefined);
-    const [failureDraft, setFailureDraft] = useState<string | undefined>(undefined);
-    // Bumped after a reset so the duration input remounts with the server value.
-    const [resetCount, setResetCount] = useState(0);
-
-    // Clear "Saved" after a moment; errors stay until the next change.
-    useEffect(() => {
-        const savedKeys = (Object.keys(fieldState) as GeneralSettingKey[]).filter((k) => fieldState[k]?.kind === "saved");
-        if (savedKeys.length === 0) return;
-        const timer = setTimeout(() => {
-            setFieldState((prev) => {
-                const next = { ...prev };
-                for (const k of savedKeys) if (next[k]?.kind === "saved") delete next[k];
-                return next;
-            });
-        }, 2000);
-        return () => clearTimeout(timer);
-    }, [fieldState]);
-
-    const setState = (key: GeneralSettingKey, state: FieldState | undefined) =>
-        setFieldState((prev) => ({ ...prev, [key]: state }));
-
-    const save = async (key: GeneralSettingKey, value: number) => {
-        if (!values || values[key] === value) return;
-        setState(key, { kind: "saving" });
-        try {
-            await patchGeneralSetting(key, value);
-            setValues({ ...values, [key]: value });
-            setState(key, { kind: "saved" });
-        } catch (err) {
-            // The server's 400 is just "bad value", without saying why.
-            setState(key, { kind: "error", message: `Not saved: ${getApiErrorMessage(err, "request failed")}` });
-        }
-    };
-
-    const reset = async (key: GeneralSettingKey) => {
-        setState(key, { kind: "saving" });
-        try {
-            await resetGeneralSetting(key);
-            setValues(await getGeneralSettings());
-            if (key === "userscript_warning_time") {
-                setWarningDraft(undefined);
-                setResetCount((n) => n + 1);
-            } else {
-                setFailureDraft(undefined);
-            }
-            setState(key, { kind: "saved", message: "Reset to default" });
-        } catch (err) {
-            setState(key, { kind: "error", message: getApiErrorMessage(err, "Couldn't reset.") });
-        }
-    };
-
-    // Fires when focus leaves the whole field, not when it moves between the
-    // number box and the unit select inside it.
-    const onLeaveField = (handler: () => void) => (e: FocusEvent<HTMLDivElement>) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) handler();
-    };
-
-    const saveWarningTime = () => {
-        if (warningDraft === undefined) return;
-        if (warningDraft === null) {
-            setState("userscript_warning_time", { kind: "error", message: "Enter a number greater than 0." });
-            return;
-        }
-        save("userscript_warning_time", warningDraft);
-    };
-
-    const saveFailureCount = () => {
-        if (failureDraft === undefined) return;
-        const n = Number(failureDraft);
-        if (failureDraft.trim() === "" || !Number.isInteger(n)) {
-            setState("failure_count_before_warning", { kind: "error", message: "Enter a whole number." });
-            return;
-        }
-        save("failure_count_before_warning", n);
-    };
+    const form = useServerSettingsDraft(KEYS);
+    const { values, defaults } = form;
 
     return (
-        <SectionCard title="Data freshness" subtitle="When a source counts as stale. Saved on the server when you leave a field.">
-            {loadError && <p className="text-xs text-danger-fg">{loadError}</p>}
-            {!values && !loadError && <SectionSkeleton />}
-
+        <ServerSettingsCard title="Data freshness" subtitle="When a source counts as stale. Saved on the server." form={form}>
             {values && (
                 <SettingRows>
-                    <ServerSettingRow
+                    <SettingRow
                         label="Userscript stale after"
-                        help="How long a userscript can go without sending data."
-                        state={fieldState.userscript_warning_time}
-                        isDefault={defaults ? values.userscript_warning_time === defaults.userscript_warning_time : undefined}
-                        defaultLabel={defaults ? formatCooldown(defaults.userscript_warning_time) : undefined}
-                        onReset={() => reset("userscript_warning_time")}
+                        help={`How long a userscript can go without sending data.${
+                            defaults ? ` Default ${formatLength(defaults.userscript_warning_time)}.` : ""
+                        }`}
                     >
-                        <div onBlur={onLeaveField(saveWarningTime)}>
-                            <DurationInput
-                                key={resetCount}
-                                value={values.userscript_warning_time}
-                                onChange={(seconds) => {
-                                    setWarningDraft(seconds);
-                                    setState("userscript_warning_time", undefined);
-                                }}
-                            />
-                        </div>
-                    </ServerSettingRow>
+                        <DurationPills
+                            value={values.userscript_warning_time}
+                            onChange={(v) => form.set("userscript_warning_time", v)}
+                            presets={STALE_PRESETS}
+                            disabled={form.saving}
+                        />
+                    </SettingRow>
 
-                    <ServerSettingRow
+                    <SettingRow
                         label="Missed syncs before API and qui go stale"
-                        help={`How many syncs can be missed. A source syncing hourly would be stale after ${formatCooldown(
-                            Math.max(0, values.failure_count_before_warning) * 3600
-                        )}.`}
-                        state={fieldState.failure_count_before_warning}
-                        isDefault={defaults ? values.failure_count_before_warning === defaults.failure_count_before_warning : undefined}
-                        defaultLabel={defaults ? String(defaults.failure_count_before_warning) : undefined}
-                        onReset={() => reset("failure_count_before_warning")}
+                        help={`${
+                            values.failure_count_before_warning === 0
+                                ? "At 0, a source counts as stale as soon as it has synced."
+                                : `A source syncing hourly would be stale after ${formatLength(values.failure_count_before_warning * 3600)}.`
+                        }${defaults ? ` Default ${defaults.failure_count_before_warning}.` : ""}`}
                     >
-                        <div onBlur={onLeaveField(saveFailureCount)}>
-                            <input
-                                type="number"
-                                step="1"
-                                value={failureDraft ?? String(values.failure_count_before_warning)}
-                                onChange={(e) => {
-                                    setFailureDraft(e.target.value);
-                                    setState("failure_count_before_warning", undefined);
-                                }}
-                                onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-                                className={`${inputClass("sm")} w-20`}
-                            />
-                        </div>
-                    </ServerSettingRow>
+                        <NumberStepper
+                            value={values.failure_count_before_warning}
+                            onChange={(v) => form.set("failure_count_before_warning", v)}
+                            disabled={form.saving}
+                            aria-label="Missed syncs before stale"
+                        />
+                    </SettingRow>
                 </SettingRows>
             )}
-        </SectionCard>
+        </ServerSettingsCard>
     );
 }

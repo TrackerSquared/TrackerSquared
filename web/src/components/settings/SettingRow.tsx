@@ -5,19 +5,15 @@ interface SettingRowProps {
     help?: ReactNode;
     // A small example of the current value, shown before the control.
     preview?: ReactNode;
-    // Save state or a Reset link, shown after the control.
-    status?: ReactNode;
-    // A message under the row, e.g. why a value wasn't saved.
-    error?: ReactNode;
     // The control itself.
     children: ReactNode;
 }
 
 // One setting: what it is on the left, the control on the right (below on
 // narrow screens). Put rows in a `divide-y` list so they're separated.
-export function SettingRow({ label, help, preview, status, error, children }: SettingRowProps) {
+export function SettingRow({ label, help, preview, children }: SettingRowProps) {
     return (
-        <div className="py-4 first:pt-0 last:pb-0 space-y-1.5">
+        <div className="py-4 first:pt-0 last:pb-0">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="min-w-0 sm:max-w-md">
                     <div className="text-sm font-semibold text-fg">{label}</div>
@@ -28,10 +24,8 @@ export function SettingRow({ label, help, preview, status, error, children }: Se
                         <span className="text-xs font-semibold tabular-nums text-fg-muted">{preview}</span>
                     )}
                     {children}
-                    {status}
                 </div>
             </div>
-            {error && <p className="text-2xs font-semibold text-danger-fg sm:text-right">{error}</p>}
         </div>
     );
 }
