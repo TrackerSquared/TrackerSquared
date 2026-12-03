@@ -71,11 +71,8 @@ func (p *Prowlarr) SendBulkRequest(ctx context.Context, requestBody BulkRequestB
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		return domain.ErrInvalidCredentials
-	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return fmt.Errorf("%w: status %d", domain.ErrUpstreamUnreachable, resp.StatusCode)
+	if err := checkStatus(resp); err != nil {
+		return err
 	}
 
 	return nil
@@ -103,14 +100,11 @@ func (p *Prowlarr) GetIndexer(ctx context.Context, indexerID int64) (*domain.Ind
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		return nil, domain.ErrInvalidCredentials
-	}
 	if resp.StatusCode == http.StatusNotFound {
 		return nil, fmt.Errorf("indexer not found: %w", domain.ErrNotFound)
 	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("%w: status %d", domain.ErrUpstreamUnreachable, resp.StatusCode)
+	if err := checkStatus(resp); err != nil {
+		return nil, err
 	}
 
 	var indexer domain.Indexer
@@ -143,11 +137,8 @@ func (p *Prowlarr) GetIndexers(ctx context.Context) ([]domain.Indexer, error) {
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		return nil, domain.ErrInvalidCredentials
-	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("%w: status %d", domain.ErrUpstreamUnreachable, resp.StatusCode)
+	if err := checkStatus(resp); err != nil {
+		return nil, err
 	}
 
 	var indexers []domain.Indexer
@@ -195,11 +186,8 @@ func (p *Prowlarr) GetTrackers(ctx context.Context) ([]*domain.Tracker, []*domai
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		return nil, nil, domain.ErrInvalidCredentials
-	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, nil, fmt.Errorf("%w: status %d", domain.ErrUpstreamUnreachable, resp.StatusCode)
+	if err := checkStatus(resp); err != nil {
+		return nil, nil, err
 	}
 
 	var trackersResp []indexerResponse
@@ -252,11 +240,8 @@ func (p *Prowlarr) GetSyncProfiles(ctx context.Context) ([]domain.SyncProfile, e
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		return nil, domain.ErrInvalidCredentials
-	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("%w: status %d", domain.ErrUpstreamUnreachable, resp.StatusCode)
+	if err := checkStatus(resp); err != nil {
+		return nil, err
 	}
 
 	var profiles []domain.SyncProfile
@@ -264,4 +249,17 @@ func (p *Prowlarr) GetSyncProfiles(ctx context.Context) ([]domain.SyncProfile, e
 		return nil, err
 	}
 	return profiles, nil
+}
+
+func checkStatus(resp *http.Response) error {
+	switch {
+	case resp.StatusCode >= 200 && resp.StatusCode < 300:
+		return nil
+	case resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden:
+		return domain.ErrInvalidCredentials
+	case resp.StatusCode >= 400 && resp.StatusCode < 500:
+		return fmt.Errorf("prowlarr rejected the request: %w", domain.ErrBadRequest)
+	default:
+		return fmt.Errorf("%w: status %d", domain.ErrUpstreamUnreachable, resp.StatusCode)
+	}
 }

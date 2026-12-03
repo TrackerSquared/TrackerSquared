@@ -299,3 +299,41 @@ func TestIndexerActionsRejected(t *testing.T) {
 		})
 	}
 }
+
+// When Prowlarr refuses an action because of what was sent, the caller gets a 400 with
+// Prowlarr's reason, not a report that Prowlarr couldn't be reached. Prowlarr failing on
+// its own side is still a 502.
+func TestIndexerActionRefusedByProwlarr(t *testing.T) {
+	cases := []struct {
+		name       string
+		status     int
+		body       string
+		wantStatus int
+		wantText   string
+	}{
+		{"validation failure", http.StatusBadRequest, `[{"propertyName":"AppProfileId","errorMessage":"Sync profile 99 does not exist"}]`, http.StatusBadRequest, "Sync profile 99 does not exist"},
+		{"error message", http.StatusBadRequest, `{"message":"Indexer 5 is not valid"}`, http.StatusBadRequest, "Indexer 5 is not valid"},
+		{"plain text", http.StatusConflict, "indexer is busy", http.StatusBadRequest, "indexer is busy"},
+		{"prowlarr failed", http.StatusInternalServerError, `{"message":"database is locked"}`, http.StatusBadGateway, ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.WriteHeader(c.status)
+				fmt.Fprint(w, c.body)
+			}))
+			t.Cleanup(srv.Close)
+
+			e := newTestEnv(t)
+			assertStatus(t, e.do(http.MethodPut, "/api/prowlarr/credentials", map[string]any{"url": srv.URL, "api_key": "key"}), http.StatusNoContent)
+
+			rec := e.do(http.MethodPost, "/api/actions/execute", actionBody("prowlarr", "set_sync_profile", map[string]string{"indexer_ids": "5", "sync_profile_id": "99"}))
+			if rec.Code != c.wantStatus {
+				t.Errorf("status = %d %s, want %d", rec.Code, strings.TrimSpace(rec.Body.String()), c.wantStatus)
+			}
+			if !strings.Contains(rec.Body.String(), c.wantText) {
+				t.Errorf("body = %q, want it to contain %q", strings.TrimSpace(rec.Body.String()), c.wantText)
+			}
+		})
+	}
+}
