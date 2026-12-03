@@ -2,11 +2,13 @@ package prowlarr_test
 
 import (
 	"encoding/json"
+	"errors"
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 	"github.com/TrackerSquared/TrackerSquared/internal/platform/prowlarr"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -122,8 +124,43 @@ func TestProwlarr_SendBulkRequest_Mock(t *testing.T) {
 
 		p := prowlarr.NewProwlarr(server.URL, "mock-api-key")
 		err := p.SendBulkRequest(t.Context(), prowlarr.BulkRequestBody{IDs: []int64{1}})
-		if err == nil {
-			t.Fatal("expected error for 500 response, got nil")
+		if !errors.Is(err, domain.ErrUpstreamUnreachable) {
+			t.Fatalf("err = %v, want ErrUpstreamUnreachable", err)
+		}
+		if errors.Is(err, domain.ErrBadRequest) {
+			t.Errorf("err = %v, a 500 is not a bad request", err)
+		}
+	})
+
+	t.Run("refusal is a bad request with prowlarr's message", func(t *testing.T) {
+		cases := []struct {
+			name, body, want string
+		}{
+			{"validation failures", `[{"errorMessage":"first problem"},{"errorMessage":"second problem"}]`, "first problem; second problem"},
+			{"error object", `{"message":"no such profile","description":"stack trace"}`, "no such profile"},
+			{"plain text", "  nope  ", "nope"},
+			{"empty body", "", "400 Bad Request"},
+		}
+		for _, c := range cases {
+			t.Run(c.name, func(t *testing.T) {
+				server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					w.WriteHeader(http.StatusBadRequest)
+					io.WriteString(w, c.body)
+				}))
+				defer server.Close()
+
+				p := prowlarr.NewProwlarr(server.URL, "mock-api-key")
+				err := p.SendBulkRequest(t.Context(), prowlarr.BulkRequestBody{IDs: []int64{1}})
+				if !errors.Is(err, domain.ErrBadRequest) {
+					t.Fatalf("err = %v, want ErrBadRequest", err)
+				}
+				if errors.Is(err, domain.ErrUpstreamUnreachable) {
+					t.Errorf("err = %v, prowlarr was reached", err)
+				}
+				if !strings.Contains(err.Error(), c.want) {
+					t.Errorf("err = %q, want it to contain %q", err, c.want)
+				}
+			})
 		}
 	})
 }
