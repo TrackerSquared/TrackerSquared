@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"sync"
 
@@ -18,6 +17,7 @@ import (
 type Registry struct {
 	mu        sync.RWMutex
 	bySlug    map[string]*domain.Definition
+	byURL     map[string]*domain.Definition
 	customDir string
 }
 
@@ -28,6 +28,7 @@ func NewRegistry(baseDir, customDir string) (*Registry, error) {
 	}
 	registry := &Registry{
 		bySlug:    make(map[string]*domain.Definition),
+		byURL:     make(map[string]*domain.Definition),
 		customDir: customDirBase,
 	}
 
@@ -58,18 +59,12 @@ func (r *Registry) getFileName(def *domain.Definition) (string, error) {
 }
 
 func (r *Registry) Add(def *domain.Definition) error {
-	r.mu.RLock()
-	for _, d := range r.bySlug {
-		if d.Slug == def.Slug {
-			continue
-		}
-		for _, u := range d.DefaultURLs {
-			if slices.Contains(def.DefaultURLs, u) {
-				return fmt.Errorf("definition already exists with that URL: %w", domain.ErrConflict)
-			}
-		}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	if err := r.checkURLs(def); err != nil {
+		return err
 	}
-	r.mu.RUnlock()
 
 	defMarshalled, err := yaml.Marshal(def)
 	if err != nil {
@@ -86,15 +81,35 @@ func (r *Registry) Add(def *domain.Definition) error {
 	if err != nil {
 		return err
 	}
-	r.mu.Lock()
-	defer r.mu.Unlock()
 
 	r.addDefToReg(def)
 	return nil
 }
 
+func urlKey(u string) string {
+	return strings.ToLower(strings.TrimRight(u, "/"))
+}
+
+func (r *Registry) checkURLs(def *domain.Definition) error {
+	for _, u := range def.DefaultURLs {
+		if existing, ok := r.byURL[urlKey(u)]; ok && !strings.EqualFold(existing.Slug, def.Slug) {
+			return fmt.Errorf("url %q already used by definition %q: %w", u, existing.Slug, domain.ErrConflict)
+		}
+	}
+	return nil
+}
+
 func (r *Registry) addDefToReg(def *domain.Definition) {
-	r.bySlug[strings.ToLower(def.Slug)] = def
+	slug := strings.ToLower(def.Slug)
+	if old, ok := r.bySlug[slug]; ok {
+		for _, u := range old.DefaultURLs {
+			delete(r.byURL, urlKey(u))
+		}
+	}
+	r.bySlug[slug] = def
+	for _, u := range def.DefaultURLs {
+		r.byURL[urlKey(u)] = def
+	}
 }
 
 func (r *Registry) LoadDir(dirPath string) error {
@@ -136,6 +151,9 @@ func (r *Registry) LoadDir(dirPath string) error {
 		if err := def.Validate(); err != nil {
 			return fmt.Errorf("%s: %w", entry.Name(), err)
 		}
+		if err := r.checkURLs(&def); err != nil {
+			return fmt.Errorf("%s: %w", entry.Name(), err)
+		}
 		r.addDefToReg(&def)
 	}
 	return nil
@@ -150,6 +168,14 @@ func (r *Registry) Find(slug string) (*domain.Definition, bool) {
 	}
 
 	return nil, false
+}
+
+func (r *Registry) FindURL(url string) (*domain.Definition, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	def, ok := r.byURL[urlKey(url)]
+	return def, ok
 }
 
 func (r *Registry) GetName(name string) (*domain.Definition, bool) {
