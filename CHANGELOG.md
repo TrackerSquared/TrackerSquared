@@ -8,6 +8,10 @@
 - Update check every midnight for new github releases.
 - Option to disable update checks
 
+### Changed
+
+- Automatically fill join date only appears on the add wizard when its in the API response
+
 ## [0.3.3] - 2026-12-02
 
 ### Fixed

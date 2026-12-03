@@ -1,4 +1,5 @@
 import type { CreateTrackerInput, Definition, Tracker, UpdateTrackerInput } from "../../types/tracker";
+import { apiReadsJoinDate } from "../../utils/definitions.ts";
 
 // The editable identity of a tracker, as held by the details form.
 export interface TrackerDetailsValue {
@@ -7,7 +8,8 @@ export interface TrackerDetailsValue {
     name: string;
     url: string;
     joinDate: string; // yyyy-mm-dd, or "" for none
-    // With no join date, the server fills it in from the first sync.
+    // Leave the join date blank for the server to fill in from the first API
+    // sync. Only offered when the definition's API reads it.
     autoJoinDate: boolean;
     isActive: boolean;
 }
@@ -30,7 +32,7 @@ export function detailsForDefinition(def: Definition | undefined): TrackerDetail
         name: def?.name ?? "",
         url: def?.default_urls?.[0] ?? "",
         joinDate: "",
-        autoJoinDate: true,
+        autoJoinDate: apiReadsJoinDate(def),
         isActive: true,
     };
 }

@@ -2,13 +2,14 @@ import { TrackerSelect } from "../../components/common/TrackerSelect";
 import type { Definition } from "../../types/tracker";
 import { HELP_CLASS, INPUT_CLASS, LABEL_CLASS } from "../../components/ui/formStyles";
 import type { TrackerDetailsValue } from "./trackerDetails";
+import { apiReadsJoinDate } from "../../utils/definitions";
 
 interface TrackerDetailsFieldsProps {
     value: TrackerDetailsValue;
     onChange: (next: TrackerDetailsValue) => void;
     definitions: Definition[];
-    // The wizard offers "fill in automatically"; editing a tracker that already
-    // has a date doesn't need it.
+    // The wizard offers "fill in automatically" when the definition's API reads
+    // the join date; editing a tracker that already has a date doesn't need it.
     allowAutoJoinDate?: boolean;
     // Definition slugs to leave out of the tracker picker (types already added).
     excludeDefinitionSlugs?: string[];
@@ -35,16 +36,21 @@ export function TrackerDetailsFields({
 }: TrackerDetailsFieldsProps) {
     const selectedDef = definitions.find((d) => d.slug === value.definitionSlug);
     const set = (patch: Partial<TrackerDetailsValue>) => onChange({ ...value, ...patch });
+    const canAutoJoinDate = allowAutoJoinDate && apiReadsJoinDate(selectedDef);
 
     const handleDefinitionChange = (slug: string) => {
         const next = definitions.find((d) => d.slug === slug);
         if (!next) return;
         // Keep a custom name, but follow the definition if the name was its default.
         const keepName = value.name && value.name !== selectedDef?.name;
+        // Tick "fill in automatically" only where the new definition's API can.
+        const auto = allowAutoJoinDate && apiReadsJoinDate(next);
         set({
             definitionSlug: slug,
             name: keepName ? value.name : next.name,
             url: next.default_urls?.[0] ?? value.url,
+            autoJoinDate: auto,
+            joinDate: auto ? "" : value.joinDate,
         });
     };
 
@@ -144,7 +150,7 @@ export function TrackerDetailsFields({
                 <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
                         <label htmlFor="tracker-join-date" className={LABEL_CLASS}>Join Date</label>
-                        {allowAutoJoinDate && (
+                        {canAutoJoinDate && (
                             <label className="flex items-center gap-1.5 cursor-pointer select-none">
                                 <input
                                     type="checkbox"
@@ -164,11 +170,11 @@ export function TrackerDetailsFields({
                         type="date"
                         value={value.joinDate}
                         onChange={(e) => set({ joinDate: e.target.value })}
-                        disabled={disabled || (allowAutoJoinDate && value.autoJoinDate)}
+                        disabled={disabled || (canAutoJoinDate && value.autoJoinDate)}
                         className={INPUT_CLASS}
                     />
-                    {allowAutoJoinDate && value.autoJoinDate && (
-                        <p className={HELP_CLASS}>Taken from the tracker the first time it syncs.</p>
+                    {canAutoJoinDate && value.autoJoinDate && (
+                        <p className={HELP_CLASS}>Taken from the tracker's API the first time it syncs.</p>
                     )}
                 </div>
             </div>

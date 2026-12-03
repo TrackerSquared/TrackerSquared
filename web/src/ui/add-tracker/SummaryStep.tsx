@@ -52,7 +52,7 @@ export function SummaryStep({ tracker, details, definition, sources, hasCredenti
                             <span>{definition?.name ?? details.definitionSlug}</span>
                             <span aria-hidden>·</span>
                             <span>
-                                Joined {details.autoJoinDate || !details.joinDate ? "— filled in on first sync" : details.joinDate}
+                                Joined {details.autoJoinDate ? "— filled in on first sync" : details.joinDate || "— not set"}
                             </span>
                         </div>
                     </div>

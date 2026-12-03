@@ -51,6 +51,22 @@ describe("tracker details", () => {
         assert.equal(value.url, "https://hd-torrents.org");
     });
 
+    it("fills in the join date automatically when the API reads it", () => {
+        const def: Definition = {
+            slug: "redacted",
+            name: "Redacted",
+            steps: [{ name: "stats", request: { path: "/ajax.php" }, response: { join_date: { path: "response.stats.joinedDate" } } }],
+        };
+        assert.equal(detailsForDefinition(def).autoJoinDate, true);
+    });
+
+    it("leaves the join date to the user when the API doesn't read it", () => {
+        const withApi: Definition = { slug: "aither", name: "Aither", steps: [{ name: "stats", request: { path: "/api/user" }, response: {} }] };
+        const withoutApi: Definition = { slug: "hd-torrents", name: "HD-Torrents" };
+        assert.equal(detailsForDefinition(withApi).autoJoinDate, false);
+        assert.equal(detailsForDefinition(withoutApi).autoJoinDate, false);
+    });
+
     it("reads an existing tracker's slug as its definition", () => {
         const tracker = { name: "HDT", url: "https://hd-torrents.org", slug: "hd-torrents", join_date: null, is_active: true, last_sync: new Date() } as Tracker;
         assert.equal(detailsFromTracker(tracker).definitionSlug, "hd-torrents");
