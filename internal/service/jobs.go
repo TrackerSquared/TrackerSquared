@@ -60,10 +60,13 @@ func (s *JobsService) RemoveUsingPayload(ctx context.Context, key string, value 
 	return nil
 }
 
-func (s *JobsService) SetupSystemJobs(ctx context.Context) error {
+func (s *JobsService) SetupSystemJobs(ctx context.Context, willUpdate bool) error {
 	err := s.jobsRepo.DeleteByCategory(ctx, domain.VersionJob)
 	if err != nil {
 		return err
+	}
+	if !willUpdate {
+		return nil
 	}
 	now := time.Now()
 	nextMidnight := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
@@ -182,13 +185,9 @@ func (s *JobsService) RemoveTrackerSyncJobs(ctx context.Context, trackerSlug str
 
 func (s *JobsService) OnSettingChange(ctx context.Context, oldSetting, newSetting *domain.GeneralSettings) {
 	if oldSetting.CheckForUpdates != newSetting.CheckForUpdates {
-		if newSetting.CheckForUpdates {
-			s.SetupSystemJobs(ctx)
-		} else {
-			err := s.jobsRepo.DeleteByCategory(ctx, domain.VersionJob)
-			if err != nil {
-				slog.Error("failed to remove version check job", "error", err)
-			}
+		err := s.SetupSystemJobs(ctx, newSetting.CheckForUpdates)
+		if err != nil {
+			slog.Error("failed to upadate version job", "error", err)
 		}
 	}
 }

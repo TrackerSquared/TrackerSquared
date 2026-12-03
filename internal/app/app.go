@@ -312,16 +312,16 @@ func (a *App) Start(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	err = a.jobs.SetupSystemJobs(ctx, a.generalSettings.CheckForUpdates)
+	if err != nil {
+		return err
+	}
 	if a.generalSettings.CheckForUpdates {
 		go func() {
 			if err := a.system.UpdateLatestVersion(ctx); err != nil {
 				slog.Error("failed to update latest version", "error", err)
 			}
 		}()
-		err = a.jobs.SetupSystemJobs(ctx)
-		if err != nil {
-			return err
-		}
 	}
 
 	go a.scheduler.Start(ctx)
