@@ -13,8 +13,9 @@ import (
 
 // bulkCall is one PUT /api/v1/indexer/bulk that Prowlarr received.
 type bulkCall struct {
-	IDs    []int64 `json:"ids"`
-	Enable *bool   `json:"enable"`
+	IDs          []int64 `json:"ids"`
+	Enable       *bool   `json:"enable"`
+	AppProfileID *int64  `json:"appProfileId"`
 }
 
 // fakeProwlarrBulk accepts bulk indexer updates for api key "key" and records them.
@@ -90,11 +91,11 @@ func TestSetTrackerActiveAction(t *testing.T) {
 	e := newTestEnv(t)
 	f := setupProwlarr(t, e)
 
-	rec := e.do(http.MethodPost, "/api/actions/execute", setTrackerActive(map[string]string{"tracker_slug": "one", "set_active": "false"}))
+	rec := e.do(http.MethodPost, "/api/actions/execute", setTrackerActive(map[string]string{"tracker_slugs": "one", "set_active": "false"}))
 	if rec.Code != http.StatusNoContent {
 		t.Fatalf("disable all = %d %s, want 204", rec.Code, strings.TrimSpace(rec.Body.String()))
 	}
-	rec = e.do(http.MethodPost, "/api/actions/execute", setTrackerActive(map[string]string{"tracker_slug": "one", "set_active": "true"}))
+	rec = e.do(http.MethodPost, "/api/actions/execute", setTrackerActive(map[string]string{"tracker_slugs": "one", "set_active": "true"}))
 	if rec.Code != http.StatusNoContent {
 		t.Fatalf("enable all = %d %s, want 204", rec.Code, strings.TrimSpace(rec.Body.String()))
 	}
@@ -115,13 +116,21 @@ func TestSetTrackerActiveActionRejected(t *testing.T) {
 		payload map[string]string
 		want    []int
 	}{
-		{"tracker slug missing", map[string]string{"set_active": "false"}, []int{http.StatusBadRequest}},
-		{"set_active missing", map[string]string{"tracker_slug": "one"}, []int{http.StatusBadRequest}},
-		{"set_active not a bool", map[string]string{"tracker_slug": "one", "set_active": "maybe"}, []int{http.StatusBadRequest}},
-		{"unknown tracker", map[string]string{"tracker_slug": "missing", "set_active": "false"}, []int{http.StatusNotFound}},
+		// run directly there is no triggering tracker to fall back on
+		{"tracker slugs missing", map[string]string{"set_active": "false"}, []int{http.StatusBadRequest}},
+		{"old tracker_slug field", map[string]string{"tracker_slug": "one", "set_active": "false"}, []int{http.StatusBadRequest}},
+		{"tracker_slug alongside tracker_slugs", map[string]string{"tracker_slugs": "one", "tracker_slug": "one", "set_active": "false"}, []int{http.StatusBadRequest}},
+		{"empty tracker list", map[string]string{"tracker_slugs": "", "set_active": "false"}, []int{http.StatusBadRequest}},
+		{"empty item in tracker list", map[string]string{"tracker_slugs": "one,,two", "set_active": "false"}, []int{http.StatusBadRequest}},
+		{"set_active missing", map[string]string{"tracker_slugs": "one"}, []int{http.StatusBadRequest}},
+		{"set_active not a bool", map[string]string{"tracker_slugs": "one", "set_active": "maybe"}, []int{http.StatusBadRequest}},
+		{"unknown tracker", map[string]string{"tracker_slugs": "missing", "set_active": "false"}, []int{http.StatusNotFound}},
+		// one bad tracker in the list stops the whole action, so the good ones don't change either
+		{"unknown tracker in list", map[string]string{"tracker_slugs": "one,missing", "set_active": "false"}, []int{http.StatusNotFound}},
 		// another casing names no tracker, as with every other slug
-		{"slug in another case", map[string]string{"tracker_slug": "ONE", "set_active": "false"}, []int{http.StatusNotFound}},
-		{"tracker with no linked indexers", map[string]string{"tracker_slug": "three", "set_active": "false"}, []int{http.StatusBadRequest, http.StatusConflict}},
+		{"slug in another case", map[string]string{"tracker_slugs": "ONE", "set_active": "false"}, []int{http.StatusNotFound}},
+		{"tracker with no linked indexers", map[string]string{"tracker_slugs": "three", "set_active": "false"}, []int{http.StatusBadRequest, http.StatusConflict}},
+		{"one tracker in list with no linked indexers", map[string]string{"tracker_slugs": "one,three", "set_active": "false"}, []int{http.StatusBadRequest, http.StatusConflict}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -148,14 +157,15 @@ func prowlarrAutomation(payload map[string]string, trackerSlugs ...string) map[s
 }
 
 // An automation can switch a tracker's indexers, either the tracker that met the
-// conditions (no tracker_slug, filled in when it runs) or a named one.
+// conditions (no tracker_slugs, filled in when it runs) or named ones.
 func TestSetTrackerActiveAutomationSaves(t *testing.T) {
 	cases := []struct {
 		name    string
 		payload map[string]string
 	}{
 		{"triggering tracker", map[string]string{"set_active": "false"}},
-		{"named tracker", map[string]string{"tracker_slug": "two", "set_active": "false"}},
+		{"named tracker", map[string]string{"tracker_slugs": "two", "set_active": "false"}},
+		{"several named trackers", map[string]string{"tracker_slugs": "one,two", "set_active": "false"}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -176,8 +186,11 @@ func TestSetTrackerActiveAutomationRejected(t *testing.T) {
 		name    string
 		payload map[string]string
 	}{
-		{"set_active missing", map[string]string{"tracker_slug": "one"}},
+		{"set_active missing", map[string]string{"tracker_slugs": "one"}},
 		{"set_active not a bool", map[string]string{"set_active": "maybe"}},
+		{"old tracker_slug field", map[string]string{"tracker_slug": "two", "set_active": "false"}},
+		{"empty tracker list", map[string]string{"tracker_slugs": "", "set_active": "false"}},
+		{"unknown tracker in list", map[string]string{"tracker_slugs": "two,missing", "set_active": "false"}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -193,8 +206,8 @@ func TestSetTrackerActiveAutomationRejected(t *testing.T) {
 	}
 }
 
-// Running a triggering-tracker automation switches that tracker's indexers; a named
-// tracker's action switches the named tracker's, whichever tracker ran it.
+// Running a triggering-tracker automation switches that tracker's indexers; an action
+// naming trackers switches every named tracker's, in one request, whichever tracker ran it.
 func TestSetTrackerActiveAutomationRuns(t *testing.T) {
 	cases := []struct {
 		name    string
@@ -202,7 +215,8 @@ func TestSetTrackerActiveAutomationRuns(t *testing.T) {
 		wantIDs []int64
 	}{
 		{"triggering tracker", map[string]string{"set_active": "false"}, []int64{1, 2}},
-		{"named tracker", map[string]string{"tracker_slug": "two", "set_active": "false"}, []int64{9}},
+		{"named tracker", map[string]string{"tracker_slugs": "two", "set_active": "false"}, []int64{9}},
+		{"several named trackers", map[string]string{"tracker_slugs": "one,two", "set_active": "false"}, []int64{1, 2, 9}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -218,6 +232,67 @@ func TestSetTrackerActiveAutomationRuns(t *testing.T) {
 				t.Fatalf("prowlarr received %d bulk requests, want 1: %+v", len(calls), calls)
 			}
 			assertBulk(t, calls[0], c.wantIDs, false)
+		})
+	}
+}
+
+// set_indexer_active and set_sync_profile change every indexer in indexer_ids, in one
+// request to Prowlarr.
+func TestIndexerActionsChangeEveryListedIndexer(t *testing.T) {
+	e := newTestEnv(t)
+	f := setupProwlarr(t, e)
+
+	rec := e.do(http.MethodPost, "/api/actions/execute", actionBody("prowlarr", "set_indexer_active", map[string]string{"indexer_ids": "5,6,7", "set_active": "false"}))
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("set_indexer_active = %d %s, want 204", rec.Code, strings.TrimSpace(rec.Body.String()))
+	}
+	rec = e.do(http.MethodPost, "/api/actions/execute", actionBody("prowlarr", "set_sync_profile", map[string]string{"indexer_ids": "5,6", "sync_profile_id": "2"}))
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("set_sync_profile = %d %s, want 204", rec.Code, strings.TrimSpace(rec.Body.String()))
+	}
+
+	calls := f.received()
+	if len(calls) != 2 {
+		t.Fatalf("prowlarr received %d bulk requests, want 2: %+v", len(calls), calls)
+	}
+	assertBulk(t, calls[0], []int64{5, 6, 7}, false)
+	if got := slices.Sorted(slices.Values(calls[1].IDs)); !slices.Equal(got, []int64{5, 6}) {
+		t.Errorf("sync profile ids = %v, want [5 6]", calls[1].IDs)
+	}
+	if calls[1].AppProfileID == nil || *calls[1].AppProfileID != 2 {
+		t.Errorf("sync profile = %v, want 2", calls[1].AppProfileID)
+	}
+}
+
+// An indexer action without a usable indexer_ids list is a 400, and Prowlarr is never
+// asked to change anything.
+func TestIndexerActionsRejected(t *testing.T) {
+	cases := []struct {
+		name    string
+		target  string
+		payload map[string]string
+	}{
+		{"indexer_ids missing", "set_indexer_active", map[string]string{"set_active": "true"}},
+		{"old tracker_prowlarr_id field", "set_indexer_active", map[string]string{"tracker_prowlarr_id": "5", "set_active": "true"}},
+		{"tracker_prowlarr_id alongside indexer_ids", "set_indexer_active", map[string]string{"indexer_ids": "5", "tracker_prowlarr_id": "5", "set_active": "true"}},
+		{"empty list", "set_indexer_active", map[string]string{"indexer_ids": "", "set_active": "true"}},
+		{"empty item", "set_indexer_active", map[string]string{"indexer_ids": "5,,6", "set_active": "true"}},
+		{"id not a number", "set_indexer_active", map[string]string{"indexer_ids": "5,x", "set_active": "true"}},
+		{"sync profile: indexer_ids missing", "set_sync_profile", map[string]string{"sync_profile_id": "2"}},
+		{"sync profile: old tracker_prowlarr_id field", "set_sync_profile", map[string]string{"tracker_prowlarr_id": "5", "sync_profile_id": "2"}},
+		{"sync profile: id not a number", "set_sync_profile", map[string]string{"indexer_ids": "x", "sync_profile_id": "2"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			e := newTestEnv(t)
+			f := setupProwlarr(t, e)
+			rec := e.do(http.MethodPost, "/api/actions/execute", actionBody("prowlarr", c.target, c.payload))
+			if rec.Code != http.StatusBadRequest {
+				t.Errorf("status = %d %s, want 400", rec.Code, strings.TrimSpace(rec.Body.String()))
+			}
+			if calls := f.received(); len(calls) != 0 {
+				t.Errorf("prowlarr received %+v, want nothing", calls)
+			}
 		})
 	}
 }

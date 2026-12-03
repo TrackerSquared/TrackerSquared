@@ -28,7 +28,7 @@ import { inputClass } from "../../components/ui/formStyles"
 import { TrackerAvatar } from "../../components/ui/TrackerAvatar"
 import { TrackerMultiSelect } from "../../components/common/TrackerMultiSelect"
 import { DRAWER_BODY_CLASS, DRAWER_FOOTER_CLASS } from "../../components/common/drawerStyles"
-import { actionProblem } from "./automationSummary"
+import { actionProblem, upgradeProwlarrPayload } from "./automationSummary"
 
 const DRAFT_KEY = storageKey("automations", "draft")
 
@@ -185,7 +185,7 @@ export function AutomationEditor({
 
     const [actions, setActions] = useState<AutomationAction[]>(() => {
         if (automation?.actions && automation.actions.length > 0) {
-            return JSON.parse(JSON.stringify(automation.actions))
+            return (JSON.parse(JSON.stringify(automation.actions)) as AutomationAction[]).map(upgradeProwlarrPayload)
         }
         return [
             {
@@ -246,7 +246,7 @@ export function AutomationEditor({
             if (d.isRepeating !== undefined) setIsRepeating(d.isRepeating)
             if (d.cooldownSeconds !== undefined) setCooldownSeconds(d.cooldownSeconds)
             if (d.trigger) setTrigger(d.trigger)
-            if (d.actions && d.actions.length > 0) setActions(d.actions)
+            if (d.actions && d.actions.length > 0) setActions(d.actions.map(upgradeProwlarrPayload))
             if (Array.isArray(d.trackerSlugs) && d.trackerSlugs.length > 0 && !lockTrackerSelection) {
                 setSelectedTrackerSlugs(new Set(d.trackerSlugs))
             }
@@ -346,51 +346,6 @@ export function AutomationEditor({
             return
         }
 
-        // Expand multi-target actions for backend compatibility
-        const finalActions: AutomationAction[] = []
-        for (const act of actions) {
-            if (act.action_type === "prowlarr" && act.action_target === "set_tracker_active" && act.action_payload?.tracker_slugs) {
-                const ids = act.action_payload.tracker_slugs.split(",").filter(Boolean)
-                if (ids.length > 1) {
-                    for (const tid of ids) {
-                        finalActions.push({
-                            action_type: "prowlarr",
-                            action_target: "set_tracker_active",
-                            action_payload: {
-                                tracker_slug: tid,
-                                set_active: act.action_payload.set_active || "false",
-                            },
-                        })
-                    }
-                    continue
-                }
-            }
-
-            if (act.action_type === "prowlarr" && act.action_payload?.indexer_ids) {
-                const idxs = act.action_payload.indexer_ids.split(",").filter(Boolean)
-                if (idxs.length > 1) {
-                    for (const idx of idxs) {
-                        const payload: Record<string, string> = {
-                            tracker_prowlarr_id: idx,
-                        }
-                        if (act.action_target === "set_sync_profile") {
-                            payload.sync_profile_id = act.action_payload.sync_profile_id || "1"
-                        } else {
-                            payload.set_active = act.action_payload.set_active || "false"
-                        }
-                        finalActions.push({
-                            action_type: "prowlarr",
-                            action_target: act.action_target,
-                            action_payload: payload,
-                        })
-                    }
-                    continue
-                }
-            }
-
-            finalActions.push(act)
-        }
-
         // Target Trackers: if tracker action is active, lock to that single tracker
         const finalTrackerSlugs = isTrackerActionActive && trackerActionTrackerSlug
             ? [trackerActionTrackerSlug]
@@ -414,7 +369,7 @@ export function AutomationEditor({
                 is_enabled: isEnabled,
                 cooldown_seconds: isTimer ? 0 : cooldownSeconds,
                 trigger: finalTrigger,
-                actions: finalActions,
+                actions,
                 tracker_slugs: finalTrackerSlugs,
             })
             if (!automation) {

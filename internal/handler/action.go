@@ -44,6 +44,10 @@ func (h *actionHandler) performAction(w http.ResponseWriter, r *http.Request) {
 	err := h.actionDispatcher.Validate(r.Context(), &action)
 	if err != nil {
 		slog.Debug("bad action request", "error", err)
+		if errors.Is(err, domain.ErrNotFound) {
+			http.Error(w, err.Error(), http.StatusNotFound)
+			return
+		}
 		http.Error(w, "bad action", http.StatusBadRequest)
 		return
 	}

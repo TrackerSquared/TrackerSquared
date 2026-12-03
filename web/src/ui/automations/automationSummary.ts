@@ -41,9 +41,26 @@ export function prowlarrScope(action: AutomationAction): ProwlarrScope {
   if (action.action_target === "set_indexer_active" || action.action_target === "set_sync_profile") {
     return "specific_indexers";
   }
-  const payload = action.action_payload ?? {};
-  if ("tracker_slugs" in payload || payload.tracker_slug) return "specific_trackers";
+  if ("tracker_slugs" in (action.action_payload ?? {})) return "specific_trackers";
   return "triggering_tracker";
+}
+
+// Moves a Prowlarr action saved before the list fields onto them: a single
+// tracker_slug becomes tracker_slugs, and tracker_prowlarr_id becomes
+// indexer_ids. The server now refuses the old fields, so an automation saved
+// with them couldn't be saved again otherwise.
+export function upgradeProwlarrPayload(action: AutomationAction): AutomationAction {
+  if (action.action_type !== "prowlarr") return action;
+  const payload = { ...(action.action_payload ?? {}) };
+  if (action.action_target === "set_tracker_active" && "tracker_slug" in payload) {
+    if (!("tracker_slugs" in payload)) payload.tracker_slugs = payload.tracker_slug;
+    delete payload.tracker_slug;
+  }
+  if ("tracker_prowlarr_id" in payload) {
+    if (!("indexer_ids" in payload)) payload.indexer_ids = payload.tracker_prowlarr_id;
+    delete payload.tracker_prowlarr_id;
+  }
+  return { ...action, action_payload: payload };
 }
 
 // The first action that can't be saved as it stands, as a message for the
@@ -54,10 +71,10 @@ export function actionProblem(actions: AutomationAction[]): string | null {
     const payload = action.action_payload ?? {};
     if (action.action_type === "prowlarr") {
       const scope = prowlarrScope(action);
-      if (scope === "specific_trackers" && splitIds(payload.tracker_slugs ?? payload.tracker_slug).length === 0) {
+      if (scope === "specific_trackers" && splitIds(payload.tracker_slugs).length === 0) {
         return `Action ${n}: add at least one tracker.`;
       }
-      if (scope === "specific_indexers" && splitIds(payload.indexer_ids ?? payload.tracker_prowlarr_id).length === 0) {
+      if (scope === "specific_indexers" && splitIds(payload.indexer_ids).length === 0) {
         return `Action ${n}: add at least one indexer.`;
       }
     }

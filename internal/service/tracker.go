@@ -3,6 +3,8 @@ package service
 import (
 	"context"
 	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
@@ -147,12 +149,29 @@ func (s *TrackerService) removeAutomationActionsFor(ctx context.Context, slug st
 	}
 	for _, automation := range automations {
 		kept := domain.Actions{}
+		changed := false
 		for _, action := range automation.Actions {
-			if action.Payload["tracker_slug"] != slug {
-				kept = append(kept, action)
+			if raw, ok := action.Payload["tracker_slugs"]; ok {
+				slugs := strings.Split(raw, ",")
+				remaining := slices.DeleteFunc(slices.Clone(slugs), func(s string) bool { return s == slug })
+				if len(remaining) == len(slugs) {
+					kept = append(kept, action)
+					continue
+				}
+				changed = true
+				if len(remaining) > 0 {
+					action.Payload["tracker_slugs"] = strings.Join(remaining, ",")
+					kept = append(kept, action)
+				}
+				continue
 			}
+			if action.Payload["tracker_slug"] == slug {
+				changed = true
+				continue
+			}
+			kept = append(kept, action)
 		}
-		if len(kept) == len(automation.Actions) {
+		if !changed {
 			continue
 		}
 		automation.Actions = kept

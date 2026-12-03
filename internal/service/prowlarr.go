@@ -43,8 +43,7 @@ func (s *ProwlarrService) Execute(ctx context.Context, action *domain.Action) er
 
 	switch action.Target {
 	case domain.SetIndexerActive:
-		trackerProwlarrIDStr := action.Payload["tracker_prowlarr_id"]
-		trackerProwlarrID, err := strconv.ParseInt(trackerProwlarrIDStr, 10, 64)
+		indexerIDs, err := parseIndexerIDs(action.Payload)
 		if err != nil {
 			return err
 		}
@@ -53,14 +52,13 @@ func (s *ProwlarrService) Execute(ctx context.Context, action *domain.Action) er
 			return err
 		}
 		reqBody := prowlarr.BulkRequestBody{
-			IDs:    []int64{trackerProwlarrID},
+			IDs:    indexerIDs,
 			Enable: &isActive,
 		}
 
 		return s.prowlarr.SendBulkRequest(ctx, reqBody)
 	case domain.SetSyncProfile:
-		trackerProwlarrIDStr := action.Payload["tracker_prowlarr_id"]
-		trackerProwlarrID, err := strconv.ParseInt(trackerProwlarrIDStr, 10, 64)
+		indexerIDs, err := parseIndexerIDs(action.Payload)
 		if err != nil {
 			return err
 		}
@@ -70,33 +68,36 @@ func (s *ProwlarrService) Execute(ctx context.Context, action *domain.Action) er
 			return err
 		}
 		reqBody := prowlarr.BulkRequestBody{
-			IDs:          []int64{trackerProwlarrID},
+			IDs:          indexerIDs,
 			AppProfileID: &syncProfileID,
 		}
 
 		return s.prowlarr.SendBulkRequest(ctx, reqBody)
 	case domain.SetTrackerActive:
-		slug, ok := action.Payload["tracker_slug"]
-		if !ok {
-			return fmt.Errorf("missing tracker slug: %w", domain.ErrBadAction)
-		}
-		_, err := s.trackerFinder.GetTracker(ctx, slug)
+		slugs, err := trackersToSwitch(action.Payload)
 		if err != nil {
 			return err
 		}
-		indexers, err := s.GetTrackerIndexers(ctx, slug)
-		if err != nil {
-			return err
-		}
-		if len(indexers.ProwlarrIDs) < 1 {
-			return fmt.Errorf("tracker has no linked prowlarr indexers: %w", domain.ErrBadRequest)
+		var indexerIDs []int64
+		for _, slug := range slugs {
+			if _, err := s.trackerFinder.GetTracker(ctx, slug); err != nil {
+				return err
+			}
+			indexers, err := s.GetTrackerIndexers(ctx, slug)
+			if err != nil {
+				return err
+			}
+			if len(indexers.ProwlarrIDs) < 1 {
+				return fmt.Errorf("tracker %s has no linked prowlarr indexers: %w", slug, domain.ErrBadRequest)
+			}
+			indexerIDs = append(indexerIDs, indexers.ProwlarrIDs...)
 		}
 		isActive, err := strconv.ParseBool(action.Payload["set_active"])
 		if err != nil {
 			return err
 		}
 		reqBody := prowlarr.BulkRequestBody{
-			IDs:    indexers.ProwlarrIDs,
+			IDs:    indexerIDs,
 			Enable: &isActive,
 		}
 		return s.prowlarr.SendBulkRequest(ctx, reqBody)
@@ -111,6 +112,9 @@ func (s *ProwlarrService) Validate(ctx context.Context, action *domain.Action) e
 	}
 	switch action.Target {
 	case domain.SetIndexerActive:
+		if _, err := parseIndexerIDs(action.Payload); err != nil {
+			return err
+		}
 		active, ok := action.Payload["set_active"]
 		if !ok {
 			return fmt.Errorf("missing field: %w", domain.ErrBadAction)
@@ -119,9 +123,10 @@ func (s *ProwlarrService) Validate(ctx context.Context, action *domain.Action) e
 			return fmt.Errorf("incorrect active value: %w", domain.ErrBadAction)
 		}
 	case domain.SetSyncProfile:
-		_, ok := action.Payload["tracker_prowlarr_id"]
-		_, ok2 := action.Payload["sync_profile_id"]
-		if !ok || !ok2 {
+		if _, err := parseIndexerIDs(action.Payload); err != nil {
+			return err
+		}
+		if _, ok := action.Payload["sync_profile_id"]; !ok {
 			return fmt.Errorf("missing field: %w", domain.ErrBadAction)
 		}
 	case domain.SetTrackerActive:
@@ -132,22 +137,57 @@ func (s *ProwlarrService) Validate(ctx context.Context, action *domain.Action) e
 		if _, err := strconv.ParseBool(active); err != nil {
 			return fmt.Errorf("incorrect active value: %w", domain.ErrBadAction)
 		}
+		if _, ok := action.Payload["tracker_slug"]; ok {
+			return fmt.Errorf("tracker_slug is replaced by tracker_slugs: %w", domain.ErrBadAction)
+		}
+		raw, ok := action.Payload["tracker_slugs"]
+		if !ok {
+			break
+		}
+		slugs, err := domain.SplitPayloadList(raw)
+		if err != nil {
+			return err
+		}
+		for _, slug := range slugs {
+			if _, err := s.trackerFinder.GetTracker(ctx, slug); err != nil {
+				return err
+			}
+		}
 	default:
 		return domain.ErrBadAction
 	}
 	return nil
 }
 
-func (s *ProwlarrService) GetTrackersIDs(ctx context.Context) ([]*domain.TrackerProwlarrIds, error) {
-	pIDs, err := s.prowlarrRepo.Get(ctx)
+func parseIndexerIDs(payload map[string]string) ([]int64, error) {
+	raw, ok := payload["indexer_ids"]
+	if !ok {
+		return nil, fmt.Errorf("missing field indexer_ids: %w", domain.ErrBadAction)
+	}
+	items, err := domain.SplitPayloadList(raw)
 	if err != nil {
 		return nil, err
 	}
-	trackerProwlarrIDs := []*domain.TrackerProwlarrIds{}
-	for _, pID := range pIDs {
-		trackerProwlarrIDs = append(trackerProwlarrIDs, pID)
+	ids := make([]int64, 0, len(items))
+	for _, item := range items {
+		id, err := strconv.ParseInt(item, 10, 64)
+		if err != nil {
+			return nil, fmt.Errorf("incorrect indexer id %q: %w", item, domain.ErrBadAction)
+		}
+		ids = append(ids, id)
 	}
-	return trackerProwlarrIDs, nil
+	return ids, nil
+}
+
+func trackersToSwitch(payload map[string]string) ([]string, error) {
+	if raw, ok := payload["tracker_slugs"]; ok {
+		return domain.SplitPayloadList(raw)
+	}
+	slug, ok := payload["tracker_slug"]
+	if !ok {
+		return nil, fmt.Errorf("missing field tracker_slugs: %w", domain.ErrBadAction)
+	}
+	return []string{slug}, nil
 }
 
 func (s *ProwlarrService) GetTrackerIndexers(ctx context.Context, trackerSlug string) (*domain.TrackerProwlarrIds, error) {
