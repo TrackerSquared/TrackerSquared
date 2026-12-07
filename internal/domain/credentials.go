@@ -9,8 +9,9 @@ import (
 type Credentials struct {
 	TrackerSlug string
 	Username    string
-	Password    string
 	APIKey      string
+	// TODO: BREAKING remove password and cookies
+	Password    string
 	Cookies     string
 }
 
