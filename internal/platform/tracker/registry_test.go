@@ -132,7 +132,8 @@ func TestMixedCaseSlugRejected(t *testing.T) {
 	})
 }
 
-// FindURL matches on host, ignoring scheme, port, path and case, so a URL
+// FindURL matches on host, ignoring scheme, port, path, case and a leading
+// "www.", so a URL
 // copied from Prowlarr ("https://aither.cc/api/") still finds it.
 func TestFindURL(t *testing.T) {
 	base := t.TempDir()
@@ -150,6 +151,8 @@ func TestFindURL(t *testing.T) {
 		"http://alpha.example",
 		"https://alpha.example:8443",
 		"https://alpha.example/api/torrents?x=1",
+		"https://www.alpha.example/",
+		"https://WWW.Alpha.Example",
 	} {
 		def, found := r.FindURL(u)
 		if !found || def.Slug != "alpha" {
@@ -163,6 +166,8 @@ func TestFindURL(t *testing.T) {
 		"https://sub.alpha.example",
 		"alpha.example", // no scheme, so no host
 		"https://evil.example/alpha.example",
+		"https://www2.alpha.example",
+		"https://wwwalpha.example",
 	} {
 		if def, found := r.FindURL(u); found {
 			t.Errorf("FindURL(%q) found %q, want nothing", u, def.Slug)
@@ -247,6 +252,33 @@ func TestDuplicateHostRejected(t *testing.T) {
 	err = r.Add(&domain.Definition{Slug: "two", Name: "Two", DefaultURLs: []string{"http://shared.example:8080/two"}})
 	if !errors.Is(err, domain.ErrConflict) {
 		t.Errorf("Add(two) = %v, want ErrConflict", err)
+	}
+}
+
+// A definition listing the www. host is found by the bare host, and the
+// reverse, as Prowlarr and the definition may disagree (TorrentLeech does).
+func TestFindURLWWW(t *testing.T) {
+	r, err := NewRegistry(t.TempDir(), t.TempDir())
+	if err != nil {
+		t.Fatalf("NewRegistry: %v", err)
+	}
+	if err := r.Add(&domain.Definition{Slug: "bare", Name: "Bare", DefaultURLs: []string{"https://bare.example"}}); err != nil {
+		t.Fatalf("Add(bare): %v", err)
+	}
+	if err := r.Add(&domain.Definition{Slug: "dub", Name: "Dub", DefaultURLs: []string{"https://www.dub.example"}}); err != nil {
+		t.Fatalf("Add(dub): %v", err)
+	}
+	for u, want := range map[string]string{
+		"https://www.bare.example/": "bare",
+		"https://dub.example/":      "dub",
+	} {
+		if def, found := r.FindURL(u); !found || def.Slug != want {
+			t.Errorf("FindURL(%q) = %v (found %v), want %s", u, def, found, want)
+		}
+	}
+	err = r.Add(&domain.Definition{Slug: "other", Name: "Other", DefaultURLs: []string{"https://www.bare.example"}})
+	if !errors.Is(err, domain.ErrConflict) {
+		t.Errorf("Add(other on www.bare.example) = %v, want ErrConflict", err)
 	}
 }
 
