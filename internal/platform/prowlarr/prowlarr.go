@@ -5,8 +5,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -247,8 +250,39 @@ func checkStatus(resp *http.Response) error {
 	case resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden:
 		return domain.ErrInvalidCredentials
 	case resp.StatusCode >= 400 && resp.StatusCode < 500:
-		return fmt.Errorf("prowlarr rejected the request: %w", domain.ErrBadRequest)
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		reason := redact.URLs(errors.New(refusalReason(resp.StatusCode, body)))
+		return fmt.Errorf("prowlarr rejected the request: %s: %w", reason, domain.ErrBadRequest)
 	default:
 		return fmt.Errorf("%w: status %d", domain.ErrUpstreamUnreachable, resp.StatusCode)
 	}
+}
+
+func refusalReason(status int, body []byte) string {
+	var failures []struct {
+		ErrorMessage string `json:"errorMessage"`
+	}
+	if json.Unmarshal(body, &failures) == nil {
+		var msgs []string
+		for _, f := range failures {
+			if f.ErrorMessage != "" {
+				msgs = append(msgs, f.ErrorMessage)
+			}
+		}
+		if len(msgs) > 0 {
+			return strings.Join(msgs, "; ")
+		}
+	}
+
+	var errObj struct {
+		Message string `json:"message"`
+	}
+	if json.Unmarshal(body, &errObj) == nil && errObj.Message != "" {
+		return errObj.Message
+	}
+
+	if text := strings.TrimSpace(string(body)); text != "" {
+		return text
+	}
+	return fmt.Sprintf("%d %s", status, http.StatusText(status))
 }
