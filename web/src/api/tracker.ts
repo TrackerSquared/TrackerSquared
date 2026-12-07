@@ -194,7 +194,7 @@ export async function deleteTracker(slug: string): Promise<void> {
 
 const credentialFailureMessages: Record<CredentialTestFailureReason, string> = {
     rejected: "The tracker rejected these credentials. Check your key or login details.",
-    invalid: "Enter a password, API key or cookies.",
+    invalid: "Enter an API key.",
     unreachable: "Couldn't reach the tracker. Try again later.",
     not_found: "Tracker not found.",
     error: "Something went wrong with the credentials.",

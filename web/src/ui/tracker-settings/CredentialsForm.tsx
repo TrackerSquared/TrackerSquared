@@ -22,22 +22,23 @@ export interface CredentialsFormHandle {
 interface CredentialsFormProps {
     tracker: Tracker;
     onSaved: () => void;
-    // Reports whether a password, API key or cookies are saved, after loading
-    // and after each save. The wizard uses it for its warnings and summary.
+    // Reports whether a secret is saved, after loading and after each save.
+    // The wizard uses it for its warnings and summary.
     onSavedSecretChange?: (hasSavedSecret: boolean) => void;
     // The drawer puts Test and Save in its own footer instead.
     hideActions?: boolean;
     ref?: Ref<CredentialsFormHandle>;
 }
 
+// Only a username and an API key are asked for: no built-in definition uses a
+// password or cookies (a mam_id cookie is entered as the API key). The server
+// still stores both, and a password or cookies saved before stay in use.
 interface FormState {
     username: string;
-    password: string;
     apiKey: string;
-    cookies: string;
 }
 
-const EMPTY_FORM: FormState = { username: "", password: "", apiKey: "", cookies: "" };
+const EMPTY_FORM: FormState = { username: "", apiKey: "" };
 
 type Feedback = { kind: "success" | "error"; message: string };
 
@@ -73,6 +74,7 @@ export function CredentialsForm({ tracker, onSaved, onSavedSecretChange, hideAct
         if (username) setFormData((prev) => ({ ...prev, username }));
     }
 
+    // A password or cookies saved before the form dropped them still count.
     const hasSavedSecret = Boolean(existing?.password || existing?.api_key || existing?.cookies);
 
     useEffect(() => {
@@ -83,9 +85,7 @@ export function CredentialsForm({ tracker, onSaved, onSavedSecretChange, hideAct
     const buildPayload = (): UpdateCredentialsInput => {
         const payload: UpdateCredentialsInput = {};
         if (formData.username !== (existing?.username ?? "")) payload.username = formData.username;
-        if (formData.password.trim()) payload.password = formData.password.trim();
         if (formData.apiKey.trim()) payload.api_key = formData.apiKey.trim();
-        if (formData.cookies.trim()) payload.cookies = formData.cookies.trim();
         return payload;
     };
     const hasChanges = () => Object.keys(buildPayload()).length > 0;
@@ -189,20 +189,6 @@ export function CredentialsForm({ tracker, onSaved, onSavedSecretChange, hideAct
 
             <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                    <label htmlFor="cred-password" className={LABEL_CLASS}>Password</label>
-                    <ConfiguredBadge masked={existing?.password} />
-                </div>
-                <SecretInput
-                    id="cred-password"
-                    name="password"
-                    value={formData.password}
-                    onChange={handleChange}
-                    placeholder={existing?.password ? "Leave blank to keep the saved password" : "Enter password"}
-                />
-            </div>
-
-            <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
                     <label htmlFor="cred-apiKey" className={LABEL_CLASS}>API Key / Token</label>
                     <ConfiguredBadge masked={existing?.api_key} />
                 </div>
@@ -212,21 +198,6 @@ export function CredentialsForm({ tracker, onSaved, onSavedSecretChange, hideAct
                     value={formData.apiKey}
                     onChange={handleChange}
                     placeholder={existing?.api_key ? "Leave blank to keep the saved key" : "Enter API key or passkey"}
-                    mono
-                />
-            </div>
-
-            <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                    <label htmlFor="cred-cookies" className={LABEL_CLASS}>Cookies / Session String</label>
-                    <ConfiguredBadge masked={existing?.cookies} />
-                </div>
-                <SecretInput
-                    id="cred-cookies"
-                    name="cookies"
-                    value={formData.cookies}
-                    onChange={handleChange}
-                    placeholder={existing?.cookies ? "Leave blank to keep the saved cookies" : "e.g. session=abc123xyz; auth=..."}
                     mono
                 />
             </div>
