@@ -234,7 +234,14 @@ export function prefetchTrackerSections(queryClient: QueryClient, slug: string):
     void queryClient.prefetchQuery(queries.tracker.progression(slug));
     void queryClient.prefetchQuery(queries.tracker.groupEvents(slug));
     void queryClient.prefetchQuery(queries.tracker.targets(slug));
+    // Read from the database, so it's there even without qui: a link left
+    // from before qui was disconnected still shows, so it can be removed.
     void queryClient.prefetchQuery(queries.tracker.qui(slug));
-    void queryClient.prefetchQuery(queries.tracker.prowlarrIndexers(slug));
-    void queryClient.prefetchQuery(queries.prowlarr.syncProfiles());
+    void queryClient.prefetchQuery(queries.qui.configured());
+    // These are read through Prowlarr, so they're only asked for once it's set up.
+    void queryClient.fetchQuery(queries.prowlarr.configured()).then((configured) => {
+        if (!configured) return;
+        void queryClient.prefetchQuery(queries.tracker.prowlarrIndexers(slug));
+        void queryClient.prefetchQuery(queries.prowlarr.syncProfiles());
+    });
 }
