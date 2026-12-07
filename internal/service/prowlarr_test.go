@@ -119,7 +119,7 @@ func fakeProwlarr(t *testing.T, body string) *httptest.Server {
 
 // importCandidates calls GetImportCandidates, turning a panic into a test failure so
 // the rest of the package still runs.
-func (a *testApp) importCandidates() (got []*domain.ImportCandiate, err error) {
+func (a *testApp) importCandidates() (got []*domain.ImportCandidate, err error) {
 	a.t.Helper()
 	defer func() {
 		if r := recover(); r != nil {
@@ -175,7 +175,7 @@ func TestProwlarrImportCandidates(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetImportCandidates: %v", err)
 	}
-	byID := map[int64]*domain.ImportCandiate{}
+	byID := map[int64]*domain.ImportCandidate{}
 	for _, c := range got {
 		byID[c.ProwlarrID] = c
 	}
