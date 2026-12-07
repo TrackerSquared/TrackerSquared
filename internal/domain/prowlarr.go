@@ -13,6 +13,8 @@ type TrackerGetter interface {
 	GetIndexersFromTrackerID(ctx context.Context, indexerIDs []int64) (IndexerWithFailedIDs, error)
 }
 
+// TODO: BREAKING replace indexer and sync profile with camel case
+
 type SyncProfile struct {
 	ID                      int    `json:"id"`
 	Name                    string `json:"name"`

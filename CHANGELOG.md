@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-07
+
 A big focus on the Prowlarr integration, adding new features, improving existing and fixing bugs.
 
 ### Added
@@ -14,11 +16,14 @@ A big focus on the Prowlarr integration, adding new features, improving existing
 
 - Integrations (qui and prowlarr) only show throughout the UI if they have been setup.
 - Prowlarr automations will need setting up again, dropped use of tracker_prowlarr_id.
+- Removed password and cookie fields from tracker credentials since they weren't used by anything on the backend. They are set to be removed completely in v0.5
 
 ### Fixed
 
 - Actions wouldn't execute on all picked prowlarr indexers/trackers
 - Prowlarr handler would overwrite API key if no URL
+- Prowlarr errors passed on so exact reason can be seen
+- Invalid sync profile rejected
 
 ## [0.3.4] - 2026-12-03
 
@@ -181,7 +186,8 @@ A big focus on the Prowlarr integration, adding new features, improving existing
 
 Moved repository to new clean repository.
 
-[Unreleased]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.4...HEAD
+[Unreleased]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.5...HEAD
+[0.3.5]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.1...v0.3.2
