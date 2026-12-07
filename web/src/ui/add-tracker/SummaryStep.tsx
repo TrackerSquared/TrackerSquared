@@ -18,6 +18,8 @@ interface SummaryStepProps {
     // Which optional steps were shown, so only those get a card.
     includesApi: boolean;
     includesUserscript: boolean;
+    includesQui: boolean;
+    includesProwlarr: boolean;
     onEdit: (step: AddTrackerStep) => void;
 }
 
@@ -28,11 +30,12 @@ function sourceItem(sources: Source[], name: Source["source"], label: string): {
 }
 
 // What the wizard set up, at a glance, with a way back to each step.
-export function SummaryStep({ tracker, details, definition, sources, hasCredentials, importedFromProwlarr = false, includesApi, includesUserscript, onEdit }: SummaryStepProps) {
+export function SummaryStep({ tracker, details, definition, sources, hasCredentials, importedFromProwlarr = false, includesApi, includesUserscript, includesQui, includesProwlarr, onEdit }: SummaryStepProps) {
     // Shared with the integration components that edit these, so changes made
     // there show here.
     const qui = useTrackerQui(tracker.slug);
-    const indexersQuery = useQuery(queries.tracker.prowlarrIndexers(tracker.slug));
+    // Read through Prowlarr, so only asked for when it's connected.
+    const indexersQuery = useQuery({ ...queries.tracker.prowlarrIndexers(tracker.slug), enabled: includesProwlarr });
     const quiGroup = qui.isLoading ? null : qui.quiTracker?.group_name ?? "";
     const indexerCount = indexersQuery.data?.indexers.length ?? null;
 
@@ -57,8 +60,8 @@ export function SummaryStep({ tracker, details, definition, sources, hasCredenti
                             </span>
                             {importedFromProwlarr && (
                                 <>
-                                    <span aria-hidden>·</span>
-                                    <span>Imported from Prowlarr</span>
+                                        <span aria-hidden>·</span>
+                                        <span>Imported from Prowlarr</span>
                                 </>
                             )}
                         </div>
@@ -88,27 +91,35 @@ export function SummaryStep({ tracker, details, definition, sources, hasCredenti
                         <SummaryItem state={userscript.state}>{userscript.text}</SummaryItem>
                     </SummaryCard>
                 )}
-                <SummaryCard title="Integrations" onEdit={() => onEdit("integrations")}>
-                    <SummaryItem state={qui.error ? "warn" : quiGroup ? "done" : quiSync.state === "done" ? "warn" : "off"}>
-                        {qui.error
-                            ? "Couldn't check qui"
-                            : quiGroup === null
-                            ? "Checking qui…"
-                            : quiGroup
-                            ? `qui linked (${quiGroup})`
-                            : "qui not linked"}
-                    </SummaryItem>
-                    <SummaryItem state={quiSync.state}>{quiSync.text}</SummaryItem>
-                    <SummaryItem state={indexersQuery.error ? "warn" : indexerCount ? "done" : "off"}>
-                        {indexersQuery.error
-                            ? "Couldn't check Prowlarr"
-                            : indexerCount === null
-                            ? "Checking Prowlarr…"
-                            : indexerCount > 0
-                            ? `${indexerCount} Prowlarr indexer${indexerCount === 1 ? "" : "s"}`
-                            : "No Prowlarr indexers"}
-                    </SummaryItem>
-                </SummaryCard>
+                {(includesQui || includesProwlarr) && (
+                    <SummaryCard title="Integrations" onEdit={() => onEdit("integrations")}>
+                        {includesQui && (
+                            <>
+                            <SummaryItem state={qui.error ? "warn" : quiGroup ? "done" : quiSync.state === "done" ? "warn" : "off"}>
+                                {qui.error
+                                    ? "Couldn't check qui"
+                                    : quiGroup === null
+                                    ? "Checking qui…"
+                                    : quiGroup
+                                    ? `qui linked (${quiGroup})`
+                                    : "qui not linked"}
+                            </SummaryItem>
+                            <SummaryItem state={quiSync.state}>{quiSync.text}</SummaryItem>
+                            </>
+                        )}
+                        {includesProwlarr && (
+                            <SummaryItem state={indexersQuery.error ? "warn" : indexerCount ? "done" : "off"}>
+                                {indexersQuery.error
+                                    ? "Couldn't check Prowlarr"
+                                    : indexerCount === null
+                                    ? "Checking Prowlarr…"
+                                    : indexerCount > 0
+                                    ? `${indexerCount} Prowlarr indexer${indexerCount === 1 ? "" : "s"}`
+                                    : "No Prowlarr indexers"}
+                            </SummaryItem>
+                        )}
+                    </SummaryCard>
+                )}
             </div>
 
         </div>
