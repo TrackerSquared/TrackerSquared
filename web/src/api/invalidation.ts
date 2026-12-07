@@ -48,6 +48,11 @@ export function trackerAdded(): Promise<void> {
     return key(queryKeys.trackers.all);
 }
 
+/** A tracker was imported from Prowlarr: it was added and its indexers linked. */
+export function trackerImported(): Promise<void> {
+    return all(trackerAdded(), prowlarrIndexersChanged());
+}
+
 /** A tracker's own settings changed: everything about it, and fleet views that show it. */
 export function trackerChanged(slug: string): Promise<void> {
     return all(
@@ -139,7 +144,11 @@ export function groupEventsChanged(): Promise<void> {
 
 /** Indexer links, or an indexer's state in Prowlarr, changed. */
 export function prowlarrIndexersChanged(): Promise<void> {
-    return all(key(queryKeys.prowlarr.allIndexers()), trackerQueries(["prowlarr_indexers"], "all"));
+    return all(
+        key(queryKeys.prowlarr.allIndexers()),
+        key(queryKeys.prowlarr.importCandidates()),
+        trackerQueries(["prowlarr_indexers"], "all"),
+    );
 }
 
 /** The Prowlarr connection changed, so everything read through it may have too. */

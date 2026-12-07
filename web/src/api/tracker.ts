@@ -6,7 +6,7 @@ import { normalizeQueryRange } from "../utils/ranges"
 
 const api = apiClient;
 
-function parseTracker(dto: TrackerDTO): Tracker {
+export function parseTracker(dto: TrackerDTO): Tracker {
     return {
         ...dto,
         join_date: dto.join_date ? new Date(dto.join_date) : null,

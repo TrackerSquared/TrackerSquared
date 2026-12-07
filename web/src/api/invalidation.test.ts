@@ -37,6 +37,7 @@ const KEYS: Record<string, QueryKey> = {
     settings: k.settings.general(),
     prowlarrStatus: k.prowlarr.status(),
     prowlarrIndexers: k.prowlarr.allIndexers(),
+    prowlarrCandidates: k.prowlarr.importCandidates(),
     quiStatus: k.qui.status(),
     pathways: k.pathways.status(),
     apiKeys: k.auth.keys(),
@@ -177,12 +178,17 @@ describe("invalidation", () => {
 
     it("prowlarrIndexersChanged refreshes every indexer list", async () => {
         await invalidation.prowlarrIndexersChanged();
-        assert.deepEqual(stale(), sorted(["prowlarrIndexers", "t1Indexers", "t10Indexers"]));
+        assert.deepEqual(stale(), sorted(["prowlarrIndexers", "prowlarrCandidates", "t1Indexers", "t10Indexers"]));
+    });
+
+    it("trackerImported refreshes the trackers list and every indexer list", async () => {
+        await invalidation.trackerImported();
+        assert.deepEqual(stale(), sorted(["trackersList", "withStats", "prowlarrIndexers", "prowlarrCandidates", "t1Indexers", "t10Indexers"]));
     });
 
     it("prowlarrSettingsChanged refreshes everything read through Prowlarr", async () => {
         await invalidation.prowlarrSettingsChanged();
-        assert.deepEqual(stale(), sorted(["prowlarrStatus", "prowlarrIndexers", "t1Indexers", "t10Indexers"]));
+        assert.deepEqual(stale(), sorted(["prowlarrStatus", "prowlarrIndexers", "prowlarrCandidates", "t1Indexers", "t10Indexers"]));
     });
 
     it("quiSettingsChanged refreshes everything read through qui", async () => {

@@ -1,6 +1,8 @@
 import apiClient, { isAxiosError } from "./client"
-import { prowlarrIndexersChanged, prowlarrSettingsChanged } from "./invalidation"
-import type { ProwlarrIndexer, ProwlarrSyncProfile, ProwlarrActionPayload, ProwlarrCredentials, TrackerIndexers } from "../types/prowlarr"
+import { prowlarrIndexersChanged, prowlarrSettingsChanged, trackerImported } from "./invalidation"
+import { parseTracker } from "./tracker"
+import type { ProwlarrIndexer, ProwlarrSyncProfile, ProwlarrActionPayload, ProwlarrCredentials, TrackerIndexers, ImportCandidate, ImportRequest, CredentialStatus } from "../types/prowlarr"
+import type { Tracker, TrackerDTO } from "../types/tracker"
 
 const api = apiClient
 
@@ -131,6 +133,36 @@ export async function deleteProwlarrCredentials(): Promise<void> {
         prowlarrSettingsChanged();
     } catch (err) {
         console.error("Failed to delete Prowlarr credentials", err)
+        throw err
+    }
+}
+
+// Every Prowlarr indexer, with the definition each one matched (if any).
+export async function getImportCandidates(): Promise<ImportCandidate[]> {
+    try {
+        const { data } = await api.get<ImportCandidate[]>("/prowlarr/import")
+        return Array.isArray(data) ? data : []
+    } catch (err) {
+        console.error("Failed to fetch Prowlarr import candidates", err)
+        throw err
+    }
+}
+
+export interface ImportResult {
+    tracker: Tracker
+    credential_status: CredentialStatus
+}
+
+// Creates one tracker (inactive) from the chosen indexers and links them. Its
+// credentials are copied from Prowlarr where it can; credential_status says how
+// that went. importErrorMessage (prowlarrImport.ts) words the failures.
+export async function importTracker(request: ImportRequest): Promise<ImportResult> {
+    try {
+        const { data } = await api.post<{ tracker: TrackerDTO; credential_status: CredentialStatus }>("/prowlarr/import", request)
+        trackerImported()
+        return { tracker: parseTracker(data.tracker), credential_status: data.credential_status }
+    } catch (err) {
+        console.error("Failed to import tracker from Prowlarr", request, err)
         throw err
     }
 }

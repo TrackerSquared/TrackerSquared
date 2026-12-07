@@ -152,6 +152,7 @@ export const queryKeys = {
         configured: () => ["prowlarr", "configured"] as const,
         syncProfiles: () => ["prowlarr", "sync_profiles"] as const,
         allIndexers: () => ["prowlarr", "all_indexers"] as const,
+        importCandidates: () => ["prowlarr", "import_candidates"] as const,
     },
 
     qui: {

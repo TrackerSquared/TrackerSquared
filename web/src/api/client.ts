@@ -15,7 +15,7 @@ export const apiClient = axios.create({
 
 // The server replies with JSON ({error} or {message}) from some handlers and
 // plain text from http.Error in others, so read both.
-function messageFromBody(data: unknown): string | undefined {
+export function messageFromBody(data: unknown): string | undefined {
     if (typeof data === "string") return data.trim() || undefined;
     if (data && typeof data === "object") {
         const body = data as { error?: string; message?: string };
