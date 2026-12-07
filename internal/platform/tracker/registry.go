@@ -92,7 +92,7 @@ func urlKey(raw string) (key string, ok bool) {
 	if err != nil || u.Hostname() == "" {
 		return "", false
 	}
-	return strings.ToLower(u.Hostname()), true
+	return strings.TrimPrefix(strings.ToLower(u.Hostname()), "www."), true
 }
 
 func (r *Registry) checkURLs(def *domain.Definition) error {
