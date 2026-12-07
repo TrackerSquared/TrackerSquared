@@ -98,7 +98,11 @@ type CredentialRepository interface {
 type CredentialStatus string
 
 const (
-	MissingCreds  CredentialStatus = "missing"
-	RejectedCreds CredentialStatus = "rejected"
-	SavedCreds    CredentialStatus = "saved"
+	SavedCreds       CredentialStatus = "saved"
+	MissingCreds     CredentialStatus = "missing"
+	NotNeededCreds   CredentialStatus = "not_needed"
+	RejectedCreds    CredentialStatus = "rejected"
+	UnreachableCreds CredentialStatus = "unreachable"
+	UnexpectedCreds  CredentialStatus = "unexpected"
+	FailedCreds      CredentialStatus = "failed"
 )

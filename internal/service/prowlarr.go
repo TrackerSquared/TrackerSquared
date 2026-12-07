@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strconv"
 
@@ -319,7 +320,7 @@ func (s *ProwlarrService) ImportIndexer(ctx context.Context, slug string, prowla
 		Slug:     slug,
 		Name:     mainDef.Name,
 		URL:      baseURL,
-		IsActive: true,
+		IsActive: false,
 	}
 
 	err = s.transactor.WithinTx(ctx, func(ctx context.Context) error {
@@ -338,22 +339,37 @@ func (s *ProwlarrService) ImportIndexer(ctx context.Context, slug string, prowla
 		return nil, "", err
 	}
 
-	credsStatus := domain.MissingCreds
-	if creds.APIKey != "" {
-		updateCreds := domain.UpdateCredsParams{}
-		updateCreds.APIKey = &creds.APIKey
-		if creds.Username != "" {
-			updateCreds.Username = &creds.Username
-		}
-		err = s.creds.UpdateCredentials(ctx, slug, updateCreds)
-		if err != nil {
-			credsStatus = domain.RejectedCreds
-		} else {
-			credsStatus = domain.SavedCreds
-		}
+	return &tracker, s.importCredentials(ctx, &mainDef, creds), nil
+}
+
+func (s *ProwlarrService) importCredentials(ctx context.Context, def *domain.Definition, creds domain.Credentials) domain.CredentialStatus {
+	if len(def.GetSteps()) == 0 {
+		return domain.NotNeededCreds
+	}
+	if creds.APIKey == "" {
+		return domain.MissingCreds
 	}
 
-	return &tracker, credsStatus, nil
+	params := domain.UpdateCredsParams{APIKey: &creds.APIKey}
+	if creds.Username != "" {
+		params.Username = &creds.Username
+	}
+	err := s.creds.UpdateCredentials(ctx, def.Slug, params)
+	if err == nil {
+		return domain.SavedCreds
+	}
+
+	slog.Warn("prowlarr import: credentials not saved", "tracker_slug", def.Slug, "error", err)
+	switch {
+	case errors.Is(err, domain.ErrInvalidCredentials):
+		return domain.RejectedCreds
+	case errors.Is(err, domain.ErrUpstreamUnreachable):
+		return domain.UnreachableCreds
+	case errors.Is(err, domain.ErrResponseNotMatching):
+		return domain.UnexpectedCreds
+	default:
+		return domain.FailedCreds
+	}
 }
 
 func (s *ProwlarrService) FetchSyncProfiles(ctx context.Context) ([]domain.SyncProfile, error) {

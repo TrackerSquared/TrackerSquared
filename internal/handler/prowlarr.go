@@ -186,7 +186,16 @@ func (h *prowlarrHandler) removeTracker(w http.ResponseWriter, r *http.Request) 
 func (h *prowlarrHandler) getImportCandidates(w http.ResponseWriter, r *http.Request) {
 	candidates, err := h.prowlarrService.GetImportCandidates(r.Context())
 	if err != nil {
-		httpError(w, http.StatusInternalServerError)
+		switch {
+		case errors.Is(err, domain.ErrNotConfigured):
+			http.Error(w, "prowlarr not configured", http.StatusBadRequest)
+		case errors.Is(err, domain.ErrInvalidCredentials):
+			http.Error(w, "prowlarr rejected the api key", http.StatusForbidden)
+		case errors.Is(err, domain.ErrUpstreamUnreachable):
+			http.Error(w, "could not reach prowlarr", http.StatusBadGateway)
+		default:
+			serverError(w, r, "failed to get import candidates", err)
+		}
 		return
 	}
 	sendJSON(w, http.StatusOK, candidates)
@@ -198,6 +207,7 @@ func (h *prowlarrHandler) importIndexer(w http.ResponseWriter, r *http.Request) 
 		ProwlarrIDs []int64 `json:"prowlarr_ids"`
 	}
 	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
 	if err := dec.Decode(&importRequest); err != nil {
 		http.Error(w, "bad request body", http.StatusBadRequest)
 		return
@@ -214,7 +224,24 @@ func (h *prowlarrHandler) importIndexer(w http.ResponseWriter, r *http.Request) 
 
 	tracker, credStatus, err := h.prowlarrService.ImportIndexer(r.Context(), importRequest.Slug, importRequest.ProwlarrIDs)
 	if err != nil {
-		httpError(w, http.StatusInternalServerError)
+		switch {
+		case errors.Is(err, domain.ErrNotFound):
+			http.Error(w, err.Error(), http.StatusNotFound)
+		case errors.Is(err, domain.ErrConstraintConflict):
+			http.Error(w, "a tracker with this URL already exists", http.StatusConflict)
+		case errors.Is(err, domain.ErrConflict):
+			http.Error(w, "tracker or indexer link already exists", http.StatusConflict)
+		case errors.Is(err, domain.ErrBadRequest):
+			http.Error(w, err.Error(), http.StatusBadRequest)
+		case errors.Is(err, domain.ErrNotConfigured):
+			http.Error(w, "prowlarr not configured", http.StatusBadRequest)
+		case errors.Is(err, domain.ErrInvalidCredentials):
+			http.Error(w, "prowlarr rejected the api key", http.StatusForbidden)
+		case errors.Is(err, domain.ErrUpstreamUnreachable):
+			http.Error(w, "could not reach prowlarr", http.StatusBadGateway)
+		default:
+			serverError(w, r, "failed to import indexer", err)
+		}
 		return
 	}
 	resp := struct {
