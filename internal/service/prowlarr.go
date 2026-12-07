@@ -340,6 +340,7 @@ func (s *ProwlarrService) ImportIndexer(ctx context.Context, slug string, prowla
 		}
 		indexerIDsToImport = append(indexerIDsToImport, indexer.ID)
 	}
+	slices.Sort(prowlarrIDs)
 	if len(indexerIDsToImport) < len(slices.Compact(prowlarrIDs)) {
 		return nil, "", fmt.Errorf("ID not found, IDs found %v: %w", indexerIDsToImport, domain.ErrNotFound)
 	}

@@ -203,7 +203,7 @@ func TestIntegrationsNotConfigured(t *testing.T) {
 	}
 }
 
-// fakeProwlarrAPI has indexer 1, has lost indexer 2 (404), and fails on indexer 3.
+// fakeProwlarrAPI lists only indexer 1, so a link to indexer 2 is one Prowlarr has lost.
 // The api key is "key".
 func fakeProwlarrAPI(t *testing.T) *httptest.Server {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -211,21 +211,18 @@ func fakeProwlarrAPI(t *testing.T) *httptest.Server {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
-		switch r.URL.Path {
-		case "/api/v1/indexer/1":
-			fmt.Fprint(w, `{"id":1,"name":"One","enable":true,"appProfileId":1}`)
-		case "/api/v1/indexer/3":
-			w.WriteHeader(http.StatusInternalServerError)
-		default:
+		if r.URL.Path != "/api/v1/indexer" {
 			w.WriteHeader(http.StatusNotFound)
+			return
 		}
+		fmt.Fprint(w, `[{"id":1,"name":"One","enable":true,"appProfileId":1}]`)
 	}))
 	t.Cleanup(srv.Close)
 	return srv
 }
 
 // A link to an indexer Prowlarr no longer has is reported as missing; the rest still
-// show. Any other failure from Prowlarr fails the request rather than being hidden.
+// show.
 func TestProwlarrTrackerIndexersMissing(t *testing.T) {
 	e := newTestEnv(t)
 	prowlarr := fakeProwlarrAPI(t)
@@ -251,12 +248,21 @@ func TestProwlarrTrackerIndexersMissing(t *testing.T) {
 	if ids := e.prowlarrIDs(tr.Slug); ids != "1,2" {
 		t.Errorf("links after GET = %s, want 1,2 (reading doesn't unlink)", ids)
 	}
+}
 
-	// Prowlarr erroring is its fault, not ours: a bad gateway, not a partial list.
-	broken := e.seedTracker("two", true)
-	assertStatus(t, e.do(http.MethodPost, prowlarrURL(broken.Slug), map[string]any{"prowlarr_ids": []int64{1, 3}}), http.StatusNoContent)
-	if rec := e.do(http.MethodGet, prowlarrURL(broken.Slug), nil); rec.Code != http.StatusBadGateway {
-		t.Errorf("Prowlarr erroring on an indexer = %d %s, want 502", rec.Code, strings.TrimSpace(rec.Body.String()))
+// Prowlarr erroring is its fault, not ours: a bad gateway, not a list of missing indexers.
+func TestProwlarrTrackerIndexersProwlarrError(t *testing.T) {
+	e := newTestEnv(t)
+	failing := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	t.Cleanup(failing.Close)
+	assertStatus(t, e.do(http.MethodPut, "/api/prowlarr/credentials", map[string]any{"url": failing.URL, "api_key": "key"}), http.StatusNoContent)
+
+	tr := e.seedTracker("one", true)
+	assertStatus(t, e.do(http.MethodPost, prowlarrURL(tr.Slug), map[string]any{"prowlarr_ids": []int64{1}}), http.StatusNoContent)
+	if rec := e.do(http.MethodGet, prowlarrURL(tr.Slug), nil); rec.Code != http.StatusBadGateway {
+		t.Errorf("Prowlarr erroring = %d %s, want 502", rec.Code, strings.TrimSpace(rec.Body.String()))
 	}
 }
 
