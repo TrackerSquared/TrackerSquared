@@ -264,6 +264,7 @@ func (s *ProwlarrService) GetImportCandidates(ctx context.Context) ([]*domain.Im
 			Name:        indexer.Name,
 			URL:         indexer.BaseURL,
 			Slug:        slug,
+			Enabled:     indexer.Enable,
 			Credentials: indexer.Credentials.Present(),
 		})
 	}
