@@ -45,6 +45,8 @@ import { useUserscripts } from "../hooks/useUserscripts"
 import { TrackerActionsSection } from "../ui/TrackerActionsSection"
 import { TrackerProwlarrSection } from "../ui/prowlarr/TrackerProwlarrSection"
 import { TrackerQuiSection } from "../ui/qui/TrackerQuiSection"
+import { useIntegrations } from "../hooks/useIntegrations"
+import { useTrackerQui } from "../hooks/useTrackerQui"
 import { TrackerAutomationsSection } from "../ui/automations/TrackerAutomationsSection"
 import { isMetricSupportedByTracker } from "../utils/metricRegistry"
 import { useSettings } from "../context/SettingsContext"
@@ -334,6 +336,9 @@ function TrackerDetailView({ slug }: { slug: string }) {
     const progressionSectionRef = useRef<HTMLDivElement>(null)
 
     const { tracker, stats: loadedStats, customMetrics, sources, isLoading, isShowingPreviousRange, error, refetch } = useTracker(slug, trackerWindow)
+    const integrations = useIntegrations()
+    const { quiTracker } = useTrackerQui(slug)
+    const quiLeftover = Boolean(quiTracker?.group_name) || sources.some((s) => s.source === "qui")
     // Names the page after the tracker, for Back links on pages opened from here.
     usePageTitle(tracker?.name)
     // A tracker with no data points yet has no stats. Reading from an all-null
@@ -987,19 +992,24 @@ function TrackerDetailView({ slug }: { slug: string }) {
                 isActive={tracker.is_active}
             />
 
-            {/* Prowlarr Indexers */}
-            <TrackerProwlarrSection
-                trackerSlug={tracker.slug}
-                trackerName={tracker.name}
-                trackerUrl={tracker.url}
-            />
+            {/* Prowlarr Indexers: only once Prowlarr is set up, as they're read through it. */}
+            {integrations.prowlarr === true && (
+                <TrackerProwlarrSection
+                    trackerSlug={tracker.slug}
+                    trackerName={tracker.name}
+                    trackerUrl={tracker.url}
+                />
+            )}
 
-            {/* qui Client Stats */}
-            <TrackerQuiSection
-                trackerSlug={tracker.slug}
-                trackerName={tracker.name}
-                onSourceChange={() => refetch()}
-            />
+            {/* qui Client Stats: once qui is set up, or while a link or the qui
+                source is left from before it was disconnected, so it can be removed. */}
+            {(integrations.qui === true || quiLeftover) && (
+                <TrackerQuiSection
+                    trackerSlug={tracker.slug}
+                    trackerName={tracker.name}
+                    onSourceChange={() => refetch()}
+                />
+            )}
 
             {/* Edit Drawer */}
             <TrackerEditDrawer
