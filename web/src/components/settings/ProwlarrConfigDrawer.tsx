@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { updateProwlarrCredentials, deleteProwlarrCredentials, getAllIndexers, getSyncProfiles } from "../../api/prowlarr";
 import type { ProwlarrSyncProfile } from "../../types/prowlarr";
 import { IntegrationCredentialsForm } from "./IntegrationCredentialsForm";
+import { ProwlarrImportRow } from "../../ui/prowlarr/ProwlarrImportRow";
 
 interface ProwlarrConfigDrawerProps {
     currentUrl: string;
@@ -165,6 +166,7 @@ export function ProwlarrConfigDrawer({
                     )}
                 </div>
             )}
+            {connected && <ProwlarrImportRow />}
         </IntegrationCredentialsForm>
     );
 }
