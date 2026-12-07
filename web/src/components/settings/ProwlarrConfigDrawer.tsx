@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import { updateProwlarrCredentials, deleteProwlarrCredentials, testProwlarrCredentials, prowlarrTestErrorMessage } from "../../api/prowlarr";
 import type { ProwlarrSyncProfile } from "../../types/prowlarr";
 import { IntegrationCredentialsForm } from "./IntegrationCredentialsForm";
@@ -36,18 +36,23 @@ export function ProwlarrConfigDrawer({
     const [isTesting, setIsTesting] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
     const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
+    const [testResult, setTestResult] = useState<{ ok: boolean; message?: string } | null>(null);
+    const clearTestResult = useCallback(() => setTestResult(null), []);
 
     const handleTest = async () => {
         setFeedback(null);
+        setTestResult(null);
         setIsTesting(true);
         try {
             await testProwlarrCredentials({
                 url: url.trim().replace(/\/+$/, "") || currentUrl,
                 api_key: apiKey.trim() || undefined,
             });
-            setFeedback({ type: "success", message: "Connected to Prowlarr." });
+            setTestResult({ ok: true, message: "Connected to Prowlarr" });
         } catch (err: unknown) {
-            setFeedback({ type: "error", message: `Connection failed: ${prowlarrTestErrorMessage(err)}` });
+            const message = prowlarrTestErrorMessage(err);
+            setTestResult({ ok: false, message });
+            setFeedback({ type: "error", message: `Connection failed: ${message}` });
         } finally {
             setIsTesting(false);
         }
@@ -119,6 +124,8 @@ export function ProwlarrConfigDrawer({
             isDeleting={isDeleting}
             feedback={feedback}
             onClearFeedback={() => setFeedback(null)}
+            testResult={testResult}
+            onClearTestResult={clearTestResult}
             onTest={handleTest}
             onSave={handleSave}
             onDelete={handleDelete}
