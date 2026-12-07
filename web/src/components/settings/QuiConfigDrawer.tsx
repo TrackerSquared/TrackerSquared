@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { updateQuiCredentials, deleteQuiCredentials, testQuiCredentials, getQuiGroups, quiErrorMessage } from "../../api/qui";
+import React, { useCallback, useState } from "react";
+import { updateQuiCredentials, deleteQuiCredentials, testQuiCredentials, quiErrorMessage } from "../../api/qui";
 import type { QuiGroups } from "../../types/qui";
 import { sortQuiGroups } from "../../utils/qui";
 import { IntegrationCredentialsForm } from "./IntegrationCredentialsForm";
@@ -34,9 +34,12 @@ export function QuiConfigDrawer({
     const [isTesting, setIsTesting] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
     const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
+    const [testResult, setTestResult] = useState<{ ok: boolean; message?: string } | null>(null);
+    const clearTestResult = useCallback(() => setTestResult(null), []);
 
     const handleTest = async () => {
         setFeedback(null);
+        setTestResult(null);
         setIsTesting(true);
         const cleanUrl = url.trim();
         const cleanKey = apiKey.trim();
@@ -46,18 +49,11 @@ export function QuiConfigDrawer({
                 url: cleanUrl || currentUrl,
                 api_key: cleanKey || undefined,
             });
-            const found = await getQuiGroups().catch(() => ({}));
-            const count = Object.keys(found).length;
-            setFeedback({
-                type: "success",
-                message: `Connected to qui. Found ${count} tracker group${count === 1 ? "" : "s"}.`,
-            });
+            setTestResult({ ok: true, message: "Connected to qui" });
         } catch (err: unknown) {
-            console.error("Test qui connection failed", err);
-            setFeedback({
-                type: "error",
-                message: `Connection failed: ${quiErrorMessage(err)}`,
-            });
+            const message = quiErrorMessage(err);
+            setTestResult({ ok: false, message });
+            setFeedback({ type: "error", message: `Connection failed: ${message}` });
         } finally {
             setIsTesting(false);
         }
@@ -126,6 +122,8 @@ export function QuiConfigDrawer({
             isDeleting={isDeleting}
             feedback={feedback}
             onClearFeedback={() => setFeedback(null)}
+            testResult={testResult}
+            onClearTestResult={clearTestResult}
             onTest={handleTest}
             onSave={handleSave}
             onDelete={handleDelete}

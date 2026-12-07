@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Button } from "../ui/Button";
+import { StatusButton } from "../common/StatusButton";
 import { Alert } from "../ui/Alert"
 import { inputClass } from "../ui/formStyles"
 
@@ -18,6 +19,9 @@ export interface IntegrationCredentialsFormProps {
     isDeleting: boolean;
     feedback: { type: "success" | "error"; message: string } | null;
     onClearFeedback: () => void;
+    // The last test's outcome, shown on the Test button for a few seconds.
+    testResult: { ok: boolean; message?: string } | null;
+    onClearTestResult: () => void;
     onTest: () => Promise<void> | void;
     onSave: (e: React.FormEvent) => Promise<void> | void;
     onDelete: () => Promise<void> | void;
@@ -40,6 +44,8 @@ export function IntegrationCredentialsForm({
     isDeleting,
     feedback,
     onClearFeedback,
+    testResult,
+    onClearTestResult,
     onTest,
     onSave,
     onDelete,
@@ -56,6 +62,12 @@ export function IntegrationCredentialsForm({
             }
         };
     }, []);
+
+    useEffect(() => {
+        if (!testResult) return;
+        const timer = setTimeout(onClearTestResult, 4000);
+        return () => clearTimeout(timer);
+    }, [testResult, onClearTestResult]);
 
     const handleDeleteClick = async () => {
         if (!confirmDelete) {
@@ -153,9 +165,14 @@ export function IntegrationCredentialsForm({
 
                     {/* Bottom Right: Test & Save Buttons */}
                     <div className="flex items-center gap-2.5">
-                        <Button onClick={onTest} disabled={!url.trim() && !hasExistingCredentials} busy={isTesting}>
-                            Test Connection
-                        </Button>
+                        <StatusButton
+                            label="Test Connection"
+                            onClick={onTest}
+                            disabled={!url.trim() && !hasExistingCredentials}
+                            busy={isTesting}
+                            result={testResult}
+                            title={`Check the URL and API key against ${serviceName} without saving`}
+                        />
 
                         <Button variant="primary" type="submit" disabled={!url.trim() && !hasExistingCredentials} busy={isSaving}>
                             Save Configuration
