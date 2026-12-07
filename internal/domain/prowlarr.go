@@ -3,7 +3,6 @@ package domain
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"log/slog"
 )
 
@@ -87,7 +86,7 @@ type TrackerProwlarrIds struct {
 	ProwlarrIDs []int64 `json:"prowlarr_ids"`
 }
 
-type ImportCandiate struct {
+type ImportCandidate struct {
 	ProwlarrID  int64              `json:"prowlarr_id"`
 	Name        string             `json:"name"`
 	URL         string             `json:"url"`

@@ -238,13 +238,13 @@ func (s *ProwlarrService) RemoveTracker(ctx context.Context, trackerSlug string)
 	return s.prowlarrRepo.Delete(ctx, trackerSlug)
 }
 
-func (s *ProwlarrService) GetImportCandidates(ctx context.Context) ([]*domain.ImportCandiate, error) {
+func (s *ProwlarrService) GetImportCandidates(ctx context.Context) ([]*domain.ImportCandidate, error) {
 	indexers, err := s.prowlarr.GetIndexersWithCredentials(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	importCandidates := []*domain.ImportCandiate{}
+	importCandidates := []*domain.ImportCandidate{}
 	for _, indexer := range indexers {
 		if len(indexer.URLs) < 1 {
 			continue
@@ -254,7 +254,7 @@ func (s *ProwlarrService) GetImportCandidates(ctx context.Context) ([]*domain.Im
 		if ok {
 			slug = &d.Slug
 		}
-		importCandidates = append(importCandidates, &domain.ImportCandiate{
+		importCandidates = append(importCandidates, &domain.ImportCandidate{
 			ProwlarrID:  indexer.ID,
 			Name:        indexer.Name,
 			URL:         indexer.BaseURL,
