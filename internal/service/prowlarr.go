@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
@@ -13,7 +14,8 @@ import (
 type ProwlarrService struct {
 	prowlarr        *prowlarr.Prowlarr
 	prowlarrRepo    domain.ProwlarrRepository
-	trackerFinder   domain.TrackerFinder
+	trackers        *TrackerService
+	creds           *CredentialService
 	trackerRegistry domain.DefinitionRegistry
 	transactor      domain.Transactor
 }
@@ -21,14 +23,16 @@ type ProwlarrService struct {
 func NewProwlarrService(
 	prowlarrRepo domain.ProwlarrRepository,
 	prowlarr *prowlarr.Prowlarr,
-	trackerFinder domain.TrackerFinder,
+	trackers *TrackerService,
+	creds *CredentialService,
 	trackerRegistry domain.DefinitionRegistry,
 	transactor domain.Transactor,
 ) *ProwlarrService {
 	return &ProwlarrService{
 		prowlarrRepo:    prowlarrRepo,
 		prowlarr:        prowlarr,
-		trackerFinder:   trackerFinder,
+		trackers:        trackers,
+		creds:           creds,
 		trackerRegistry: trackerRegistry,
 		transactor:      transactor,
 	}
@@ -85,7 +89,7 @@ func (s *ProwlarrService) Execute(ctx context.Context, action *domain.Action) er
 		}
 		var indexerIDs []int64
 		for _, slug := range slugs {
-			if _, err := s.trackerFinder.GetTracker(ctx, slug); err != nil {
+			if _, err := s.trackers.GetTracker(ctx, slug); err != nil {
 				return err
 			}
 			indexers, err := s.GetTrackerIndexers(ctx, slug)
@@ -154,7 +158,7 @@ func (s *ProwlarrService) Validate(ctx context.Context, action *domain.Action) e
 			return err
 		}
 		for _, slug := range slugs {
-			if _, err := s.trackerFinder.GetTracker(ctx, slug); err != nil {
+			if _, err := s.trackers.GetTracker(ctx, slug); err != nil {
 				return err
 			}
 		}
@@ -265,8 +269,91 @@ func (s *ProwlarrService) GetImportCandidates(ctx context.Context) ([]*domain.Im
 	return importCandidates, nil
 }
 
-func (s *ProwlarrService) ImportIndexer(ctx context.Context) ([]*domain.Tracker, []*domain.Credentials, error) {
-	return nil, nil, nil
+func (s *ProwlarrService) ImportIndexer(ctx context.Context, slug string, prowlarrIDs []int64) (*domain.Tracker, domain.CredentialStatus, error) {
+	indexers, err := s.prowlarr.GetIndexersWithCredentials(ctx)
+	if err != nil {
+		return nil, "", err
+	}
+
+	indexerIDsToImport := []int64{}
+	var mainDef domain.Definition
+	var indexerSlug, baseURL string
+	var creds domain.Credentials
+
+	for _, indexer := range indexers {
+		if !slices.Contains(prowlarrIDs, indexer.ID) {
+			continue
+		}
+		if len(indexer.URLs) < 1 {
+			continue
+		}
+		if baseURL == "" {
+			baseURL = indexer.BaseURL
+		}
+		if creds.APIKey == "" {
+			creds = indexer.Credentials
+		}
+		d, ok := s.trackerRegistry.FindURL(indexer.BaseURL)
+		if !ok {
+			return nil, "", fmt.Errorf("indexer has no matching definition %d: %w", indexer.ID, domain.ErrBadRequest)
+		}
+		if indexerSlug == "" {
+			indexerSlug = d.Slug
+			mainDef = *d
+		} else if indexerSlug != d.Slug {
+			return nil, "", fmt.Errorf("indexer slugs do not match, slug wanted %s, slug got %s: %w", indexerSlug, d.Slug, domain.ErrBadRequest)
+		}
+		indexerIDsToImport = append(indexerIDsToImport, indexer.ID)
+	}
+	if len(indexerIDsToImport) < len(slices.Compact(prowlarrIDs)) {
+		return nil, "", fmt.Errorf("ID not found, IDs found %v: %w", indexerIDsToImport, domain.ErrNotFound)
+	}
+	if len(indexerIDsToImport) == 0 {
+		return nil, "", fmt.Errorf("no matching indexers found: %w", domain.ErrBadRequest)
+	}
+	if slug != indexerSlug {
+		return nil, "", fmt.Errorf("slug does not match matched slug: %w", domain.ErrBadRequest)
+	}
+
+	tracker := domain.Tracker{
+		Slug:     slug,
+		Name:     mainDef.Name,
+		URL:      baseURL,
+		IsActive: true,
+	}
+
+	err = s.transactor.WithinTx(ctx, func(ctx context.Context) error {
+		txErr := s.trackers.AddTracker(ctx, &tracker)
+		if txErr != nil {
+			return txErr
+		}
+
+		txErr = s.AddTracker(ctx, slug, indexerIDsToImport)
+		if txErr != nil {
+			return txErr
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, "", err
+	}
+
+	credsStatus := domain.MissingCreds
+	if creds.APIKey != "" {
+		updateCreds := domain.UpdateCredsParams{}
+		updateCreds.APIKey = &creds.APIKey
+		if creds.Username != "" {
+			updateCreds.Username = &creds.Username
+		}
+		err = s.creds.UpdateCredentials(ctx, slug, updateCreds)
+		if err != nil {
+			credsStatus = domain.RejectedCreds
+		} else {
+			credsStatus = domain.SavedCreds
+		}
+	}
+
+	return &tracker, credsStatus, nil
 }
 
 func (s *ProwlarrService) FetchSyncProfiles(ctx context.Context) ([]domain.SyncProfile, error) {

@@ -11,8 +11,8 @@ type Credentials struct {
 	Username    string
 	APIKey      string
 	// TODO: BREAKING remove password and cookies
-	Password    string
-	Cookies     string
+	Password string
+	Cookies  string
 }
 
 func (c *Credentials) Validate() error {
@@ -59,7 +59,7 @@ func (c Credentials) Present() CredentialsPresent {
 }
 
 type CredentialsPresent struct {
-	TrackerSlug string `json:"tracker_slug"`
+	TrackerSlug string `json:"tracker_slug,omitempty"`
 	Username    bool   `json:"has_username"`
 	Password    bool   `json:"has_password"`
 	APIKey      bool   `json:"has_api_key"`
@@ -94,3 +94,11 @@ type CredentialRepository interface {
 	Update(ctx context.Context, credentials *Credentials) error
 	Delete(ctx context.Context, trackerSlug string) error
 }
+
+type CredentialStatus string
+
+const (
+	MissingCreds  CredentialStatus = "missing"
+	RejectedCreds CredentialStatus = "rejected"
+	SavedCreds    CredentialStatus = "saved"
+)

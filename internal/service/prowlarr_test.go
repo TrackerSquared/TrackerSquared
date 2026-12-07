@@ -3,6 +3,7 @@ package service
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -236,4 +237,234 @@ func TestProwlarrImportCandidatesNotConfigured(t *testing.T) {
 	if _, err := a.importCandidates(); !errors.Is(err, domain.ErrNotConfigured) {
 		t.Errorf("err = %v, want ErrNotConfigured", err)
 	}
+}
+
+// importIndexerListJSON is Prowlarr's indexer list for the import tests: two indexers
+// for one tracker (as with "Aither" and "Aither - FL"), one with no API key, one for
+// another tracker and one matching no definition. alphaURL is the fake alpha site,
+// so its API key can be tested.
+func importIndexerListJSON(alphaURL string) string {
+	return fmt.Sprintf(`[
+	{
+		"id": 10,
+		"name": "Alpha",
+		"indexerUrls": ["%[1]s/"],
+		"fields": [
+			{"name": "baseUrl", "value": "%[1]s/"},
+			{"name": "apikey", "value": "alpha-secret"}
+		]
+	},
+	{
+		"id": 11,
+		"name": "Alpha - FL",
+		"indexerUrls": ["%[1]s/"],
+		"fields": [
+			{"name": "baseUrl", "value": "%[1]s/"},
+			{"name": "apikey", "value": "alpha-secret"}
+		]
+	},
+	{
+		"id": 20,
+		"name": "Keyless",
+		"indexerUrls": ["https://keyless.example/"],
+		"fields": [
+			{"name": "baseUrl", "value": "https://keyless.example/"},
+			{"name": "apikey"}
+		]
+	},
+	{
+		"id": 30,
+		"name": "Beta",
+		"indexerUrls": ["https://beta.example/"],
+		"fields": [
+			{"name": "baseUrl", "value": "https://beta.example/"},
+			{"name": "apikey", "value": "beta-secret"}
+		]
+	},
+	{
+		"id": 40,
+		"name": "Nowhere",
+		"indexerUrls": ["https://nowhere.example/"],
+		"fields": [{"name": "baseUrl", "value": "https://nowhere.example/"}]
+	}
+]`, alphaURL)
+}
+
+// newImportApp is a test app pointed at a fake Prowlarr, with a fake alpha tracker
+// site (so a credentials test can pass) and definitions for alpha, keyless and beta.
+// No tracker exists yet.
+func newImportApp(t *testing.T) *testApp {
+	t.Helper()
+	return newImportAppWithSite(t, respond(http.StatusOK, fakeStatsBody))
+}
+
+// newImportAppWithSite is newImportApp with the fake alpha site answering with site.
+func newImportAppWithSite(t *testing.T, site http.HandlerFunc) *testApp {
+	t.Helper()
+	siteSrv := httptest.NewServer(site)
+	t.Cleanup(siteSrv.Close)
+	srv := fakeProwlarr(t, importIndexerListJSON(siteSrv.URL))
+	a := newTestApp(t, withProwlarr(srv.URL, "key"))
+	for _, def := range []*domain.Definition{
+		{Slug: "alpha", Name: "Alpha", DefaultURLs: []string{siteSrv.URL}},
+		{Slug: "keyless", Name: "Keyless", DefaultURLs: []string{"https://keyless.example"}},
+		{Slug: "beta", Name: "Beta", DefaultURLs: []string{"https://beta.example"}},
+	} {
+		def.Steps = []domain.StepsDef{statsStep()}
+		a.addDefinition(def)
+	}
+	return a
+}
+
+// assertNoTracker checks a failed import left nothing behind.
+func (a *testApp) assertNoTracker(slug string) {
+	a.t.Helper()
+	if _, err := a.trackers.GetTracker(a.ctx, slug); !errors.Is(err, domain.ErrNotFound) {
+		a.t.Errorf("tracker %s exists after a failed import (err = %v)", slug, err)
+	}
+	if ids, err := a.prowlarr.GetTrackerIndexers(a.ctx, slug); err == nil && len(ids.ProwlarrIDs) > 0 {
+		a.t.Errorf("tracker %s has links %v after a failed import", slug, ids.ProwlarrIDs)
+	}
+}
+
+func TestProwlarrImportCreatesTracker(t *testing.T) {
+	a := newImportApp(t)
+
+	tr, status, err := a.prowlarr.ImportIndexer(a.ctx, "alpha", []int64{10, 11})
+	if err != nil {
+		t.Fatalf("ImportIndexer: %v", err)
+	}
+	if status != "saved" {
+		t.Errorf("credential status = %q, want saved", status)
+	}
+	if tr.Name != "Alpha" {
+		t.Errorf("name = %q, want the definition's name", tr.Name)
+	}
+	if tr.Slug != "alpha" {
+		t.Errorf("slug = %q, want alpha", tr.Slug)
+	}
+	stored := a.mustTracker("alpha")
+	if stored.URL == "" || !stored.IsActive {
+		t.Errorf("stored tracker = %+v, want a URL and active", stored)
+	}
+	if got := a.prowlarrIDs("alpha"); !slices.Equal(got, []int64{10, 11}) {
+		t.Errorf("linked ids = %v, want [10 11]", got)
+	}
+	creds, err := a.credRepo.GetByTrackerSlug(a.ctx, "alpha")
+	if err != nil {
+		t.Fatalf("credentials: %v", err)
+	}
+	if creds.APIKey != "alpha-secret" {
+		t.Errorf("api key = %q, want Prowlarr's", creds.APIKey)
+	}
+}
+
+// Import is meant to work when Prowlarr has no usable key: the tracker is created
+// and linked, and the user adds credentials afterwards.
+func TestProwlarrImportWithoutAPIKey(t *testing.T) {
+	a := newImportApp(t)
+
+	_, status, err := a.prowlarr.ImportIndexer(a.ctx, "keyless", []int64{20})
+	if err != nil {
+		t.Fatalf("ImportIndexer: %v", err)
+	}
+	if status != "missing" {
+		t.Errorf("credential status = %q, want missing", status)
+	}
+	a.mustTracker("keyless")
+	if got := a.prowlarrIDs("keyless"); !slices.Equal(got, []int64{20}) {
+		t.Errorf("linked ids = %v, want [20]", got)
+	}
+	if _, err := a.credRepo.GetByTrackerSlug(a.ctx, "keyless"); !errors.Is(err, domain.ErrNotFound) {
+		t.Errorf("credentials err = %v, want none saved", err)
+	}
+}
+
+// A key the tracker refuses doesn't undo the import: the tracker is created and
+// linked, nothing is saved, and the status says the key was rejected.
+func TestProwlarrImportKeyRejected(t *testing.T) {
+	a := newImportAppWithSite(t, respond(http.StatusUnauthorized, `{}`))
+
+	_, status, err := a.prowlarr.ImportIndexer(a.ctx, "alpha", []int64{10})
+	if err != nil {
+		t.Fatalf("ImportIndexer: %v", err)
+	}
+	if status != "rejected" {
+		t.Errorf("credential status = %q, want rejected", status)
+	}
+	a.mustTracker("alpha")
+	if got := a.prowlarrIDs("alpha"); !slices.Equal(got, []int64{10}) {
+		t.Errorf("linked ids = %v, want [10]", got)
+	}
+	if _, err := a.credRepo.GetByTrackerSlug(a.ctx, "alpha"); !errors.Is(err, domain.ErrNotFound) {
+		t.Errorf("credentials err = %v, want none saved", err)
+	}
+}
+
+func TestProwlarrImportRejected(t *testing.T) {
+	cases := []struct {
+		name    string
+		slug    string
+		ids     []int64
+		wantErr error
+		// checkSlugs are the trackers that must not exist afterwards.
+		checkSlugs []string
+	}{
+		// The client names the tracker; indexers for another one are an error, not a
+		// silent switch to the indexers' tracker.
+		{"slug disagrees with indexers", "beta", []int64{10}, domain.ErrBadRequest, []string{"alpha", "beta"}},
+		{"indexers for two trackers", "alpha", []int64{10, 30}, domain.ErrBadRequest, []string{"alpha", "beta"}},
+		// Every id asked for must exist in Prowlarr; none is linked if one doesn't.
+		{"unknown indexer id", "alpha", []int64{10, 999}, domain.ErrNotFound, []string{"alpha"}},
+		{"only an unknown indexer id", "alpha", []int64{999}, domain.ErrNotFound, []string{"alpha"}},
+		{"no definition for the indexer", "alpha", []int64{40}, domain.ErrBadRequest, []string{"alpha"}},
+		// An indexer that matches no definition can't be slipped in with ones that do.
+		{"unmatched indexer alongside a matched one", "alpha", []int64{10, 40}, domain.ErrBadRequest, []string{"alpha"}},
+		{"unknown slug", "nope", []int64{10}, domain.ErrBadRequest, []string{"alpha", "nope"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			a := newImportApp(t)
+			_, _, err := a.prowlarr.ImportIndexer(a.ctx, c.slug, c.ids)
+			if !errors.Is(err, c.wantErr) {
+				t.Errorf("err = %v, want %v", err, c.wantErr)
+			}
+			for _, s := range c.checkSlugs {
+				a.assertNoTracker(s)
+			}
+		})
+	}
+}
+
+// Importing a tracker that already exists is a conflict and leaves it as it was.
+func TestProwlarrImportExistingTracker(t *testing.T) {
+	a := newImportApp(t)
+	a.seedTrackerWithURL("alpha", a.mustDefinition("alpha").DefaultURLs[0], true)
+	if err := a.prowlarr.AddTracker(a.ctx, "alpha", []int64{5}); err != nil {
+		t.Fatalf("AddTracker: %v", err)
+	}
+
+	_, _, err := a.prowlarr.ImportIndexer(a.ctx, "alpha", []int64{10})
+	if !errors.Is(err, domain.ErrConflict) {
+		t.Errorf("err = %v, want ErrConflict", err)
+	}
+	if got := a.prowlarrIDs("alpha"); !slices.Equal(got, []int64{5}) {
+		t.Errorf("linked ids = %v, want the existing [5]", got)
+	}
+}
+
+func TestProwlarrImportNotConfigured(t *testing.T) {
+	a := newTestApp(t)
+	if _, _, err := a.prowlarr.ImportIndexer(a.ctx, "alpha", []int64{1}); !errors.Is(err, domain.ErrNotConfigured) {
+		t.Errorf("err = %v, want ErrNotConfigured", err)
+	}
+}
+
+func (a *testApp) mustDefinition(slug string) *domain.Definition {
+	a.t.Helper()
+	def, ok := a.registry.Find(slug)
+	if !ok {
+		a.t.Fatalf("no definition %s", slug)
+	}
+	return def
 }

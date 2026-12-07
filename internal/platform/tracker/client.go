@@ -41,7 +41,10 @@ func (c *Client) newRequest(ctx context.Context, request domain.RequestDef, temp
 		return nil, err
 	}
 
-	reqURL := c.baseURL + request.Path
+	reqURL, err := url.JoinPath(c.baseURL + request.Path)
+	if err != nil {
+		return nil, err
+	}
 
 	method := request.Method
 	if method == "" {
