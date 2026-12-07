@@ -9,7 +9,7 @@ import { getSources } from "./sources";
 import { getAutomations, getTrackerAutomations } from "./automation";
 import { getAllGroupEvents, getAllTargets, getTrackerGroupEvents, getTrackerProgression, getTrackerTargets } from "./progression";
 import { getQuiCredentials, getQuiGroups, getTrackerQui } from "./qui";
-import { getAllIndexers, getProwlarrCredentials, getSyncProfiles, getTrackerIndexers } from "./prowlarr";
+import { getAllIndexers, getImportCandidates, getProwlarrCredentials, getSyncProfiles, getTrackerIndexers } from "./prowlarr";
 import { getDefinitions } from "./definitions";
 import { getDataPointsCount, listDataPoints } from "./datapoints";
 import { fetchAllDataPoints, fetchSourceDataPointCounts } from "./analytics";
@@ -189,6 +189,10 @@ export const queries = {
         syncProfiles: () => queryOptions({ queryKey: queryKeys.prowlarr.syncProfiles(), queryFn: () => getSyncProfiles() }),
         allIndexers: () =>
             queryOptions({ queryKey: queryKeys.prowlarr.allIndexers(), queryFn: () => getAllIndexers(), staleTime: LIVE_STALE }),
+        // Read live from Prowlarr. Which ones are already added comes from the
+        // trackers list, so importing doesn't change this.
+        importCandidates: () =>
+            queryOptions({ queryKey: queryKeys.prowlarr.importCandidates(), queryFn: () => getImportCandidates(), staleTime: LIVE_STALE }),
     },
 
     qui: {
