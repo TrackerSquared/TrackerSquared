@@ -1,6 +1,6 @@
 import { queries } from "../api/queries"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Link, useNavigate, useSearchParams } from "react-router-dom"
+import { useNavigate, useSearchParams } from "react-router-dom"
 import { useBack } from "../hooks/useBack"
 import { addTracker, deleteTracker, getTracker, updateTracker } from "../api/tracker"
 import { useQuery } from "@tanstack/react-query"
@@ -46,6 +46,7 @@ import { importErrorMessage } from "../api/prowlarrImport"
 import type { CredentialStatus } from "../types/prowlarr"
 import { ImportIndexersDrawer } from "../ui/prowlarr/ImportIndexersDrawer"
 import { useProwlarrImport } from "../hooks/useProwlarrImport"
+import { useIntegrations } from "../hooks/useIntegrations"
 import { credentialStatusNote } from "../ui/add-tracker/credentialStatus"
 import { ProwlarrImportMenu } from "../ui/add-tracker/ProwlarrImportMenu"
 
@@ -68,7 +69,7 @@ const STEP_TEXT: Record<AddTrackerStep, { label: string; title: string; descript
     integrations: {
         label: "Integrations",
         title: "Integrations",
-        description: "Optionally link qui and Prowlarr. You can skip this and set them up later.",
+        description: "Optionally link this tracker to the integrations you've connected. You can skip this and do it later.",
     },
     sources: {
         label: "Sources",
@@ -151,13 +152,31 @@ export function AddTracker() {
     const includesApi = supportsApiSync(definition)
     const includesUserscript = hasUserscript(details.definitionSlug)
 
+    // Enabling or disabling a source clears these, so the switches reload on their own.
+    const sourcesQuery = useTrackerSources(tracker?.slug ?? "")
+    const sources = useMemo(() => sourcesQuery.data ?? [], [sourcesQuery.data])
+    const refetchSources = sourcesQuery.refetch
+    const refreshSources = useCallback(async () => {
+        await refetchSources()
+    }, [refetchSources])
+
+    // qui and Prowlarr are only offered once they're connected in Settings.
+    // Until the check answers they count as connected, so the integrations
+    // step doesn't appear late; both answer long before Details is done. A qui
+    // source that's on anyway still shows, so it can be turned off.
+    const integrations = useIntegrations()
+    const includesQui = integrations.qui !== false || sources.some((s) => s.source === "qui")
+    const includesProwlarr = integrations.prowlarr !== false
+    const beforeCreate = step === "details" && tracker === null
+
     const steps = useMemo<WizardStep<AddTrackerStep>[]>(() => {
         const ids: AddTrackerStep[] = ["details"]
         if (includesApi) ids.push("api")
         if (includesUserscript) ids.push("userscript")
-        ids.push("integrations", "sources", "summary")
+        if (includesQui || includesProwlarr) ids.push("integrations")
+        ids.push("sources", "summary")
         return ids.map((id) => ({ id, label: STEP_TEXT[id].label }))
-    }, [includesApi, includesUserscript])
+    }, [includesApi, includesUserscript, includesQui, includesProwlarr])
     const stepIndex = steps.findIndex((s) => s.id === step)
     const direction = useStepDirection(stepIndex)
 
@@ -170,26 +189,6 @@ export function AddTracker() {
             }
         }
     }, [])
-
-    // Whether qui and Prowlarr are set up globally, for the integrations step.
-    // A failed check leaves the integration showing, as if it were set up.
-    // The details step also needs Prowlarr's, for its import button.
-    const onIntegrations = step === "integrations"
-    const beforeCreate = step === "details" && tracker === null
-    const { data: quiConfigured } = useQuery({ ...queries.qui.configured(), enabled: onIntegrations })
-    const { data: prowlarrConfigured } = useQuery({ ...queries.prowlarr.configured(), enabled: onIntegrations || beforeCreate })
-    const integrations =
-        quiConfigured === undefined || prowlarrConfigured === undefined
-            ? null
-            : { qui: quiConfigured, prowlarr: prowlarrConfigured }
-
-    // Enabling or disabling a source clears these, so the switches reload on their own.
-    const sourcesQuery = useTrackerSources(tracker?.slug ?? "")
-    const sources = useMemo(() => sourcesQuery.data ?? [], [sourcesQuery.data])
-    const refetchSources = sourcesQuery.refetch
-    const refreshSources = useCallback(async () => {
-        await refetchSources()
-    }, [refetchSources])
 
     const goTo = (next: AddTrackerStep) => {
         setError(null)
@@ -286,7 +285,7 @@ export function AddTracker() {
     const sourceOf = (name: DataSource) => sources.find((s) => s.source === name) ?? null
     // Once the tracker exists the icon stays only to say it was imported.
     const showImportMenu =
-        step === "details" && (importSelection !== null || (beforeCreate && prowlarrConfigured === true && !allDefinitionsUsed))
+        step === "details" && (importSelection !== null || (beforeCreate && integrations.prowlarr === true && !allDefinitionsUsed))
     const credentialNote = credentialStatus ? credentialStatusNote(credentialStatus) : null
     const canSyncOnFinish = sources.some((s) => s.source !== "userscript")
     const text = STEP_TEXT[step]
@@ -438,23 +437,14 @@ export function AddTracker() {
 
                     {step === "integrations" && tracker && (
                         <div className="space-y-5">
-                            {integrations && !integrations.qui && !integrations.prowlarr && (
-                                <Alert tone="info">
-                                    Neither qui nor Prowlarr is connected yet. Connect them in{" "}
-                                    <Link to="/settings?tab=integrations" className="font-semibold underline">
-                                        Settings → Integrations
-                                    </Link>{" "}
-                                    and link this tracker later, or skip this step.
-                                </Alert>
-                            )}
-                            {integrations?.qui !== false && (
+                            {includesQui && (
                                 <TrackerQuiSection
                                     trackerSlug={tracker.slug}
                                     trackerName={tracker.name}
                                     onSourceChange={refreshSources}
                                 />
                             )}
-                            {integrations?.prowlarr !== false && (
+                            {includesProwlarr && (
                                 <TrackerProwlarrSection trackerSlug={tracker.slug} trackerName={tracker.name} trackerUrl={tracker.url} />
                             )}
                         </div>
@@ -463,7 +453,7 @@ export function AddTracker() {
                     {step === "sources" && tracker && (
                         <div className="space-y-3">
                             {(["api", "qui", "userscript"] as const)
-                                .filter((name) => (name === "api" ? includesApi : name === "userscript" ? includesUserscript : true))
+                                .filter((name) => (name === "api" ? includesApi : name === "userscript" ? includesUserscript : includesQui))
                                 .map((name) => (
                                     <SourceToggle
                                         key={name}
@@ -488,6 +478,8 @@ export function AddTracker() {
                                 importedFromProwlarr={importSelection !== null}
                                 includesApi={includesApi}
                                 includesUserscript={includesUserscript}
+                                includesQui={includesQui}
+                                includesProwlarr={includesProwlarr}
                                 onEdit={goTo}
                             />
                             {canSyncOnFinish && (
