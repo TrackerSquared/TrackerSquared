@@ -16,6 +16,8 @@ interface TrackerDetailsFieldsProps {
     // Once a tracker exists its definition (and so its slug) is fixed, so the
     // picker is shown read-only.
     lockDefinition?: boolean;
+    // Why it's locked, shown under the picker.
+    lockedHelp?: string;
     // The add wizard always enables the tracker when it finishes, so it hides this.
     showActive?: boolean;
     activeLabel?: string;
@@ -30,6 +32,7 @@ export function TrackerDetailsFields({
     allowAutoJoinDate = false,
     excludeDefinitionSlugs = [],
     lockDefinition = false,
+    lockedHelp = "A tracker's type can't be changed once it's added.",
     showActive = true,
     activeLabel = "Enabled",
     disabled = false,
@@ -96,7 +99,7 @@ export function TrackerDetailsFields({
                         className="w-full"
                     />
                     {lockDefinition && (
-                        <p className={HELP_CLASS}>A tracker's type can't be changed once it's added.</p>
+                        <p className={HELP_CLASS}>{lockedHelp}</p>
                     )}
                 </div>
                 <div className="space-y-1.5">

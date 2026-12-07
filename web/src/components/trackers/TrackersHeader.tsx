@@ -8,8 +8,7 @@ import { matchesHealth } from "../../utils/sources";
 import { sumFleet } from "../dashboard/fleetTotals";
 import { RangePills } from "../common/RangePills";
 import { RefreshButton } from "../common/RefreshButton";
-import { Button } from "../ui/Button";
-import { PlusIcon } from "../ui/icons";
+import { AddTrackerButton } from "./AddTrackerButton";
 import { PageHeader } from "../ui/PageHeader";
 import { StatCard } from "../ui/StatCard";
 
@@ -28,7 +27,6 @@ interface TrackersHeaderProps {
   onToggleAttention: () => void;
   isRefreshing: boolean;
   onRefresh: () => void;
-  onAddTracker: () => void;
   // Nothing has loaded yet: the figures show placeholders.
   isLoading?: boolean;
 }
@@ -41,7 +39,6 @@ export function TrackersHeader({
   onToggleAttention,
   isRefreshing,
   onRefresh,
-  onAddTracker,
   isLoading = false,
 }: TrackersHeaderProps) {
   const { settings } = useSettings();
@@ -86,9 +83,7 @@ export function TrackersHeader({
 
             <RefreshButton onClick={onRefresh} busy={isRefreshing} what="trackers" />
 
-            <Button variant="primary" icon={<PlusIcon />} onClick={onAddTracker}>
-              Add Tracker
-            </Button>
+            <AddTrackerButton />
           </>
         }
       />

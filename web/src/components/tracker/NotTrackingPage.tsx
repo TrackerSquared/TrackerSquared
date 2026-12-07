@@ -6,6 +6,7 @@ import { TrackerAvatar } from "../ui/TrackerAvatar"
 import { NotFound } from "../../pages/NotFound"
 import { BackLink } from "../common/BackLink"
 import { buttonClass } from "../ui/buttonStyles"
+import { AddTrackerButton } from "../trackers/AddTrackerButton"
 import { Card } from "../ui/Card"
 import { PageShell } from "../ui/PageShell"
 
@@ -44,12 +45,7 @@ export function NotTrackingPage({ slug }: { slug: string }) {
                         : "Add it to start tracking your stats."}
                 </p>
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-                    <Link
-                        to="/trackers/new"
-                        className={`${buttonClass("primary")} w-full sm:w-auto`}
-                    >
-                        Add Tracker
-                    </Link>
+                    <AddTrackerButton className="w-full sm:w-auto" />
                     {pathwaysEntry && (
                         <Link
                             to={pathwayTrackerPath(pathwaysEntry.name)}
