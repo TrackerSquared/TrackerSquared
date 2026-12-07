@@ -1,17 +1,15 @@
 import { useMemo, useState } from "react"
-import { useNavigate } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 import { queries } from "../../api/queries"
 import { useDefinitions } from "../../hooks/useDefinitions"
 import { Button } from "../../components/ui/Button"
 import { groupCandidates, importSummary } from "./importGroups"
-import { ImportIndexersDrawer } from "./ImportIndexersDrawer"
+import { ImportToWizardDrawer } from "./ImportToWizardDrawer"
 
 // The Prowlarr settings card's import row: how many trackers Prowlarr could
 // add, and a button to pick one. Picking opens the add-tracker wizard filled
 // in from the indexers, as the Add Tracker button's import does.
 export function ProwlarrImportRow() {
-    const navigate = useNavigate()
     const candidatesQuery = useQuery(queries.prowlarr.importCandidates())
     const trackersQuery = useQuery(queries.trackers.list())
     const { definitions } = useDefinitions()
@@ -55,11 +53,7 @@ export function ProwlarrImportRow() {
                 Import from Prowlarr
             </Button>
 
-            <ImportIndexersDrawer
-                isOpen={open}
-                onClose={() => setOpen(false)}
-                onSelect={(selection) => navigate(`/trackers/new?prowlarr=${selection.prowlarrIds.join(",")}`)}
-            />
+            <ImportToWizardDrawer isOpen={open} onClose={() => setOpen(false)} />
         </div>
     )
 }

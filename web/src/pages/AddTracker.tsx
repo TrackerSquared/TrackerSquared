@@ -45,7 +45,7 @@ import { importTracker } from "../api/prowlarr"
 import { importErrorMessage } from "../api/prowlarrImport"
 import type { CredentialStatus } from "../types/prowlarr"
 import { ImportIndexersDrawer } from "../ui/prowlarr/ImportIndexersDrawer"
-import { parseIdList, pickFromIds, selectionFor, type ImportSelection } from "../ui/prowlarr/importGroups"
+import { useProwlarrImport } from "../hooks/useProwlarrImport"
 import { credentialStatusNote } from "../ui/add-tracker/credentialStatus"
 import { ProwlarrImportMenu } from "../ui/add-tracker/ProwlarrImportMenu"
 
@@ -110,8 +110,7 @@ export function AddTracker() {
     const userscript = useUserscriptInstall()
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState<string | null>(null)
-    // The Prowlarr indexers to import from, and how copying their key went.
-    const [importSelection, setImportSelection] = useState<ImportSelection | null>(null)
+    // The import drawer, and how copying Prowlarr's key went on import.
     const [importOpen, setImportOpen] = useState(false)
     const [credentialStatus, setCredentialStatus] = useState<CredentialStatus | null>(null)
 
@@ -137,48 +136,13 @@ export function AddTracker() {
     const requestedDefinition = availableDefinitions.find((d) => d.slug === requestedSlug)
     const requestUnavailable = requestedSlug !== null && existingTrackers !== undefined && definitions.length > 0 && !requestedDefinition
 
-    // Fills in the details from Prowlarr indexers. Nothing is created until Next.
-    const applyImport = (selection: ImportSelection) => {
-        const def = definitions.find((d) => d.slug === selection.slug)
-        setImportSelection(selection)
-        setProwlarrParamProblem(null)
-        setDetails({ ...detailsForDefinition(def), name: selection.name, url: selection.url })
-    }
-    // Back to adding by hand, on the same tracker type with its usual address.
-    const clearImport = () => {
-        setImportSelection(null)
-        setDetails(detailsForDefinition(definition))
-    }
-
-    // ?prowlarr=<ids> asks to start importing those indexers (the Prowlarr
-    // integration card links here this way). Ones that can't be imported
-    // together are reported, like an unavailable ?definition=.
-    const prowlarrParam = searchParams.get("prowlarr")
-    const [prowlarrParamDone, setProwlarrParamDone] = useState(prowlarrParam === null)
-    const [prowlarrParamProblem, setProwlarrParamProblem] = useState<string | null>(null)
-    const paramCandidates = useQuery({ ...queries.prowlarr.importCandidates(), enabled: !prowlarrParamDone })
-    let appliedParam = false
-    if (!prowlarrParamDone && existingTrackers && definitions.length > 0 && !paramCandidates.isLoading) {
-        setProwlarrParamDone(true)
-        const ids = parseIdList(prowlarrParam ?? "")
-        const candidates = paramCandidates.data ?? []
-        const pick = ids && pickFromIds(ids, candidates, existingTrackers)
-        const selection = pick && selectionFor(pick, candidates, definitions)
-        if (selection) {
-            applyImport(selection)
-            appliedParam = true
-        } else {
-            setProwlarrParamProblem(
-                paramCandidates.error
-                    ? importErrorMessage(paramCandidates.error)
-                    : "The Prowlarr indexers you picked can't be imported together, or are already added. Pick again, or add a tracker below.",
-            )
-        }
-    }
+    // An import from Prowlarr, picked in the drawer or passed as ?prowlarr=<ids>.
+    const prowlarrImport = useProwlarrImport({ definitions, trackers: existingTrackers, setDetails })
+    const importSelection = prowlarrImport.selection
 
     // Start on the requested tracker, or else the first available, once both
     // lists have loaded (and any ?prowlarr= has been read).
-    if (prowlarrParamDone && !appliedParam && !details.definitionSlug && existingTrackers && availableDefinitions.length > 0) {
+    if (!prowlarrImport.paramPending && !details.definitionSlug && existingTrackers && availableDefinitions.length > 0) {
         setDetails(detailsForDefinition(requestedDefinition ?? availableDefinitions[0]))
     }
     const allDefinitionsUsed = existingTrackers !== undefined && definitions.length > 0 && availableDefinitions.length === 0 && !tracker
@@ -211,9 +175,9 @@ export function AddTracker() {
     // A failed check leaves the integration showing, as if it were set up.
     // The details step also needs Prowlarr's, for its import button.
     const onIntegrations = step === "integrations"
-    const canStillImport = step === "details" && tracker === null
+    const beforeCreate = step === "details" && tracker === null
     const { data: quiConfigured } = useQuery({ ...queries.qui.configured(), enabled: onIntegrations })
-    const { data: prowlarrConfigured } = useQuery({ ...queries.prowlarr.configured(), enabled: onIntegrations || canStillImport })
+    const { data: prowlarrConfigured } = useQuery({ ...queries.prowlarr.configured(), enabled: onIntegrations || beforeCreate })
     const integrations =
         quiConfigured === undefined || prowlarrConfigured === undefined
             ? null
@@ -322,7 +286,7 @@ export function AddTracker() {
     const sourceOf = (name: DataSource) => sources.find((s) => s.source === name) ?? null
     // Once the tracker exists the icon stays only to say it was imported.
     const showImportMenu =
-        step === "details" && (importSelection !== null || (canStillImport && prowlarrConfigured === true && !allDefinitionsUsed))
+        step === "details" && (importSelection !== null || (beforeCreate && prowlarrConfigured === true && !allDefinitionsUsed))
     const credentialNote = credentialStatus ? credentialStatusNote(credentialStatus) : null
     const canSyncOnFinish = sources.some((s) => s.source !== "userscript")
     const text = STEP_TEXT[step]
@@ -361,7 +325,7 @@ export function AddTracker() {
                                 selection={importSelection}
                                 imported={tracker !== null}
                                 onPick={() => setImportOpen(true)}
-                                onClear={clearImport}
+                                onClear={prowlarrImport.clear}
                                 disabled={busy}
                             />
                         )}
@@ -388,9 +352,9 @@ export function AddTracker() {
                         </Alert>
                     )}
 
-                    {step === "details" && prowlarrParamProblem && !importSelection && !tracker && (
-                        <Alert tone="info" onDismiss={() => setProwlarrParamProblem(null)}>
-                            {prowlarrParamProblem}
+                    {step === "details" && prowlarrImport.paramProblem && !importSelection && !tracker && (
+                        <Alert tone="info" onDismiss={prowlarrImport.dismissParamProblem}>
+                            {prowlarrImport.paramProblem}
                         </Alert>
                     )}
 
@@ -546,7 +510,7 @@ export function AddTracker() {
                 isOpen={importOpen}
                 onClose={() => setImportOpen(false)}
                 initialPick={importSelection}
-                onSelect={applyImport}
+                onSelect={prowlarrImport.apply}
             />
 
             <WizardFooter

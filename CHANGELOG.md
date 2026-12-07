@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+A big focus on the Prowlarr integration, adding new features, improving existing and fixing bugs.
+
+### Added
+
+- Import from prowlarr, when adding a tracker allows for data to be imported from prowlarr such as API Keys and preconfigures the prowlarr link.
+
 ### Changed
 
 - Prowlarr automations will need setting up again, dropped use of tracker_prowlarr_id.
