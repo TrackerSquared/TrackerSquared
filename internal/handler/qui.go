@@ -346,7 +346,7 @@ func (h *quiHandler) testQuiCredentials(w http.ResponseWriter, r *http.Request) 
 			return
 		}
 		if errors.Is(err, domain.ErrUpstreamUnreachable) {
-			http.Error(w, "Upstream tracker unreachable", http.StatusBadGateway)
+			http.Error(w, "qui unreachable", http.StatusBadGateway)
 			return
 		}
 		serverError(w, r, "failed request", err)

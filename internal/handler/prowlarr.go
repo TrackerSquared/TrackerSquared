@@ -41,6 +41,7 @@ func (h *prowlarrHandler) RegisterRoutes(mux *MuxWithScope) {
 	mux.HandleFunc("GET /api/prowlarr/credentials", domain.CredentialsReadScope, h.getProwlarrCredentials)
 	mux.HandleFunc("PUT /api/prowlarr/credentials", domain.CredentialsWriteScope, h.updateProwlarrCredentials)
 	mux.HandleFunc("DELETE /api/prowlarr/credentials", domain.CredentialsWriteScope, h.deleteProwlarrCredentials)
+	mux.HandleFunc("POST /api/prowlarr/credentials/test", domain.CredentialsWriteScope, h.testProwlarrCredentials)
 }
 
 func (h *prowlarrHandler) getSyncProfiles(w http.ResponseWriter, r *http.Request) {
@@ -354,4 +355,47 @@ func (h *prowlarrHandler) deleteProwlarrCredentials(w http.ResponseWriter, r *ht
 	}
 	h.prowlarrService.NewCredentials("", "")
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *prowlarrHandler) testProwlarrCredentials(w http.ResponseWriter, r *http.Request) {
+	var prowlarrDTO externalServiceDTO
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+
+	if err := dec.Decode(&prowlarrDTO); err != nil {
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	if prowlarrDTO.APIKey == "" {
+		apiKeySetting, err := h.settingsService.Get(r.Context(), "prowlarr_api_key")
+		if errors.Is(err, domain.ErrNotFound) {
+			http.Error(w, "no api key given", http.StatusBadRequest)
+			return
+		} else if err != nil {
+			serverError(w, r, "failed to get api key", err)
+			return
+		}
+		prowlarrDTO.APIKey = apiKeySetting.Value
+	}
+
+	err := h.prowlarrService.TestCredentials(r.Context(), prowlarrDTO.URL, prowlarrDTO.APIKey)
+	if err != nil {
+		switch {
+		case errors.Is(err, domain.ErrNotConfigured):
+			http.Error(w, "prowlarr not configured", http.StatusBadRequest)
+		case errors.Is(err, domain.ErrInvalidCredentials):
+			http.Error(w, "bad credentials", http.StatusForbidden)
+		case errors.Is(err, domain.ErrUpstreamUnreachable):
+			http.Error(w, "prowlarr unreachable", http.StatusBadGateway)
+		case errors.Is(err, domain.ErrResponseUnrecognised):
+			http.Error(w, "url did not respond as prowlarr", http.StatusBadGateway)
+		case errors.Is(err, domain.ErrBadRequest):
+			http.Error(w, err.Error(), http.StatusBadRequest)
+		default:
+			serverError(w, r, "failed request", err)
+		}
+		return
+	}
+	w.WriteHeader(http.StatusOK)
 }
