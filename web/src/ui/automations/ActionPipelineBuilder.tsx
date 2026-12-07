@@ -12,6 +12,7 @@ import { Button, IconButton } from "../../components/ui/Button"
 import { PlusIcon, SpinnerIcon, XIcon } from "../../components/ui/icons"
 import { TrackerAvatar } from "../../components/ui/TrackerAvatar"
 import { inputClass } from "../../components/ui/formStyles"
+import { useIntegrations } from "../../hooks/useIntegrations"
 import { prowlarrScope, splitIds, type ProwlarrScope } from "./automationSummary"
 
 const NO_INDEXERS: ProwlarrIndexer[] = []
@@ -33,10 +34,22 @@ interface ActionPipelineBuilderProps {
     onTrackerActionSelectedTrackerChange?: (trackerSlug: string | null) => void
 }
 
-const DEFAULT_ACTION: AutomationAction = {
+// New actions start as the first of these: disabling the triggering tracker
+// in Prowlarr, or a notification when Prowlarr isn't set up.
+const PROWLARR_DEFAULT: AutomationAction = {
     action_type: "prowlarr",
     action_target: "set_tracker_active",
     action_payload: { set_active: "false" },
+}
+
+const NOTIFICATION_DEFAULT: AutomationAction = {
+    action_type: "notification",
+    action_target: "send",
+    action_payload: {
+        type: "warning",
+        title: "Automation Warning",
+        message: "Warning: Tracker threshold triggered!",
+    },
 }
 
 export function ActionPipelineBuilder({
@@ -46,12 +59,17 @@ export function ActionPipelineBuilder({
     defaultTrackerSlug,
     onTrackerActionSelectedTrackerChange,
 }: ActionPipelineBuilderProps) {
+    // Prowlarr is only offered once it's set up. A failed check counts as set up.
+    const offersProwlarr = useIntegrations().prowlarr !== false
     // Only fill the Prowlarr pickers, so the builder still works without them.
-    const { data: allIndexers = NO_INDEXERS } = useQuery(queries.prowlarr.allIndexers())
-    const { data: syncProfiles = NO_PROFILES } = useQuery(queries.prowlarr.syncProfiles())
+    // An existing Prowlarr action still needs them even if Prowlarr has gone.
+    const needsProwlarr = offersProwlarr || actions.some((a) => a.action_type === "prowlarr")
+    const { data: allIndexers = NO_INDEXERS } = useQuery({ ...queries.prowlarr.allIndexers(), enabled: needsProwlarr })
+    const { data: syncProfiles = NO_PROFILES } = useQuery({ ...queries.prowlarr.syncProfiles(), enabled: needsProwlarr })
 
     const handleAddAction = () => {
-        onChange([...actions, { ...DEFAULT_ACTION }])
+        const next = offersProwlarr ? PROWLARR_DEFAULT : NOTIFICATION_DEFAULT
+        onChange([...actions, structuredClone(next)])
     }
 
     const handleUpdateAction = (index: number, updated: AutomationAction) => {
@@ -94,6 +112,7 @@ export function ActionPipelineBuilder({
                             syncProfiles={syncProfiles}
                             availableTrackers={availableTrackers}
                             defaultTrackerSlug={defaultTrackerSlug}
+                            offersProwlarr={offersProwlarr}
                             onChange={(u) => handleUpdateAction(index, u)}
                             onDelete={() => handleDeleteAction(index)}
                             onTrackerSelected={(tId) => onTrackerActionSelectedTrackerChange?.(tId)}
@@ -125,6 +144,8 @@ interface ActionRowProps {
     syncProfiles: ProwlarrSyncProfile[]
     availableTrackers: Tracker[]
     defaultTrackerSlug?: string
+    // Whether Prowlarr can be picked. An action that's already Prowlarr keeps it.
+    offersProwlarr: boolean
     onChange: (updated: AutomationAction) => void
     onDelete: () => void
     onTrackerSelected: (trackerSlug: string) => void
@@ -137,28 +158,16 @@ function ActionRow({
     syncProfiles,
     availableTrackers,
     defaultTrackerSlug,
+    offersProwlarr,
     onChange,
     onDelete,
     onTrackerSelected,
 }: ActionRowProps) {
     const handleTypeChange = (newType: ActionType) => {
         if (newType === "notification") {
-            onChange({
-                action_type: "notification",
-                action_target: "send",
-                action_payload: {
-                    type: "warning",
-                    title: "Automation Warning",
-                    message: "Warning: Tracker threshold triggered!",
-                },
-            })
+            onChange(structuredClone(NOTIFICATION_DEFAULT))
         } else if (newType === "prowlarr") {
-            // Default prowlarr action: based on triggering tracker (set active = false)
-            onChange({
-                action_type: "prowlarr",
-                action_target: "set_tracker_active",
-                action_payload: { set_active: "false" },
-            })
+            onChange(structuredClone(PROWLARR_DEFAULT))
         } else if (newType === "tracker") {
             const initialTrackerSlug = defaultTrackerSlug || (availableTrackers[0]?.slug ?? "")
             onChange({
@@ -187,7 +196,9 @@ function ActionRow({
                         value={action.action_type}
                         onChange={handleTypeChange}
                         options={[
-                            { value: "prowlarr", label: "Prowlarr Control" },
+                            ...(offersProwlarr || action.action_type === "prowlarr"
+                                ? [{ value: "prowlarr" as const, label: "Prowlarr Control" }]
+                                : []),
                             { value: "notification", label: "Notification" },
                             { value: "tracker", label: "Tracker Action" },
                         ]}

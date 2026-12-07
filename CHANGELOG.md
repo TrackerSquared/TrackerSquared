@@ -10,6 +10,7 @@ A big focus on the Prowlarr integration, adding new features, improving existing
 
 ### Changed
 
+- Integrations (qui and prowlarr) only show throughout the UI if they have been setup.
 - Prowlarr automations will need setting up again, dropped use of tracker_prowlarr_id.
 
 ### Fixed

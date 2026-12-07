@@ -4,6 +4,7 @@ import type { DataSource, Tracker } from "../../types/tracker";
 import { DATA_SOURCES } from "../../utils/sources";
 import { supportsApiSync } from "../../utils/definitions";
 import { useUserscripts } from "../../hooks/useUserscripts";
+import { useIntegrations } from "../../hooks/useIntegrations";
 import { SourceToggle } from "./SourceToggle";
 import { Alert } from "../../components/ui/Alert";
 
@@ -18,12 +19,14 @@ export function TrackerSourcesSection({ tracker, onSaved }: TrackerSourcesSectio
     const sources = sourcesQuery.data;
     const loadError = sourcesQuery.error ? getApiErrorMessage(sourcesQuery.error, "Failed to load sources.") : null;
     const { hasUserscript, isLoading: scriptsLoading } = useUserscripts();
+    const integrations = useIntegrations();
 
-    // API needs a definition with API steps; the userscript needs a script for this tracker.
+    // API needs a definition with API steps; the userscript needs a script for
+    // this tracker; qui needs qui connected (a failed check counts as connected).
     const isSupported = (name: DataSource): boolean => {
         if (name === "api") return supportsApiSync(tracker.definition);
         if (name === "userscript") return hasUserscript(tracker.slug);
-        return true;
+        return integrations.qui !== false;
     };
 
     if (loadError && !sources) return <Alert tone="error">{loadError}</Alert>;
