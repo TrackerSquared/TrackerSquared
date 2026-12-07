@@ -193,6 +193,38 @@ func (h *prowlarrHandler) getImportCandidates(w http.ResponseWriter, r *http.Req
 }
 
 func (h *prowlarrHandler) importIndexer(w http.ResponseWriter, r *http.Request) {
+	var importRequest struct {
+		Slug        string  `json:"tracker_slug"`
+		ProwlarrIDs []int64 `json:"prowlarr_ids"`
+	}
+	dec := json.NewDecoder(r.Body)
+	if err := dec.Decode(&importRequest); err != nil {
+		http.Error(w, "bad request body", http.StatusBadRequest)
+		return
+	}
+
+	if importRequest.Slug == "" {
+		http.Error(w, "missing tracker slug", http.StatusBadRequest)
+		return
+	}
+	if len(importRequest.ProwlarrIDs) < 1 {
+		http.Error(w, "must provide at least 1 prowlarr ID", http.StatusBadRequest)
+		return
+	}
+
+	tracker, credStatus, err := h.prowlarrService.ImportIndexer(r.Context(), importRequest.Slug, importRequest.ProwlarrIDs)
+	if err != nil {
+		httpError(w, http.StatusInternalServerError)
+		return
+	}
+	resp := struct {
+		Tracker    *domain.Tracker         `json:"tracker"`
+		CredStatus domain.CredentialStatus `json:"credential_status"`
+	}{
+		Tracker:    tracker,
+		CredStatus: credStatus,
+	}
+	sendJSON(w, http.StatusCreated, resp)
 }
 
 func (h *prowlarrHandler) getProwlarrCredentials(w http.ResponseWriter, r *http.Request) {
