@@ -46,104 +46,24 @@ func (p *Prowlarr) isUnconfigured() bool {
 }
 
 func (p *Prowlarr) SendBulkRequest(ctx context.Context, requestBody BulkRequestBody) error {
-	if p.isUnconfigured() {
-		return domain.ErrNotConfigured
-	}
-	p.mu.RLock()
-	defer p.mu.RUnlock()
-	reqURL := p.url + "/api/v1/indexer/bulk"
-
-	body, err := json.Marshal(requestBody)
-	if err != nil {
-		return err
-	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPut, reqURL, bytes.NewReader(body))
-	if err != nil {
-		return err
-	}
-
-	req.Header.Add("Content-Type", "application/json")
-	req.Header.Add("X-Api-Key", p.apiKey)
-
-	resp, err := p.httpClient.Do(req)
-	if err != nil {
-		return fmt.Errorf("%w: %s", domain.ErrUpstreamUnreachable, redact.URLs(err))
-	}
-	defer resp.Body.Close()
-
-	if err := checkStatus(resp); err != nil {
-		return err
-	}
-
-	return nil
+	return p.do(ctx, http.MethodPut, "/api/v1/indexer/bulk", requestBody, nil)
 }
 
 func (p *Prowlarr) GetIndexer(ctx context.Context, indexerID int64) (*domain.Indexer, error) {
-	if p.isUnconfigured() {
-		return nil, domain.ErrNotConfigured
-	}
-	p.mu.RLock()
-	defer p.mu.RUnlock()
-	reqURL := fmt.Sprintf("%s/api/v1/indexer/%d", p.url, indexerID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, reqURL, nil)
-	if err != nil {
-		return nil, err
-	}
-
-	req.Header.Add("Content-Type", "application/json")
-	req.Header.Add("X-Api-Key", p.apiKey)
-
-	resp, err := p.httpClient.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("%w: %s", domain.ErrUpstreamUnreachable, redact.URLs(err))
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode == http.StatusNotFound {
+	var indexer domain.Indexer
+	err := p.do(ctx, http.MethodGet, fmt.Sprintf("/api/v1/indexer/%d", indexerID), nil, &indexer)
+	if errors.Is(err, errStatusNotFound) {
 		return nil, fmt.Errorf("indexer not found: %w", domain.ErrNotFound)
 	}
-	if err := checkStatus(resp); err != nil {
+	if err != nil {
 		return nil, err
 	}
-
-	var indexer domain.Indexer
-	if err := json.NewDecoder(resp.Body).Decode(&indexer); err != nil {
-		return nil, err
-	}
-
 	return &indexer, nil
 }
 
 func (p *Prowlarr) GetIndexers(ctx context.Context) ([]domain.Indexer, error) {
-	if p.isUnconfigured() {
-		return nil, domain.ErrNotConfigured
-	}
-	p.mu.RLock()
-	defer p.mu.RUnlock()
-	reqURL := p.url + "/api/v1/indexer"
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, reqURL, nil)
-	if err != nil {
-		return nil, err
-	}
-
-	req.Header.Add("Content-Type", "application/json")
-	req.Header.Add("X-Api-Key", p.apiKey)
-
-	resp, err := p.httpClient.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("%w: %s", domain.ErrUpstreamUnreachable, redact.URLs(err))
-	}
-	defer resp.Body.Close()
-
-	if err := checkStatus(resp); err != nil {
-		return nil, err
-	}
-
 	var indexers []domain.Indexer
-	if err := json.NewDecoder(resp.Body).Decode(&indexers); err != nil {
+	if err := p.do(ctx, http.MethodGet, "/api/v1/indexer", nil, &indexers); err != nil {
 		return nil, err
 	}
 	return indexers, nil
@@ -177,67 +97,16 @@ func (p *Prowlarr) GetIndexersFromTrackerID(ctx context.Context, indexerIDs []in
 }
 
 func (p *Prowlarr) GetIndexersWithCredentials(ctx context.Context) ([]domain.IndexerWithCredentials, error) {
-	if p.isUnconfigured() {
-		return nil, domain.ErrNotConfigured
-	}
-	p.mu.RLock()
-	defer p.mu.RUnlock()
-	reqURL := p.url + "/api/v1/indexer"
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, reqURL, nil)
-	if err != nil {
+	var indexers []domain.IndexerWithCredentials
+	if err := p.do(ctx, http.MethodGet, "/api/v1/indexer", nil, &indexers); err != nil {
 		return nil, err
 	}
-
-	req.Header.Add("Content-Type", "application/json")
-	req.Header.Add("X-Api-Key", p.apiKey)
-
-	resp, err := p.httpClient.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("%w: %s", domain.ErrUpstreamUnreachable, redact.URLs(err))
-	}
-	defer resp.Body.Close()
-
-	if err := checkStatus(resp); err != nil {
-		return nil, err
-	}
-
-	var trackersResp []domain.IndexerWithCredentials
-	if err := json.NewDecoder(resp.Body).Decode(&trackersResp); err != nil {
-		return nil, err
-	}
-
-	return trackersResp, nil
+	return indexers, nil
 }
 
 func (p *Prowlarr) GetSyncProfiles(ctx context.Context) ([]domain.SyncProfile, error) {
-	if p.isUnconfigured() {
-		return nil, domain.ErrNotConfigured
-	}
-	p.mu.RLock()
-	defer p.mu.RUnlock()
-	reqURL := p.url + "/api/v1/appprofile"
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, reqURL, nil)
-	if err != nil {
-		return nil, err
-	}
-
-	req.Header.Add("Content-Type", "application/json")
-	req.Header.Add("X-Api-Key", p.apiKey)
-
-	resp, err := p.httpClient.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("%w: %s", domain.ErrUpstreamUnreachable, redact.URLs(err))
-	}
-	defer resp.Body.Close()
-
-	if err := checkStatus(resp); err != nil {
-		return nil, err
-	}
-
 	var profiles []domain.SyncProfile
-	if err := json.NewDecoder(resp.Body).Decode(&profiles); err != nil {
+	if err := p.do(ctx, http.MethodGet, "/api/v1/appprofile", nil, &profiles); err != nil {
 		return nil, err
 	}
 	return profiles, nil
@@ -247,39 +116,68 @@ func (p *Prowlarr) Version(ctx context.Context, url, apiKey string) (string, err
 	if p.isUnconfigured() {
 		return "", domain.ErrNotConfigured
 	}
-	p.mu.RLock()
-	defer p.mu.RUnlock()
-	reqURL := url + "/api/v1/system/status"
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, reqURL, nil)
-	if err != nil {
-		return "", err
-	}
-
-	req.Header.Add("Content-Type", "application/json")
-	req.Header.Add("X-Api-Key", apiKey)
-
-	resp, err := p.httpClient.Do(req)
-	if err != nil {
-		return "", fmt.Errorf("%w: %s", domain.ErrUpstreamUnreachable, redact.URLs(err))
-	}
-	defer resp.Body.Close()
-
-	if err := checkStatus(resp); err != nil {
-		return "", err
-	}
 
 	var v struct {
 		AppName string `json:"appName"`
 		Version string `json:"version"`
 	}
-	dec := json.NewDecoder(resp.Body)
-	if err := dec.Decode(&v); err != nil || v.AppName != "Prowlarr" {
+	if err := p.send(ctx, url, apiKey, http.MethodGet, "/api/v1/system/status", nil, &v); err != nil {
+		return "", err
+	}
+	if v.AppName != "Prowlarr" {
 		return "", fmt.Errorf("not a prowlarr status response: %w", domain.ErrResponseUnrecognised)
 	}
-
 	return v.Version, nil
 }
+
+func (p *Prowlarr) do(ctx context.Context, method, path string, body, out any) error {
+	p.mu.RLock()
+	baseURL, apiKey := p.url, p.apiKey
+	p.mu.RUnlock()
+
+	if baseURL == "" || apiKey == "" {
+		return domain.ErrNotConfigured
+	}
+	return p.send(ctx, baseURL, apiKey, method, path, body, out)
+}
+
+func (p *Prowlarr) send(ctx context.Context, baseURL, apiKey, method, path string, body, out any) error {
+	var reqBody io.Reader
+	if body != nil {
+		b, err := json.Marshal(body)
+		if err != nil {
+			return err
+		}
+		reqBody = bytes.NewReader(b)
+	}
+
+	req, err := http.NewRequestWithContext(ctx, method, baseURL+path, reqBody)
+	if err != nil {
+		return err
+	}
+	req.Header.Add("Content-Type", "application/json")
+	req.Header.Add("X-Api-Key", apiKey)
+
+	resp, err := p.httpClient.Do(req)
+	if err != nil {
+		return fmt.Errorf("%w: %s", domain.ErrUpstreamUnreachable, redact.URLs(err))
+	}
+	defer resp.Body.Close()
+
+	if err := checkStatus(resp); err != nil {
+		return err
+	}
+
+	if out == nil {
+		return nil
+	}
+	if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
+		return fmt.Errorf("decoding prowlarr response: %s: %w", err, domain.ErrResponseUnrecognised)
+	}
+	return nil
+}
+
+var errStatusNotFound = fmt.Errorf("not found: %w", domain.ErrBadRequest)
 
 func checkStatus(resp *http.Response) error {
 	switch {
@@ -290,6 +188,9 @@ func checkStatus(resp *http.Response) error {
 	case resp.StatusCode >= 400 && resp.StatusCode < 500:
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
 		reason := redact.URLs(errors.New(refusalReason(resp.StatusCode, body)))
+		if resp.StatusCode == http.StatusNotFound {
+			return fmt.Errorf("prowlarr rejected the request: %s: %w", reason, errStatusNotFound)
+		}
 		return fmt.Errorf("prowlarr rejected the request: %s: %w", reason, domain.ErrBadRequest)
 	default:
 		return fmt.Errorf("%w: status %d", domain.ErrUpstreamUnreachable, resp.StatusCode)
