@@ -22,6 +22,7 @@ func TestProwlarr_SendBulkRequest_Mock(t *testing.T) {
 		expectedIDs          []int64
 		expectedEnable       *bool
 		expectedAppProfileID *int64
+		expectedPriority     *int64
 	}{
 		{
 			name: "disable indexer",
@@ -50,6 +51,25 @@ func TestProwlarr_SendBulkRequest_Mock(t *testing.T) {
 			expectedIDs:          []int64{42},
 			expectedAppProfileID: int64Ptr(2),
 		},
+		{
+			name: "set priority",
+			requestBody: prowlarr.BulkRequestBody{
+				IDs:      []int64{42, 43},
+				Priority: int64Ptr(10),
+			},
+			expectedIDs:      []int64{42, 43},
+			expectedPriority: int64Ptr(10),
+		},
+		{
+			// zero is a value the caller chose, so it is sent rather than dropped
+			name: "set priority to zero",
+			requestBody: prowlarr.BulkRequestBody{
+				IDs:      []int64{42},
+				Priority: int64Ptr(0),
+			},
+			expectedIDs:      []int64{42},
+			expectedPriority: int64Ptr(0),
+		},
 	}
 
 	for _, tt := range tests {
@@ -59,6 +79,7 @@ func TestProwlarr_SendBulkRequest_Mock(t *testing.T) {
 				IDs          []int64 `json:"ids"`
 				Enable       *bool   `json:"enable"`
 				AppProfileID *int64  `json:"appProfileId"`
+				Priority     *int64  `json:"priority"`
 			}
 
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -112,6 +133,13 @@ func TestProwlarr_SendBulkRequest_Mock(t *testing.T) {
 				if capturedBody.AppProfileID == nil || *capturedBody.AppProfileID != *tt.expectedAppProfileID {
 					t.Errorf("expected appProfileId=%v, got %v", *tt.expectedAppProfileID, capturedBody.AppProfileID)
 				}
+			}
+			if tt.expectedPriority != nil {
+				if capturedBody.Priority == nil || *capturedBody.Priority != *tt.expectedPriority {
+					t.Errorf("expected priority=%v, got %v", *tt.expectedPriority, capturedBody.Priority)
+				}
+			} else if capturedBody.Priority != nil {
+				t.Errorf("priority = %v, want it left out when not asked for", *capturedBody.Priority)
 			}
 		})
 	}
@@ -174,6 +202,7 @@ func TestProwlarr_GetIndexersWithCredentials_Mock(t *testing.T) {
 			"name": "AlphaTracker",
 			"enable": true,
 			"appProfileId": 1,
+			"priority": 10,
 			"indexerUrls": ["https://alphatracker.example.com/"],
 			"fields": [
 				{"name": "baseUrl", "value": "https://alphatracker.example.com/"},
@@ -231,6 +260,9 @@ func TestProwlarr_GetIndexersWithCredentials_Mock(t *testing.T) {
 		alpha := indexers[0]
 		if alpha.ID != 3 || alpha.Name != "AlphaTracker" || !alpha.Enable || alpha.AppProfileID != 1 {
 			t.Errorf("indexer[0] = %+v, want id 3, name AlphaTracker, enabled, profile 1", alpha.Indexer)
+		}
+		if alpha.Priority != 10 {
+			t.Errorf("indexer[0] priority = %d, want 10", alpha.Priority)
 		}
 		if len(alpha.URLs) != 1 || alpha.URLs[0] != "https://alphatracker.example.com/" {
 			t.Errorf("indexer[0] urls = %v", alpha.URLs)

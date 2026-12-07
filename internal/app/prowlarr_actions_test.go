@@ -16,6 +16,7 @@ type bulkCall struct {
 	IDs          []int64 `json:"ids"`
 	Enable       *bool   `json:"enable"`
 	AppProfileID *int64  `json:"appProfileId"`
+	Priority     *int64  `json:"priority"`
 }
 
 // fakeProwlarrBulk accepts bulk indexer updates for api key "key" and records them.
@@ -266,6 +267,85 @@ func TestIndexerActionsChangeEveryListedIndexer(t *testing.T) {
 	}
 }
 
+// set_priority sets the priority of every indexer in indexer_ids, in one request to
+// Prowlarr, and changes nothing else about them. The value is passed on as given: the
+// range is Prowlarr's to enforce, not ours.
+func TestSetPriorityAction(t *testing.T) {
+	cases := []struct {
+		name     string
+		ids      string
+		priority string
+		wantIDs  []int64
+		want     int64
+	}{
+		{"one indexer", "5", "10", []int64{5}, 10},
+		{"several indexers", "5,6,7", "25", []int64{5, 6, 7}, 25},
+		{"zero", "5", "0", []int64{5}, 0},
+		{"negative", "5", "-3", []int64{5}, -3},
+		{"above prowlarr's range", "5", "99", []int64{5}, 99},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			e := newTestEnv(t)
+			f := setupProwlarr(t, e)
+
+			rec := e.do(http.MethodPost, "/api/actions/execute", actionBody("prowlarr", "set_priority", map[string]string{"indexer_ids": c.ids, "priority": c.priority}))
+			if rec.Code != http.StatusNoContent {
+				t.Fatalf("set_priority = %d %s, want 204", rec.Code, strings.TrimSpace(rec.Body.String()))
+			}
+
+			calls := f.received()
+			if len(calls) != 1 {
+				t.Fatalf("prowlarr received %d bulk requests, want 1: %+v", len(calls), calls)
+			}
+			if got := slices.Sorted(slices.Values(calls[0].IDs)); !slices.Equal(got, c.wantIDs) {
+				t.Errorf("priority ids = %v, want %v", calls[0].IDs, c.wantIDs)
+			}
+			if calls[0].Priority == nil || *calls[0].Priority != c.want {
+				t.Errorf("priority = %v, want %d", calls[0].Priority, c.want)
+			}
+			if calls[0].Enable != nil || calls[0].AppProfileID != nil {
+				t.Errorf("set_priority also sent enable=%v appProfileId=%v, want only priority", calls[0].Enable, calls[0].AppProfileID)
+			}
+		})
+	}
+}
+
+// An automation can set indexer priority, and one whose set_priority could never run is
+// a 400 that stores nothing.
+func TestSetPriorityAutomation(t *testing.T) {
+	cases := []struct {
+		name    string
+		payload map[string]string
+		want    int
+	}{
+		{"valid", map[string]string{"indexer_ids": "5,6", "priority": "10"}, http.StatusCreated},
+		{"indexer_ids missing", map[string]string{"priority": "10"}, http.StatusBadRequest},
+		{"priority missing", map[string]string{"indexer_ids": "5"}, http.StatusBadRequest},
+		{"priority not a number", map[string]string{"indexer_ids": "5", "priority": "high"}, http.StatusBadRequest},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			e := newTestEnv(t)
+			f := setupProwlarr(t, e)
+			before := e.snapshotTables(automationTables...)
+
+			body := automationBody(ratioBelow("1"), "one")
+			body["actions"] = []any{actionBody("prowlarr", "set_priority", c.payload)}
+			rec := e.do(http.MethodPost, "/api/automations", body)
+			if rec.Code != c.want {
+				t.Errorf("create = %d %s, want %d", rec.Code, strings.TrimSpace(rec.Body.String()), c.want)
+			}
+			if c.want != http.StatusCreated {
+				e.assertTablesUnchanged(before)
+			}
+			if calls := f.received(); len(calls) != 0 {
+				t.Errorf("saving an automation sent %+v to prowlarr, want nothing", calls)
+			}
+		})
+	}
+}
+
 // An indexer action without a usable indexer_ids list is a 400, and Prowlarr is never
 // asked to change anything.
 func TestIndexerActionsRejected(t *testing.T) {
@@ -283,6 +363,14 @@ func TestIndexerActionsRejected(t *testing.T) {
 		{"sync profile: sync_profile_id missing", "set_sync_profile", map[string]string{"indexer_ids": "5"}},
 		{"sync profile: sync_profile_id empty", "set_sync_profile", map[string]string{"indexer_ids": "5", "sync_profile_id": ""}},
 		{"sync profile: sync_profile_id not a number", "set_sync_profile", map[string]string{"indexer_ids": "5", "sync_profile_id": "default"}},
+		{"priority: indexer_ids missing", "set_priority", map[string]string{"priority": "10"}},
+		{"priority: empty list", "set_priority", map[string]string{"indexer_ids": "", "priority": "10"}},
+		{"priority: id not a number", "set_priority", map[string]string{"indexer_ids": "5,x", "priority": "10"}},
+		{"priority: priority missing", "set_priority", map[string]string{"indexer_ids": "5"}},
+		{"priority: priority empty", "set_priority", map[string]string{"indexer_ids": "5", "priority": ""}},
+		{"priority: priority not a number", "set_priority", map[string]string{"indexer_ids": "5", "priority": "high"}},
+		{"priority: priority a decimal", "set_priority", map[string]string{"indexer_ids": "5", "priority": "2.5"}},
+		{"priority: priority padded", "set_priority", map[string]string{"indexer_ids": "5", "priority": " 10"}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

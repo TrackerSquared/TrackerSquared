@@ -96,7 +96,7 @@ export const DEFAULT_GROUP: GroupTrigger = {
 
 export type ActionType = "tracker" | "prowlarr" | "notification"
 
-export type ProwlarrActionTarget = "set_indexer_active" | "set_tracker_active" | "set_sync_profile"
+export type ProwlarrActionTarget = "set_indexer_active" | "set_tracker_active" | "set_sync_profile" | "set_priority"
 export type NotificationActionTarget = "send"
 export type ActionTarget = ProwlarrActionTarget | NotificationActionTarget | string
 

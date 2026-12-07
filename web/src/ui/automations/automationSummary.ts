@@ -38,7 +38,11 @@ export type ProwlarrScope = "triggering_tracker" | "specific_trackers" | "specif
 // even an empty one, means specific trackers were chosen, so removing the
 // last one doesn't quietly switch the action to the triggering tracker.
 export function prowlarrScope(action: AutomationAction): ProwlarrScope {
-  if (action.action_target === "set_indexer_active" || action.action_target === "set_sync_profile") {
+  if (
+    action.action_target === "set_indexer_active" ||
+    action.action_target === "set_sync_profile" ||
+    action.action_target === "set_priority"
+  ) {
     return "specific_indexers";
   }
   if ("tracker_slugs" in (action.action_payload ?? {})) return "specific_trackers";

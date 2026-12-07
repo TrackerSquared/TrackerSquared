@@ -13,6 +13,8 @@ export interface ProwlarrIndexer {
     enable: boolean
     indexerUrls?: string[]
     appProfileId: number
+    // Prowlarr prefers lower numbers: 1 is highest.
+    priority: number
 }
 
 // A tracker's linked indexers. missing_ids are links to indexers that no
@@ -22,7 +24,7 @@ export interface TrackerIndexers {
     missing_ids: number[]
 }
 
-export type ProwlarrActionTarget = "set_indexer_active" | "set_tracker_active" | "set_sync_profile"
+export type ProwlarrActionTarget = "set_indexer_active" | "set_tracker_active" | "set_sync_profile" | "set_priority"
 
 export interface ProwlarrActionPayload {
     action_type: "prowlarr"

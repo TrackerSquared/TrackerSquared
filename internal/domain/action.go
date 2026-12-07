@@ -19,6 +19,7 @@ const (
 	SetIndexerActive ActionTarget = "set_indexer_active"
 	SetTrackerActive ActionTarget = "set_tracker_active"
 	SetSyncProfile   ActionTarget = "set_sync_profile"
+	SetPriority      ActionTarget = "set_priority"
 
 	NotifAction ActionType   = "notification"
 	SendNotif   ActionTarget = "send"

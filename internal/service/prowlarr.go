@@ -83,6 +83,20 @@ func (s *ProwlarrService) Execute(ctx context.Context, action *domain.Action) er
 		}
 
 		return s.prowlarr.SendBulkRequest(ctx, reqBody)
+	case domain.SetPriority:
+		indexerIDs, err := parseIndexerIDs(action.Payload)
+		if err != nil {
+			return err
+		}
+		priority, err := parsePriority(action.Payload)
+		if err != nil {
+			return err
+		}
+		reqBody := prowlarr.BulkRequestBody{
+			IDs:      indexerIDs,
+			Priority: &priority,
+		}
+		return s.prowlarr.SendBulkRequest(ctx, reqBody)
 	case domain.SetTrackerActive:
 		slugs, err := trackersToSwitch(action.Payload)
 		if err != nil {
@@ -137,6 +151,13 @@ func (s *ProwlarrService) Validate(ctx context.Context, action *domain.Action) e
 			return err
 		}
 		if _, err := parseSyncProfileID(action.Payload); err != nil {
+			return err
+		}
+	case domain.SetPriority:
+		if _, err := parseIndexerIDs(action.Payload); err != nil {
+			return err
+		}
+		if _, err := parsePriority(action.Payload); err != nil {
 			return err
 		}
 	case domain.SetTrackerActive:
@@ -199,6 +220,18 @@ func parseSyncProfileID(payload map[string]string) (int64, error) {
 		return 0, fmt.Errorf("incorrect sync profile id %q: %w", raw, domain.ErrBadAction)
 	}
 	return id, nil
+}
+
+func parsePriority(payload map[string]string) (int64, error) {
+	raw, ok := payload["priority"]
+	if !ok {
+		return 0, fmt.Errorf("missing field priority: %w", domain.ErrBadAction)
+	}
+	p, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil {
+		return 0, fmt.Errorf("incorrect priority %q: %w", raw, domain.ErrBadAction)
+	}
+	return p, nil
 }
 
 func trackersToSwitch(payload map[string]string) ([]string, error) {
