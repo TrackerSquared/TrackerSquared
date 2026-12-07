@@ -76,6 +76,7 @@ describe("prowlarrScope", () => {
 
   it("is specific indexers for indexer targets", () => {
     assert.equal(prowlarrScope(prowlarr("set_sync_profile", {})), "specific_indexers");
+    assert.equal(prowlarrScope(prowlarr("set_priority", {})), "specific_indexers");
   });
 });
 
@@ -98,6 +99,10 @@ describe("actionProblem", () => {
 
   it("rejects specific indexers with none added", () => {
     assert.equal(actionProblem([action("notification"), prowlarr("set_indexer_active", { indexer_ids: "" })]), "Action 2: add at least one indexer.");
+  });
+
+  it("rejects a priority action with no indexers added", () => {
+    assert.equal(actionProblem([prowlarr("set_priority", { indexer_ids: "", priority: "10" })]), "Action 1: add at least one indexer.");
   });
 
   it("rejects a tracker action with no action chosen", () => {

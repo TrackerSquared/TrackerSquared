@@ -24,9 +24,10 @@ export function TrackerProwlarrSection({ trackerSlug, trackerName, trackerUrl }:
         syncProfilesMap,
         isLoading,
         error,
-        runningActionId,
+        runningActionIds,
         toggleIndexerActive,
         changeSyncProfile,
+        changePriority,
         toggleAllIndexers,
         linkIndexers,
         unlinkIndexer,
@@ -40,23 +41,29 @@ export function TrackerProwlarrSection({ trackerSlug, trackerName, trackerUrl }:
         const indexer = indexers.find((i) => i.id === indexerId)
         const name = indexer?.name || `Indexer #${indexerId}`
         const result = await toggleIndexerActive(indexerId, currentEnable)
-        if (result.success) {
-            toast.success(`Successfully updated ${name} in Prowlarr.`)
-        } else {
-            toast.error(result.message || "An error occurred while communicating with Prowlarr.")
+        // The card already shows the change, so only a failure needs saying.
+        if (!result.success) {
+            toast.error(result.message || `Couldn't update ${name} in Prowlarr.`)
         }
         return result
     }
 
     const handleChangeProfile = async (indexerId: number, newProfileId: number) => {
         const indexer = indexers.find((i) => i.id === indexerId)
-        const profile = syncProfilesMap.get(newProfileId)
         const name = indexer?.name || `Indexer #${indexerId}`
         const result = await changeSyncProfile(indexerId, newProfileId)
-        if (result.success) {
-            toast.success(`Set ${name} to "${profile?.name || newProfileId}".`)
-        } else {
-            toast.error(result.message || "An error occurred while communicating with Prowlarr.")
+        if (!result.success) {
+            toast.error(result.message || `Couldn't change the sync profile of ${name}.`)
+        }
+        return result
+    }
+
+    const handleChangePriority = async (indexerId: number, priority: number) => {
+        const indexer = indexers.find((i) => i.id === indexerId)
+        const name = indexer?.name || `Indexer #${indexerId}`
+        const result = await changePriority(indexerId, priority)
+        if (!result.success) {
+            toast.error(result.message || `Couldn't change the priority of ${name}.`)
         }
         return result
     }
@@ -98,7 +105,11 @@ export function TrackerProwlarrSection({ trackerSlug, trackerName, trackerUrl }:
     }
 
     const anyActive = indexers.some((i) => i.enable)
-    const isToggleAllRunning = runningActionId === "tracker-active"
+    const isToggleAllRunning = runningActionIds.has("tracker-active")
+    // Enable All rewrites every indexer, so it waits for link changes to
+    // finish, but not for edits on a card.
+    const isLinkChangeRunning =
+        runningActionIds.has("link-indexers") || [...runningActionIds].some((id) => id.startsWith("unlink-"))
     const hasIndexers = indexers.length > 0
     const hasLinks = hasIndexers || missingIds.length > 0
     const missingLabel = `${missingIds.length} linked indexer${missingIds.length === 1 ? " no longer exists" : "s no longer exist"} in Prowlarr`
@@ -135,7 +146,7 @@ export function TrackerProwlarrSection({ trackerSlug, trackerName, trackerUrl }:
                                 <Button
                                     variant={anyActive ? "secondary" : "primary"}
                                     onClick={handleToggleAll}
-                                    disabled={runningActionId !== null && !isToggleAllRunning}
+                                    disabled={isLinkChangeRunning}
                                     busy={isToggleAllRunning}
                                 >
                                     {anyActive ? "Disable All" : "Enable All"}
@@ -181,9 +192,10 @@ export function TrackerProwlarrSection({ trackerSlug, trackerName, trackerUrl }:
                                     indexer={indexer}
                                     syncProfile={syncProfilesMap.get(indexer.appProfileId)}
                                     availableSyncProfiles={syncProfiles}
-                                    runningActionId={runningActionId}
+                                    runningActionIds={runningActionIds}
                                     onToggleActive={handleToggleActive}
                                     onChangeSyncProfile={handleChangeProfile}
+                                    onChangePriority={handleChangePriority}
                                     onUnlink={handleUnlink}
                                 />
                             ))}

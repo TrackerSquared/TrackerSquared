@@ -104,6 +104,17 @@ export async function setIndexerSyncProfile(indexerId: number, syncProfileId: nu
     })
 }
 
+export async function setIndexerPriority(indexerId: number, priority: number): Promise<void> {
+    return executeProwlarrAction({
+        action_type: "prowlarr",
+        action_target: "set_priority",
+        action_payload: {
+            indexer_ids: String(indexerId),
+            priority: String(priority),
+        },
+    })
+}
+
 export async function getProwlarrCredentials(): Promise<ProwlarrCredentials | null> {
     try {
         const { data } = await api.get<ProwlarrCredentials>("/prowlarr/credentials")

@@ -29,6 +29,7 @@ type Indexer struct {
 	URLs         []string `json:"indexerUrls"`
 	BaseURL      string   `json:"base_url"`
 	AppProfileID int      `json:"appProfileId"`
+	Priority     int      `json:"priority"`
 }
 
 type IndexerWithCredentials struct {

@@ -4,6 +4,7 @@ import { queries } from "../api/queries"
 import {
     saveTrackerIndexers,
     setIndexerActive,
+    setIndexerPriority,
     setIndexerSyncProfile,
     setTrackerIndexersActive,
     unlinkTrackerIndexers,
@@ -20,9 +21,13 @@ export interface UseTrackerProwlarrResult {
     syncProfilesMap: Map<number, ProwlarrSyncProfile>
     isLoading: boolean
     error: Error | null
-    runningActionId: string | null
+    // Every request in flight, by ID: toggle-<id>, profile-<id>, priority-<id>,
+    // unlink-<id>, tracker-active and link-indexers. Edits to different
+    // indexers, or different fields, can run side by side.
+    runningActionIds: ReadonlySet<string>
     toggleIndexerActive: (indexerId: number, currentEnable: boolean) => Promise<{ success: boolean; message?: string }>
     changeSyncProfile: (indexerId: number, newProfileId: number) => Promise<{ success: boolean; message?: string }>
+    changePriority: (indexerId: number, priority: number) => Promise<{ success: boolean; message?: string }>
     toggleAllIndexers: (active: boolean) => Promise<{ success: boolean; message?: string }>
     linkIndexers: (prowlarrIds: number[]) => Promise<{ success: boolean; message?: string }>
     unlinkIndexer: (indexerId: number) => Promise<{ success: boolean; message?: string }>
@@ -46,7 +51,17 @@ export function useTrackerProwlarr(trackerSlug: string): UseTrackerProwlarrResul
             }),
         [queryClient, trackerSlug]
     )
-    const [runningActionId, setRunningActionId] = useState<string | null>(null)
+    const [runningActionIds, setRunningActionIds] = useState<ReadonlySet<string>>(() => new Set())
+    const startAction = useCallback((id: string) => setRunningActionIds((prev) => new Set(prev).add(id)), [])
+    const finishAction = useCallback(
+        (id: string) =>
+            setRunningActionIds((prev) => {
+                const next = new Set(prev)
+                next.delete(id)
+                return next
+            }),
+        []
+    )
 
     const refetchIndexers = indexersQuery.refetch
     const refetchProfiles = profilesQuery.refetch
@@ -66,7 +81,7 @@ export function useTrackerProwlarr(trackerSlug: string): UseTrackerProwlarrResul
     const toggleIndexerActive = useCallback(
         async (indexerId: number, currentEnable: boolean): Promise<{ success: boolean; message?: string }> => {
             const actionId = `toggle-${indexerId}`
-            setRunningActionId(actionId)
+            startAction(actionId)
 
             const targetActive = !currentEnable
             // Optimistic update
@@ -85,16 +100,16 @@ export function useTrackerProwlarr(trackerSlug: string): UseTrackerProwlarrResul
                 const msg = err instanceof Error ? err.message : "Failed to toggle indexer status"
                 return { success: false, message: msg }
             } finally {
-                setRunningActionId(null)
+                finishAction(actionId)
             }
         },
-        [setIndexers]
+        [setIndexers, startAction, finishAction]
     )
 
     const changeSyncProfile = useCallback(
         async (indexerId: number, newProfileId: number): Promise<{ success: boolean; message?: string }> => {
             const actionId = `profile-${indexerId}`
-            setRunningActionId(actionId)
+            startAction(actionId)
 
             const previousProfileId = indexers.find((i) => i.id === indexerId)?.appProfileId
 
@@ -116,16 +131,45 @@ export function useTrackerProwlarr(trackerSlug: string): UseTrackerProwlarrResul
                 const msg = err instanceof Error ? err.message : "Failed to change sync profile"
                 return { success: false, message: msg }
             } finally {
-                setRunningActionId(null)
+                finishAction(actionId)
             }
         },
-        [indexers, setIndexers]
+        [indexers, setIndexers, startAction, finishAction]
+    )
+
+    const changePriority = useCallback(
+        async (indexerId: number, priority: number): Promise<{ success: boolean; message?: string }> => {
+            const actionId = `priority-${indexerId}`
+            startAction(actionId)
+
+            const previousPriority = indexers.find((i) => i.id === indexerId)?.priority
+
+            // Optimistic update
+            setIndexers((prev) => prev.map((idx) => (idx.id === indexerId ? { ...idx, priority } : idx)))
+
+            try {
+                await setIndexerPriority(indexerId, priority)
+                return { success: true }
+            } catch (err) {
+                // Revert optimistic update
+                if (previousPriority !== undefined) {
+                    setIndexers((prev) =>
+                        prev.map((idx) => (idx.id === indexerId ? { ...idx, priority: previousPriority } : idx))
+                    )
+                }
+                const msg = err instanceof Error ? err.message : "Failed to change priority"
+                return { success: false, message: msg }
+            } finally {
+                finishAction(actionId)
+            }
+        },
+        [indexers, setIndexers, startAction, finishAction]
     )
 
     const toggleAllIndexers = useCallback(
         async (active: boolean): Promise<{ success: boolean; message?: string }> => {
             const actionId = "tracker-active"
-            setRunningActionId(actionId)
+            startAction(actionId)
 
             const previousIndexers = indexers
 
@@ -141,16 +185,16 @@ export function useTrackerProwlarr(trackerSlug: string): UseTrackerProwlarrResul
                 const msg = err instanceof Error ? err.message : "Failed to update all indexers"
                 return { success: false, message: msg }
             } finally {
-                setRunningActionId(null)
+                finishAction(actionId)
             }
         },
-        [trackerSlug, indexers, setIndexers]
+        [trackerSlug, indexers, setIndexers, startAction, finishAction]
     )
 
     const linkIndexers = useCallback(
         async (prowlarrIds: number[]): Promise<{ success: boolean; message?: string }> => {
             const actionId = "link-indexers"
-            setRunningActionId(actionId)
+            startAction(actionId)
 
             try {
                 await saveTrackerIndexers(trackerSlug, prowlarrIds)
@@ -161,16 +205,16 @@ export function useTrackerProwlarr(trackerSlug: string): UseTrackerProwlarrResul
                 const msg = err instanceof Error ? err.message : "Failed to link indexers"
                 return { success: false, message: msg }
             } finally {
-                setRunningActionId(null)
+                finishAction(actionId)
             }
         },
-        [trackerSlug, refetchIndexers]
+        [trackerSlug, refetchIndexers, startAction, finishAction]
     )
 
     const unlinkIndexer = useCallback(
         async (indexerId: number): Promise<{ success: boolean; message?: string }> => {
             const actionId = `unlink-${indexerId}`
-            setRunningActionId(actionId)
+            startAction(actionId)
 
             // Every other link stays, including ones Prowlarr no longer has.
             const remainingIds = [...indexers.map((idx) => idx.id), ...missingIds].filter((id) => id !== indexerId)
@@ -187,10 +231,10 @@ export function useTrackerProwlarr(trackerSlug: string): UseTrackerProwlarrResul
                 const msg = err instanceof Error ? err.message : "Failed to unlink indexer"
                 return { success: false, message: msg }
             } finally {
-                setRunningActionId(null)
+                finishAction(actionId)
             }
         },
-        [trackerSlug, indexers, missingIds, refetchIndexers]
+        [trackerSlug, indexers, missingIds, refetchIndexers, startAction, finishAction]
     )
 
     return {
@@ -200,9 +244,10 @@ export function useTrackerProwlarr(trackerSlug: string): UseTrackerProwlarrResul
         syncProfilesMap,
         isLoading: indexersQuery.isLoading || profilesQuery.isLoading,
         error: indexersQuery.error ?? profilesQuery.error,
-        runningActionId,
+        runningActionIds,
         toggleIndexerActive,
         changeSyncProfile,
+        changePriority,
         toggleAllIndexers,
         linkIndexers,
         unlinkIndexer,

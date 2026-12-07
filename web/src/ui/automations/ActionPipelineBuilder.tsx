@@ -8,6 +8,7 @@ import { CustomSelect } from "../../components/common/CustomSelect"
 import { TrackerSelect } from "../../components/common/TrackerSelect"
 import { TrackerMultiSelect } from "../../components/common/TrackerMultiSelect"
 import { MultiSelectList } from "../../components/common/MultiSelectList"
+import { NumberStepper } from "../../components/common/NumberStepper"
 import { Button, IconButton } from "../../components/ui/Button"
 import { PlusIcon, SpinnerIcon, XIcon } from "../../components/ui/icons"
 import { TrackerAvatar } from "../../components/ui/TrackerAvatar"
@@ -389,19 +390,22 @@ function ProwlarrActionConfig({
                         <CustomSelect
                             value={action.action_target}
                             onChange={(target) => {
-                                const next: Record<string, string> = { ...payload }
+                                // Each operation sends only its own field, alongside the indexers.
+                                const next: Record<string, string> = { indexer_ids: payload.indexer_ids ?? "" }
                                 if (target === "set_sync_profile") {
                                     next.sync_profile_id = String(syncProfiles[0]?.id || "1")
-                                    delete next.set_active
+                                } else if (target === "set_priority") {
+                                    // Prowlarr's own default for a new indexer.
+                                    next.priority = "25"
                                 } else {
                                     next.set_active = "false"
-                                    delete next.sync_profile_id
                                 }
                                 onChange({ ...action, action_target: target, action_payload: next })
                             }}
                             options={[
                                 { value: "set_indexer_active", label: "Enable or disable" },
                                 { value: "set_sync_profile", label: "Set sync profile" },
+                                { value: "set_priority", label: "Set priority" },
                             ]}
                             className="w-full"
                             aria-label="Operation"
@@ -435,6 +439,18 @@ function ProwlarrActionConfig({
                 <>
                     {action.action_target === "set_indexer_active" ? (
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">{activeSelect}</div>
+                    ) : action.action_target === "set_priority" ? (
+                        <div>
+                            <label className={FIELD_LABEL}>Priority</label>
+                            <div className="flex items-center gap-2">
+                                <NumberStepper
+                                    value={Number(payload.priority ?? "25")}
+                                    onChange={(v) => setPayload({ priority: String(v) })}
+                                    aria-label="Priority"
+                                />
+                                <span className="text-2xs text-fg-muted">Lower numbers are preferred; Prowlarr allows 1 to 50.</span>
+                            </div>
+                        </div>
                     ) : (
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <div>
