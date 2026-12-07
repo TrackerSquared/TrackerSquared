@@ -418,3 +418,11 @@ func (s *ProwlarrService) FetchIndexers(ctx context.Context) ([]domain.Indexer, 
 func (s *ProwlarrService) FetchIndexersFromTrackerID(ctx context.Context, indexerIDs []int64) (domain.IndexerWithFailedIDs, error) {
 	return s.prowlarr.GetIndexersFromTrackerID(ctx, indexerIDs)
 }
+
+func (s *ProwlarrService) TestCredentials(ctx context.Context, url, apiKey string) error {
+	_, err := s.prowlarr.Version(ctx, url, apiKey)
+	if err != nil {
+		return err
+	}
+	return nil
+}

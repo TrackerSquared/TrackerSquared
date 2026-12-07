@@ -243,6 +243,44 @@ func (p *Prowlarr) GetSyncProfiles(ctx context.Context) ([]domain.SyncProfile, e
 	return profiles, nil
 }
 
+func (p *Prowlarr) Version(ctx context.Context, url, apiKey string) (string, error) {
+	if p.isUnconfigured() {
+		return "", domain.ErrNotConfigured
+	}
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	reqURL := url + "/api/v1/system/status"
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, reqURL, nil)
+	if err != nil {
+		return "", err
+	}
+
+	req.Header.Add("Content-Type", "application/json")
+	req.Header.Add("X-Api-Key", apiKey)
+
+	resp, err := p.httpClient.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("%w: %s", domain.ErrUpstreamUnreachable, redact.URLs(err))
+	}
+	defer resp.Body.Close()
+
+	if err := checkStatus(resp); err != nil {
+		return "", err
+	}
+
+	var v struct {
+		AppName string `json:"appName"`
+		Version string `json:"version"`
+	}
+	dec := json.NewDecoder(resp.Body)
+	if err := dec.Decode(&v); err != nil || v.AppName != "Prowlarr" {
+		return "", fmt.Errorf("not a prowlarr status response: %w", domain.ErrResponseUnrecognised)
+	}
+
+	return v.Version, nil
+}
+
 func checkStatus(resp *http.Response) error {
 	switch {
 	case resp.StatusCode >= 200 && resp.StatusCode < 300:
