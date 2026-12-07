@@ -165,26 +165,40 @@ func TestProwlarr_SendBulkRequest_Mock(t *testing.T) {
 	})
 }
 
-func TestProwlarr_GetTrackers_Mock(t *testing.T) {
+func TestProwlarr_GetIndexersWithCredentials_Mock(t *testing.T) {
+	// The shape Prowlarr's GET /api/v1/indexer returns: the indexer's own fields at the
+	// top level, settings (including secrets) in "fields". An unset setting has no value.
 	mockResponseJSON := `[
 		{
+			"id": 3,
 			"name": "AlphaTracker",
-			"indexerUrls": ["https://alphatracker.example.com"],
+			"enable": true,
+			"appProfileId": 1,
+			"indexerUrls": ["https://alphatracker.example.com/"],
 			"fields": [
+				{"name": "baseUrl", "value": "https://alphatracker.example.com/"},
 				{"name": "apikey", "value": "alpha-secret-key"}
 			]
 		},
 		{
+			"id": 7,
 			"name": "BetaTracker",
-			"indexerUrls": ["https://betatracker.example.com"],
+			"enable": false,
+			"appProfileId": 2,
+			"indexerUrls": ["https://betatracker.example.com/", "https://beta-mirror.example.com/"],
 			"fields": [
 				{"name": "apikey", "value": "beta-secret-key"}
 			]
 		},
 		{
-			"name": "IncompleteTrackerMissingKey",
-			"indexerUrls": ["https://incomplete.example.com"],
-			"fields": []
+			"id": 9,
+			"name": "NoKeyTracker",
+			"indexerUrls": ["https://nokey.example.com/"],
+			"fields": [
+				{"name": "baseUrl"},
+				{"name": "apikey"},
+				{"name": "username", "value": null}
+			]
 		}
 	]`
 
@@ -199,38 +213,87 @@ func TestProwlarr_GetTrackers_Mock(t *testing.T) {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
-
 		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
 		w.Write([]byte(mockResponseJSON))
 	}))
 	defer server.Close()
 
-	t.Run("successful fetch and parsing", func(t *testing.T) {
+	t.Run("parses every indexer with its credentials", func(t *testing.T) {
 		p := prowlarr.NewProwlarr(server.URL, "valid-test-key")
-		trackers, creds, err := p.GetTrackers(t.Context())
+		indexers, err := p.GetIndexersWithCredentials(t.Context())
 		if err != nil {
-			t.Fatalf("GetTrackers() returned error: %v", err)
+			t.Fatalf("GetIndexersWithCredentials() returned error: %v", err)
+		}
+		if len(indexers) != 3 {
+			t.Fatalf("got %d indexers, want 3 (indexers without credentials are still returned)", len(indexers))
 		}
 
-		// 3rd item in mockResponseJSON is missing apikey, so parseTracker skips it
-		if len(trackers) != 2 || len(creds) != 2 {
-			t.Fatalf("expected 2 parsed trackers, got %d trackers, %d creds", len(trackers), len(creds))
+		alpha := indexers[0]
+		if alpha.ID != 3 || alpha.Name != "AlphaTracker" || !alpha.Enable || alpha.AppProfileID != 1 {
+			t.Errorf("indexer[0] = %+v, want id 3, name AlphaTracker, enabled, profile 1", alpha.Indexer)
+		}
+		if len(alpha.URLs) != 1 || alpha.URLs[0] != "https://alphatracker.example.com/" {
+			t.Errorf("indexer[0] urls = %v", alpha.URLs)
+		}
+		if alpha.BaseURL != "https://alphatracker.example.com/" {
+			t.Errorf("indexer[0] base url = %q, want the baseUrl setting", alpha.BaseURL)
+		}
+		if alpha.Credentials.APIKey != "alpha-secret-key" {
+			t.Errorf("indexer[0] api key = %q, want alpha-secret-key", alpha.Credentials.APIKey)
 		}
 
-		if trackers[0].Name != "AlphaTracker" || trackers[0].URL != "https://alphatracker.example.com" {
-			t.Errorf("unexpected tracker[0]: %+v", trackers[0])
+		beta := indexers[1]
+		if beta.ID != 7 || beta.Enable || len(beta.URLs) != 2 || beta.Credentials.APIKey != "beta-secret-key" {
+			t.Errorf("indexer[1] = %+v, creds api key %q", beta.Indexer, beta.Credentials.APIKey)
 		}
-		if creds[0].APIKey != "alpha-secret-key" {
-			t.Errorf("unexpected creds[0]: %+v", creds[0])
+	})
+
+	t.Run("an unset setting is not a credential", func(t *testing.T) {
+		p := prowlarr.NewProwlarr(server.URL, "valid-test-key")
+		indexers, err := p.GetIndexersWithCredentials(t.Context())
+		if err != nil {
+			t.Fatalf("GetIndexersWithCredentials() returned error: %v", err)
+		}
+		if len(indexers) != 3 {
+			t.Fatalf("got %d indexers, want 3", len(indexers))
+		}
+		if indexers[2].BaseURL != "" {
+			t.Errorf("unset baseUrl read as %q, want empty", indexers[2].BaseURL)
+		}
+		c := indexers[2].Credentials
+		if c.APIKey != "" || c.Username != "" {
+			t.Errorf("unset fields read as api key %q, username %q; want both empty", c.APIKey, c.Username)
+		}
+	})
+
+	t.Run("credentials never appear in JSON", func(t *testing.T) {
+		p := prowlarr.NewProwlarr(server.URL, "valid-test-key")
+		indexers, err := p.GetIndexersWithCredentials(t.Context())
+		if err != nil {
+			t.Fatalf("GetIndexersWithCredentials() returned error: %v", err)
+		}
+		out, err := json.Marshal(indexers)
+		if err != nil {
+			t.Fatalf("marshal: %v", err)
+		}
+		if strings.Contains(string(out), "secret-key") {
+			t.Errorf("marshalled indexers contain an api key: %s", out)
 		}
 	})
 
 	t.Run("unauthorized status code maps to ErrInvalidCredentials", func(t *testing.T) {
 		p := prowlarr.NewProwlarr(server.URL, "wrong-key")
-		_, _, err := p.GetTrackers(t.Context())
-		if err != domain.ErrInvalidCredentials {
+		_, err := p.GetIndexersWithCredentials(t.Context())
+		if !errors.Is(err, domain.ErrInvalidCredentials) {
 			t.Errorf("expected domain.ErrInvalidCredentials, got: %v", err)
+		}
+	})
+
+	t.Run("unconfigured client returns ErrNotConfigured", func(t *testing.T) {
+		p := prowlarr.NewProwlarr("", "")
+		_, err := p.GetIndexersWithCredentials(t.Context())
+		if !errors.Is(err, domain.ErrNotConfigured) {
+			t.Errorf("expected domain.ErrNotConfigured, got: %v", err)
 		}
 	})
 }

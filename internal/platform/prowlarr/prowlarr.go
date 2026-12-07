@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 	"net/http"
 	"sync"
 	"time"
@@ -164,9 +163,9 @@ func (p *Prowlarr) GetIndexersFromTrackerID(ctx context.Context, indexerIDs []in
 	return indexers, nil
 }
 
-func (p *Prowlarr) GetTrackers(ctx context.Context) ([]*domain.Tracker, []*domain.Credentials, error) {
+func (p *Prowlarr) GetIndexersWithCredentials(ctx context.Context) ([]domain.IndexerWithCredentials, error) {
 	if p.isUnconfigured() {
-		return nil, nil, domain.ErrNotConfigured
+		return nil, domain.ErrNotConfigured
 	}
 	p.mu.RLock()
 	defer p.mu.RUnlock()
@@ -174,7 +173,7 @@ func (p *Prowlarr) GetTrackers(ctx context.Context) ([]*domain.Tracker, []*domai
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, reqURL, nil)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
 	req.Header.Add("Content-Type", "application/json")
@@ -182,40 +181,20 @@ func (p *Prowlarr) GetTrackers(ctx context.Context) ([]*domain.Tracker, []*domai
 
 	resp, err := p.httpClient.Do(req)
 	if err != nil {
-		return nil, nil, fmt.Errorf("%w: %s", domain.ErrUpstreamUnreachable, redact.URLs(err))
+		return nil, fmt.Errorf("%w: %s", domain.ErrUpstreamUnreachable, redact.URLs(err))
 	}
 	defer resp.Body.Close()
 
 	if err := checkStatus(resp); err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
-	var trackersResp []indexerResponse
+	var trackersResp []domain.IndexerWithCredentials
 	if err := json.NewDecoder(resp.Body).Decode(&trackersResp); err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
-	var trackers []*domain.Tracker
-	var creds []*domain.Credentials
-
-	for _, tResp := range trackersResp {
-		t, c := parseTracker(tResp)
-		if t.Name == "" {
-			slog.Debug("missing tracker name")
-			continue
-		}
-		if t.URL == "" {
-			slog.Debug("missing tracker url", "name", t.Name)
-			continue
-		}
-		if c.APIKey == "" {
-			slog.Debug("missing tracker api key", "name", t.Name)
-			continue
-		}
-		trackers = append(trackers, t)
-		creds = append(creds, c)
-	}
-	return trackers, creds, nil
+	return trackersResp, nil
 }
 
 func (p *Prowlarr) GetSyncProfiles(ctx context.Context) ([]domain.SyncProfile, error) {

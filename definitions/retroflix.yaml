@@ -3,6 +3,7 @@ slug: retroflix
 abbr: RF
 defaultUrls:
   - "https://retroflix.net"
+  - "https://retroflix.club"
 metrics:
   - upload
   - download

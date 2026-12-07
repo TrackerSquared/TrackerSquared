@@ -70,6 +70,8 @@ func (d *recordingDispatcher) Actions() []domain.Action {
 type appConfig struct {
 	minSyncFrequency time.Duration
 	quiURL, quiKey   string
+	prowlarrURL      string
+	prowlarrKey      string
 	recordActions    bool
 }
 
@@ -83,6 +85,11 @@ func withMinSyncFrequency(d time.Duration) appOption {
 // withQui points the qui client at a (fake) qui server.
 func withQui(url, apiKey string) appOption {
 	return func(c *appConfig) { c.quiURL, c.quiKey = url, apiKey }
+}
+
+// withProwlarr points the Prowlarr client at a (fake) Prowlarr server.
+func withProwlarr(url, apiKey string) appOption {
+	return func(c *appConfig) { c.prowlarrURL, c.prowlarrKey = url, apiKey }
 }
 
 // withRecordingDispatcher makes the evaluator and automation service dispatch into
@@ -208,7 +215,7 @@ func newTestApp(t *testing.T, opts ...appOption) *testApp {
 	a.progression = NewProgressionService(a.trackers, a.dataPointRepo, a.custom)
 	a.definitions = NewDefinitionService(registry)
 	a.actions = NewTrackerActionService(a.trackers, a.credRepo, a.factory, registry)
-	a.prowlarr = NewProwlarrService(a.prowlarrRepo, prowlarr.NewProwlarr("", ""), a.trackers, transactor)
+	a.prowlarr = NewProwlarrService(a.prowlarrRepo, prowlarr.NewProwlarr(cfg.prowlarrURL, cfg.prowlarrKey), a.trackers, registry, transactor)
 	a.dispatcher = NewActionDispatcher(a.prowlarr, a.actions, a.notif)
 
 	var dispatch domain.ActionDispatcher = a.dispatcher
