@@ -35,6 +35,9 @@ func (h *prowlarrHandler) RegisterRoutes(mux *MuxWithScope) {
 	mux.HandleFunc("PUT /api/trackers/{slug}/prowlarr", domain.IntegrationsWriteScope, h.putTrackerIndexers)
 	mux.HandleFunc("DELETE /api/trackers/{slug}/prowlarr", domain.IntegrationsWriteScope, h.removeTracker)
 
+	mux.HandleFunc("GET /api/prowlarr/import", domain.IntegrationsReadScope, h.getImportCandidates)
+	mux.HandleFunc("POST /api/prowlarr/import", domain.IntegrationsWriteScope, h.importIndexer)
+
 	mux.HandleFunc("GET /api/prowlarr/credentials", domain.CredentialsReadScope, h.getProwlarrCredentials)
 	mux.HandleFunc("PUT /api/prowlarr/credentials", domain.CredentialsWriteScope, h.updateProwlarrCredentials)
 	mux.HandleFunc("DELETE /api/prowlarr/credentials", domain.CredentialsWriteScope, h.deleteProwlarrCredentials)
@@ -178,6 +181,18 @@ func (h *prowlarrHandler) removeTracker(w http.ResponseWriter, r *http.Request) 
 	}
 	w.WriteHeader(http.StatusNoContent)
 
+}
+
+func (h *prowlarrHandler) getImportCandidates(w http.ResponseWriter, r *http.Request) {
+	candidates, err := h.prowlarrService.GetImportCandidates(r.Context())
+	if err != nil {
+		httpError(w, http.StatusInternalServerError)
+		return
+	}
+	sendJSON(w, http.StatusOK, candidates)
+}
+
+func (h *prowlarrHandler) importIndexer(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *prowlarrHandler) getProwlarrCredentials(w http.ResponseWriter, r *http.Request) {

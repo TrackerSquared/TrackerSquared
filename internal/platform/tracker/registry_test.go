@@ -131,3 +131,112 @@ func TestMixedCaseSlugRejected(t *testing.T) {
 		}
 	})
 }
+
+// FindURL matches a definition's default URL, ignoring case and a trailing slash,
+// so a URL copied from Prowlarr ("https://aither.cc/") still finds it.
+func TestFindURL(t *testing.T) {
+	base := t.TempDir()
+	writeDef(t, base, "alpha.yaml", "name: Alpha\nslug: alpha\ndefaultUrls:\n  - https://alpha.example\n  - https://alpha-mirror.example/\n")
+	r, err := NewRegistry(base, t.TempDir())
+	if err != nil {
+		t.Fatalf("NewRegistry: %v", err)
+	}
+	for _, u := range []string{
+		"https://alpha.example",
+		"https://alpha.example/",
+		"HTTPS://Alpha.Example",
+		"https://alpha-mirror.example",
+		"https://alpha-mirror.example/",
+	} {
+		def, found := r.FindURL(u)
+		if !found || def.Slug != "alpha" {
+			t.Errorf("FindURL(%q) = %v (found %v), want alpha", u, def, found)
+		}
+	}
+	for _, u := range []string{"https://beta.example", "", "https://alpha.example.evil"} {
+		if def, found := r.FindURL(u); found {
+			t.Errorf("FindURL(%q) found %q, want nothing", u, def.Slug)
+		}
+	}
+}
+
+// An added definition is findable by URL straight away, without a restart.
+func TestFindURLAfterAdd(t *testing.T) {
+	r, err := NewRegistry(t.TempDir(), t.TempDir())
+	if err != nil {
+		t.Fatalf("NewRegistry: %v", err)
+	}
+	if err := r.Add(&domain.Definition{Slug: "my-tracker", Name: "My Tracker", DefaultURLs: []string{"https://my.example"}}); err != nil {
+		t.Fatalf("Add: %v", err)
+	}
+	if def, found := r.FindURL("https://my.example/"); !found || def.Slug != "my-tracker" {
+		t.Errorf("FindURL = %v (found %v), want my-tracker", def, found)
+	}
+}
+
+// Replacing a definition (same slug) replaces its URLs: the old ones no longer match.
+func TestFindURLAfterReplace(t *testing.T) {
+	r, err := NewRegistry(t.TempDir(), t.TempDir())
+	if err != nil {
+		t.Fatalf("NewRegistry: %v", err)
+	}
+	if err := r.Add(&domain.Definition{Slug: "my-tracker", Name: "My Tracker", DefaultURLs: []string{"https://old.example"}}); err != nil {
+		t.Fatalf("Add: %v", err)
+	}
+	if err := r.Add(&domain.Definition{Slug: "my-tracker", Name: "My Tracker", DefaultURLs: []string{"https://new.example"}}); err != nil {
+		t.Fatalf("Add (replace): %v", err)
+	}
+	if def, found := r.FindURL("https://old.example"); found {
+		t.Errorf("old URL still matches %q", def.Slug)
+	}
+	if def, found := r.FindURL("https://new.example"); !found || def.Slug != "my-tracker" {
+		t.Errorf("FindURL(new) = %v (found %v), want my-tracker", def, found)
+	}
+}
+
+// Two definitions can't share a URL, or FindURL couldn't tell them apart.
+func TestDuplicateURLRejected(t *testing.T) {
+	t.Run("added", func(t *testing.T) {
+		r, err := NewRegistry(t.TempDir(), t.TempDir())
+		if err != nil {
+			t.Fatalf("NewRegistry: %v", err)
+		}
+		if err := r.Add(&domain.Definition{Slug: "one", Name: "One", DefaultURLs: []string{"https://shared.example"}}); err != nil {
+			t.Fatalf("Add(one): %v", err)
+		}
+		err = r.Add(&domain.Definition{Slug: "two", Name: "Two", DefaultURLs: []string{"https://SHARED.example/"}})
+		if !errors.Is(err, domain.ErrConflict) {
+			t.Errorf("Add(two) = %v, want ErrConflict", err)
+		}
+		if _, found := r.Find("two"); found {
+			t.Errorf("conflicting definition was registered")
+		}
+		if def, _ := r.FindURL("https://shared.example"); def == nil || def.Slug != "one" {
+			t.Errorf("FindURL now = %v, want one", def)
+		}
+	})
+	t.Run("built-in files", func(t *testing.T) {
+		base := t.TempDir()
+		writeDef(t, base, "one.yaml", "name: One\nslug: one\ndefaultUrls:\n  - https://shared.example\n")
+		writeDef(t, base, "two.yaml", "name: Two\nslug: two\ndefaultUrls:\n  - https://shared.example/\n")
+		if _, err := NewRegistry(base, t.TempDir()); err == nil {
+			t.Errorf("NewRegistry loaded two built-in definitions sharing a URL")
+		}
+	})
+}
+
+// The shipped definitions don't share URLs with each other.
+func TestShippedDefinitionsHaveUniqueURLs(t *testing.T) {
+	r, err := NewRegistry("../../../definitions", t.TempDir())
+	if err != nil {
+		t.Fatalf("NewRegistry: %v", err)
+	}
+	for _, def := range r.Get() {
+		for _, u := range def.DefaultURLs {
+			got, found := r.FindURL(u)
+			if !found || got.Slug != def.Slug {
+				t.Errorf("%s: FindURL(%q) = %v (found %v)", def.Slug, u, got, found)
+			}
+		}
+	}
+}

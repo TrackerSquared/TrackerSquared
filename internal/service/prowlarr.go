@@ -11,23 +11,26 @@ import (
 )
 
 type ProwlarrService struct {
-	prowlarr      *prowlarr.Prowlarr
-	prowlarrRepo  domain.ProwlarrRepository
-	trackerFinder domain.TrackerFinder
-	transactor    domain.Transactor
+	prowlarr        *prowlarr.Prowlarr
+	prowlarrRepo    domain.ProwlarrRepository
+	trackerFinder   domain.TrackerFinder
+	trackerRegistry domain.DefinitionRegistry
+	transactor      domain.Transactor
 }
 
 func NewProwlarrService(
 	prowlarrRepo domain.ProwlarrRepository,
 	prowlarr *prowlarr.Prowlarr,
 	trackerFinder domain.TrackerFinder,
+	trackerRegistry domain.DefinitionRegistry,
 	transactor domain.Transactor,
 ) *ProwlarrService {
 	return &ProwlarrService{
-		prowlarrRepo:  prowlarrRepo,
-		prowlarr:      prowlarr,
-		trackerFinder: trackerFinder,
-		transactor:    transactor,
+		prowlarrRepo:    prowlarrRepo,
+		prowlarr:        prowlarr,
+		trackerFinder:   trackerFinder,
+		trackerRegistry: trackerRegistry,
+		transactor:      transactor,
 	}
 }
 
@@ -235,8 +238,35 @@ func (s *ProwlarrService) RemoveTracker(ctx context.Context, trackerSlug string)
 	return s.prowlarrRepo.Delete(ctx, trackerSlug)
 }
 
-func (s *ProwlarrService) FetchTrackersWithCredentials(ctx context.Context) ([]*domain.Tracker, []*domain.Credentials, error) {
-	return s.prowlarr.GetTrackers(ctx)
+func (s *ProwlarrService) GetImportCandidates(ctx context.Context) ([]*domain.ImportCandiate, error) {
+	indexers, err := s.prowlarr.GetIndexersWithCredentials(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	importCandidates := []*domain.ImportCandiate{}
+	for _, indexer := range indexers {
+		if len(indexer.URLs) < 1 {
+			continue
+		}
+		d, ok := s.trackerRegistry.FindURL(indexer.BaseURL)
+		var slug *string
+		if ok {
+			slug = &d.Slug
+		}
+		importCandidates = append(importCandidates, &domain.ImportCandiate{
+			ProwlarrID:  indexer.ID,
+			Name:        indexer.Name,
+			URL:         indexer.BaseURL,
+			Slug:        slug,
+			Credentials: indexer.Credentials.Present(),
+		})
+	}
+	return importCandidates, nil
+}
+
+func (s *ProwlarrService) ImportIndexer(ctx context.Context) ([]*domain.Tracker, []*domain.Credentials, error) {
+	return nil, nil, nil
 }
 
 func (s *ProwlarrService) FetchSyncProfiles(ctx context.Context) ([]domain.SyncProfile, error) {

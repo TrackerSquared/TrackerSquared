@@ -47,6 +47,24 @@ func (c Credentials) LogValue() slog.Value {
 	return slog.GroupValue(fields...)
 }
 
+func (c Credentials) Present() CredentialsPresent {
+	return CredentialsPresent{
+		TrackerSlug: c.TrackerSlug,
+		Username:    c.Username != "",
+		Password:    c.Password != "",
+		APIKey:      c.APIKey != "",
+		Cookies:     c.Cookies != "",
+	}
+}
+
+type CredentialsPresent struct {
+	TrackerSlug string `json:"tracker_slug"`
+	Username    bool   `json:"has_username"`
+	Password    bool   `json:"has_password"`
+	APIKey      bool   `json:"has_api_key"`
+	Cookies     bool   `json:"has_cookies"`
+}
+
 type UpdateCredsParams struct {
 	Username *string
 	Password *string
