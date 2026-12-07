@@ -4,6 +4,7 @@ import type { ImportCandidate } from "../../types/prowlarr.ts";
 import {
     groupCandidates,
     groupPickState,
+    importSummary,
     parseIdList,
     pickFromIds,
     selectionFor,
@@ -201,5 +202,16 @@ describe("parseIdList", () => {
         assert.equal(parseIdList("36,"), null);
         assert.equal(parseIdList(""), null);
         assert.equal(parseIdList("-1"), null);
+    });
+});
+
+describe("importSummary", () => {
+    it("counts trackers ready and added, and unsupported indexers", () => {
+        const groups = groupCandidates([...CANDIDATES, candidate(32, "Other", null)], DEFINITIONS, [{ slug: "tl" }]);
+        assert.deepEqual(importSummary(groups), { ready: 2, added: 1, unsupported: 2 });
+    });
+
+    it("is all zero for no candidates", () => {
+        assert.deepEqual(importSummary([]), { ready: 0, added: 0, unsupported: 0 });
     });
 });

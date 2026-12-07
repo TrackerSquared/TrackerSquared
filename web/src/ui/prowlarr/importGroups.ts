@@ -150,3 +150,22 @@ export function parseIdList(value: string): number[] | null {
     if (parts.some((p) => !/^\d+$/.test(p))) return null;
     return parts.map(Number);
 }
+
+export interface ImportSummary {
+    // Trackers that can be imported, and ones already added.
+    ready: number;
+    added: number;
+    // Indexers that match no definition.
+    unsupported: number;
+}
+
+// Counts for a one-line overview, e.g. "4 ready · 3 added · 2 unsupported".
+export function importSummary(groups: CandidateGroup[]): ImportSummary {
+    const summary: ImportSummary = { ready: 0, added: 0, unsupported: 0 };
+    for (const group of groups) {
+        if (group.state === "importable") summary.ready++;
+        else if (group.state === "added") summary.added++;
+        else summary.unsupported += group.candidates.length;
+    }
+    return summary;
+}
