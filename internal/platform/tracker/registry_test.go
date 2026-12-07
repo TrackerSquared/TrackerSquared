@@ -132,8 +132,8 @@ func TestMixedCaseSlugRejected(t *testing.T) {
 	})
 }
 
-// FindURL matches a definition's default URL, ignoring case and a trailing slash,
-// so a URL copied from Prowlarr ("https://aither.cc/") still finds it.
+// FindURL matches on host, ignoring scheme, port, path and case, so a URL
+// copied from Prowlarr ("https://aither.cc/api/") still finds it.
 func TestFindURL(t *testing.T) {
 	base := t.TempDir()
 	writeDef(t, base, "alpha.yaml", "name: Alpha\nslug: alpha\ndefaultUrls:\n  - https://alpha.example\n  - https://alpha-mirror.example/\n")
@@ -147,13 +147,23 @@ func TestFindURL(t *testing.T) {
 		"HTTPS://Alpha.Example",
 		"https://alpha-mirror.example",
 		"https://alpha-mirror.example/",
+		"http://alpha.example",
+		"https://alpha.example:8443",
+		"https://alpha.example/api/torrents?x=1",
 	} {
 		def, found := r.FindURL(u)
 		if !found || def.Slug != "alpha" {
 			t.Errorf("FindURL(%q) = %v (found %v), want alpha", u, def, found)
 		}
 	}
-	for _, u := range []string{"https://beta.example", "", "https://alpha.example.evil"} {
+	for _, u := range []string{
+		"https://beta.example",
+		"",
+		"https://alpha.example.evil",
+		"https://sub.alpha.example",
+		"alpha.example", // no scheme, so no host
+		"https://evil.example/alpha.example",
+	} {
 		if def, found := r.FindURL(u); found {
 			t.Errorf("FindURL(%q) found %q, want nothing", u, def.Slug)
 		}
@@ -221,6 +231,56 @@ func TestDuplicateURLRejected(t *testing.T) {
 		writeDef(t, base, "two.yaml", "name: Two\nslug: two\ndefaultUrls:\n  - https://shared.example/\n")
 		if _, err := NewRegistry(base, t.TempDir()); err == nil {
 			t.Errorf("NewRegistry loaded two built-in definitions sharing a URL")
+		}
+	})
+}
+
+// Definitions on the same host conflict even when their paths differ.
+func TestDuplicateHostRejected(t *testing.T) {
+	r, err := NewRegistry(t.TempDir(), t.TempDir())
+	if err != nil {
+		t.Fatalf("NewRegistry: %v", err)
+	}
+	if err := r.Add(&domain.Definition{Slug: "one", Name: "One", DefaultURLs: []string{"https://shared.example/one"}}); err != nil {
+		t.Fatalf("Add(one): %v", err)
+	}
+	err = r.Add(&domain.Definition{Slug: "two", Name: "Two", DefaultURLs: []string{"http://shared.example:8080/two"}})
+	if !errors.Is(err, domain.ErrConflict) {
+		t.Errorf("Add(two) = %v, want ErrConflict", err)
+	}
+}
+
+// One definition may list the same host more than once (http and https).
+func TestSameHostWithinDefinition(t *testing.T) {
+	r, err := NewRegistry(t.TempDir(), t.TempDir())
+	if err != nil {
+		t.Fatalf("NewRegistry: %v", err)
+	}
+	if err := r.Add(&domain.Definition{Slug: "one", Name: "One", DefaultURLs: []string{"https://one.example", "http://one.example"}}); err != nil {
+		t.Errorf("Add = %v, want nil", err)
+	}
+}
+
+// A default URL without a scheme and host can never match, so it is refused.
+func TestHostlessURLRejected(t *testing.T) {
+	t.Run("added", func(t *testing.T) {
+		r, err := NewRegistry(t.TempDir(), t.TempDir())
+		if err != nil {
+			t.Fatalf("NewRegistry: %v", err)
+		}
+		err = r.Add(&domain.Definition{Slug: "bare", Name: "Bare", DefaultURLs: []string{"bare.example"}})
+		if !errors.Is(err, domain.ErrBadRequest) {
+			t.Errorf("Add = %v, want ErrBadRequest", err)
+		}
+		if _, found := r.Find("bare"); found {
+			t.Errorf("definition with hostless URL was registered")
+		}
+	})
+	t.Run("built-in files", func(t *testing.T) {
+		base := t.TempDir()
+		writeDef(t, base, "bare.yaml", "name: Bare\nslug: bare\ndefaultUrls:\n  - bare.example\n")
+		if _, err := NewRegistry(base, t.TempDir()); err == nil {
+			t.Errorf("NewRegistry loaded a definition with a hostless URL")
 		}
 	})
 }

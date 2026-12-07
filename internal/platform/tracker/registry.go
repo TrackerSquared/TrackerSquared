@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"log/slog"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -86,13 +87,21 @@ func (r *Registry) Add(def *domain.Definition) error {
 	return nil
 }
 
-func urlKey(u string) string {
-	return strings.ToLower(strings.TrimRight(u, "/"))
+func urlKey(raw string) (key string, ok bool) {
+	u, err := url.Parse(raw)
+	if err != nil || u.Hostname() == "" {
+		return "", false
+	}
+	return strings.ToLower(u.Hostname()), true
 }
 
 func (r *Registry) checkURLs(def *domain.Definition) error {
 	for _, u := range def.DefaultURLs {
-		if existing, ok := r.byURL[urlKey(u)]; ok && !strings.EqualFold(existing.Slug, def.Slug) {
+		key, ok := urlKey(u)
+		if !ok {
+			return fmt.Errorf("url %q needs a scheme and host: %w", u, domain.ErrBadRequest)
+		}
+		if existing, ok := r.byURL[key]; ok && !strings.EqualFold(existing.Slug, def.Slug) {
 			return fmt.Errorf("url %q already used by definition %q: %w", u, existing.Slug, domain.ErrConflict)
 		}
 	}
@@ -103,12 +112,16 @@ func (r *Registry) addDefToReg(def *domain.Definition) {
 	slug := strings.ToLower(def.Slug)
 	if old, ok := r.bySlug[slug]; ok {
 		for _, u := range old.DefaultURLs {
-			delete(r.byURL, urlKey(u))
+			if key, ok := urlKey(u); ok {
+				delete(r.byURL, key)
+			}
 		}
 	}
 	r.bySlug[slug] = def
 	for _, u := range def.DefaultURLs {
-		r.byURL[urlKey(u)] = def
+		if key, ok := urlKey(u); ok {
+			r.byURL[key] = def
+		}
 	}
 }
 
@@ -170,11 +183,15 @@ func (r *Registry) Find(slug string) (*domain.Definition, bool) {
 	return nil, false
 }
 
-func (r *Registry) FindURL(url string) (*domain.Definition, bool) {
+func (r *Registry) FindURL(rawURL string) (*domain.Definition, bool) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 
-	def, ok := r.byURL[urlKey(url)]
+	key, ok := urlKey(rawURL)
+	if !ok {
+		return nil, false
+	}
+	def, ok := r.byURL[key]
 	return def, ok
 }
 
