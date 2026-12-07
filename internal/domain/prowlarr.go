@@ -91,5 +91,6 @@ type ImportCandidate struct {
 	Name        string             `json:"name"`
 	URL         string             `json:"url"`
 	Slug        *string            `json:"slug"`
+	Enabled     bool               `json:"enabled"`
 	Credentials CredentialsPresent `json:"credentials_present"`
 }
