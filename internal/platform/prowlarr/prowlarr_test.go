@@ -445,3 +445,106 @@ func TestProwlarr_GetSyncProfiles_Mock(t *testing.T) {
 		}
 	})
 }
+
+func TestProwlarr_GetIndexersFromTrackerID_Mock(t *testing.T) {
+	const allIndexersJSON = `[
+		{"id": 1, "name": "Alpha", "enable": true, "priority": 25},
+		{"id": 2, "name": "Bravo", "enable": false, "priority": 10},
+		{"id": 3, "name": "Charlie", "enable": true, "priority": 50}
+	]`
+
+	newServer := func(t *testing.T, status int, body string) (*httptest.Server, *int) {
+		t.Helper()
+		requests := 0
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			requests++
+			if r.Method != http.MethodGet {
+				t.Errorf("expected GET, got %s", r.Method)
+			}
+			if r.URL.Path != "/api/v1/indexer" {
+				t.Errorf("expected /api/v1/indexer, got %s", r.URL.Path)
+			}
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(status)
+			w.Write([]byte(body))
+		}))
+		t.Cleanup(server.Close)
+		return server, &requests
+	}
+
+	t.Run("one request finds every linked indexer, in link order", func(t *testing.T) {
+		server, requests := newServer(t, http.StatusOK, allIndexersJSON)
+		p := prowlarr.NewProwlarr(server.URL, "key")
+
+		got, err := p.GetIndexersFromTrackerID(t.Context(), []int64{3, 1})
+		if err != nil {
+			t.Fatalf("GetIndexersFromTrackerID() returned error: %v", err)
+		}
+		if *requests != 1 {
+			t.Errorf("expected 1 request to Prowlarr, got %d", *requests)
+		}
+		if len(got.Indexers) != 2 || got.Indexers[0].ID != 3 || got.Indexers[1].ID != 1 {
+			t.Fatalf("expected indexers [3 1], got %+v", got.Indexers)
+		}
+		if got.Indexers[0].Name != "Charlie" || got.Indexers[0].Priority != 50 {
+			t.Errorf("expected Charlie with priority 50, got %+v", got.Indexers[0])
+		}
+		if len(got.MissingIDs) != 0 {
+			t.Errorf("expected no missing IDs, got %v", got.MissingIDs)
+		}
+	})
+
+	t.Run("linked IDs Prowlarr no longer has are reported missing", func(t *testing.T) {
+		server, requests := newServer(t, http.StatusOK, allIndexersJSON)
+		p := prowlarr.NewProwlarr(server.URL, "key")
+
+		got, err := p.GetIndexersFromTrackerID(t.Context(), []int64{99, 2, 42})
+		if err != nil {
+			t.Fatalf("GetIndexersFromTrackerID() returned error: %v", err)
+		}
+		if *requests != 1 {
+			t.Errorf("expected 1 request to Prowlarr, got %d", *requests)
+		}
+		if len(got.Indexers) != 1 || got.Indexers[0].ID != 2 {
+			t.Errorf("expected indexers [2], got %+v", got.Indexers)
+		}
+		if len(got.MissingIDs) != 2 || got.MissingIDs[0] != 99 || got.MissingIDs[1] != 42 {
+			t.Errorf("expected missing IDs [99 42], got %v", got.MissingIDs)
+		}
+	})
+
+	t.Run("no linked IDs makes no request and returns empty lists", func(t *testing.T) {
+		server, requests := newServer(t, http.StatusOK, allIndexersJSON)
+		p := prowlarr.NewProwlarr(server.URL, "key")
+
+		got, err := p.GetIndexersFromTrackerID(t.Context(), nil)
+		if err != nil {
+			t.Fatalf("GetIndexersFromTrackerID() returned error: %v", err)
+		}
+		if *requests != 0 {
+			t.Errorf("expected no requests to Prowlarr, got %d", *requests)
+		}
+		if got.Indexers == nil || got.MissingIDs == nil || len(got.Indexers) != 0 || len(got.MissingIDs) != 0 {
+			t.Errorf("expected empty non-nil lists, got %+v", got)
+		}
+	})
+
+	t.Run("upstream error is an integration failure", func(t *testing.T) {
+		server, _ := newServer(t, http.StatusInternalServerError, "")
+		p := prowlarr.NewProwlarr(server.URL, "key")
+
+		_, err := p.GetIndexersFromTrackerID(t.Context(), []int64{1})
+		if !errors.Is(err, domain.ErrIntegrationFailed) {
+			t.Errorf("expected ErrIntegrationFailed, got %v", err)
+		}
+	})
+
+	t.Run("unconfigured with links is not configured", func(t *testing.T) {
+		p := prowlarr.NewProwlarr("", "")
+
+		_, err := p.GetIndexersFromTrackerID(t.Context(), []int64{1})
+		if !errors.Is(err, domain.ErrNotConfigured) {
+			t.Errorf("expected ErrNotConfigured, got %v", err)
+		}
+	})
+}

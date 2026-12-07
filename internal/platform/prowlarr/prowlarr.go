@@ -5,7 +5,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"net/http"
 	"sync"
@@ -149,14 +148,25 @@ func (p *Prowlarr) GetIndexers(ctx context.Context) ([]domain.Indexer, error) {
 
 func (p *Prowlarr) GetIndexersFromTrackerID(ctx context.Context, indexerIDs []int64) (domain.IndexerWithFailedIDs, error) {
 	indexers := domain.IndexerWithFailedIDs{Indexers: []*domain.Indexer{}, MissingIDs: []int64{}}
+	if len(indexerIDs) == 0 {
+		return indexers, nil
+	}
+
+	all, err := p.GetIndexers(ctx)
+	if err != nil {
+		return domain.IndexerWithFailedIDs{}, fmt.Errorf("%w: %w", err, domain.ErrIntegrationFailed)
+	}
+
+	byID := make(map[int64]*domain.Indexer, len(all))
+	for i := range all {
+		byID[all[i].ID] = &all[i]
+	}
+
 	for _, pID := range indexerIDs {
-		indexer, err := p.GetIndexer(ctx, pID)
-		if err != nil {
-			if errors.Is(err, domain.ErrNotFound) {
-				indexers.MissingIDs = append(indexers.MissingIDs, pID)
-				continue
-			}
-			return domain.IndexerWithFailedIDs{}, fmt.Errorf("%w: %w", err, domain.ErrIntegrationFailed)
+		indexer, ok := byID[pID]
+		if !ok {
+			indexers.MissingIDs = append(indexers.MissingIDs, pID)
+			continue
 		}
 		indexers.Indexers = append(indexers.Indexers, indexer)
 	}
