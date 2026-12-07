@@ -1,10 +1,10 @@
 import { useState } from "react"
-import { Link, useNavigate } from "react-router-dom"
+import { Link } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 import { queries } from "../../api/queries"
 import { useAnchoredPopover } from "../../hooks/useAnchoredPopover"
-import { ImportIndexersDrawer } from "../../ui/prowlarr/ImportIndexersDrawer"
-import { MENU_ITEM_CLASS, MenuPanel } from "../common/MenuPanel"
+import { ImportToWizardDrawer } from "../../ui/prowlarr/ImportToWizardDrawer"
+import { MenuItem, MenuLinkItem, MenuPanel } from "../common/MenuPanel"
 import { buttonClass } from "../ui/buttonStyles"
 import { ChevronDownIcon, PlusIcon } from "../ui/icons"
 
@@ -14,7 +14,6 @@ const MENU_WIDTH = 200
 // Prowlarr is set up. Without Prowlarr it's a plain button. Importing picks the
 // indexers here, then opens the add-tracker wizard filled in from them.
 export function AddTrackerButton({ className = "" }: { className?: string }) {
-    const navigate = useNavigate()
     const { data: prowlarrConfigured } = useQuery(queries.prowlarr.configured())
     const { isOpen, toggle, close, position, buttonRef, panelRef } = useAnchoredPopover(MENU_WIDTH, "right")
     const [importOpen, setImportOpen] = useState(false)
@@ -50,29 +49,13 @@ export function AddTrackerButton({ className = "" }: { className?: string }) {
             </div>
 
             {position && (
-                <MenuPanel position={position} panelRef={panelRef} width={MENU_WIDTH} label="Add a tracker">
-                    <Link role="menuitem" to="/trackers/new" onClick={close} className={MENU_ITEM_CLASS}>
-                        Manually add tracker
-                    </Link>
-                    <button
-                        role="menuitem"
-                        type="button"
-                        onClick={() => {
-                            close()
-                            setImportOpen(true)
-                        }}
-                        className={MENU_ITEM_CLASS}
-                    >
-                        Import from Prowlarr
-                    </button>
+                <MenuPanel position={position} panelRef={panelRef} onClose={close} width={MENU_WIDTH} label="Add a tracker">
+                    <MenuLinkItem to="/trackers/new">Manually add tracker</MenuLinkItem>
+                    <MenuItem onSelect={() => setImportOpen(true)}>Import from Prowlarr</MenuItem>
                 </MenuPanel>
             )}
 
-            <ImportIndexersDrawer
-                isOpen={importOpen}
-                onClose={() => setImportOpen(false)}
-                onSelect={(selection) => navigate(`/trackers/new?prowlarr=${selection.prowlarrIds.join(",")}`)}
-            />
+            <ImportToWizardDrawer isOpen={importOpen} onClose={() => setImportOpen(false)} />
         </>
     )
 }

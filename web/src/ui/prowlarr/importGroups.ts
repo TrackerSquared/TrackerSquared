@@ -25,7 +25,8 @@ export interface ImportPick {
 export interface ImportSelection extends ImportPick {
     // The tracker's name, from its definition.
     name: string;
-    // The first chosen indexer's URL, in Prowlarr's order, as the server uses.
+    // The first chosen indexer's URL, in Prowlarr's order, as the server uses,
+    // without a trailing slash so it matches the definition's URLs.
     url: string;
     indexerNames: string[];
 }
@@ -123,7 +124,7 @@ export function selectionFor(
         slug: pick.slug,
         prowlarrIds: chosen.map((c) => c.prowlarr_id),
         name: definitions.find((d) => d.slug === pick.slug)?.name ?? pick.slug,
-        url: chosen[0].url,
+        url: chosen[0].url.replace(/\/+$/, ""),
         indexerNames: chosen.map((c) => c.name),
     };
 }
@@ -144,7 +145,12 @@ export function pickFromIds(
     return { slug, prowlarrIds: [...new Set(ids)] };
 }
 
-// Parses "36,37" into IDs. Null when any part isn't a whole number.
+// The add-tracker wizard, starting on an import of these indexers.
+export function importWizardPath(prowlarrIds: number[]): string {
+    return `/trackers/new?prowlarr=${prowlarrIds.join(",")}`;
+}
+
+// Parses "36,37" into IDs, as importWizardPath writes them. Null when any part isn't a whole number.
 export function parseIdList(value: string): number[] | null {
     const parts = value.split(",").map((p) => p.trim());
     if (parts.some((p) => !/^\d+$/.test(p))) return null;

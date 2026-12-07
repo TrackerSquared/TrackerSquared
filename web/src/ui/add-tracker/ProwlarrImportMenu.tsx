@@ -1,5 +1,5 @@
 import { useAnchoredPopover } from "../../hooks/useAnchoredPopover"
-import { MENU_ITEM_CLASS, MenuPanel } from "../../components/common/MenuPanel"
+import { MenuDivider, MenuItem, MenuPanel } from "../../components/common/MenuPanel"
 import { iconButtonClass } from "../../components/ui/buttonStyles"
 import { IntegrationLogo } from "../../components/ui/IntegrationLogo"
 import { XIcon } from "../../components/ui/icons"
@@ -32,7 +32,7 @@ export function ProwlarrImportMenu({ selection, imported, onPick, onClear, disab
                 type="button"
                 onClick={toggle}
                 disabled={disabled}
-                aria-haspopup="menu"
+                aria-haspopup={imported ? "dialog" : "menu"}
                 aria-expanded={isOpen}
                 aria-label={label}
                 title={label}
@@ -50,7 +50,15 @@ export function ProwlarrImportMenu({ selection, imported, onPick, onClear, disab
             </button>
 
             {position && (
-                <MenuPanel position={position} panelRef={panelRef} width={MENU_WIDTH} label={label}>
+                <MenuPanel
+                    position={position}
+                    panelRef={panelRef}
+                    onClose={close}
+                    width={MENU_WIDTH}
+                    label={label}
+                    // Once imported it only says what was imported: nothing to choose.
+                    role={imported ? "dialog" : "menu"}
+                >
                     <div className="px-3 pt-1 pb-1.5">
                         <div className="text-3xs font-bold text-fg-subtle uppercase tracking-wider">{label}</div>
                         <p className="mt-1 text-xs text-fg-muted">
@@ -59,44 +67,12 @@ export function ProwlarrImportMenu({ selection, imported, onPick, onClear, disab
                                 : "Fill this in from indexers you already have in Prowlarr."}
                         </p>
                     </div>
-                    {!imported && <div className="my-1 border-t border-line-subtle" />}
-                    {!selection && (
-                        <button
-                            role="menuitem"
-                            type="button"
-                            onClick={() => {
-                                close()
-                                onPick()
-                            }}
-                            className={MENU_ITEM_CLASS}
-                        >
-                            Choose indexers…
-                        </button>
-                    )}
-                    {selection && !imported && (
+                    {!imported && <MenuDivider />}
+                    {!selection && <MenuItem onSelect={onPick}>Choose indexers…</MenuItem>}
+                    {clearable && (
                         <>
-                            <button
-                                role="menuitem"
-                                type="button"
-                                onClick={() => {
-                                    close()
-                                    onPick()
-                                }}
-                                className={MENU_ITEM_CLASS}
-                            >
-                                Change indexers…
-                            </button>
-                            <button
-                                role="menuitem"
-                                type="button"
-                                onClick={() => {
-                                    close()
-                                    onClear()
-                                }}
-                                className={MENU_ITEM_CLASS}
-                            >
-                                Clear import
-                            </button>
+                            <MenuItem onSelect={onPick}>Change indexers…</MenuItem>
+                            <MenuItem onSelect={onClear}>Clear import</MenuItem>
                         </>
                     )}
                 </MenuPanel>

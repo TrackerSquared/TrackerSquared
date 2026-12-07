@@ -1,14 +1,8 @@
-import { createPortal } from "react-dom";
-import { Link } from "react-router-dom";
-import { motion } from "motion/react";
 import { useAnchoredPopover } from "../../hooks/useAnchoredPopover";
 import { iconButtonClass } from "../ui/buttonStyles";
+import { MenuDisabledItem, MenuDivider, MenuItem, MenuLinkItem, MenuPanel } from "../common/MenuPanel";
 
 const MENU_WIDTH = 160;
-
-const ITEM_CLASS =
-  "w-full block px-3 py-1.5 text-xs text-left text-fg-secondary hover:bg-muted cursor-pointer";
-const DISABLED_ITEM_CLASS = "w-full block px-3 py-1.5 text-xs text-left text-fg-subtle cursor-not-allowed";
 
 interface TrackersRowMenuProps {
   trackerName: string;
@@ -41,56 +35,21 @@ export function TrackersRowMenu({ trackerName, detailPath, pathwayPath, onEdit, 
         </svg>
       </button>
 
-      {position &&
-        createPortal(
-          <motion.div
-            ref={panelRef}
-            role="menu"
-            aria-label={`Actions for ${trackerName}`}
-            initial={{ opacity: 0, y: -4 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.12 }}
-            style={{ position: "fixed", top: position.top, left: position.left, width: MENU_WIDTH }}
-            className="z-[60] rounded-xl bg-surface border border-line shadow-xl py-1"
-          >
-            <Link role="menuitem" to={detailPath} onClick={close} className={ITEM_CLASS}>
-              Open
-            </Link>
-            <button
-              role="menuitem"
-              type="button"
-              onClick={() => {
-                close();
-                onEdit();
-              }}
-              className={ITEM_CLASS}
-            >
-              Edit
-            </button>
-            {pathwayPath ? (
-              <Link role="menuitem" to={pathwayPath} onClick={close} className={ITEM_CLASS}>
-                Pathways
-              </Link>
-            ) : (
-              <span role="menuitem" aria-disabled="true" title="Not in the Pathways dataset" className={DISABLED_ITEM_CLASS}>
-                Pathways
-              </span>
-            )}
-            <div className="my-1 border-t border-line-subtle" />
-            <button
-              role="menuitem"
-              type="button"
-              onClick={() => {
-                close();
-                onDelete();
-              }}
-              className="w-full block px-3 py-1.5 text-xs text-left text-danger-fg hover:bg-danger-soft cursor-pointer"
-            >
-              Delete
-            </button>
-          </motion.div>,
-          document.body
-        )}
+      {position && (
+        <MenuPanel position={position} panelRef={panelRef} onClose={close} width={MENU_WIDTH} label={`Actions for ${trackerName}`}>
+          <MenuLinkItem to={detailPath}>Open</MenuLinkItem>
+          <MenuItem onSelect={onEdit}>Edit</MenuItem>
+          {pathwayPath ? (
+            <MenuLinkItem to={pathwayPath}>Pathways</MenuLinkItem>
+          ) : (
+            <MenuDisabledItem title="Not in the Pathways dataset">Pathways</MenuDisabledItem>
+          )}
+          <MenuDivider />
+          <MenuItem tone="danger" onSelect={onDelete}>
+            Delete
+          </MenuItem>
+        </MenuPanel>
+      )}
     </>
   );
 }

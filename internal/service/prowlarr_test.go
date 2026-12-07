@@ -137,6 +137,7 @@ const importIndexersJSON = `[
 	{
 		"id": 3,
 		"name": "Alpha",
+		"enable": true,
 		"definitionName": "alpha",
 		"indexerUrls": ["https://alpha.example/"],
 		"fields": [
@@ -147,6 +148,7 @@ const importIndexersJSON = `[
 	{
 		"id": 4,
 		"name": "Beta Mirror",
+		"enable": false,
 		"definitionName": "beta",
 		"indexerUrls": ["https://beta-mirror.example/", "https://beta.example/"],
 		"fields": [
@@ -194,6 +196,18 @@ func TestProwlarrImportCandidates(t *testing.T) {
 		}
 		if c.Credentials.Username || c.Credentials.Password || c.Credentials.Cookies {
 			t.Errorf("credentials_present = %+v, only the api key was set", c.Credentials)
+		}
+	})
+
+	t.Run("enabled follows prowlarr", func(t *testing.T) {
+		if byID[3] == nil || byID[4] == nil {
+			t.Fatalf("indexers 3 and 4 missing from %+v", got)
+		}
+		if !byID[3].Enabled {
+			t.Errorf("indexer 3 enabled = false, want true as in Prowlarr")
+		}
+		if byID[4].Enabled {
+			t.Errorf("indexer 4 enabled = true, want false as in Prowlarr")
 		}
 	})
 
@@ -344,8 +358,10 @@ func TestProwlarrImportCreatesTracker(t *testing.T) {
 		t.Errorf("slug = %q, want alpha", tr.Slug)
 	}
 	stored := a.mustTracker("alpha")
-	if stored.URL == "" || !stored.IsActive {
-		t.Errorf("stored tracker = %+v, want a URL and active", stored)
+	// Imported inactive: the add-tracker wizard activates it on Finish, and
+	// deletes it if the user cancels.
+	if stored.URL == "" || stored.IsActive {
+		t.Errorf("stored tracker = %+v, want a URL and inactive", stored)
 	}
 	if got := a.prowlarrIDs("alpha"); !slices.Equal(got, []int64{10, 11}) {
 		t.Errorf("linked ids = %v, want [10 11]", got)
@@ -361,6 +377,18 @@ func TestProwlarrImportCreatesTracker(t *testing.T) {
 
 // Import is meant to work when Prowlarr has no usable key: the tracker is created
 // and linked, and the user adds credentials afterwards.
+// A repeated ID is the same indexer: it's linked once, not reported missing.
+func TestProwlarrImportRepeatedID(t *testing.T) {
+	a := newImportApp(t)
+
+	if _, _, err := a.prowlarr.ImportIndexer(a.ctx, "alpha", []int64{10, 11, 10}); err != nil {
+		t.Fatalf("ImportIndexer: %v", err)
+	}
+	if got := a.prowlarrIDs("alpha"); !slices.Equal(got, []int64{10, 11}) {
+		t.Errorf("linked ids = %v, want [10 11]", got)
+	}
+}
+
 func TestProwlarrImportWithoutAPIKey(t *testing.T) {
 	a := newImportApp(t)
 

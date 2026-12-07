@@ -115,6 +115,7 @@ function ImportIndexersContent({ onClose, initialPick = null, onSelect }: Import
                             <CandidateGroupSection
                                 key={group.slug ?? ""}
                                 group={group}
+                                fullGroup={allGroups.find((g) => g.slug === group.slug) ?? group}
                                 pick={pick}
                                 onPick={(next) => {
                                     setError(null)
@@ -144,15 +145,20 @@ function ImportIndexersContent({ onClose, initialPick = null, onSelect }: Import
 
 function CandidateGroupSection({
     group,
+    fullGroup,
     pick,
     onPick,
 }: {
+    // The group as the search left it, and in full. The header's checkbox
+    // stands for every indexer of the tracker, including ones the search hides,
+    // so unticking it can't leave hidden picks behind.
     group: CandidateGroup
+    fullGroup: CandidateGroup
     pick: ImportPick | null
     onPick: (pick: ImportPick | null) => void
 }) {
     const importable = group.state === "importable"
-    const pickState = groupPickState(pick, group)
+    const pickState = groupPickState(pick, fullGroup)
 
     return (
         <section className="space-y-2">
@@ -161,7 +167,7 @@ function CandidateGroupSection({
                     {importable && (
                         <GroupCheckbox
                             state={pickState}
-                            onChange={() => onPick(toggleGroup(pick, group))}
+                            onChange={() => onPick(toggleGroup(pick, fullGroup))}
                             label={`Pick every ${group.name} indexer`}
                         />
                     )}

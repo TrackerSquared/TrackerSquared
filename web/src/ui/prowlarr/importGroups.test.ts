@@ -5,6 +5,7 @@ import {
     groupCandidates,
     groupPickState,
     importSummary,
+    importWizardPath,
     parseIdList,
     pickFromIds,
     selectionFor,
@@ -142,12 +143,12 @@ describe("picking", () => {
 });
 
 describe("selectionFor", () => {
-    it("fills in the tracker's name and the first chosen indexer's URL in Prowlarr's order", () => {
+    it("fills in the tracker's name and the first chosen indexer's URL in Prowlarr's order, without a trailing slash", () => {
         assert.deepEqual(selectionFor({ slug: "aither", prowlarrIds: [36, 37] }, CANDIDATES, DEFINITIONS), {
             slug: "aither",
             prowlarrIds: [37, 36],
             name: "Aither",
-            url: "https://aither.cc/fl/",
+            url: "https://aither.cc/fl",
             indexerNames: ["Aither - FL", "Aither"],
         });
     });
@@ -188,6 +189,14 @@ describe("pickFromIds", () => {
 
     it("is null for no IDs", () => {
         assert.equal(pickFromIds([], CANDIDATES, []), null);
+    });
+});
+
+describe("importWizardPath", () => {
+    it("links to the wizard with the IDs parseIdList reads back", () => {
+        const path = importWizardPath([36, 37]);
+        assert.equal(path, "/trackers/new?prowlarr=36,37");
+        assert.deepEqual(parseIdList(new URL(path, "http://x").searchParams.get("prowlarr") ?? ""), [36, 37]);
     });
 });
 
