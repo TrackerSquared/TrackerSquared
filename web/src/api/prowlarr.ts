@@ -1,8 +1,9 @@
-import apiClient, { isAxiosError } from "./client"
+import apiClient, { isAxiosError, messageFromBody } from "./client"
 import { prowlarrIndexersChanged, prowlarrSettingsChanged, trackerImported } from "./invalidation"
 import { parseTracker } from "./tracker"
 import type { ProwlarrIndexer, ProwlarrSyncProfile, ProwlarrActionPayload, ProwlarrCredentials, TrackerIndexers, ImportCandidate, ImportRequest, CredentialStatus } from "../types/prowlarr"
 import type { Tracker, TrackerDTO } from "../types/tracker"
+import { prowlarrTestErrorText } from "../utils/prowlarr"
 
 const api = apiClient
 
@@ -146,6 +147,23 @@ export async function deleteProwlarrCredentials(): Promise<void> {
         console.error("Failed to delete Prowlarr credentials", err)
         throw err
     }
+}
+
+// Checks a URL and API key against Prowlarr without saving them. A blank
+// api_key tests the URL with the saved key.
+export async function testProwlarrCredentials(creds: ProwlarrCredentials): Promise<void> {
+    try {
+        await api.post("/prowlarr/credentials/test", creds)
+    } catch (err) {
+        console.error("Failed to test Prowlarr credentials", err)
+        throw err
+    }
+}
+
+// A failed credentials test as a sentence for the user. See prowlarrTestErrorText.
+export function prowlarrTestErrorMessage(err: unknown): string {
+    if (!isAxiosError(err)) return err instanceof Error ? err.message : "Something went wrong talking to Prowlarr."
+    return prowlarrTestErrorText(err.response?.status, messageFromBody(err.response?.data))
 }
 
 // Every Prowlarr indexer, with the definition each one matched (if any).

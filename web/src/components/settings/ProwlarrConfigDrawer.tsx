@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { updateProwlarrCredentials, deleteProwlarrCredentials, getAllIndexers, getSyncProfiles } from "../../api/prowlarr";
+import { updateProwlarrCredentials, deleteProwlarrCredentials, testProwlarrCredentials, prowlarrTestErrorMessage } from "../../api/prowlarr";
 import type { ProwlarrSyncProfile } from "../../types/prowlarr";
 import { IntegrationCredentialsForm } from "./IntegrationCredentialsForm";
 import { ProwlarrImportRow } from "../../ui/prowlarr/ProwlarrImportRow";
@@ -41,28 +41,13 @@ export function ProwlarrConfigDrawer({
         setFeedback(null);
         setIsTesting(true);
         try {
-            const [profs, idxs] = await Promise.all([
-                getSyncProfiles().catch(() => []),
-                getAllIndexers().catch(() => []),
-            ]);
-            if (profs.length > 0 || idxs.length > 0) {
-                setFeedback({
-                    type: "success",
-                    message: `Connection successful! Detected ${idxs.length} indexers and ${profs.length} sync profiles.`,
-                });
-            } else {
-                setFeedback({
-                    type: "success",
-                    message: "Connection reached Prowlarr, but no indexers or sync profiles are configured yet.",
-                });
-            }
-        } catch (err: unknown) {
-            console.error("Test prowlarr connection failed", err);
-            const msg = (err as Error)?.message || "Failed to reach Prowlarr API";
-            setFeedback({
-                type: "error",
-                message: `Connection failed: ${msg}. Verify URL and API key.`,
+            await testProwlarrCredentials({
+                url: url.trim().replace(/\/+$/, "") || currentUrl,
+                api_key: apiKey.trim() || undefined,
             });
+            setFeedback({ type: "success", message: "Connected to Prowlarr." });
+        } catch (err: unknown) {
+            setFeedback({ type: "error", message: `Connection failed: ${prowlarrTestErrorMessage(err)}` });
         } finally {
             setIsTesting(false);
         }

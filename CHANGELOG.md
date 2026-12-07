@@ -8,6 +8,7 @@ A big focus on the Prowlarr integration, adding new features, improving existing
 
 - Import from prowlarr, when adding a tracker allows for data to be imported from prowlarr such as API Keys and preconfigures the prowlarr link.
 - Priority setting of indexers, can be done through the widget or automations
+- Test endpoint for prowlarr connection
 
 ### Changed
 
