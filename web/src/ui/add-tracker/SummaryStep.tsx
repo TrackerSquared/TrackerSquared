@@ -14,6 +14,7 @@ interface SummaryStepProps {
     definition?: Definition;
     sources: Source[];
     hasCredentials: boolean;
+    importedFromProwlarr?: boolean;
     // Which optional steps were shown, so only those get a card.
     includesApi: boolean;
     includesUserscript: boolean;
@@ -27,7 +28,7 @@ function sourceItem(sources: Source[], name: Source["source"], label: string): {
 }
 
 // What the wizard set up, at a glance, with a way back to each step.
-export function SummaryStep({ tracker, details, definition, sources, hasCredentials, includesApi, includesUserscript, onEdit }: SummaryStepProps) {
+export function SummaryStep({ tracker, details, definition, sources, hasCredentials, importedFromProwlarr = false, includesApi, includesUserscript, onEdit }: SummaryStepProps) {
     // Shared with the integration components that edit these, so changes made
     // there show here.
     const qui = useTrackerQui(tracker.slug);
@@ -54,6 +55,12 @@ export function SummaryStep({ tracker, details, definition, sources, hasCredenti
                             <span>
                                 Joined {details.autoJoinDate ? "— filled in on first sync" : details.joinDate || "— not set"}
                             </span>
+                            {importedFromProwlarr && (
+                                <>
+                                    <span aria-hidden>·</span>
+                                    <span>Imported from Prowlarr</span>
+                                </>
+                            )}
                         </div>
                     </div>
                 </div>

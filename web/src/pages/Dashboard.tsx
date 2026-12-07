@@ -11,7 +11,8 @@ import { reconcileLayout, setWidgetOptions, type WidgetId } from "../components/
 import { WIDGETS } from "../components/dashboard/registry";
 import { DashboardGrid } from "../components/dashboard/DashboardGrid";
 import { useMediaQuery } from "../hooks/useMediaQuery";
-import { PencilIcon, PlusIcon } from "../components/ui/icons";
+import { PencilIcon } from "../components/ui/icons";
+import { AddTrackerButton } from "../components/trackers/AddTrackerButton";
 import { RefreshButton } from "../components/common/RefreshButton";
 import { presetRangeParam, rangeFromSetting, rangePresetsWithDefault } from "../utils/ranges";
 import { useUrlState } from "../hooks/useUrlState";
@@ -102,10 +103,7 @@ export function Dashboard() {
 
                 <RefreshButton onClick={handleRefresh} busy={isUpdating} what="tracker stats and history" />
 
-                <Link to="/trackers/new" className={buttonClass("primary")}>
-                  <PlusIcon />
-                  Add Tracker
-                </Link>
+                <AddTrackerButton />
               </>
             )}
           </>
@@ -131,10 +129,7 @@ export function Dashboard() {
           <h3 className="text-base font-semibold text-fg">No trackers yet</h3>
           <p className="text-sm text-fg-muted mt-1">Connect your first tracker to fill the dashboard.</p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            <Link to="/trackers/new" className={buttonClass("primary")}>
-              <PlusIcon />
-              Add Tracker
-            </Link>
+            <AddTrackerButton />
             <Link to="/welcome" className={buttonClass("secondary")}>
               Guided setup
             </Link>

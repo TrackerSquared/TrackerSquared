@@ -436,7 +436,6 @@ export function Trackers() {
         onViewChange={handleViewChange}
         isRefreshing={isQueryUpdating}
         onRefresh={handleRefresh}
-        onAddTracker={() => navigate("/trackers/new")}
         isLoading={isLoading}
       />
 

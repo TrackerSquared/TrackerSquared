@@ -1,9 +1,9 @@
 import { queries } from "../../api/queries";
-import React, { useEffect, useImperativeHandle, useState, type Ref } from "react";
+import React, { useEffect, useImperativeHandle, useState, type ReactNode, type Ref } from "react";
 import { testCredentials, updateCredentials } from "../../api/tracker";
 import { useQuery } from "@tanstack/react-query";
 import type { CredentialTestResult, ResponseWarning, Tracker, UpdateCredentialsInput } from "../../types/tracker";
-import { INPUT_CLASS, LABEL_CLASS } from "../../components/ui/formStyles";
+import { HELP_CLASS, INPUT_CLASS, LABEL_CLASS } from "../../components/ui/formStyles";
 import { Button } from "../../components/ui/Button";
 import { SecretInput } from "./SecretInput";
 import { Alert } from "../../components/ui/Alert";
@@ -27,6 +27,10 @@ interface CredentialsFormProps {
     onSavedSecretChange?: (hasSavedSecret: boolean) => void;
     // The drawer puts Test and Save in its own footer instead.
     hideActions?: boolean;
+    // Beside the API key's label and under its input, e.g. where the wizard
+    // says the key came from Prowlarr.
+    apiKeyTag?: ReactNode;
+    apiKeyHelp?: ReactNode;
     ref?: Ref<CredentialsFormHandle>;
 }
 
@@ -53,7 +57,7 @@ function ConfiguredBadge({ masked }: { masked?: string }) {
 }
 
 // Test and save a tracker's credentials. Used by the add wizard and the edit drawer.
-export function CredentialsForm({ tracker, onSaved, onSavedSecretChange, hideActions = false, ref }: CredentialsFormProps) {
+export function CredentialsForm({ tracker, onSaved, onSavedSecretChange, hideActions = false, apiKeyTag, apiKeyHelp, ref }: CredentialsFormProps) {
     // Only masked values come back; null when nothing has been saved yet.
     const credentialsQuery = useQuery(queries.tracker.credentials(tracker.slug));
     const existing = credentialsQuery.data ?? null;
@@ -190,7 +194,10 @@ export function CredentialsForm({ tracker, onSaved, onSavedSecretChange, hideAct
             <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                     <label htmlFor="cred-apiKey" className={LABEL_CLASS}>API Key / Token</label>
-                    <ConfiguredBadge masked={existing?.api_key} />
+                    <div className="flex items-center gap-1.5">
+                        {apiKeyTag}
+                        <ConfiguredBadge masked={existing?.api_key} />
+                    </div>
                 </div>
                 <SecretInput
                     id="cred-apiKey"
@@ -200,6 +207,7 @@ export function CredentialsForm({ tracker, onSaved, onSavedSecretChange, hideAct
                     placeholder={existing?.api_key ? "Leave blank to keep the saved key" : "Enter API key or passkey"}
                     mono
                 />
+                {apiKeyHelp && <p className={HELP_CLASS}>{apiKeyHelp}</p>}
             </div>
 
             {!hideActions && (
