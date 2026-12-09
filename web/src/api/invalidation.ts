@@ -142,6 +142,11 @@ export function groupEventsChanged(): Promise<void> {
     return all(key(queryKeys.groupEvents.all), trackerQueries(["group_events"], "all"));
 }
 
+/** A tracker's freeleech events were created, edited or deleted. */
+export function trackerEventsChanged(slug: string): Promise<void> {
+    return key(queryKeys.tracker.trackerEvents(slug));
+}
+
 /** Indexer links, or an indexer's state in Prowlarr, changed. */
 export function prowlarrIndexersChanged(): Promise<void> {
     return all(

@@ -11,6 +11,7 @@ import { getAllGroupEvents, getAllTargets, getTrackerGroupEvents, getTrackerProg
 import { getQuiCredentials, getQuiGroups, getTrackerQui } from "./qui";
 import { getAllIndexers, getImportCandidates, getProwlarrCredentials, getSyncProfiles, getTrackerIndexers } from "./prowlarr";
 import { getDefinitions } from "./definitions";
+import { getTrackerEvents } from "./trackerEvents";
 import { getDataPointsCount, listDataPoints } from "./datapoints";
 import { fetchAllDataPoints, fetchSourceDataPointCounts } from "./analytics";
 import { getGeneralSettingDefaults, getGeneralSettings, getWebhooks } from "./settings";
@@ -82,6 +83,8 @@ export const queries = {
             queryOptions({ queryKey: queryKeys.tracker.credentials(slug), queryFn: () => getCredentials(slug) }),
         prowlarrIndexers: (slug: string) =>
             queryOptions({ queryKey: queryKeys.tracker.prowlarrIndexers(slug), queryFn: () => getTrackerIndexers(slug) }),
+        trackerEvents: (slug: string) =>
+            queryOptions({ queryKey: queryKeys.tracker.trackerEvents(slug), queryFn: () => getTrackerEvents(slug) }),
     },
 
     automations: {
@@ -234,6 +237,7 @@ export function prefetchTrackerSections(queryClient: QueryClient, slug: string):
     void queryClient.prefetchQuery(queries.tracker.progression(slug));
     void queryClient.prefetchQuery(queries.tracker.groupEvents(slug));
     void queryClient.prefetchQuery(queries.tracker.targets(slug));
+    void queryClient.prefetchQuery(queries.tracker.trackerEvents(slug));
     // Read from the database, so it's there even without qui: a link left
     // from before qui was disconnected still shows, so it can be removed.
     void queryClient.prefetchQuery(queries.tracker.qui(slug));

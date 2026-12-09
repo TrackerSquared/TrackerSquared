@@ -20,10 +20,12 @@ const KEYS: Record<string, QueryKey> = {
     t1Qui: k.tracker.qui(1),
     t1Credentials: k.tracker.credentials(1),
     t1Indexers: k.tracker.prowlarrIndexers(1),
+    t1TrackerEvents: k.tracker.trackerEvents(1),
     t10Stats: k.tracker.stats(10, "1w"),
     t10Targets: k.tracker.targets(10),
     t10Automations: k.tracker.automations(10),
     t10Indexers: k.tracker.prowlarrIndexers(10),
+    t10TrackerEvents: k.tracker.trackerEvents(10),
     automations: k.automations.list(),
     definitions: k.definitions.list(),
     targets: k.targets.list(),
@@ -174,6 +176,11 @@ describe("invalidation", () => {
     it("groupEventsChanged refreshes the fleet's and every tracker's group events", async () => {
         await invalidation.groupEventsChanged();
         assert.deepEqual(stale(), sorted(["groupEvents", "t1GroupEvents"]));
+    });
+
+    it("trackerEventsChanged refreshes that tracker's freeleech events only", async () => {
+        await invalidation.trackerEventsChanged(1);
+        assert.deepEqual(stale(), ["t1TrackerEvents"]);
     });
 
     it("prowlarrIndexersChanged refreshes every indexer list", async () => {

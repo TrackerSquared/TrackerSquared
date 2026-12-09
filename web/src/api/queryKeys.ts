@@ -32,7 +32,8 @@ export type TrackerQueryKind =
     | "targets"
     | "qui"
     | "credentials"
-    | "prowlarr_indexers";
+    | "prowlarr_indexers"
+    | "tracker_events";
 
 // A preset as its (normalised) name, a custom range as its two bounds.
 const windowKey = (trackerWindow: TrackerWindow, preset: (range: QueryRange) => QueryRange): string[] =>
@@ -74,6 +75,7 @@ export const queryKeys = {
         qui: (slug: string) => trackerKey(slug, "qui"),
         credentials: (slug: string) => trackerKey(slug, "credentials"),
         prowlarrIndexers: (slug: string) => trackerKey(slug, "prowlarr_indexers"),
+        trackerEvents: (slug: string) => trackerKey(slug, "tracker_events"),
     },
 
     automations: {
