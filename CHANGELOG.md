@@ -4,7 +4,7 @@
 
 ## [0.3.5] - 2026-12-07
 
-A big focus on the Prowlarr integration, adding new features, improving existing and fixing bugs.
+A big focus on the Prowlarr integration: adding new features, improving existing and fixing bugs.
 
 ### Added
 
