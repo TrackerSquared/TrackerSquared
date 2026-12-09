@@ -35,6 +35,7 @@ var (
 	ErrDataPointConflict       = fmt.Errorf("data point: %w", ErrConflict)
 	ErrConstraintConflict      = fmt.Errorf("constraint check failed: %w", ErrConflict)
 	ErrRouteToTrackerAlreadyIn = fmt.Errorf("cannot get route to tracker already in: %w", ErrConflict)
+	ErrTrackerEventOverlap     = fmt.Errorf("overlaps an existing tracker event: %w", ErrConflict)
 	ErrNotificationDuplication = errors.New("notification already sent")
 
 	ErrTrackerNotDefined    = errors.New("tracker has no definition yaml")

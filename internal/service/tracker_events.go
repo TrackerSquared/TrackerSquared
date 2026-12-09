@@ -1,0 +1,141 @@
+package service
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+)
+
+type TrackerEventService struct {
+	repo       domain.TrackerEventsRepository
+	transactor domain.Transactor
+}
+
+func NewTrackerEventService(
+	repo domain.TrackerEventsRepository,
+	transactor domain.Transactor,
+) *TrackerEventService {
+	return &TrackerEventService{
+		repo:       repo,
+		transactor: transactor,
+	}
+}
+
+func (s *TrackerEventService) Get(ctx context.Context, id int64) (*domain.TrackerEvent, error) {
+	return s.repo.Get(ctx, id)
+}
+
+func (s *TrackerEventService) List(ctx context.Context, from *time.Time, to *time.Time) ([]*domain.TrackerEvent, error) {
+	if err := checkRange(from, to); err != nil {
+		return nil, err
+	}
+	return s.repo.List(ctx, from, to)
+}
+
+func (s *TrackerEventService) ListByTracker(ctx context.Context, trackerSlug string, from *time.Time, to *time.Time) ([]*domain.TrackerEvent, error) {
+	if err := checkRange(from, to); err != nil {
+		return nil, err
+	}
+	return s.repo.ListByTracker(ctx, trackerSlug, from, to)
+}
+
+func (s *TrackerEventService) ListActive(ctx context.Context) ([]*domain.TrackerEvent, error) {
+	return s.repo.ListByState(ctx, domain.ActiveEventState)
+}
+
+func (s *TrackerEventService) Create(ctx context.Context, event *domain.TrackerEvent, triggerEvents bool) error {
+	event.State = event.StateAt(time.Now())
+	if err := event.Validate(); err != nil {
+		return err
+	}
+
+	return s.transactor.WithinTx(ctx, func(ctx context.Context) error {
+		if err := s.checkOverlap(ctx, event); err != nil {
+			return err
+		}
+		return s.repo.Create(ctx, event)
+	})
+}
+
+func (s *TrackerEventService) Update(ctx context.Context, event *domain.TrackerEvent, triggerEvents bool) error {
+	return s.transactor.WithinTx(ctx, func(ctx context.Context) error {
+		existing, err := s.repo.Get(ctx, event.ID)
+		if err != nil {
+			return err
+		}
+		if event.TrackerSlug != "" && event.TrackerSlug != existing.TrackerSlug {
+			return fmt.Errorf("tracker slug does not match, got: %q, want %q: %w", event.TrackerSlug, existing.TrackerSlug, domain.ErrBadRequest)
+		}
+		event.TrackerSlug = existing.TrackerSlug
+		event.State = event.StateAt(time.Now())
+		if err := event.Validate(); err != nil {
+			return err
+		}
+		if !canMoveState(existing.State, event.State) {
+			return fmt.Errorf("cannot move a %s event to %s: %w", existing.State, event.State, domain.ErrBadRequest)
+		}
+		if err := s.checkOverlap(ctx, event); err != nil {
+			return err
+		}
+
+		if err := s.repo.Update(ctx, event); err != nil {
+			return err
+		}
+		if event.State != existing.State {
+			changed, err := s.repo.UpdateState(ctx, event.ID, existing.State, event.State)
+			if err != nil {
+				return err
+			}
+			if !changed {
+				return fmt.Errorf("event %d changed state during the update, retry: %w", event.ID, domain.ErrConflict)
+			}
+		}
+		event.CreatedAt = existing.CreatedAt
+		return nil
+	})
+}
+
+func (s *TrackerEventService) Delete(ctx context.Context, id int64, triggerEvents bool) error {
+	return s.repo.Delete(ctx, id)
+}
+
+func (s *TrackerEventService) checkOverlap(ctx context.Context, event *domain.TrackerEvent) error {
+	existing, err := s.repo.ListMergeable(ctx, event.TrackerSlug, event.Kind, event.StartsAt, event.EndsAt)
+	if err != nil {
+		return err
+	}
+	for _, e := range existing {
+		if e.ID == event.ID {
+			continue
+		}
+		return fmt.Errorf("event %d (%s to %s): %w",
+			e.ID,
+			e.StartsAt.UTC().Format(time.RFC3339),
+			e.EndsAt.UTC().Format(time.RFC3339),
+			domain.ErrTrackerEventOverlap,
+		)
+	}
+	return nil
+}
+
+func canMoveState(from domain.TrackerEventState, to domain.TrackerEventState) bool {
+	switch from {
+	case domain.ScheduledEventState:
+		return true
+	case domain.ActiveEventState:
+		return to == domain.ActiveEventState || to == domain.EndedEventState
+	case domain.EndedEventState:
+		return to == domain.EndedEventState
+	default:
+		return false
+	}
+}
+
+func checkRange(from *time.Time, to *time.Time) error {
+	if from != nil && to != nil && !from.IsZero() && !to.IsZero() && from.After(*to) {
+		return fmt.Errorf("from must be before to: %w", domain.ErrBadRequest)
+	}
+	return nil
+}

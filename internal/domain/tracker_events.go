@@ -59,6 +59,16 @@ func (e *TrackerEvent) Validate() error {
 	return nil
 }
 
+func (e *TrackerEvent) StateAt(now time.Time) TrackerEventState {
+	if !now.Before(e.EndsAt) {
+		return EndedEventState
+	}
+	if !now.Before(e.StartsAt) {
+		return ActiveEventState
+	}
+	return ScheduledEventState
+}
+
 type TrackerEventsRepository interface {
 	Get(ctx context.Context, id int64) (*TrackerEvent, error)
 	List(ctx context.Context, from *time.Time, to *time.Time) ([]*TrackerEvent, error)
