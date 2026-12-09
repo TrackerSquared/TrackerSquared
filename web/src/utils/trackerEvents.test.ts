@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import type { TrackerEvent } from "../types/trackerEvents.ts";
-import { findOverlapping, groupTrackerEvents, mergedRange, timesProblem } from "./trackerEvents.ts";
+import { findOverlapping, groupTrackerEvents, mergedRange, snapTime, timelineTicks, timelineWindow, timesProblem } from "./trackerEvents.ts";
 
 const at = (s: string) => new Date(`2026-12-${s}:00Z`);
 
@@ -98,5 +98,61 @@ describe("groupTrackerEvents", () => {
         assert.deepEqual(g.active.map((e) => e.id), [2, 1]);
         assert.deepEqual(g.scheduled.map((e) => e.id), [4, 3]);
         assert.deepEqual(g.ended.map((e) => e.id), [6, 5]);
+    });
+});
+
+describe("timelineWindow", () => {
+    const now = new Date("2026-12-10T12:00:00Z");
+    const midnight = (ms: number) => {
+        const d = new Date(ms);
+        return d.getHours() === 0 && d.getMinutes() === 0 && d.getSeconds() === 0;
+    };
+
+    it("covers now and the selection, on local midnights", () => {
+        const w = timelineWindow(new Date("2026-12-12T18:00:00Z"), new Date("2026-12-15T18:00:00Z"), now);
+        assert.ok(w.start < now.getTime());
+        assert.ok(w.end > new Date("2026-12-15T18:00:00Z").getTime());
+        assert.ok(midnight(w.start) && midnight(w.end));
+    });
+
+    it("is at least the minimum length", () => {
+        const w = timelineWindow(now, new Date(now.getTime() + 3_600_000), now, 10);
+        assert.ok(w.end - w.start >= 10 * 86_400_000 - 3_600_000);
+    });
+
+    it("ends on a midnight when the minimum length spans a clock change", () => {
+        const spring = new Date("2026-03-25T12:00:00Z");
+        const w = timelineWindow(spring, new Date(spring.getTime() + 3_600_000), spring, 10);
+        assert.ok(midnight(w.start) && midnight(w.end));
+    });
+
+    it("reaches back to cover a backfilled event", () => {
+        const start = new Date("2026-06-01T00:00:00Z");
+        const w = timelineWindow(start, new Date("2026-06-03T00:00:00Z"), now);
+        assert.ok(w.start <= start.getTime());
+        assert.ok(w.end > now.getTime());
+    });
+});
+
+describe("timelineTicks", () => {
+    it("labels every day of a short window", () => {
+        const w = timelineWindow(new Date("2026-12-10T12:00:00Z"), new Date("2026-12-11T12:00:00Z"), new Date("2026-12-10T12:00:00Z"));
+        const ticks = timelineTicks(w);
+        assert.equal(ticks[0], w.start);
+        assert.ok(ticks.length >= 10 && ticks.length <= 12);
+    });
+
+    it("thins the labels on a long window", () => {
+        const now = new Date("2026-12-10T12:00:00Z");
+        const w = timelineWindow(new Date("2026-06-01T00:00:00Z"), new Date("2026-06-03T00:00:00Z"), now);
+        assert.ok(timelineTicks(w).length <= 13);
+    });
+});
+
+describe("snapTime", () => {
+    it("rounds to the nearest step", () => {
+        const q = 15 * 60_000;
+        assert.equal(snapTime(Date.UTC(2026, 0, 1, 10, 7), q), Date.UTC(2026, 0, 1, 10, 0));
+        assert.equal(snapTime(Date.UTC(2026, 0, 1, 10, 8), q), Date.UTC(2026, 0, 1, 10, 15));
     });
 });

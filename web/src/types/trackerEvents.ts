@@ -27,3 +27,9 @@ export const TRACKER_EVENT_KIND_LABELS: Record<TrackerEventKind, string> = {
     freeleech: "Site freeleech",
     personal_freeleech: "Personal freeleech",
 };
+
+// The kind alone, where "freeleech" is already said, e.g. on the timeline.
+export const TRACKER_EVENT_KIND_SHORT: Record<TrackerEventKind, string> = {
+    freeleech: "Site",
+    personal_freeleech: "Personal",
+};

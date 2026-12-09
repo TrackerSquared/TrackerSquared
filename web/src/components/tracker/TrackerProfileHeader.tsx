@@ -10,6 +10,7 @@ import { TrackerAvatar } from "../ui/TrackerAvatar";
 import { Skeleton } from "../ui/Skeleton";
 import { TrackerWarningButton } from "./TrackerWarningButton";
 import { ExternalLinkIcon } from "../ui/icons";
+import { FreeleechIcon } from "./ProgressionIcons";
 
 // Full class names so Tailwind can find them. Stale and error use the warning
 // colours from PROBLEM_ACCENT so they match the warning icon.
@@ -32,12 +33,16 @@ interface TrackerProfileHeaderProps {
   onOpenUserscript?: () => void;
   // The page's buttons, top right.
   actions: ReactNode;
+  // Freeleech is on now: rings the avatar and badges it with the star.
+  freeleechActive?: boolean;
+  // A line under the sources about running and upcoming freeleech.
+  freeleechLine?: ReactNode;
 }
 
 // The top of the tracker page: a banner tinted by the tracker's own icon, the
 // avatar overlapping it, then who the tracker is (name, link, rank, joined)
 // and where its data comes from.
-export function TrackerProfileHeader({ tracker, sources, onManageSources, onOpenUserscript, actions }: TrackerProfileHeaderProps) {
+export function TrackerProfileHeader({ tracker, sources, onManageSources, onOpenUserscript, actions, freeleechActive = false, freeleechLine }: TrackerProfileHeaderProps) {
   const { settings } = useSettings();
   const group = tracker.last_group_event;
 
@@ -48,7 +53,19 @@ export function TrackerProfileHeader({ tracker, sources, onManageSources, onOpen
       <div className="px-5 sm:px-7 pb-5 sm:pb-6 flex flex-col sm:flex-row gap-x-5 gap-y-3">
         {/* The card-coloured frame cuts the avatar out of the banner behind it. */}
         <div className="-mt-10 relative w-fit shrink-0 self-start rounded-[28px] bg-surface p-1 shadow-md">
-          <TrackerAvatar slug={tracker.slug} label={tracker.definition?.abbr} name={tracker.name} size="profile" variant="blue" />
+          <div className={`rounded-3xl ${freeleechActive ? "ring-3 ring-success" : ""}`}>
+            <TrackerAvatar slug={tracker.slug} label={tracker.definition?.abbr} name={tracker.name} size="profile" variant="blue" />
+          </div>
+          {freeleechActive && (
+            <span
+              role="img"
+              aria-label="Freeleech is on"
+              title="Freeleech is on"
+              className="absolute -right-1.5 -bottom-1.5 w-8 h-8 rounded-full bg-success text-on-solid ring-4 ring-surface flex items-center justify-center"
+            >
+              <FreeleechIcon className="w-[18px] h-[18px]" strokeWidth={2} fill="currentColor" aria-hidden />
+            </span>
+          )}
         </div>
 
         <div className="min-w-0 flex-1 sm:pt-3 space-y-2.5">
@@ -114,6 +131,7 @@ export function TrackerProfileHeader({ tracker, sources, onManageSources, onOpen
               <Skeleton className="h-5 w-72" />
             </div>
           )}
+          {freeleechLine}
         </div>
       </div>
     </Card>

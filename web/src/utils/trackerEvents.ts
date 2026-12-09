@@ -56,3 +56,50 @@ export function groupTrackerEvents(events: readonly TrackerEvent[]) {
         ended: by("ended").sort((a, b) => b.ends_at.getTime() - a.ends_at.getTime()),
     };
 }
+
+const HOUR_MS = 3_600_000;
+const DAY_MS = 86_400_000;
+
+// Local midnight at or before a time, and at or after it.
+function floorDay(ms: number): number {
+    const d = new Date(ms);
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+}
+function ceilDay(ms: number): number {
+    const floor = floorDay(ms);
+    return floor === ms ? ms : floorDay(floor + DAY_MS + 2 * HOUR_MS);
+}
+
+/**
+ * The span of time the timeline picker shows: whole local days covering now
+ * and the selected range with some room either side, at least `minDays` long.
+ */
+export function timelineWindow(start: Date, end: Date, now: Date, minDays = 10): { start: number; end: number } {
+    const lo = Math.min(start.getTime(), now.getTime());
+    const hi = Math.max(end.getTime(), now.getTime());
+    const pad = Math.max((hi - lo) * 0.15, 12 * HOUR_MS);
+    const from = floorDay(Math.min(lo - pad, now.getTime() - DAY_MS));
+    // A day and a bit past the minimum, back to midnight, so a clock change in
+    // between still ends it on a midnight.
+    const to = Math.max(ceilDay(hi + pad), floorDay(from + minDays * DAY_MS + 2 * HOUR_MS));
+    return { start: from, end: to };
+}
+
+/** Local midnights to label across a window, at most about `maxLabels` of them. */
+export function timelineTicks(window: { start: number; end: number }, maxLabels = 12): number[] {
+    const days = Math.round((window.end - window.start) / DAY_MS);
+    const step = Math.max(1, Math.ceil(days / maxLabels));
+    const ticks: number[] = [];
+    for (let t = window.start, i = 0; t < window.end; i++) {
+        if (i % step === 0) ticks.push(t);
+        // Step a day and a bit, then back to midnight, so DST changes don't drift.
+        t = floorDay(t + DAY_MS + 2 * HOUR_MS);
+    }
+    return ticks;
+}
+
+/** A time rounded to the nearest step, e.g. 15 minutes. */
+export function snapTime(ms: number, stepMs: number): number {
+    return Math.round(ms / stepMs) * stepMs;
+}

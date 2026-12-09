@@ -84,7 +84,7 @@ export function formatDate(date: Date | string | undefined, includeTime: boolean
 
 // The largest unit plus the next one down, e.g. "2d 5h". The second unit is
 // dropped when it's zero.
-function twoUnitAge(minutes: number): string {
+export function twoUnitAge(minutes: number): string {
     const day = 24 * 60;
     const units: [string, number][] = [
         ["y", 365 * day],

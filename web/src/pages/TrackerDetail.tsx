@@ -48,6 +48,11 @@ import { TrackerQuiSection } from "../ui/qui/TrackerQuiSection"
 import { useIntegrations } from "../hooks/useIntegrations"
 import { useTrackerQui } from "../hooks/useTrackerQui"
 import { TrackerAutomationsSection } from "../ui/automations/TrackerAutomationsSection"
+import { TrackerEventsSection } from "../ui/tracker-events/TrackerEventsSection"
+import { TrackerFreeleechLine } from "../ui/tracker-events/TrackerFreeleechLine"
+import { useTrackerEvents } from "../hooks/useTrackerEvents"
+import { trackerEventElementId } from "../ui/tracker-events/trackerEventsUi"
+import type { TrackerEvent } from "../types/trackerEvents"
 import { isMetricSupportedByTracker } from "../utils/metricRegistry"
 import { useSettings } from "../context/SettingsContext"
 import { BonusPointsSection } from "../components/tracker/BonusPointsSection"
@@ -376,6 +381,21 @@ function TrackerDetailView({ slug }: { slug: string }) {
         selected: chartPrefs.metrics.includes(key),
         onToggle: () => setChartPrefs((prev) => ({ ...prev, metrics: toggleMetric(prev.metrics, key) })),
     })
+
+    // Freeleech events for the header. An entry there scrolls to its event in
+    // the Freeleech section and highlights it for a moment.
+    const freeleech = useTrackerEvents(slug)
+    const [highlightedEventId, setHighlightedEventId] = useState<number | null>(null)
+    const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+    useEffect(() => () => {
+        if (highlightTimer.current) clearTimeout(highlightTimer.current)
+    }, [])
+    const showEvent = (event: TrackerEvent) => {
+        document.getElementById(trackerEventElementId(event.id))?.scrollIntoView({ behavior: "smooth", block: "center" })
+        setHighlightedEventId(event.id)
+        if (highlightTimer.current) clearTimeout(highlightTimer.current)
+        highlightTimer.current = setTimeout(() => setHighlightedEventId(null), 2000)
+    }
 
     // Edit drawer. ?edit=<tab> opens it, e.g. from a dashboard warning link.
     const [editTab, setEditTab] = useState<TrackerEditTab | null>(() => {
@@ -742,6 +762,8 @@ function TrackerDetailView({ slug }: { slug: string }) {
                 sources={sources}
                 onManageSources={() => setEditTab("sources")}
                 onOpenUserscript={hasUserscript(tracker.slug) ? handleOpenUserscript : undefined}
+                freeleechActive={freeleech.active.length > 0}
+                freeleechLine={<TrackerFreeleechLine active={freeleech.active} scheduled={freeleech.scheduled} onOpen={showEvent} />}
                 actions={
                     <>
                         <IconButton variant="ghost" onClick={() => setEditTab("details")} icon={<PencilIcon />} aria-label="Edit tracker" />
@@ -779,7 +801,6 @@ function TrackerDetailView({ slug }: { slug: string }) {
                     </>
                 }
             />
-
 
             {/* No Data Yet: explains why the page is empty and offers the next step */}
             {!hasData && (
@@ -984,6 +1005,9 @@ function TrackerDetailView({ slug }: { slug: string }) {
                 trackerSlug={tracker.slug}
                 trackerName={tracker.name}
             />
+
+            {/* Freeleech Events */}
+            <TrackerEventsSection trackerSlug={tracker.slug} highlightId={highlightedEventId} />
 
             {/* Tracker Actions */}
             <TrackerActionsSection
