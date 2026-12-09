@@ -32,7 +32,7 @@ func newEventsFixture(t *testing.T, trackerSlugs ...string) *eventsFixture {
 	return &eventsFixture{
 		testApp: a,
 		repo:    repo,
-		events:  NewTrackerEventService(repo, a.transactor),
+		events:  NewTrackerEventService(repo, a.trackers, a.transactor),
 		now:     time.Now().UTC().Truncate(time.Second),
 	}
 }

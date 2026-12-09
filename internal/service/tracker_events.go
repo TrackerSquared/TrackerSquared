@@ -11,17 +11,20 @@ import (
 )
 
 type TrackerEventService struct {
-	repo       domain.TrackerEventsRepository
-	transactor domain.Transactor
+	repo          domain.TrackerEventsRepository
+	trackerFinder domain.TrackerFinder
+	transactor    domain.Transactor
 }
 
 func NewTrackerEventService(
 	repo domain.TrackerEventsRepository,
+	trackerFinder domain.TrackerFinder,
 	transactor domain.Transactor,
 ) *TrackerEventService {
 	return &TrackerEventService{
-		repo:       repo,
-		transactor: transactor,
+		repo:          repo,
+		trackerFinder: trackerFinder,
+		transactor:    transactor,
 	}
 }
 
@@ -141,14 +144,22 @@ func (s *TrackerEventService) Check(ctx context.Context, now time.Time) error {
 			slog.Error("failed to sweep tracker event", "event_id", due.ID, "tracker_slug", due.TrackerSlug, "error", err)
 			continue
 		}
-		if event != nil {
-			s.afterStateChange(ctx, event, from)
+		if event == nil {
+			continue
 		}
+		react := false
+		tracker, err := s.trackerFinder.GetTracker(ctx, event.TrackerSlug)
+		if err != nil {
+			slog.Error("failed to get tracker after event state change, reactions skipped", "event_id", event.ID, "tracker_slug", event.TrackerSlug, "error", err)
+		} else {
+			react = tracker.IsActive
+		}
+		s.afterStateChange(ctx, event, from, react)
 	}
 	return nil
 }
 
-func (s *TrackerEventService) afterStateChange(ctx context.Context, event *domain.TrackerEvent, from domain.TrackerEventState) {
+func (s *TrackerEventService) afterStateChange(ctx context.Context, event *domain.TrackerEvent, from domain.TrackerEventState, react bool) {
 }
 
 func (s *TrackerEventService) checkOverlap(ctx context.Context, event *domain.TrackerEvent) error {
