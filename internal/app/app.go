@@ -138,6 +138,7 @@ func build(ctx context.Context, cfg Config, db *sql.DB, sender domain.Shoutrrr) 
 	trackerRepo := repository.NewTrackerRepository(db)
 	groupsRepo := repository.NewUserGroupRepository(db)
 	targetRepo := repository.NewTargetRepository(db)
+	trackerEventRepo := repository.NewTrackerEventRepository(db)
 	notificationRepo := repository.NewNotificationRepository(db)
 	customRepo := repository.NewCustomMetricRepository(db)
 	dataPointRepo := repository.NewDataPointRepository(db, transactor)
@@ -193,6 +194,7 @@ func build(ctx context.Context, cfg Config, db *sql.DB, sender domain.Shoutrrr) 
 	trackerService := service.NewTrackerService(trackerRepo, credRepo, defRegistry, jobsService, sourcesRepo, automationRepo, transactor)
 	sourcesService := service.NewSourcesService(sourcesRepo, dataPointRepo, settingService, jobsService, trackerService, cfg.MinimumSyncFrequency)
 	groupService := service.NewGroupService(groupsRepo)
+	trackerEventService := service.NewTrackerEventService(trackerEventRepo, transactor)
 	clientFactory := service.NewClientFactory(defRegistry, cfg.HostRateLimit, quiService)
 	credsService := service.NewCredentialService(credRepo, trackerService, clientFactory)
 	progressionService := service.NewProgressionService(trackerService, dataPointRepo, customMetricService)
@@ -238,6 +240,7 @@ func build(ctx context.Context, cfg Config, db *sql.DB, sender domain.Shoutrrr) 
 		handler.NewSystemHandler(systemService),
 		handler.NewGroupsHandler(groupsRepo, trackerService, progressionService),
 		handler.NewTargetsHandler(targetRepo, targetService, trackerService),
+		handler.NewTrackerEventsHandler(trackerEventService, trackerService),
 		handler.NewNotificationsHandler(notificationRepo),
 		handler.NewSourcesHandler(sourcesService, trackerService, syncService),
 		handler.NewPathwaysHandler(pathwaysService),

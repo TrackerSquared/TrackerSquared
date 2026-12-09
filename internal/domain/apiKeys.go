@@ -43,6 +43,8 @@ const (
 	SystemReadScope         KeyScope = "system:read"
 	TargetsReadScope        KeyScope = "targets:read"
 	TargetsWriteScope       KeyScope = "targets:write"
+	TrackerEventsReadScope  KeyScope = "tracker-events:read"
+	TrackerEventsWriteScope KeyScope = "tracker-events:write"
 	TrackersReadScope       KeyScope = "trackers:read"
 	TrackersWriteScope      KeyScope = "trackers:write"
 	UserscriptsReadScope    KeyScope = "userscripts:read"
@@ -79,6 +81,8 @@ func AllScopes() KeyScopes {
 		SystemReadScope:         {},
 		TargetsReadScope:        {},
 		TargetsWriteScope:       {},
+		TrackerEventsReadScope:  {},
+		TrackerEventsWriteScope: {},
 		TrackersReadScope:       {},
 		TrackersWriteScope:      {},
 		UserscriptsReadScope:    {},
