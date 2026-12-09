@@ -350,7 +350,7 @@ func (e *testEnv) rowCount(table, where string, args ...any) int {
 var mutableTables = []string{
 	"data_points", "trackers", "tracker_sources", "tracker_custom_metrics", "user_group_events",
 	"scheduled_jobs", "notifications", "targets", "credentials", "app_settings",
-	"automations", "automations_trackers",
+	"automations", "automations_trackers", "tracker_events",
 }
 
 // snapshotTables dumps every row of each table as sorted strings.

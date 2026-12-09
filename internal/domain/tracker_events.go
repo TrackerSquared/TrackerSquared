@@ -53,6 +53,9 @@ func (e *TrackerEvent) Validate() error {
 	if e.StartsAt.IsZero() || e.EndsAt.IsZero() {
 		return fmt.Errorf("starts_at and ends_at are required: %w", ErrBadRequest)
 	}
+	if e.StartsAt.Nanosecond() != 0 || e.EndsAt.Nanosecond() != 0 {
+		return fmt.Errorf("starts_at and ends_at must be whole seconds: %w", ErrBadRequest)
+	}
 	if !e.EndsAt.After(e.StartsAt) {
 		return fmt.Errorf("ends_at must be after starts_at: %w", ErrBadRequest)
 	}

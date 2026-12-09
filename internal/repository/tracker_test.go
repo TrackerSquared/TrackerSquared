@@ -12,7 +12,7 @@ import (
 var childTables = []string{
 	"data_points", "tracker_sources", "credentials", "targets", "qui_trackers",
 	"prowlarr_indexers", "automations_trackers", "tracker_custom_metrics",
-	"user_group_events", "notifications",
+	"user_group_events", "notifications", "tracker_events",
 }
 
 // seedTrackerChildren gives the tracker exactly one row in every child table, linking it
@@ -34,6 +34,7 @@ func seedTrackerChildren(t *testing.T, db *sql.DB, trackerSlug string, automatio
 		{`INSERT INTO tracker_custom_metrics (tracker_slug, metric_key, value, type) VALUES (?, 'k', '1', 'int')`, []any{trackerSlug}},
 		{`INSERT INTO user_group_events (tracker_slug, to_group, event_type) VALUES (?, 'User', 'initial')`, []any{trackerSlug}},
 		{`INSERT INTO notifications (tracker_slug, type, title, message) VALUES (?, 'info', 't', 'm')`, []any{trackerSlug}},
+		{`INSERT INTO tracker_events (tracker_slug, kind, state, starts_at, ends_at) VALUES (?, 'freeleech', 'active', ?, ?)`, []any{trackerSlug, ts, ts}},
 	} {
 		if _, err := db.Exec(stmt.query, stmt.args...); err != nil {
 			t.Fatalf("seed %q: %v", stmt.query, err)
