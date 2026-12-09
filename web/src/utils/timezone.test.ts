@@ -60,6 +60,11 @@ describe("instantToZonedWallTime", () => {
         assert.equal(instantToZonedWallTime(new Date("2026-01-15T14:30:00Z"), "America/New_York"), "2026-01-15T09:30");
     });
 
+    it("keeps seconds only when there are some", () => {
+        assert.equal(instantToZonedWallTime(new Date("2026-01-15T10:20:30Z"), "UTC"), "2026-01-15T10:20:30");
+        assert.equal(instantToZonedWallTime(new Date("2026-01-15T10:20:00Z"), "UTC"), "2026-01-15T10:20");
+    });
+
     it("shows midnight as 00, not 24", () => {
         assert.equal(instantToZonedWallTime(new Date("2026-01-15T00:00:00Z"), "UTC"), "2026-01-15T00:00");
     });

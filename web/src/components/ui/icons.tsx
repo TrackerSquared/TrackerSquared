@@ -42,6 +42,10 @@ export function ChevronRightIcon(p: IconProps) {
 export function ChevronUpIcon(p: IconProps) {
     return <Outline {...p} d="m4.5 15.75 7.5-7.5 7.5 7.5" />;
 }
+// A price tag: freeleech, where downloads don't count against the ratio.
+export function FreeleechIcon(p: IconProps) {
+    return <Outline {...p} d="M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 0 0 5.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 0 0 9.568 3ZM6 6h.008v.008H6V6Z" />;
+}
 export function PencilIcon(p: IconProps) {
     return <Outline {...p} d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125" />;
 }

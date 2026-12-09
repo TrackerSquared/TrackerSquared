@@ -67,9 +67,13 @@ export function zonedWallTimeToInstant(wallTime: string, zone: string): Date | n
     return candidates.length > 0 ? new Date(candidates[0]) : null;
 }
 
-/** The wall-clock time in a zone at an instant, for a datetime-local input. */
+/**
+ * The wall-clock time in a zone at an instant, for a datetime-local input.
+ * Seconds are only included when there are some, so they aren't lost.
+ */
 export function instantToZonedWallTime(date: Date, zone: string): string {
-    return new Date(wallAsUtc(date.getTime(), zone)).toISOString().slice(0, 16);
+    const wall = new Date(wallAsUtc(date.getTime(), zone)).toISOString();
+    return wall.slice(17, 19) === "00" ? wall.slice(0, 16) : wall.slice(0, 19);
 }
 
 /** The browser's own zone. */
