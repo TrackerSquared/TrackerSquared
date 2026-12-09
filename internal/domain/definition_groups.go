@@ -196,6 +196,7 @@ type UnlockType string
 
 const (
 	InviteForumsUnlock UnlockType = "inviteForums"
+	FreeleechUnlock    UnlockType = "freeleech"
 )
 
 type Unlock struct {

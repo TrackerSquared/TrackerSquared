@@ -2,7 +2,6 @@ CREATE TABLE tracker_events (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   tracker_slug TEXT NOT NULL,
   kind TEXT NOT NULL,
-  source TEXT NOT NULL,
   state TEXT NOT NULL CHECK (state IN ('scheduled', 'active', 'ended')),
   starts_at DATETIME NOT NULL,
   ends_at DATETIME NOT NULL,
