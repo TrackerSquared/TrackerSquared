@@ -212,7 +212,7 @@ func newTestApp(t *testing.T, opts ...appOption) *testApp {
 	a.trackers = NewTrackerService(a.trackerRepo, a.credRepo, registry, a.jobs, a.sourcesRepo, a.automationRepo, transactor)
 	a.sources = NewSourcesService(a.sourcesRepo, a.dataPointRepo, a.settings, a.jobs, a.trackers, cfg.minSyncFrequency)
 	a.groups = NewGroupService(a.groupsRepo)
-	a.trackerEvents = NewTrackerEventService(a.trackerEventRepo, a.trackers, transactor)
+	a.trackerEvents = NewTrackerEventService(a.trackerEventRepo, a.trackers, transactor, a.events)
 	// 1ms per-host limit: the production 5s limiter would make every fake-upstream test slow.
 	a.factory = NewClientFactory(registry, time.Millisecond, a.qui)
 	a.creds = NewCredentialService(a.credRepo, a.trackers, a.factory)

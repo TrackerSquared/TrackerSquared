@@ -14,17 +14,20 @@ type TrackerEventService struct {
 	repo          domain.TrackerEventsRepository
 	trackerFinder domain.TrackerFinder
 	transactor    domain.Transactor
+	events        *EventBroker[domain.Event]
 }
 
 func NewTrackerEventService(
 	repo domain.TrackerEventsRepository,
 	trackerFinder domain.TrackerFinder,
 	transactor domain.Transactor,
+	events *EventBroker[domain.Event],
 ) *TrackerEventService {
 	return &TrackerEventService{
 		repo:          repo,
 		trackerFinder: trackerFinder,
 		transactor:    transactor,
+		events:        events,
 	}
 }
 
@@ -56,16 +59,21 @@ func (s *TrackerEventService) Create(ctx context.Context, event *domain.TrackerE
 		return err
 	}
 
-	return s.transactor.WithinTx(ctx, func(ctx context.Context) error {
+	err := s.transactor.WithinTx(ctx, func(ctx context.Context) error {
 		if err := s.checkOverlap(ctx, event); err != nil {
 			return err
 		}
 		return s.repo.Create(ctx, event)
 	})
+	if err != nil {
+		return err
+	}
+	s.events.Broadcast(domain.NewTrackerEventEvent(event.TrackerSlug))
+	return nil
 }
 
 func (s *TrackerEventService) Update(ctx context.Context, event *domain.TrackerEvent, triggerEvents bool) error {
-	return s.transactor.WithinTx(ctx, func(ctx context.Context) error {
+	err := s.transactor.WithinTx(ctx, func(ctx context.Context) error {
 		existing, err := s.repo.Get(ctx, event.ID)
 		if err != nil {
 			return err
@@ -100,10 +108,23 @@ func (s *TrackerEventService) Update(ctx context.Context, event *domain.TrackerE
 		event.CreatedAt = existing.CreatedAt
 		return nil
 	})
+	if err != nil {
+		return err
+	}
+	s.events.Broadcast(domain.NewTrackerEventEvent(event.TrackerSlug))
+	return nil
 }
 
 func (s *TrackerEventService) Delete(ctx context.Context, id int64, triggerEvents bool) error {
-	return s.repo.Delete(ctx, id)
+	event, err := s.repo.Get(ctx, id)
+	if err != nil {
+		return err
+	}
+	if err := s.repo.Delete(ctx, id); err != nil {
+		return err
+	}
+	s.events.Broadcast(domain.NewTrackerEventEvent(event.TrackerSlug))
+	return nil
 }
 
 func (s *TrackerEventService) Check(ctx context.Context, now time.Time) error {
@@ -160,6 +181,7 @@ func (s *TrackerEventService) Check(ctx context.Context, now time.Time) error {
 }
 
 func (s *TrackerEventService) afterStateChange(ctx context.Context, event *domain.TrackerEvent, from domain.TrackerEventState, react bool) {
+	s.events.Broadcast(domain.NewTrackerEventEvent(event.TrackerSlug))
 }
 
 func (s *TrackerEventService) checkOverlap(ctx context.Context, event *domain.TrackerEvent) error {
