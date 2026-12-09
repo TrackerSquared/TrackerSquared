@@ -2,7 +2,9 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
@@ -99,6 +101,54 @@ func (s *TrackerEventService) Update(ctx context.Context, event *domain.TrackerE
 
 func (s *TrackerEventService) Delete(ctx context.Context, id int64, triggerEvents bool) error {
 	return s.repo.Delete(ctx, id)
+}
+
+func (s *TrackerEventService) Check(ctx context.Context, now time.Time) error {
+	toEnd, err := s.repo.ListDueToEnd(ctx, now)
+	if err != nil {
+		return fmt.Errorf("list events due to end: %w", err)
+	}
+	toStart, err := s.repo.ListDueToStart(ctx, now)
+	if err != nil {
+		return fmt.Errorf("list events due to start: %w", err)
+	}
+
+	for _, due := range append(toEnd, toStart...) {
+		var event *domain.TrackerEvent
+		var from domain.TrackerEventState
+		err := s.transactor.WithinTx(ctx, func(ctx context.Context) error {
+			current, err := s.repo.Get(ctx, due.ID)
+			if err != nil {
+				return err
+			}
+			to := current.StateAt(now)
+			if to == current.State || !canMoveState(current.State, to) {
+				return nil
+			}
+			changed, err := s.repo.UpdateState(ctx, current.ID, current.State, to)
+			if err != nil || !changed {
+				return err
+			}
+			from = current.State
+			current.State = to
+			event = current
+			return nil
+		})
+		if errors.Is(err, domain.ErrNotFound) {
+			continue
+		}
+		if err != nil {
+			slog.Error("failed to sweep tracker event", "event_id", due.ID, "tracker_slug", due.TrackerSlug, "error", err)
+			continue
+		}
+		if event != nil {
+			s.afterStateChange(ctx, event, from)
+		}
+	}
+	return nil
+}
+
+func (s *TrackerEventService) afterStateChange(ctx context.Context, event *domain.TrackerEvent, from domain.TrackerEventState) {
 }
 
 func (s *TrackerEventService) checkOverlap(ctx context.Context, event *domain.TrackerEvent) error {

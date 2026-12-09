@@ -1,4 +1,4 @@
-export type JobCategory = "tracker_sync" | "automation_job" | "target_job" | "version" | (string & {});
+export type JobCategory = "tracker_sync" | "automation_job" | "target_job" | "version" | "tracker_event_check" | (string & {});
 
 export interface Job {
     id: number;

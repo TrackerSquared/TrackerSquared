@@ -65,6 +65,14 @@ func (s *JobsService) SetupSystemJobs(ctx context.Context, willUpdate bool) erro
 	if err != nil {
 		return err
 	}
+	err = s.jobsRepo.DeleteByCategory(ctx, domain.TrackerEventJob)
+	if err != nil {
+		return err
+	}
+	err = s.AddJob(ctx, &domain.Job{Category: domain.TrackerEventJob, NextRun: time.Now().UTC()})
+	if err != nil {
+		return fmt.Errorf("add tracker event job: %w", err)
+	}
 	if !willUpdate {
 		return nil
 	}

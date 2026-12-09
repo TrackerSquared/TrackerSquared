@@ -13,6 +13,7 @@ import { RefreshButton } from "../common/RefreshButton";
 import { Alert } from "../ui/Alert";
 import { CountBadge, SectionCard, SectionEmpty, SectionSkeleton } from "../ui/SectionCard";
 import { CogIcon, SyncIcon, TargetIcon, UploadArrowIcon } from "../ui/icons";
+import { FreeleechIcon } from "../tracker/ProgressionIcons";
 import { SettingsPanelHeader } from "./SettingsPanelHeader";
 
 // Each job type's name and icon.
@@ -21,6 +22,7 @@ const CATEGORIES: Record<string, { label: string; icon?: ReactNode }> = {
     automation_job: { label: "Automation", icon: <CogIcon /> },
     target_job: { label: "Target check", icon: <TargetIcon /> },
     version: { label: "Update check", icon: <UploadArrowIcon /> },
+    tracker_event_check: { label: "Event check", icon: <FreeleechIcon /> },
 };
 
 // Shared widths, so the header lines up with every row.
@@ -113,6 +115,9 @@ export function JobsSettingsPanel() {
                 </Link>
             );
         }
+        if (job.category === "tracker_event_check") {
+            return "Starts and ends freeleech events on time";
+        }
         // A category this page doesn't know yet: show what it carries.
         const entries = Object.entries(payload);
         return entries.length > 0 ? <span className="font-mono">{entries.map(([k, v]) => `${k}: ${v}`).join(", ")}</span> : null;
@@ -158,7 +163,7 @@ export function JobsSettingsPanel() {
                                         </span>
                                     </span>
                                     <span className={`${EVERY_CELL} tabular-nums`}>
-                                        {job.cooldown_seconds === -1 ? "Once" : formatDuration(job.cooldown_seconds)}
+                                        {job.cooldown_seconds === -1 ? "Once" : job.cooldown_seconds === 0 ? "Each tick" : formatDuration(job.cooldown_seconds)}
                                     </span>
                                     <span className={`${LAST_CELL} tabular-nums`}>{time(job.last_run, "Never")}</span>
                                     <span className={`${NEXT_CELL} tabular-nums font-semibold text-fg`}>{nextRun(job.next_run)}</span>

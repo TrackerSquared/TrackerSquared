@@ -123,31 +123,33 @@ type testApp struct {
 	quiRepo          *repository.QuiRepository
 	prowlarrRepo     *repository.ProwlarrRepository
 	notificationRepo *repository.NotificationRepository
+	trackerEventRepo *repository.TrackerEventRepository
 
-	events      *EventBroker[domain.Event]
-	settings    *SettingService
-	jobs        *JobsService
-	qui         *QuiService
-	notif       *NotificationService
-	custom      *CustomMetricService
-	trackers    *TrackerService
-	sources     *SourcesService
-	groups      *GroupService
-	factory     *ClientFactory
-	creds       *CredentialService
-	progression *ProgressionService
-	definitions *DefinitionsService
-	actions     *TrackerActionService
-	prowlarr    *ProwlarrService
-	dispatcher  *ActionDispatcher
-	automations *AutomationService
-	evaluator   *EvaluatorService
-	dataPoints  *DataPointService
-	targets     *TargetService
-	ingestion   *IngestionService
-	sync        *SyncService
-	system      *SystemService
-	scheduler   *SchedulerService
+	events        *EventBroker[domain.Event]
+	settings      *SettingService
+	jobs          *JobsService
+	qui           *QuiService
+	notif         *NotificationService
+	custom        *CustomMetricService
+	trackers      *TrackerService
+	sources       *SourcesService
+	groups        *GroupService
+	trackerEvents *TrackerEventService
+	factory       *ClientFactory
+	creds         *CredentialService
+	progression   *ProgressionService
+	definitions   *DefinitionsService
+	actions       *TrackerActionService
+	prowlarr      *ProwlarrService
+	dispatcher    *ActionDispatcher
+	automations   *AutomationService
+	evaluator     *EvaluatorService
+	dataPoints    *DataPointService
+	targets       *TargetService
+	ingestion     *IngestionService
+	sync          *SyncService
+	system        *SystemService
+	scheduler     *SchedulerService
 }
 
 func newTestApp(t *testing.T, opts ...appOption) *testApp {
@@ -198,6 +200,7 @@ func newTestApp(t *testing.T, opts ...appOption) *testApp {
 		quiRepo:          repository.NewQuiRepository(db),
 		prowlarrRepo:     repository.NewProwlarrRepository(db, transactor),
 		notificationRepo: repository.NewNotificationRepository(db),
+		trackerEventRepo: repository.NewTrackerEventRepository(db),
 	}
 
 	a.events = NewEventBroker[domain.Event]()
@@ -209,6 +212,7 @@ func newTestApp(t *testing.T, opts ...appOption) *testApp {
 	a.trackers = NewTrackerService(a.trackerRepo, a.credRepo, registry, a.jobs, a.sourcesRepo, a.automationRepo, transactor)
 	a.sources = NewSourcesService(a.sourcesRepo, a.dataPointRepo, a.settings, a.jobs, a.trackers, cfg.minSyncFrequency)
 	a.groups = NewGroupService(a.groupsRepo)
+	a.trackerEvents = NewTrackerEventService(a.trackerEventRepo, transactor)
 	// 1ms per-host limit: the production 5s limiter would make every fake-upstream test slow.
 	a.factory = NewClientFactory(registry, time.Millisecond, a.qui)
 	a.creds = NewCredentialService(a.credRepo, a.trackers, a.factory)
@@ -232,7 +236,7 @@ func newTestApp(t *testing.T, opts ...appOption) *testApp {
 	a.sync = NewSyncService(a.trackers, a.dataPoints, a.factory, a.ingestion, a.sourcesRepo, a.creds)
 	// Update checks off: no test should reach GitHub. Tests that need them build their own.
 	a.system = NewSystemService(false, "", "")
-	a.scheduler = NewSchedulerService(a.jobs, a.sync, a.evaluator, a.targets, a.automations, a.system)
+	a.scheduler = NewSchedulerService(a.jobs, a.sync, a.evaluator, a.targets, a.automations, a.system, a.trackerEvents)
 	return a
 }
 

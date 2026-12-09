@@ -217,7 +217,7 @@ func build(ctx context.Context, cfg Config, db *sql.DB, sender domain.Shoutrrr) 
 		cfg.ChangelogBaseURL,
 	)
 	settingService.AddListener(systemService)
-	schedulerService := service.NewSchedulerService(jobsService, syncService, evaluator, targetService, automationService, systemService)
+	schedulerService := service.NewSchedulerService(jobsService, syncService, evaluator, targetService, automationService, systemService, trackerEventService)
 	pathwaysService, err := service.NewPathwayService(defRegistry, progressionService)
 	if err != nil {
 		return nil, fmt.Errorf("start pathways service: %w", err)

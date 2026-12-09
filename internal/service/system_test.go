@@ -271,7 +271,7 @@ func TestSchedulerRunsVersionJob(t *testing.T) {
 	a := newTestApp(t)
 	gh := newFakeGitHub(t, "v1.3.0", "# remote changelog")
 	sys := gh.service()
-	a.scheduler = NewSchedulerService(a.jobs, a.sync, a.evaluator, a.targets, a.automations, sys)
+	a.scheduler = NewSchedulerService(a.jobs, a.sync, a.evaluator, a.targets, a.automations, sys, a.trackerEvents)
 	a.addJob(&domain.Job{Category: domain.VersionJob, NextRun: baseTime, CooldownSeconds: 3600})
 
 	a.runJobs()

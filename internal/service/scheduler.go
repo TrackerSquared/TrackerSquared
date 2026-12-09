@@ -16,6 +16,7 @@ type SchedulerService struct {
 	targetService     *TargetService
 	automationService *AutomationService
 	systemService     *SystemService
+	eventService      *TrackerEventService
 	now               time.Time
 }
 
@@ -26,6 +27,7 @@ func NewSchedulerService(
 	targetService *TargetService,
 	automationService *AutomationService,
 	systemService *SystemService,
+	eventService *TrackerEventService,
 ) *SchedulerService {
 	return &SchedulerService{
 		jobsService:       jobsService,
@@ -34,6 +36,7 @@ func NewSchedulerService(
 		automationService: automationService,
 		targetService:     targetService,
 		systemService:     systemService,
+		eventService:      eventService,
 	}
 }
 
@@ -106,6 +109,15 @@ func (s *SchedulerService) runVersionJob(ctx context.Context) {
 	}()
 }
 
+func (s *SchedulerService) runTrackerEventJob(ctx context.Context) {
+	now := s.now
+	go func() {
+		if err := s.eventService.Check(ctx, now); err != nil {
+			slog.Error("failed to sweep tracker events", "error", err)
+		}
+	}()
+}
+
 func (s *SchedulerService) runJobs(ctx context.Context) error {
 	jobs, err := s.jobsService.GetJobs(ctx)
 	if err != nil {
@@ -132,6 +144,8 @@ func (s *SchedulerService) runJobs(ctx context.Context) error {
 			s.runTargetJob(ctx)
 		case domain.VersionJob:
 			s.runVersionJob(ctx)
+		case domain.TrackerEventJob:
+			s.runTrackerEventJob(ctx)
 		default:
 			slog.Warn("unknown job type", "job_id", job.ID, "type", job.Category)
 		}
