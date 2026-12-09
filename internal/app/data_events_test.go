@@ -24,10 +24,16 @@ const dataEventsURL = "/api/events"
 // waits for stragglers after the expected ones.
 const quietFor = 300 * time.Millisecond
 
-// openDataEvents connects to the events stream and returns the events it delivers.
+// openDataEvents connects to the events stream and returns the data events it delivers.
 // It returns once the response headers have arrived: the handler subscribes before it
 // writes them, so anything broadcast after this reaches the stream.
 func openDataEvents(e *testEnv) <-chan domain.Event {
+	e.t.Helper()
+	return openEventStream(e, domain.DataEvent)
+}
+
+// openEventStream is openDataEvents for events of any one type.
+func openEventStream(e *testEnv, eventType domain.EventType) <-chan domain.Event {
 	e.t.Helper()
 	srv := httptest.NewServer(e.mux)
 	ctx, cancel := context.WithCancel(context.Background())
@@ -58,9 +64,9 @@ func openDataEvents(e *testEnv) <-chan domain.Event {
 			if err := json.Unmarshal([]byte(data), &ev); err != nil {
 				continue
 			}
-			// The stream also carries notifications (a failed sync raises one); only
-			// data events matter here. An untyped event counts as not a data event.
-			if ev.Type != domain.DataEvent {
+			// The stream also carries other types (a failed sync raises a notification);
+			// only the one asked for matters here.
+			if ev.Type != eventType {
 				continue
 			}
 			events <- ev
