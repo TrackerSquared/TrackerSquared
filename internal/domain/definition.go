@@ -3,6 +3,8 @@ package domain
 import (
 	"fmt"
 	"slices"
+	"strings"
+	"time"
 )
 
 type DefinitionRegistry interface {
@@ -42,20 +44,32 @@ func (d RequestDef) Validate() error {
 }
 
 type ResponseDef struct {
-	Uploaded      *FieldExtractor `json:"uploaded,omitempty" yaml:"uploaded,omitempty"`
-	Downloaded    *FieldExtractor `json:"downloaded,omitempty" yaml:"downloaded,omitempty"`
-	BonusPoints   *FieldExtractor `json:"bonus_points,omitempty" yaml:"bonusPoints,omitempty"`
-	UserGroup     *FieldExtractor `json:"user_group,omitempty" yaml:"userGroup,omitempty"`
-	Seeding       *FieldExtractor `json:"seeding,omitempty" yaml:"seeding,omitempty"`
-	Seedsize      *FieldExtractor `json:"seedsize,omitempty" yaml:"seedsize,omitempty"`
-	Uploads       *FieldExtractor `json:"uploads,omitempty" yaml:"uploads,omitempty"`
-	Snatched      *FieldExtractor `json:"snatched,omitempty" yaml:"snatched,omitempty"`
-	Tokens        *FieldExtractor `json:"tokens,omitempty" yaml:"tokens,omitempty"`
-	Connectable   *FieldExtractor `json:"connectable,omitempty" yaml:"connectable,omitempty"`
-	RequiredRatio *FieldExtractor `json:"required_ratio,omitempty" yaml:"requiredRatio,omitempty"`
-	AvgSeedtime   *FieldExtractor `json:"average_seedtime,omitempty" yaml:"averageSeedtime,omitempty"`
-	JoinDate      *FieldExtractor `json:"join_date,omitempty" yaml:"joinDate,omitempty"`
-	CustomMetrics []CustomField   `json:"custom,omitempty" yaml:"custom,omitempty"`
+	Uploaded      *FieldExtractor                            `json:"uploaded,omitempty" yaml:"uploaded,omitempty"`
+	Downloaded    *FieldExtractor                            `json:"downloaded,omitempty" yaml:"downloaded,omitempty"`
+	BonusPoints   *FieldExtractor                            `json:"bonus_points,omitempty" yaml:"bonusPoints,omitempty"`
+	UserGroup     *FieldExtractor                            `json:"user_group,omitempty" yaml:"userGroup,omitempty"`
+	Seeding       *FieldExtractor                            `json:"seeding,omitempty" yaml:"seeding,omitempty"`
+	Seedsize      *FieldExtractor                            `json:"seedsize,omitempty" yaml:"seedsize,omitempty"`
+	Uploads       *FieldExtractor                            `json:"uploads,omitempty" yaml:"uploads,omitempty"`
+	Snatched      *FieldExtractor                            `json:"snatched,omitempty" yaml:"snatched,omitempty"`
+	Tokens        *FieldExtractor                            `json:"tokens,omitempty" yaml:"tokens,omitempty"`
+	Connectable   *FieldExtractor                            `json:"connectable,omitempty" yaml:"connectable,omitempty"`
+	RequiredRatio *FieldExtractor                            `json:"required_ratio,omitempty" yaml:"requiredRatio,omitempty"`
+	AvgSeedtime   *FieldExtractor                            `json:"average_seedtime,omitempty" yaml:"averageSeedtime,omitempty"`
+	JoinDate      *FieldExtractor                            `json:"join_date,omitempty" yaml:"joinDate,omitempty"`
+	CustomMetrics []CustomField                              `json:"custom,omitempty" yaml:"custom,omitempty"`
+	TrackerEvents map[TrackerEventKind]TrackerEventExtractor `json:"tracker_events,omitempty" yaml:"trackerEvents,omitempty"`
+}
+
+type TimeExtractor struct {
+	FieldExtractor `yaml:",inline"`
+	Format         string `json:"format,omitempty" yaml:"format,omitempty"`
+	Location       string `json:"location,omitempty" yaml:"location,omitempty"`
+}
+
+type TrackerEventExtractor struct {
+	Active *FieldExtractor `json:"active,omitempty" yaml:"active,omitempty"`
+	EndsAt TimeExtractor   `json:"ends_at" yaml:"endsAt"`
 }
 
 type StepsDef struct {
@@ -165,6 +179,23 @@ func (d *Definition) Validate() error {
 				return fmt.Errorf("custom metric (%s) type (%s) different to definition type (%s): %w", c.Key, c.Type, v, ErrBadDefinition)
 			}
 
+		}
+		for kind, e := range s.Response.TrackerEvents {
+			if !kind.Validate() {
+				return fmt.Errorf("unknown tracker event kind (%s) in step %s: %w", kind, s.Name, ErrBadDefinition)
+			}
+			if e.Active != nil && len(e.Active.Path) != 1 {
+				return fmt.Errorf("tracker event (%s) active in step %s must have exactly one path: %w", kind, s.Name, ErrBadDefinition)
+			}
+			if len(e.EndsAt.Path) != 1 {
+				return fmt.Errorf("tracker event (%s) endsAt in step %s must have exactly one path: %w", kind, s.Name, ErrBadDefinition)
+			}
+			if _, err := time.LoadLocation(e.EndsAt.Location); err != nil {
+				return fmt.Errorf("tracker event (%s) endsAt in step %s has unknown location %q: %w", kind, s.Name, e.EndsAt.Location, ErrBadDefinition)
+			}
+			if strings.Contains(e.EndsAt.Format, "MST") && e.EndsAt.Location == "" {
+				return fmt.Errorf("tracker event (%s) endsAt in step %s reads a zone abbreviation, so it needs a location: %w", kind, s.Name, ErrBadDefinition)
+			}
 		}
 	}
 	for _, a := range d.Actions {

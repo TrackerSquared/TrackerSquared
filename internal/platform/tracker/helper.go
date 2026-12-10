@@ -56,7 +56,7 @@ func readResponse(jsonBody []byte, def domain.StepsDef) (*domain.TrackerData, []
 	avgSeedtime, err := extractDuration(jsonBody, r.AvgSeedtime)
 	trackerData.AvgSeedtime = (*units.Duration)(avgSeedtime)
 	sortErrors("averageSeedtime", err)
-	trackerData.JoinDate, err = extractTime(jsonBody, r.JoinDate)
+	trackerData.JoinDate, err = extractTime(jsonBody, r.JoinDate, "", "")
 	sortErrors("joinDate", err)
 	trackerData.UserGroup, err = extractString(jsonBody, r.UserGroup)
 	sortErrors("userGroup", err)
@@ -71,6 +71,18 @@ func readResponse(jsonBody []byte, def domain.StepsDef) (*domain.TrackerData, []
 			trackerData.CustomMetrics = make(map[string]any)
 		}
 		trackerData.CustomMetrics[custom.Key] = val
+	}
+
+	for kind, extractor := range r.TrackerEvents {
+		observation, err := extractTrackerEvent(jsonBody, extractor, trackerData.PolledAt)
+		if err != nil {
+			sortErrors("trackerEvents."+string(kind), err)
+			continue
+		}
+		if trackerData.TrackerEvents == nil {
+			trackerData.TrackerEvents = make(map[domain.TrackerEventKind]domain.TrackerEventObservation)
+		}
+		trackerData.TrackerEvents[kind] = observation
 	}
 
 	if hardErr != nil {
@@ -117,6 +129,36 @@ func extractCustom(jsonBody []byte, custom domain.CustomField) (any, error) {
 	default:
 		return nil, domain.ErrMetricNotSupported
 	}
+}
+
+func extractTrackerEvent(jsonBody []byte, extractor domain.TrackerEventExtractor, polledAt time.Time) (domain.TrackerEventObservation, error) {
+	none := domain.TrackerEventObservation{State: domain.NoneObserved}
+	if extractor.Active != nil {
+		active, err := extractBool(jsonBody, extractor.Active)
+		if err != nil {
+			return domain.TrackerEventObservation{}, fmt.Errorf("active: %w", err)
+		}
+		if !*active {
+			return none, nil
+		}
+	}
+
+	endsAt, err := extractTime(jsonBody, &extractor.EndsAt.FieldExtractor, extractor.EndsAt.Format, extractor.EndsAt.Location)
+	if extractor.Active == nil && errors.Is(err, domain.ErrNilResponseField) {
+		return none, nil
+	}
+	if err != nil {
+		return domain.TrackerEventObservation{}, fmt.Errorf("endsAt: %w", err)
+	}
+
+	t := endsAt.Truncate(time.Second)
+	if t.After(polledAt) {
+		return domain.TrackerEventObservation{State: domain.ActiveObserved, EndsAt: &t}, nil
+	}
+	if extractor.Active != nil {
+		return domain.TrackerEventObservation{}, fmt.Errorf("endsAt: reported active but ends at %s, which has passed", t.Format(time.RFC3339))
+	}
+	return none, nil
 }
 
 func extractBytes(jsonBody []byte, extractor *domain.FieldExtractor) (*units.ByteSize, error) {
@@ -258,6 +300,26 @@ func extractString(jsonBody []byte, extractor *domain.FieldExtractor) (*string, 
 	return new(string(val.String())), nil
 }
 
+func extractBool(jsonBody []byte, extractor *domain.FieldExtractor) (*bool, error) {
+	if extractor == nil {
+		return nil, nil
+	}
+	if len(extractor.Path) != 1 {
+		return nil, domain.ErrTooManyPaths
+	}
+	val := gjson.GetBytes(jsonBody, extractor.Path[0])
+	if !val.Exists() {
+		return nil, fmt.Errorf("path not found: %s: %w", extractor.Path[0], domain.ErrMissingResponseField)
+	}
+	if val.Type == gjson.Null {
+		return nil, fmt.Errorf("null field at %s: %w", extractor.Path[0], domain.ErrNilResponseField)
+	}
+	if val.Type != gjson.True && val.Type != gjson.False {
+		return nil, fmt.Errorf("expected a boolean at %s, got %s", extractor.Path[0], val.Raw)
+	}
+	return new(val.Bool()), nil
+}
+
 func extractDuration(jsonBody []byte, extractor *domain.FieldExtractor) (*int64, error) {
 	if extractor == nil {
 		return nil, nil
@@ -285,7 +347,7 @@ func extractDuration(jsonBody []byte, extractor *domain.FieldExtractor) (*int64,
 	return new(int64(strConv / time.Second)), nil
 }
 
-func extractTime(jsonBody []byte, extractor *domain.FieldExtractor) (*time.Time, error) {
+func extractTime(jsonBody []byte, extractor *domain.FieldExtractor, format string, location string) (*time.Time, error) {
 	if extractor == nil {
 		return nil, nil
 	}
@@ -310,16 +372,23 @@ func extractTime(jsonBody []byte, extractor *domain.FieldExtractor) (*time.Time,
 		return new(time.Unix(sec, 0).UTC()), nil
 	}
 
+	loc, err := time.LoadLocation(location)
+	if err != nil {
+		return nil, err
+	}
 	formats := []string{
 		time.RFC3339,
 		time.RFC3339Nano,
 		time.DateTime,
 		time.DateOnly,
 	}
+	if format != "" {
+		formats = []string{format}
+	}
 
 	str := strings.TrimSpace(val.String())
 	for _, format := range formats {
-		if t, err := time.Parse(format, str); err == nil {
+		if t, err := time.ParseInLocation(format, str, loc); err == nil {
 			return new(t.UTC()), nil
 		}
 	}
