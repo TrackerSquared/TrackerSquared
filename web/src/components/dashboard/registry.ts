@@ -10,6 +10,7 @@ import { AttentionWidget } from "./AttentionWidget";
 import { TargetsWidget } from "./TargetsWidget";
 import { GroupEventsWidget } from "./GroupEventsWidget";
 import { AutomationsWidget } from "./AutomationsWidget";
+import { FreeleechWidget } from "./FreeleechWidget";
 import { MoversWidget } from "./MoversWidget";
 import { FleetHistoryWidget } from "./FleetHistoryWidget";
 
@@ -70,6 +71,13 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     Component: GroupEventsWidget,
     // Seven columns hold the list; the short form's figures can go wider.
     fitCols: (h) => (showsStatCards({ w: 0, h }) ? 12 : 7),
+  },
+  freeleech: {
+    title: "Freeleech",
+    description: "Running and upcoming freeleech, then recent events",
+    Component: FreeleechWidget,
+    // Five columns hold the list; the short form's figures can go wider.
+    fitCols: (h) => (showsStatCards({ w: 0, h }) ? 12 : 5),
   },
   automations: {
     title: "Automations fired",

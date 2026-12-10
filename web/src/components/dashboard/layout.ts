@@ -28,6 +28,7 @@ export const WIDGET_SPECS = {
   movers: { min: { w: 3, h: 3 }, max: { w: 12, h: 12 }, default: { w: 4, h: 7 } },
   targets: { min: { w: 3, h: 3 }, max: { w: 12, h: 12 }, default: { w: 4, h: 7 } },
   groupEvents: { min: { w: 3, h: 3 }, max: { w: 12, h: 12 }, default: { w: 6, h: 7 } },
+  freeleech: { min: { w: 3, h: 3 }, max: { w: 12, h: 12 }, default: { w: 3, h: 7 } },
   automations: { min: { w: 3, h: 3 }, max: { w: 12, h: 12 }, default: { w: 3, h: 7 } },
 } satisfies Record<string, WidgetSizeSpec>;
 
@@ -51,7 +52,7 @@ export type DashboardLayout = WidgetPlacement[];
 const place = (id: WidgetId, x: number, y: number): WidgetPlacement => ({ id, x, y, ...WIDGET_SPECS[id].default, hidden: false });
 
 // The rail across the top, then summary beside the sparkline, three lists,
-// and the two activity feeds.
+// and the three activity feeds.
 export const DEFAULT_LAYOUT: DashboardLayout = [
   place("trackerRail", 0, 0),
   place("summary", 0, 2),
@@ -60,7 +61,8 @@ export const DEFAULT_LAYOUT: DashboardLayout = [
   place("movers", 4, 9),
   place("targets", 8, 9),
   place("groupEvents", 0, 16),
-  place("automations", 6, 16),
+  place("freeleech", 6, 16),
+  place("automations", 9, 16),
 ];
 
 function isWidgetId(value: unknown): value is WidgetId {
