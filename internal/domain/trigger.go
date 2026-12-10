@@ -15,6 +15,9 @@ const (
 	Tokens      Metric = "tokens"
 	TriggerTime Metric = "trigger_time"
 	Time        Metric = "time"
+
+	EventChangeMetric Metric = "tracker_event_change"
+	EventStateMetric  Metric = "tracker_event_state"
 )
 
 var ValidMetrics = map[Metric]bool{
@@ -44,6 +47,11 @@ var ValidOperators = map[Operator]bool{
 	"NOT":    true,
 	"TRUE":   true,
 	"change": true,
+
+	"event_started": true,
+	"event_ended":   true,
+	"event_active":  true,
+	"has_freeleech": true,
 }
 
 const (
@@ -58,6 +66,11 @@ const (
 	Not    Operator = "NOT"
 	True   Operator = "TRUE"
 	Change Operator = "change"
+
+	EventStarted Operator = "event_started"
+	EventEnded   Operator = "event_ended"
+	EventActive  Operator = "event_active"
+	HasFreeleech Operator = "has_freeleech"
 )
 
 type Trigger struct {
@@ -65,6 +78,8 @@ type Trigger struct {
 	Triggers Triggers `json:"triggers,omitempty"`
 	Metric   Metric   `json:"metric,omitempty"`
 	Amount   *string  `json:"amount,omitempty"`
+
+	Kind TrackerEventKind `json:"kind,omitempty"`
 }
 
 func (t Trigger) Value() (driver.Value, error) {
@@ -94,6 +109,17 @@ func (t *Trigger) Scan(src any) error {
 }
 
 func (t Trigger) ToNode() (TriggerNode, error) {
+	switch t.Operator {
+	case EventStarted, EventEnded:
+		return newEventChangeNode(t)
+	case EventActive:
+		return newEventActiveNode(t)
+	case HasFreeleech:
+		return newHasFreeleechNode(t)
+	}
+	if t.Kind != "" {
+		return nil, fmt.Errorf("kind is only allowed on tracker event nodes: %w", ErrBadAutomation)
+	}
 	if t.Metric == TriggerTime || t.Metric == Time {
 		return newTimeNode(t)
 	}

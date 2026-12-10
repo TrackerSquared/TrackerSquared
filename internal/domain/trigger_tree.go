@@ -11,6 +11,7 @@ import (
 type Env interface {
 	Metric(Metric) (any, error)
 	GetEnv(time.Time) (Env, error)
+	TrackerEvents() (TrackerEventSnapshot, error)
 }
 
 func NewEnv(data DataPoint, bufferRatio float64, t time.Time, getData func(time.Time) (DataPoint, error)) Env {
@@ -49,6 +50,10 @@ func (e *dataPointEnv) GetEnv(t time.Time) (Env, error) {
 		time:        e.time,
 		getData:     e.getData,
 	}, nil
+}
+
+func (e *dataPointEnv) TrackerEvents() (TrackerEventSnapshot, error) {
+	return TrackerEventSnapshot{}, ErrMissingAutomationData
 }
 
 func (e *dataPointEnv) Metric(m Metric) (any, error) {
@@ -90,6 +95,41 @@ func (e *dataPointEnv) Metric(m Metric) (any, error) {
 	}
 }
 
+type TrackerEventChange struct {
+	Event TrackerEvent
+	From  TrackerEventState
+}
+
+type TrackerEventSnapshot struct {
+	Change           *TrackerEventChange
+	Active           []TrackerEvent
+	HasFreeleechPerk bool
+}
+
+type trackerEventEnv struct {
+	Env
+	events TrackerEventSnapshot
+}
+
+func WithTrackerEvents(base Env, events TrackerEventSnapshot) Env {
+	return &trackerEventEnv{
+		Env:    base,
+		events: events,
+	}
+}
+
+func (e *trackerEventEnv) GetEnv(t time.Time) (Env, error) {
+	base, err := e.Env.GetEnv(t)
+	if err != nil {
+		return nil, err
+	}
+	return WithTrackerEvents(base, e.events), nil
+}
+
+func (e *trackerEventEnv) TrackerEvents() (TrackerEventSnapshot, error) {
+	return e.events, nil
+}
+
 type changeEnv struct {
 	newData Env
 	oldData Env
@@ -113,6 +153,10 @@ func newChangeEnv(e Env, t time.Duration) (*changeEnv, error) {
 
 func (e *changeEnv) GetEnv(t time.Time) (Env, error) {
 	return e.newData.GetEnv(t)
+}
+
+func (e *changeEnv) TrackerEvents() (TrackerEventSnapshot, error) {
+	return e.newData.TrackerEvents()
 }
 
 func (e *changeEnv) Metric(m Metric) (any, error) {
@@ -274,6 +318,9 @@ func newNotNode(trigger Trigger) (TriggerNode, error) {
 	if err != nil {
 		return nil, err
 	}
+	if includes, _ := childNode.IncludesMetric(EventChangeMetric); includes {
+		return nil, fmt.Errorf("not node cannot include a tracker event start or end: %w", ErrBadAutomation)
+	}
 	return &notNode{childNode}, nil
 }
 
@@ -348,6 +395,12 @@ func newChangeNode(trigger Trigger) (TriggerNode, error) {
 	}
 	if includes, _ := childNode.IncludesMetric(TriggerTime); includes {
 		return nil, fmt.Errorf("change node cannot include trigger time: %w", ErrBadAutomation)
+	}
+	if includes, _ := childNode.IncludesMetric(EventChangeMetric); includes {
+		return nil, fmt.Errorf("change node cannot include a tracker event start or end: %w", ErrBadAutomation)
+	}
+	if includes, _ := childNode.IncludesMetric(EventStateMetric); includes {
+		return nil, fmt.Errorf("change node cannot include a tracker event condition: %w", ErrBadAutomation)
 	}
 	return &changeNode{
 		childNode:   childNode,
@@ -541,4 +594,130 @@ func (n *timeNode) evaluateTime(v2 time.Time, op Operator) (bool, error) {
 	default:
 		return false, ErrUnexpectedOperator
 	}
+}
+
+type eventChangeNode struct {
+	operator Operator
+	kind     TrackerEventKind
+}
+
+func newEventChangeNode(trigger Trigger) (TriggerNode, error) {
+	if trigger.Operator != EventStarted && trigger.Operator != EventEnded {
+		return nil, fmt.Errorf("operator is not a tracker event start or end: %w", ErrBadAutomation)
+	}
+	if trigger.Metric != "" || trigger.Amount != nil || len(trigger.Triggers) != 0 {
+		return nil, fmt.Errorf("%s node only takes a kind: %w", trigger.Operator, ErrBadAutomation)
+	}
+	if !trigger.Kind.Validate() {
+		return nil, fmt.Errorf("unknown event kind %q: %w", trigger.Kind, ErrBadAutomation)
+	}
+	return &eventChangeNode{
+		operator: trigger.Operator,
+		kind:     trigger.Kind,
+	}, nil
+}
+
+func (n *eventChangeNode) ToTrigger() Trigger {
+	return Trigger{
+		Operator: n.operator,
+		Kind:     n.kind,
+	}
+}
+
+func (n *eventChangeNode) IncludesMetric(m Metric) (bool, any) {
+	return m == EventChangeMetric, n.kind
+}
+
+func (n *eventChangeNode) Check(env Env) (bool, error) {
+	events, err := env.TrackerEvents()
+	if err != nil || events.Change == nil {
+		return false, nil
+	}
+	change := events.Change
+	if change.Event.Kind != n.kind || change.From == change.Event.State {
+		return false, nil
+	}
+	if n.operator == EventStarted {
+		return change.Event.State == ActiveEventState, nil
+	}
+	return change.Event.State == EndedEventState, nil
+}
+
+type eventActiveNode struct {
+	kind TrackerEventKind
+}
+
+func newEventActiveNode(trigger Trigger) (TriggerNode, error) {
+	if trigger.Operator != EventActive {
+		return nil, fmt.Errorf("operator is not a tracker event active node: %w", ErrBadAutomation)
+	}
+	if trigger.Metric != "" || trigger.Amount != nil || len(trigger.Triggers) != 0 {
+		return nil, fmt.Errorf("%s node only takes a kind: %w", trigger.Operator, ErrBadAutomation)
+	}
+	if !trigger.Kind.Validate() {
+		return nil, fmt.Errorf("unknown event kind %q: %w", trigger.Kind, ErrBadAutomation)
+	}
+	return &eventActiveNode{kind: trigger.Kind}, nil
+}
+
+func (n *eventActiveNode) ToTrigger() Trigger {
+	return Trigger{
+		Operator: EventActive,
+		Kind:     n.kind,
+	}
+}
+
+func (n *eventActiveNode) IncludesMetric(m Metric) (bool, any) {
+	return m == EventStateMetric, n.kind
+}
+
+func (n *eventActiveNode) Check(env Env) (bool, error) {
+	events, err := env.TrackerEvents()
+	if err != nil {
+		return false, err
+	}
+	for _, e := range events.Active {
+		if e.Kind == n.kind && e.State == ActiveEventState {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+type hasFreeleechNode struct{}
+
+func newHasFreeleechNode(trigger Trigger) (TriggerNode, error) {
+	if trigger.Operator != HasFreeleech {
+		return nil, fmt.Errorf("operator is not a has freeleech node: %w", ErrBadAutomation)
+	}
+	if trigger.Metric != "" || trigger.Amount != nil || trigger.Kind != "" || len(trigger.Triggers) != 0 {
+		return nil, fmt.Errorf("%s node takes no fields: %w", trigger.Operator, ErrBadAutomation)
+	}
+	return &hasFreeleechNode{}, nil
+}
+
+func (n *hasFreeleechNode) ToTrigger() Trigger {
+	return Trigger{
+		Operator: HasFreeleech,
+	}
+}
+
+func (n *hasFreeleechNode) IncludesMetric(m Metric) (bool, any) {
+	return m == EventStateMetric, nil
+}
+
+func (n *hasFreeleechNode) Check(env Env) (bool, error) {
+	events, err := env.TrackerEvents()
+	if err != nil {
+		return false, err
+	}
+	if events.HasFreeleechPerk {
+		return true, nil
+	}
+	for _, e := range events.Active {
+		if (e.Kind == FreeleechEvent || e.Kind == PersonalFreeleechEvent) && e.State == ActiveEventState {
+			return true, nil
+		}
+	}
+	return false, nil
 }
