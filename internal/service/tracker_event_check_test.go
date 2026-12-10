@@ -126,7 +126,7 @@ func (r *hookedEventsRepo) Get(ctx context.Context, id int64) (*domain.TrackerEv
 // hooked returns a service over a hookedEventsRepo, sharing the fixture's database and broker.
 func (f *eventsFixture) hooked() (*TrackerEventService, *hookedEventsRepo) {
 	repo := &hookedEventsRepo{TrackerEventsRepository: f.repo}
-	return NewTrackerEventService(repo, f.trackers, f.transactor, f.testApp.events), repo
+	return NewTrackerEventService(repo, f.trackers, f.transactor, f.testApp.events, f.testApp.evaluator), repo
 }
 
 // ---- moving state ----

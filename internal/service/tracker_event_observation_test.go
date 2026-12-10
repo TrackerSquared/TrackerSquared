@@ -46,7 +46,9 @@ func (f *eventsFixture) observe(trackerSlug string, kind domain.TrackerEventKind
 	var res observeResult
 	err := f.transactor.WithinTx(f.ctx, func(ctx context.Context) error {
 		var err error
-		res.changed, res.notif, err = f.events.ApplyObservation(ctx, f.mustTracker(trackerSlug), kind, obs, f.hours(polled))
+		var change *domain.TrackerEventChange
+		change, res.notif, err = f.events.ApplyObservation(ctx, f.mustTracker(trackerSlug), kind, obs, f.hours(polled))
+		res.changed = change != nil
 		return err
 	})
 	if err != nil {

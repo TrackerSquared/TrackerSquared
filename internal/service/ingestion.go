@@ -86,7 +86,7 @@ func (s *IngestionService) IngestData(ctx context.Context, data *domain.TrackerD
 		return err
 	}
 	notifications := []*domain.Notification{}
-	eventsChanged := false
+	eventChanges := []*domain.TrackerEventChange{}
 	err = s.transactor.WithinTx(ctx, func(ctx context.Context) error {
 		dp.TrackerSlug = tracker.Slug
 		err = s.dataPointservice.addDataPoint(ctx, dp)
@@ -143,7 +143,7 @@ func (s *IngestionService) IngestData(ctx context.Context, data *domain.TrackerD
 			}
 		}
 		for kind, observation := range data.TrackerEvents {
-			changed, notif, err := s.eventService.ApplyObservation(ctx, tracker, kind, observation, data.PolledAt)
+			change, notif, err := s.eventService.ApplyObservation(ctx, tracker, kind, observation, data.PolledAt)
 			if err != nil {
 				notifications = append(notifications, s.getErrNotification(tracker, data.DataSource, "failed to apply tracker event"))
 				return err
@@ -151,7 +151,9 @@ func (s *IngestionService) IngestData(ctx context.Context, data *domain.TrackerD
 			if notif != nil {
 				notifications = append(notifications, notif)
 			}
-			eventsChanged = eventsChanged || changed
+			if change != nil {
+				eventChanges = append(eventChanges, change)
+			}
 		}
 		return nil
 	})
@@ -178,7 +180,15 @@ func (s *IngestionService) IngestData(ctx context.Context, data *domain.TrackerD
 	}
 
 	s.events.Broadcast(domain.NewDataEvent(dp.TrackerSlug))
-	if eventsChanged {
+	extended := false
+	for _, change := range eventChanges {
+		if change.From == change.Event.State {
+			extended = true
+			continue
+		}
+		s.eventService.afterStateChange(ctx, &change.Event, change.From, true)
+	}
+	if extended {
 		s.events.Broadcast(domain.NewTrackerEventEvent(dp.TrackerSlug))
 	}
 	return nil

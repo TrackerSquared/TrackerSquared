@@ -212,7 +212,6 @@ func newTestApp(t *testing.T, opts ...appOption) *testApp {
 	a.trackers = NewTrackerService(a.trackerRepo, a.credRepo, registry, a.jobs, a.sourcesRepo, a.automationRepo, transactor)
 	a.sources = NewSourcesService(a.sourcesRepo, a.dataPointRepo, a.settings, a.jobs, a.trackers, cfg.minSyncFrequency)
 	a.groups = NewGroupService(a.groupsRepo)
-	a.trackerEvents = NewTrackerEventService(a.trackerEventRepo, a.trackers, transactor, a.events)
 	// 1ms per-host limit: the production 5s limiter would make every fake-upstream test slow.
 	a.factory = NewClientFactory(registry, time.Millisecond, a.qui)
 	a.creds = NewCredentialService(a.credRepo, a.trackers, a.factory)
@@ -229,8 +228,9 @@ func newTestApp(t *testing.T, opts ...appOption) *testApp {
 	}
 	a.automations = NewAutomationService(a.automationRepo, dispatch, a.jobs, transactor)
 	a.dispatcher.Register(a.automations)
+	a.evaluator = NewEvaluatorService(a.automations, dispatch, a.dataPointRepo, a.trackerEventRepo, a.trackers)
+	a.trackerEvents = NewTrackerEventService(a.trackerEventRepo, a.trackers, transactor, a.events, a.evaluator)
 	a.dispatcher.Register(a.trackerEvents)
-	a.evaluator = NewEvaluatorService(a.automations, dispatch, a.dataPointRepo)
 	a.targets = NewTargetService(a.targetRepo, a.progression, a.trackers, a.notif)
 	a.dataPoints = NewDataPointService(a.dataPointRepo, a.trackers, a.evaluator, a.custom, a.settings, a.sources, a.transactor, a.targets)
 	a.ingestion = NewIngestionService(a.trackers, a.dataPoints, a.evaluator, a.groups, a.trackerEvents, a.custom, a.targets, a.notif, a.sourcesRepo, a.transactor, a.events)

@@ -2,8 +2,10 @@ package service
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"maps"
+	"slices"
 	"strconv"
 	"time"
 
@@ -14,17 +16,23 @@ type EvaluatorService struct {
 	automationService *AutomationService
 	actionDispatcher  domain.ActionDispatcher
 	dataRepo          domain.DataPointRepository
+	trackerEventRepo  domain.TrackerEventsRepository
+	trackerFinder     domain.TrackerFinder
 }
 
 func NewEvaluatorService(
 	automationService *AutomationService,
 	actionDispatcher domain.ActionDispatcher,
 	dataRepo domain.DataPointRepository,
+	trackerEventRepo domain.TrackerEventsRepository,
+	trackerFinder domain.TrackerFinder,
 ) *EvaluatorService {
 	return &EvaluatorService{
 		automationService: automationService,
 		actionDispatcher:  actionDispatcher,
 		dataRepo:          dataRepo,
+		trackerEventRepo:  trackerEventRepo,
+		trackerFinder:     trackerFinder,
 	}
 }
 
@@ -45,7 +53,23 @@ func (s *EvaluatorService) runActions(ctx context.Context, actions domain.Action
 	return nil
 }
 
-func (s *EvaluatorService) runAutomation(ctx context.Context, automation domain.Automation, data domain.DataPoint, t time.Time, bufferRatio float64) {
+func (s *EvaluatorService) trackerEventSnapshot(ctx context.Context, tracker *domain.Tracker) (*domain.TrackerEventSnapshot, error) {
+	active, err := s.trackerEventRepo.ListByState(ctx, domain.ActiveEventState)
+	if err != nil {
+		return nil, err
+	}
+	snapshot := &domain.TrackerEventSnapshot{
+		HasFreeleechPerk: tracker.HasUnlock(domain.FreeleechUnlock),
+	}
+	for _, e := range active {
+		if e.TrackerSlug == tracker.Slug {
+			snapshot.Active = append(snapshot.Active, *e)
+		}
+	}
+	return snapshot, nil
+}
+
+func (s *EvaluatorService) runAutomation(ctx context.Context, automation domain.Automation, data domain.DataPoint, t time.Time, bufferRatio float64, events *domain.TrackerEventSnapshot) {
 	if !automation.IsEnabled {
 		return
 	}
@@ -67,6 +91,9 @@ func (s *EvaluatorService) runAutomation(ctx context.Context, automation domain.
 		return *dp, nil
 	}
 	env := domain.NewEnv(data, bufferRatio, t, getData)
+	if events != nil {
+		env = domain.WithTrackerEvents(env, *events)
+	}
 	shouldActionRun, err := automation.Trigger.Check(env)
 	if err != nil {
 		slog.Warn("automation evaluation skipped", "automation_id", automation.ID, "error", err)
@@ -106,13 +133,79 @@ func (s *EvaluatorService) EvaluateDataPoint(ctx context.Context, dataPoint *dom
 		bufferRatio = *tracker.Definition.BufferRatio
 	}
 
+	events, err := s.trackerEventSnapshot(ctx, tracker)
+	if err != nil {
+		slog.Warn("failed to load tracker events for automations, event conditions will be skipped", "tracker_slug", tracker.Slug, "error", err)
+	}
+
 	for _, automation := range automations {
-		s.runAutomation(ctx, *automation, *dataPoint, dataPoint.Timestamp, bufferRatio)
+		s.runAutomation(ctx, *automation, *dataPoint, dataPoint.Timestamp, bufferRatio, events)
 	}
 
 	return nil
 }
 
 func (s *EvaluatorService) RunTimeAutomation(ctx context.Context, automation domain.Automation, time time.Time, trackerSlug string) {
-	s.runAutomation(ctx, automation, domain.DataPoint{TrackerSlug: trackerSlug}, time, 1)
+	var events *domain.TrackerEventSnapshot
+	bufferRatio := 1.0
+	tracker, err := s.trackerFinder.GetTracker(ctx, trackerSlug)
+	if err == nil {
+		if tracker.Definition.BufferRatio != nil {
+			bufferRatio = *tracker.Definition.BufferRatio
+		}
+		events, err = s.trackerEventSnapshot(ctx, tracker)
+	}
+	if err != nil {
+		slog.Warn("failed to load tracker events for automations, event conditions will be skipped", "tracker_slug", trackerSlug, "error", err)
+	}
+	s.runAutomation(ctx, automation, domain.DataPoint{TrackerSlug: trackerSlug}, time, bufferRatio, events)
+}
+
+func (s *EvaluatorService) EvaluateTrackerEvent(ctx context.Context, trackerSlug string, change domain.TrackerEventChange) error {
+	tracker, err := s.trackerFinder.GetTracker(ctx, trackerSlug)
+	if err != nil {
+		return err
+	}
+	bufferRatio := 1.0
+	if tracker.Definition.BufferRatio != nil {
+		bufferRatio = *tracker.Definition.BufferRatio
+	}
+	now := time.Now()
+	data := domain.DataPoint{TrackerSlug: trackerSlug}
+	dp, err := s.dataRepo.GetBackfilledDataPoint(ctx, trackerSlug, domain.DataPointFilter{To: now, Order: "DESC"})
+	if err == nil {
+		data = *dp
+	} else if !errors.Is(err, domain.ErrNotFound) {
+		return err
+	}
+
+	changes := []domain.TrackerEventChange{change}
+	if change.From == domain.ScheduledEventState && change.Event.State == domain.EndedEventState {
+		started := change.Event
+		started.State = domain.ActiveEventState
+		changes = []domain.TrackerEventChange{
+			{Event: started, From: domain.ScheduledEventState},
+			{Event: change.Event, From: domain.ActiveEventState},
+		}
+	}
+
+	for _, c := range changes {
+		events, err := s.trackerEventSnapshot(ctx, tracker)
+		if err != nil {
+			return err
+		}
+		events.Change = &c
+		isListed := slices.ContainsFunc(events.Active, func(e domain.TrackerEvent) bool { return e.ID == c.Event.ID })
+		if c.Event.State == domain.ActiveEventState && !isListed {
+			events.Active = append(events.Active, c.Event)
+		}
+		automations, err := s.automationService.GetTrackerAutomations(ctx, trackerSlug)
+		if err != nil {
+			return err
+		}
+		for _, automation := range automations {
+			s.runAutomation(ctx, *automation, data, now, bufferRatio, events)
+		}
+	}
+	return nil
 }

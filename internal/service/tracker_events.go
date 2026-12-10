@@ -17,6 +17,7 @@ type TrackerEventService struct {
 	trackerFinder domain.TrackerFinder
 	transactor    domain.Transactor
 	events        *EventBroker[domain.Event]
+	evaluator     *EvaluatorService
 }
 
 func NewTrackerEventService(
@@ -24,12 +25,14 @@ func NewTrackerEventService(
 	trackerFinder domain.TrackerFinder,
 	transactor domain.Transactor,
 	events *EventBroker[domain.Event],
+	evaluator *EvaluatorService,
 ) *TrackerEventService {
 	return &TrackerEventService{
 		repo:          repo,
 		trackerFinder: trackerFinder,
 		transactor:    transactor,
 		events:        events,
+		evaluator:     evaluator,
 	}
 }
 
@@ -70,11 +73,16 @@ func (s *TrackerEventService) Create(ctx context.Context, event *domain.TrackerE
 	if err != nil {
 		return err
 	}
+	if event.State == domain.ActiveEventState {
+		s.afterStateChange(ctx, event, "", triggerEvents)
+		return nil
+	}
 	s.events.Broadcast(domain.NewTrackerEventEvent(event.TrackerSlug))
 	return nil
 }
 
 func (s *TrackerEventService) Update(ctx context.Context, event *domain.TrackerEvent, triggerEvents bool) error {
+	var from domain.TrackerEventState
 	err := s.transactor.WithinTx(ctx, func(ctx context.Context) error {
 		existing, err := s.repo.Get(ctx, event.ID)
 		if err != nil {
@@ -84,6 +92,7 @@ func (s *TrackerEventService) Update(ctx context.Context, event *domain.TrackerE
 			return fmt.Errorf("tracker slug does not match, got: %q, want %q: %w", event.TrackerSlug, existing.TrackerSlug, domain.ErrBadRequest)
 		}
 		event.TrackerSlug = existing.TrackerSlug
+		from = existing.State
 		event.State = event.StateAt(time.Now())
 		if err := event.Validate(); err != nil {
 			return err
@@ -113,6 +122,10 @@ func (s *TrackerEventService) Update(ctx context.Context, event *domain.TrackerE
 	if err != nil {
 		return err
 	}
+	if event.State != from {
+		s.afterStateChange(ctx, event, from, triggerEvents)
+		return nil
+	}
 	s.events.Broadcast(domain.NewTrackerEventEvent(event.TrackerSlug))
 	return nil
 }
@@ -124,6 +137,11 @@ func (s *TrackerEventService) Delete(ctx context.Context, id int64, triggerEvent
 	}
 	if err := s.repo.Delete(ctx, id); err != nil {
 		return err
+	}
+	if event.State == domain.ActiveEventState {
+		event.State = domain.EndedEventState
+		s.afterStateChange(ctx, event, domain.ActiveEventState, triggerEvents)
+		return nil
 	}
 	s.events.Broadcast(domain.NewTrackerEventEvent(event.TrackerSlug))
 	return nil
@@ -182,28 +200,28 @@ func (s *TrackerEventService) Check(ctx context.Context, now time.Time) error {
 	return nil
 }
 
-func (s *TrackerEventService) ApplyObservation(ctx context.Context, tracker *domain.Tracker, kind domain.TrackerEventKind, observation domain.TrackerEventObservation, polledAt time.Time) (bool, *domain.Notification, error) {
+func (s *TrackerEventService) ApplyObservation(ctx context.Context, tracker *domain.Tracker, kind domain.TrackerEventKind, observation domain.TrackerEventObservation, polledAt time.Time) (*domain.TrackerEventChange, *domain.Notification, error) {
 	now := time.Now()
 	latestEnded, err := s.repo.GetLatestEnded(ctx, tracker.Slug, kind)
 	if err != nil && !errors.Is(err, domain.ErrNotFound) {
-		return false, nil, err
+		return nil, nil, err
 	}
 	if latestEnded != nil && polledAt.Before(latestEnded.EndsAt) {
 		slog.Debug("ignoring stale tracker event observation", "tracker_slug", tracker.Slug, "kind", kind, "polled_at", polledAt, "latest_ended_at", latestEnded.EndsAt)
-		return false, nil, nil
+		return nil, nil, nil
 	}
 
 	active, err := s.repo.GetActive(ctx, tracker.Slug, kind)
 	if err != nil && !errors.Is(err, domain.ErrNotFound) {
-		return false, nil, err
+		return nil, nil, err
 	}
 	kindName := strings.ReplaceAll(string(kind), "_", " ")
 
 	if observation.State == domain.NoneObserved {
 		if active == nil {
-			return false, nil, nil
+			return nil, nil, nil
 		}
-		return false, &domain.Notification{
+		return nil, &domain.Notification{
 			TrackerSlug: &tracker.Slug,
 			Type:        domain.InfoNotif,
 			Title:       fmt.Sprintf("Event no longer detected on %s", tracker.Name),
@@ -222,14 +240,14 @@ func (s *TrackerEventService) ApplyObservation(ctx context.Context, tracker *dom
 	endsAt := *observation.EndsAt
 	if !endsAt.After(now) {
 		slog.Debug("ignoring tracker event observation that has already ended", "tracker_slug", tracker.Slug, "kind", kind, "ends_at", endsAt)
-		return false, nil, nil
+		return nil, nil, nil
 	}
 
 	if active != nil && !endsAt.After(active.EndsAt) {
 		if endsAt.Equal(active.EndsAt) {
-			return false, nil, nil
+			return nil, nil, nil
 		}
-		return false, &domain.Notification{
+		return nil, &domain.Notification{
 			TrackerSlug: &tracker.Slug,
 			Type:        domain.InfoNotif,
 			Title:       fmt.Sprintf("Event ends earlier on %s", tracker.Name),
@@ -256,7 +274,7 @@ func (s *TrackerEventService) ApplyObservation(ctx context.Context, tracker *dom
 	}
 	mergeable, err := s.repo.ListMergeable(ctx, tracker.Slug, kind, merged.StartsAt, merged.EndsAt)
 	if err != nil {
-		return false, nil, err
+		return nil, nil, err
 	}
 	for _, e := range mergeable {
 		if e.StartsAt.Before(merged.StartsAt) {
@@ -268,33 +286,36 @@ func (s *TrackerEventService) ApplyObservation(ctx context.Context, tracker *dom
 	}
 	merged.State = merged.StateAt(now)
 	if err := merged.Validate(); err != nil {
-		return false, nil, err
+		return nil, nil, err
 	}
 
 	if len(mergeable) == 0 {
-		return true, nil, s.repo.Create(ctx, merged)
+		if err := s.repo.Create(ctx, merged); err != nil {
+			return nil, nil, err
+		}
+		return &domain.TrackerEventChange{Event: *merged}, nil, nil
 	}
 
 	kept := mergeable[0]
 	for _, e := range mergeable[1:] {
 		if err := s.repo.Delete(ctx, e.ID); err != nil {
-			return false, nil, err
+			return nil, nil, err
 		}
 	}
 	merged.ID = kept.ID
 	if err := s.repo.Update(ctx, merged); err != nil {
-		return false, nil, err
+		return nil, nil, err
 	}
 	if merged.State != kept.State {
 		changed, err := s.repo.UpdateState(ctx, kept.ID, kept.State, merged.State)
 		if err != nil {
-			return false, nil, err
+			return nil, nil, err
 		}
 		if !changed {
-			return false, nil, fmt.Errorf("event %d changed state during the update, retry: %w", kept.ID, domain.ErrConflict)
+			return nil, nil, fmt.Errorf("event %d changed state during the update, retry: %w", kept.ID, domain.ErrConflict)
 		}
 	}
-	return true, nil, nil
+	return &domain.TrackerEventChange{Event: *merged, From: kept.State}, nil, nil
 }
 
 func (s *TrackerEventService) GetActionType() domain.ActionType {
@@ -355,6 +376,13 @@ func parseTrackerEventAction(action *domain.Action) (int64, time.Time, bool, err
 
 func (s *TrackerEventService) afterStateChange(ctx context.Context, event *domain.TrackerEvent, from domain.TrackerEventState, react bool) {
 	s.events.Broadcast(domain.NewTrackerEventEvent(event.TrackerSlug))
+	if !react || event.State == from || event.State == domain.ScheduledEventState {
+		return
+	}
+	err := s.evaluator.EvaluateTrackerEvent(ctx, event.TrackerSlug, domain.TrackerEventChange{Event: *event, From: from})
+	if err != nil {
+		slog.Warn("failed to run automations for tracker event", "event_id", event.ID, "tracker_slug", event.TrackerSlug, "from", from, "to", event.State, "error", err)
+	}
 }
 
 func (s *TrackerEventService) checkOverlap(ctx context.Context, event *domain.TrackerEvent) error {
