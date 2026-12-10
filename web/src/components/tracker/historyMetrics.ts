@@ -71,9 +71,11 @@ function isHistoryMetricKey(value: unknown): value is HistoryMetricKey {
 interface HistoryChartPrefs {
   metrics: HistoryMetricKey[];
   zoomed: boolean;
+  // Shade the times freeleech ran.
+  freeleech: boolean;
 }
 
-export const HISTORY_CHART_DEFAULTS: HistoryChartPrefs = { metrics: ["buffer", "ratio"], zoomed: true };
+export const HISTORY_CHART_DEFAULTS: HistoryChartPrefs = { metrics: ["buffer", "ratio"], zoomed: true, freeleech: true };
 
 export function parseHistoryChartPrefs(value: unknown): HistoryChartPrefs | undefined {
   if (!value || typeof value !== "object") return undefined;
@@ -82,6 +84,7 @@ export function parseHistoryChartPrefs(value: unknown): HistoryChartPrefs | unde
   return {
     metrics: [...new Set(v.metrics.filter(isHistoryMetricKey))],
     zoomed: typeof v.zoomed === "boolean" ? v.zoomed : HISTORY_CHART_DEFAULTS.zoomed,
+    freeleech: typeof v.freeleech === "boolean" ? v.freeleech : HISTORY_CHART_DEFAULTS.freeleech,
   };
 }
 

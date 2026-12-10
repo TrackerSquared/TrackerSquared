@@ -1,5 +1,5 @@
-import { useMemo } from "react"
-import { ResponsiveContainer, ComposedChart, Area, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine } from "recharts"
+import { useId, useMemo } from "react"
+import { ResponsiveContainer, ComposedChart, Area, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, ReferenceArea } from "recharts"
 import type { BonusConversion, DataPointSource, TrackerDataPoint } from "../../types/tracker"
 import { bytesToString, formatDate, formatRatio } from "../../utils/format"
 import { useSettings } from "../../context/SettingsContext"
@@ -8,6 +8,9 @@ import { calculateEffectiveBuffer, calculateRedeemableBonus, calculateReserveBuf
 import { bufferOf, uploadAsBuffer } from "../../utils/buffer"
 import { CHART_AXIS_COLOR, GRID_PROPS } from "./chartTheme"
 import { axisOrder, type HistoryMetric, type HistoryMetricKey } from "../tracker/historyMetrics"
+import { TRACKER_EVENT_KIND_LABELS } from "../../types/trackerEvents"
+import type { FreeleechBand } from "../../utils/trackerEvents"
+import { FreeleechIcon } from "../tracker/ProgressionIcons"
 
 export interface TrackerHistoryChartProps {
     data: TrackerDataPoint[]
@@ -19,6 +22,8 @@ export interface TrackerHistoryChartProps {
     // Fit each axis to its data rather than starting it at zero.
     isZoomed?: boolean
     height?: number
+    // Times freeleech ran, shaded behind the lines (see freeleechBands).
+    freeleech?: FreeleechBand[]
     onPointClick?: (point: { timestamp: Date; source?: DataPointSource }) => void
 }
 
@@ -30,13 +35,16 @@ interface TooltipProps {
     label?: number
     metrics: HistoryMetric[]
     combineBonus: boolean
+    freeleech: FreeleechBand[]
 }
 
-function HistoryTooltip({ active, payload, label, metrics, combineBonus }: TooltipProps) {
+function HistoryTooltip({ active, payload, label, metrics, combineBonus, freeleech }: TooltipProps) {
     const { settings } = useSettings()
     if (!active || !payload || !payload.length) return null
     const point = payload[0].payload
     const date = label ? new Date(label) : point.timestamp
+    // The kinds of freeleech running at this point, each named once.
+    const freeleechKinds = [...new Set(freeleech.filter((b) => b.start <= point.timestampNum && point.timestampNum <= b.end).map((b) => b.kind))]
 
     return (
         <div className="bg-inverse/95 backdrop-blur-md text-on-inverse px-4 py-3 rounded-xl shadow-xl border border-on-inverse/10 text-xs min-w-52 space-y-2.5 z-50">
@@ -63,6 +71,12 @@ function HistoryTooltip({ active, payload, label, metrics, combineBonus }: Toolt
                         </div>
                     )
                 })}
+                {freeleechKinds.map((kind) => (
+                    <div key={kind} className="flex items-center gap-1.5 text-success">
+                        <span className="w-2 h-2 rounded-sm bg-success" />
+                        {TRACKER_EVENT_KIND_LABELS[kind]}
+                    </div>
+                ))}
                 <div className="pt-2 border-t border-on-inverse/10 text-3xs text-on-inverse/60 font-medium flex items-center justify-between">
                     <span>Click point to view/edit</span>
                     <span>↗</span>
@@ -71,6 +85,11 @@ function HistoryTooltip({ active, payload, label, metrics, combineBonus }: Toolt
         </div>
     )
 }
+
+// How tall the freeleech strips along the top and bottom of the chart are,
+// and the star marking each period's start.
+const FREELEECH_STRIP_PX = 2
+const FREELEECH_STAR_PX = 10
 
 // Zoomed, an axis hugs its data with a little room either side; otherwise it
 // starts at zero (or goes below it, for a negative buffer).
@@ -87,10 +106,12 @@ function axisDomain(isZoomed: boolean) {
 // The tracker's history, one line per picked metric. Bytes share an axis and
 // ratios share an axis; every other metric is scaled on its own. The first two
 // axes picked are drawn, left then right.
-export function TrackerHistoryChart({ data, metrics, bonusConversion, bufferRatio, isZoomed = true, height = 340, onPointClick }: TrackerHistoryChartProps) {
+export function TrackerHistoryChart({ data, metrics, bonusConversion, bufferRatio, isZoomed = true, height = 340, freeleech = [], onPointClick }: TrackerHistoryChartProps) {
     const { settings } = useSettings()
     // Dots are filled with the card colour so they read as hollow.
     const dotFill = "var(--surface)"
+    // Unique per chart, as SVG ids are page-wide.
+    const hatchId = `freeleech-hatch-${useId().replaceAll(":", "")}`
 
     const uploadConversion = bonusConversion?.upload
     const tokensConversion = bonusConversion?.tokens
@@ -166,9 +187,44 @@ export function TrackerHistoryChart({ data, metrics, bonusConversion, bufferRati
                                 <stop offset="95%" stopColor={m.color} stopOpacity={0} />
                             </linearGradient>
                         ))}
+                        <pattern id={hatchId} width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                            <line x1={0} y1={0} x2={0} y2={6} stroke="var(--success)" strokeOpacity={0.25} strokeWidth={1.5} />
+                        </pattern>
                     </defs>
 
                     <CartesianGrid {...GRID_PROPS} />
+
+                    {/* Freeleech, behind the lines: hatched across the full height,
+                        with solid strips along the top and bottom like a timeline
+                        track, and a star where each period starts (when it fits). */}
+                    {freeleech.map((band) => (
+                        <ReferenceArea
+                            key={`${band.kind}-${band.start}`}
+                            yAxisId={axes[0]}
+                            x1={band.start}
+                            x2={band.end}
+                            ifOverflow="hidden"
+                            shape={({ x, y, width, height }: { x: number; y: number; width: number; height: number }) => (
+                                <g>
+                                    <rect x={x} y={y} width={width} height={height} fill={`url(#${hatchId})`} />
+                                    <rect x={x} y={y} width={width} height={FREELEECH_STRIP_PX} fill="var(--success)" fillOpacity={0.7} />
+                                    <rect x={x} y={y + height - FREELEECH_STRIP_PX} width={width} height={FREELEECH_STRIP_PX} fill="var(--success)" fillOpacity={0.7} />
+                                    {width >= FREELEECH_STAR_PX + 4 && (
+                                        <FreeleechIcon
+                                            x={x + 2}
+                                            y={y + FREELEECH_STRIP_PX + 2}
+                                            width={FREELEECH_STAR_PX}
+                                            height={FREELEECH_STAR_PX}
+                                            className="text-success-fg"
+                                            fill="currentColor"
+                                            strokeWidth={2}
+                                            aria-hidden
+                                        />
+                                    )}
+                                </g>
+                            )}
+                        />
+                    ))}
 
                     <XAxis
                         dataKey="timestampNum"
@@ -221,7 +277,7 @@ export function TrackerHistoryChart({ data, metrics, bonusConversion, bufferRati
                     )}
 
                     <Tooltip
-                        content={<HistoryTooltip metrics={metrics} combineBonus={combineBonus} />}
+                        content={<HistoryTooltip metrics={metrics} combineBonus={combineBonus} freeleech={freeleech} />}
                         cursor={{ stroke: "var(--line-emphasis)", strokeWidth: 1, strokeDasharray: "4 4" }}
                     />
 

@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import type { TrackerEvent } from "../types/trackerEvents.ts";
-import { findOverlapping, groupTrackerEvents, mergedRange, snapTime, timelineTicks, timelineWindow, timesProblem } from "./trackerEvents.ts";
+import { findOverlapping, freeleechBands, groupTrackerEvents, mergedRange, snapTime, timelineTicks, timelineWindow, timesProblem } from "./trackerEvents.ts";
 
 const at = (s: string) => new Date(`2026-12-${s}:00Z`);
 
@@ -154,5 +154,42 @@ describe("snapTime", () => {
         const q = 15 * 60_000;
         assert.equal(snapTime(Date.UTC(2026, 0, 1, 10, 7), q), Date.UTC(2026, 0, 1, 10, 0));
         assert.equal(snapTime(Date.UTC(2026, 0, 1, 10, 8), q), Date.UTC(2026, 0, 1, 10, 15));
+    });
+});
+
+describe("freeleechBands", () => {
+    const min = at("05T00:00").getTime();
+    const max = at("15T00:00").getTime();
+
+    it("cuts events to the window and leaves out those outside it", () => {
+        const bands = freeleechBands(
+            [
+                event(1, { state: "ended", starts_at: at("01T00:00"), ends_at: at("06T00:00") }),
+                event(2, { state: "ended", starts_at: at("01T00:00"), ends_at: at("04T00:00") }),
+                event(3, { state: "active", kind: "personal_freeleech", starts_at: at("14T00:00"), ends_at: at("20T00:00") }),
+            ],
+            min,
+            max,
+        );
+        assert.deepEqual(bands, [
+            { kind: "freeleech", start: min, end: at("06T00:00").getTime() },
+            { kind: "personal_freeleech", start: at("14T00:00").getTime(), end: max },
+        ]);
+    });
+
+    it("leaves out upcoming events, even inside the window", () => {
+        assert.deepEqual(freeleechBands([event(1, { state: "scheduled" })], min, max), []);
+    });
+
+    it("orders bands by start", () => {
+        const bands = freeleechBands(
+            [
+                event(1, { state: "ended", starts_at: at("10T00:00"), ends_at: at("11T00:00") }),
+                event(2, { state: "ended", starts_at: at("06T00:00"), ends_at: at("07T00:00") }),
+            ],
+            min,
+            max,
+        );
+        assert.deepEqual(bands.map((b) => b.start), [at("06T00:00").getTime(), at("10T00:00").getTime()]);
     });
 });

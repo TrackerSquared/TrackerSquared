@@ -103,3 +103,23 @@ export function timelineTicks(window: { start: number; end: number }, maxLabels 
 export function snapTime(ms: number, stepMs: number): number {
     return Math.round(ms / stepMs) * stepMs;
 }
+
+export interface FreeleechBand {
+    kind: TrackerEventKind;
+    // Milliseconds, cut to the window asked for.
+    start: number;
+    end: number;
+}
+
+/**
+ * The stretches of a chart's window, from `minMs` to `maxMs`, that events
+ * covered, in start order. Upcoming events haven't happened, so they're left
+ * out; a running one is cut off at the window's end.
+ */
+export function freeleechBands(events: readonly TrackerEvent[], minMs: number, maxMs: number): FreeleechBand[] {
+    return events
+        .filter((e) => e.state !== "scheduled")
+        .map((e) => ({ kind: e.kind, start: Math.max(e.starts_at.getTime(), minMs), end: Math.min(e.ends_at.getTime(), maxMs) }))
+        .filter((b) => b.start < b.end)
+        .sort((a, b) => a.start - b.start);
+}

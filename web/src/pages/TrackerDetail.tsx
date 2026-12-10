@@ -53,6 +53,8 @@ import { TrackerFreeleechLine } from "../ui/tracker-events/TrackerFreeleechLine"
 import { useTrackerEvents } from "../hooks/useTrackerEvents"
 import { trackerEventElementId } from "../ui/tracker-events/trackerEventsUi"
 import type { TrackerEvent } from "../types/trackerEvents"
+import { freeleechBands } from "../utils/trackerEvents"
+import { FreeleechIcon } from "../components/tracker/ProgressionIcons"
 import { isMetricSupportedByTracker } from "../utils/metricRegistry"
 import { useSettings } from "../context/SettingsContext"
 import { BonusPointsSection } from "../components/tracker/BonusPointsSection"
@@ -192,10 +194,12 @@ type ChartPrefs = typeof HISTORY_CHART_DEFAULTS
 
 // The History section's heading: chart preferences only, nothing from the
 // tracker's data, so it shows while the page loads too.
-function HistoryHeading({ chartPrefs, setChartPrefs, canClear }: {
+function HistoryHeading({ chartPrefs, setChartPrefs, canClear, hasFreeleech = false }: {
     chartPrefs: ChartPrefs
     setChartPrefs: (update: (prev: ChartPrefs) => ChartPrefs) => void
     canClear: boolean
+    // Whether freeleech ran in the chart's range, so shading it means anything.
+    hasFreeleech?: boolean
 }) {
     return (
         <StatSectionHeading
@@ -212,6 +216,20 @@ function HistoryHeading({ chartPrefs, setChartPrefs, canClear }: {
                             className="text-2xs font-semibold text-fg-subtle hover:text-fg-secondary cursor-pointer"
                         >
                             Clear
+                        </button>
+                    )}
+                    {hasFreeleech && (
+                        <button
+                            type="button"
+                            title={chartPrefs.freeleech ? "Freeleech shaded: click to hide" : "Freeleech hidden: click to shade the times it ran"}
+                            aria-label="Shade freeleech on the chart"
+                            aria-pressed={chartPrefs.freeleech}
+                            onClick={() => setChartPrefs((prev) => ({ ...prev, freeleech: !prev.freeleech }))}
+                            className={`p-0.5 rounded transition-colors cursor-pointer ${
+                                chartPrefs.freeleech ? "text-success-fg hover:text-success-strong" : "text-fg-subtle hover:text-fg-secondary"
+                            }`}
+                        >
+                            <FreeleechIcon className="w-3.5 h-3.5" strokeWidth={2} fill={chartPrefs.freeleech ? "currentColor" : "none"} aria-hidden />
                         </button>
                     )}
                     <MetricToggle
@@ -746,6 +764,9 @@ function TrackerDetailView({ slug }: { slug: string }) {
         chartable.add("potential_tokens")
     }
     const chartMetrics = chartPrefs.metrics.filter((k) => chartable.has(k)).map((k) => HISTORY_METRICS[k])
+    // Freeleech within the chart's points, for shading.
+    const chartTimes = (chartData ?? []).map((dp) => dp.timestamp.getTime())
+    const chartFreeleech = chartTimes.length > 0 ? freeleechBands(freeleech.events, Math.min(...chartTimes), Math.max(...chartTimes)) : []
 
     // At or above the buffer ratio, so buffer isn't negative.
     const ratioIsGood = currentRatioNum >= bufferRatio
@@ -938,7 +959,12 @@ function TrackerDetailView({ slug }: { slug: string }) {
 
             {/* History: the metrics picked above, over the same range */}
             <section className="space-y-3">
-                <HistoryHeading chartPrefs={chartPrefs} setChartPrefs={setChartPrefs} canClear={chartMetrics.length > 0} />
+                <HistoryHeading
+                    chartPrefs={chartPrefs}
+                    setChartPrefs={setChartPrefs}
+                    canClear={chartMetrics.length > 0}
+                    hasFreeleech={chartMetrics.length > 0 && chartFreeleech.length > 0}
+                />
                 <Card className="p-4 sm:p-5">
                     {chartError ? (
                         <ErrorBanner message={`Failed to load chart data: ${chartError.message || "Unknown error"}`} onAction={refetchChart} />
@@ -956,6 +982,7 @@ function TrackerDetailView({ slug }: { slug: string }) {
                                 bonusConversion={tracker.definition?.bonus_conversion}
                                 bufferRatio={bufferRatio}
                                 isZoomed={chartPrefs.zoomed}
+                                freeleech={chartPrefs.freeleech ? chartFreeleech : undefined}
                                 onPointClick={handlePointClick}
                             />
                         </div>
