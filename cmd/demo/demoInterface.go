@@ -296,7 +296,7 @@ func (d *Demo) generateTargets(ctx context.Context, trackers []domain.Tracker) e
 	return nil
 }
 
-func (d *Demo) generateTrackerData(ctx context.Context, r *rand.Rand, startDate time.Time, interval time.Duration, tracker domain.Tracker) error {
+func (d *Demo) generateTrackerData(ctx context.Context, r *rand.Rand, startDate time.Time, interval time.Duration, tracker domain.Tracker, events []handler.TrackerEventRequest) error {
 	currentTime := startDate
 	now := time.Now().UTC()
 	data := getInitialDP(currentTime, tracker.Definition.Metrics)
@@ -337,9 +337,10 @@ func (d *Demo) generateTrackerData(ctx context.Context, r *rand.Rand, startDate 
 		if res.StatusCode != 204 {
 			slog.Warn("datapoint rejected", "status_code", res.StatusCode)
 		}
+		freeleech := siteFreeleechAt(events, currentTime)
 		currentTime = currentTime.Add(interval)
 		data.PolledAt = currentTime
-		simulateInterval(r, rate, &data, interval)
+		simulateInterval(r, rate, &data, interval, freeleech)
 		res.Body.Close()
 		err = d.setHighestMetGroup(ctx, tracker, &data)
 		if err != nil {
@@ -380,7 +381,7 @@ func getInitialDP(time time.Time, metrics domain.DataMetrics) domain.TrackerData
 	return dp
 }
 
-func simulateInterval(r *rand.Rand, rate *trackerRates, data *domain.TrackerData, interval time.Duration) {
+func simulateInterval(r *rand.Rand, rate *trackerRates, data *domain.TrackerData, interval time.Duration, freeleech bool) {
 	for range rate.uploadEventRate.Sample(r) {
 		uploadSize := randSize(r)
 		addIfPresent(data.Seedsize, units.Seedsize(uploadSize))
@@ -388,9 +389,15 @@ func simulateInterval(r *rand.Rand, rate *trackerRates, data *domain.TrackerData
 		addIfPresent(data.Uploads, 1)
 		addIfPresent(data.Upload, units.ByteSize(uploadSize*int64(LogNormal{Mean: 0.001, SD: 0.1}.Sample(r)+1)))
 	}
-	for range rate.snatchEventRate.Sample(r) {
+	snatches := rate.snatchEventRate.Sample(r)
+	if freeleech {
+		snatches += rate.snatchEventRate.Sample(r) + rate.snatchEventRate.Sample(r)
+	}
+	for range snatches {
 		downloadSize := randSize(r)
-		addIfPresent(data.Download, units.ByteSize(downloadSize))
+		if !freeleech {
+			addIfPresent(data.Download, units.ByteSize(downloadSize))
+		}
 		addIfPresent(data.Seedsize, units.Seedsize(downloadSize))
 		addIfPresent(data.Snatched, 1)
 	}

@@ -9,6 +9,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/TrackerSquared/TrackerSquared/internal/platform/database"
 	"github.com/TrackerSquared/TrackerSquared/internal/platform/units"
 	"github.com/spf13/cobra"
 )
@@ -85,16 +86,31 @@ func GenerateData(ctx context.Context, params generationParams) {
 		slog.Error("failed to start demo server", "error", err)
 		return
 	}
+
+	starts := generate(ctx, demo, params)
+
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	defer demo.shutdown(shutdownCtx)
+	if err := demo.shutdown(shutdownCtx); err != nil {
+		slog.Error("failed to shut down demo server", "error", err)
+		return
+	}
 
+	if err := backdateTrackers(starts); err != nil {
+		slog.Error("failed to backdate trackers", "error", err)
+	}
+
+	slog.Info("application exited")
+}
+
+func generate(ctx context.Context, demo *Demo, params generationParams) map[string]time.Time {
 	interval, err := units.ParseDuration(params.Interval)
 	if err != nil {
 		slog.Error("failed to convert interval", "error", err)
-		return
+		return nil
 	}
-	startDate := time.Now().UTC().Add(-time.Hour * 24 * time.Duration(params.NumDays))
+	now := time.Now().UTC()
+	startDate := now.Add(-time.Hour * 24 * time.Duration(params.NumDays))
 
 	r := rand.New(rand.NewSource(params.Seed))
 
@@ -111,16 +127,41 @@ func GenerateData(ctx context.Context, params generationParams) {
 		slog.Error("failed to generate automations", "error", err)
 	}
 
+	starts := map[string]time.Time{}
 	for _, t := range trackers {
 		if t.JoinDate == nil {
 			slog.Error("tracker has no join date", "tracker", t.Name)
 		}
 		trackerStart := startDate
 		if trackerStart.Before(*t.JoinDate) {
-			trackerStart = *t.JoinDate
+			trackerStart = t.JoinDate.UTC()
 		}
-		demo.generateTrackerData(ctx, r, trackerStart, interval, t)
+		starts[t.Slug] = trackerStart
 	}
+	events := planEvents(r, trackers, starts, now)
 
-	slog.Info("application exited")
+	for _, t := range trackers {
+		demo.generateTrackerData(ctx, r, starts[t.Slug], interval, t, events[t.Slug])
+	}
+	for _, t := range trackers {
+		if err := demo.postEvents(ctx, t.Slug, events[t.Slug]); err != nil {
+			slog.Error("failed to create tracker events", "error", err)
+		}
+	}
+	return starts
+}
+
+func backdateTrackers(starts map[string]time.Time) error {
+	db, err := database.NewDatabase("./demo/db")
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	for slug, start := range starts {
+		_, err := db.Exec("UPDATE trackers SET created_at = ? WHERE slug = ?", start.UTC().Format(time.DateTime), slug)
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }

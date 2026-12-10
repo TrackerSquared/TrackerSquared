@@ -40,6 +40,10 @@ func all(ts ...domain.Trigger) domain.Trigger {
 	return domain.Trigger{Operator: domain.And, Triggers: ts}
 }
 
+func eventNode(op domain.Operator, kind domain.TrackerEventKind) domain.Trigger {
+	return domain.Trigger{Operator: op, Kind: kind}
+}
+
 func bytesAmount(gibs int64) string {
 	return strconv.FormatInt(gibs*gib, 10)
 }
@@ -47,8 +51,7 @@ func bytesAmount(gibs int64) string {
 func automationTemplates(now time.Time) []automationTemplate {
 	ratio := []domain.DataMetric{domain.UploadMetric, domain.DownloadMetric}
 
-	friday := now.AddDate(0, 0, (int(time.Friday)-int(now.Weekday())+7)%7+1)
-	friday = time.Date(friday.Year(), friday.Month(), friday.Day(), 18, 0, 0, 0, time.UTC)
+	friday := nextFriday(now)
 
 	return []automationTemplate{
 		{
@@ -124,6 +127,25 @@ func automationTemplates(now time.Time) []automationTemplate {
 			title:   "Freeleech weekend",
 			message: "Freeleech starts tonight. Queue up anything you've been waiting on.",
 		},
+		{
+			name:     "Freeleech on a thin buffer",
+			cooldown: 24 * time.Hour,
+			needs:    ratio,
+			trigger: all(
+				eventNode(domain.EventStarted, domain.FreeleechEvent),
+				leaf(domain.Buffer, domain.Lt, bytesAmount(50)),
+			),
+			notif:   domain.AlertNotif,
+			title:   "Freeleech with a thin buffer",
+			message: "Freeleech has started and your buffer is under 50 GiB. A good time to grab and seed.",
+		},
+		{
+			name:    "Freeleech over",
+			trigger: eventNode(domain.EventEnded, domain.AnyEventKind),
+			notif:   domain.InfoNotif,
+			title:   "Freeleech has ended",
+			message: "Downloads count against your ratio again.",
+		},
 	}
 }
 
@@ -148,6 +170,21 @@ func (d *Demo) generateAutomations(ctx context.Context, r *rand.Rand, trackers [
 		if err := d.createAutomation(ctx, t, linked, r.Float64() > 0.15); err != nil {
 			return fmt.Errorf("create automation %q: %w", t.name, err)
 		}
+	}
+
+	slugs := make([]string, 0, len(trackers))
+	for _, tr := range trackers {
+		slugs = append(slugs, tr.Slug)
+	}
+	started := automationTemplate{
+		name:    "Freeleech started",
+		trigger: eventNode(domain.EventStarted, domain.AnyEventKind),
+		notif:   domain.InfoNotif,
+		title:   "Freeleech is live",
+		message: "Freeleech is live on this tracker.",
+	}
+	if err := d.createAutomation(ctx, started, slugs, true); err != nil {
+		return fmt.Errorf("create automation %q: %w", started.name, err)
 	}
 	return nil
 }
