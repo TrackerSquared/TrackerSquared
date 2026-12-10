@@ -33,6 +33,7 @@ Tracker Squared is a self-hosted dashboard for private BitTorrent trackers. It c
 - Userscripts for trackers without an API (or with a limited one), which collect data only while you browse the site
 - [Qui](#qui) integration to pull per-tracker stats as a last resort from your qBittorrent instances
 - Tracker-specific metrics - e.g. Adoptions on Anthelion
+- Freeleech event tracking - includes automated tracking where possible
 - A built-in definition editor for adding trackers or adjusting their classes, bonus rates and scraping steps
 
 **Goals and progression**

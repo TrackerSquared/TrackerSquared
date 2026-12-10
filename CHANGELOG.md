@@ -2,6 +2,32 @@
 
 ## [Unreleased]
 
+## [0.3.6] - 2026-12-10
+
+Added freeleech tracking, includes userscript tracking, API tracking and manual adding.
+
+### Added
+
+- Freeleech events per tracker, allow the adding, editing of them on the tracker page
+- Freeleech detection support for userscripts and API
+  - Trackers with userscript detection: LST, Seedpool & Blutopia
+  - Trackers with API detection: AnimeBytes & Aither
+- Events are checked on eacher scheduler tick
+- Event disputes send notifications similar to that of join date disputes
+- Automation triggers based on freeleech status, including if the user has the freeleech perk or not
+- Dashboard widget for freeleech events
+- Freeleech periods can be shaded on tracker history graph
+- Analytics tab which displays a calendar of freeleech events and freeleech stats e.g. % share the site is in freeleech
+
+### Changed
+
+- Default dashboard look has changed to include new freeleech widget
+- Group changes widget has a cusotm 5-6 wide widget
+
+### Fixed
+
+- Timed automations now evaluate against latest datapoint
+
 ## [0.3.5] - 2026-12-07
 
 A big focus on the Prowlarr integration: adding new features, improving existing and fixing bugs.
@@ -186,7 +212,8 @@ A big focus on the Prowlarr integration: adding new features, improving existing
 
 Moved repository to new clean repository.
 
-[Unreleased]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.5...HEAD
+[Unreleased]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.6...HEAD
+[0.3.6]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.2...v0.3.3
