@@ -1,6 +1,6 @@
 import type { DataSource, Source, Tracker, Unlock } from "./tracker";
 
-export type AnalyticsTab = "portfolio" | "comparative" | "efficiency" | "defense" | "trends" | "timeline";
+export type AnalyticsTab = "portfolio" | "comparative" | "efficiency" | "defense" | "trends" | "freeleech" | "timeline";
 
 export type TimelineEventType = "join" | "promotion" | "demotion" | "initial" | "milestone";
 

@@ -16,4 +16,7 @@ export const ANALYTICS_TAB_PARAMS = [
     "prev",
     "unit",
     "per",
+    "period",
+    "year",
+    "month",
 ] as const;

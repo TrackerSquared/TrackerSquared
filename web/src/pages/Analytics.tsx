@@ -13,6 +13,7 @@ import { SeedingEfficiencyTab } from "../components/analytics/SeedingEfficiencyT
 import { RatioDefenseTab } from "../components/analytics/RatioDefenseTab";
 import { HistoricalTrendsTab } from "../components/analytics/HistoricalTrendsTab";
 import { ProgressionTimelineTab } from "../components/analytics/timeline/ProgressionTimelineTab";
+import { FreeleechTab } from "../components/analytics/freeleech/FreeleechTab";
 import { useSettings } from "../context/SettingsContext";
 import { WidgetErrorBoundary } from "../components/common/WidgetErrorBoundary";
 import { analyticsRangeParam, rangeBoundParam, rangeFromSetting } from "../utils/ranges";
@@ -28,7 +29,7 @@ import { PlusIcon } from "../components/ui/icons";
 import { buttonClass } from "../components/ui/buttonStyles";
 import { Link } from "react-router-dom";
 
-const TAB_PARAM = oneOfParam<AnalyticsTab>(["portfolio", "comparative", "efficiency", "defense", "trends", "timeline"]);
+const TAB_PARAM = oneOfParam<AnalyticsTab>(["portfolio", "comparative", "efficiency", "defense", "trends", "freeleech", "timeline"]);
 // A custom range has no end until one is chosen; null leaves it out.
 
 export function Analytics() {
@@ -199,6 +200,8 @@ export function Analytics() {
                                     customTo={customTo}
                                 />
                             )}
+
+                            {activeTab === "freeleech" && <FreeleechTab trackersWithStats={trackersWithStats} />}
 
                             {activeTab === "timeline" && (
                                 <ProgressionTimelineTab
