@@ -11,7 +11,7 @@ import { getAllGroupEvents, getAllTargets, getTrackerGroupEvents, getTrackerProg
 import { getQuiCredentials, getQuiGroups, getTrackerQui } from "./qui";
 import { getAllIndexers, getImportCandidates, getProwlarrCredentials, getSyncProfiles, getTrackerIndexers } from "./prowlarr";
 import { getDefinitions } from "./definitions";
-import { getTrackerEvents } from "./trackerEvents";
+import { getAllTrackerEvents, getTrackerEvents } from "./trackerEvents";
 import { getDataPointsCount, listDataPoints } from "./datapoints";
 import { fetchAllDataPoints, fetchSourceDataPointCounts } from "./analytics";
 import { getGeneralSettingDefaults, getGeneralSettings, getWebhooks } from "./settings";
@@ -101,6 +101,11 @@ export const queries = {
 
     groupEvents: {
         list: () => queryOptions({ queryKey: queryKeys.groupEvents.list(), queryFn: () => getAllGroupEvents() }),
+    },
+
+    // Every tracker's freeleech events, newest start first.
+    trackerEvents: {
+        list: () => queryOptions({ queryKey: queryKeys.trackerEvents.list(), queryFn: () => getAllTrackerEvents() }),
     },
 
     datapoints: {

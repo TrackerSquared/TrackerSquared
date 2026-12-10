@@ -30,6 +30,18 @@ function toBody(input: TrackerEventInput) {
 
 const triggerParam = (triggerEvents: boolean) => ({ params: { trigger_events: triggerEvents ? "true" : "false" } });
 
+// Every event across all trackers, newest start first.
+export async function getAllTrackerEvents(): Promise<TrackerEvent[]> {
+    try {
+        const { data } = await api.get<TrackerEventDTO[]>(`/tracker-events`);
+        if (!data || !Array.isArray(data)) return [];
+        return data.map(parseTrackerEvent);
+    } catch (error) {
+        console.error("Failed to fetch tracker events", error);
+        throw error;
+    }
+}
+
 // Every event the tracker has had, newest start first.
 export async function getTrackerEvents(trackerSlug: string): Promise<TrackerEvent[]> {
     try {

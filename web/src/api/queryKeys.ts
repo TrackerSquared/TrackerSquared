@@ -98,6 +98,11 @@ export const queryKeys = {
         list: () => ["group_events", "list"] as const,
     },
 
+    trackerEvents: {
+        all: ["tracker_events"] as const,
+        list: () => ["tracker_events", "list"] as const,
+    },
+
     datapoints: {
         all: ["datapoints"] as const,
         list: (params: object) => ["datapoints", "list", params] as const,

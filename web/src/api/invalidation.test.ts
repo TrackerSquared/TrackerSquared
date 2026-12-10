@@ -30,6 +30,7 @@ const KEYS: Record<string, QueryKey> = {
     definitions: k.definitions.list(),
     targets: k.targets.list(),
     groupEvents: k.groupEvents.list(),
+    trackerEvents: k.trackerEvents.list(),
     datapoints: k.datapoints.list({ limit: 50 }),
     datapointsCount: k.datapoints.count({}),
     fleet: k.datapoints.fleet("1w"),
@@ -100,7 +101,7 @@ describe("invalidation", () => {
         assert.equal(queryClient.getQueryState(KEYS.t10Stats)?.isInvalidated, false);
         assert.deepEqual(
             stale(),
-            sorted(["trackersList", "withStats", "datapoints", "datapointsCount", "fleet", "analyticsSources", "analyticsTrends", "targets", "groupEvents", "apiKeys"]),
+            sorted(["trackersList", "withStats", "datapoints", "datapointsCount", "fleet", "analyticsSources", "analyticsTrends", "targets", "groupEvents", "trackerEvents", "apiKeys"]),
         );
     });
 
@@ -178,9 +179,9 @@ describe("invalidation", () => {
         assert.deepEqual(stale(), sorted(["groupEvents", "t1GroupEvents"]));
     });
 
-    it("trackerEventsChanged refreshes that tracker's freeleech events only", async () => {
+    it("trackerEventsChanged refreshes that tracker's freeleech events and the fleet's", async () => {
         await invalidation.trackerEventsChanged(1);
-        assert.deepEqual(stale(), ["t1TrackerEvents"]);
+        assert.deepEqual(stale(), sorted(["t1TrackerEvents", "trackerEvents"]));
     });
 
     it("prowlarrIndexersChanged refreshes every indexer list", async () => {
