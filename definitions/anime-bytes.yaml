@@ -95,3 +95,7 @@ steps:
         path: "tracker.avg_seed_time"
       userGroup:
         path: "class"
+      trackerEvents:
+        freeleech:
+          endsAt:
+            path: "freeleech"

@@ -228,3 +228,17 @@ steps:
         - key: monthlyUploads
           type: int
           path: "torrent_uploads_month"
+  - name: freeleech
+    request:
+      path: "/api/events/global-free-leech"
+      headers:
+        Authorization: "Bearer {{ .APIKey }}"
+    response:
+      trackerEvents:
+        freeleech:
+          active:
+            path: "is_global_free_leech"
+          endsAt:
+            path: "global_freeleech_until"
+            format: "1/2/2006 3:04 PM MST"
+            location: "America/New_York"
