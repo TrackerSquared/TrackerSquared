@@ -1,4 +1,4 @@
-/// Version 14
+/// Version 15
 // ==UserScript==
 // @name         {{ .Name }} Tracker
 // @version      {{ .Version }}
@@ -20,6 +20,40 @@
     var cooldown_notif = Number("{{ .CooldownNotifs }}")
     var retry_count = Number("{{ .RetryCount }}")
     var backoff_minutes = Number("{{ .BackoffMinutes }}")
+
+    function countdownToEndAt(text, from = new Date()) {
+        const unitSeconds = { day: 86400, hour: 3600, minute: 60, second: 1 }
+        const pattern = /(\d+)\s*(day|hour|minute|second)s?\b/gi
+        let seconds = 0
+        let matched = 0
+        for (const [, value, unit] of text.matchAll(pattern)) {
+            seconds += Number(value) * unitSeconds[unit.toLowerCase()]
+            matched++
+        }
+        const leftover = text.replace(pattern, "").replace(/\band\b|,/gi, "").trim()
+        if (matched === 0 || leftover !== "") {
+            throw new Error(`can't read countdown "${text}"`)
+        }
+        const minute = 60 * 1000
+        const end = Math.round((from.getTime() + seconds * 1000) / minute) * minute
+        return new Date(end).toISOString()
+    }
+
+    function dateToEndsAt(text) {
+        const match = text.trim().match(/^(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]+)\s+(\d{4}),?\s+(\d{1,2}):(\d{2})\s+UTC$/i)
+        if (!match) {
+            throw new Error(`can't read date "${text}"`)
+        }
+        const [, day, monthName, year, hour, minute] = match
+        const months = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"]
+        const name = monthName.toLowerCase()
+        const month = months.findIndex((m) => name.length >= 3 && m.startsWith(name))
+        const date = new Date(Date.UTC(Number(year), month, Number(day), Number(hour), Number(minute)))
+        if (month === -1 || date.getUTCDate() !== Number(day) || date.getUTCHours() !== Number(hour) || date.getUTCMinutes() !== Number(minute)) {
+            throw new Error(`can't read date "${text}"`)
+        }
+        return date.toISOString()
+    }
 
     // Tracker Script{{ .TrackerScript }}
     // End of Tracker Script
