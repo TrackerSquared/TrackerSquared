@@ -11,12 +11,15 @@ interface DashboardTileProps {
   badge?: ReactNode;
   // Small controls at the right of the header, e.g. a metric toggle.
   actions?: ReactNode;
-  // "View all"-style link at the right of the header.
-  link?: { to: string; label: string };
+  // "View all"-style link at the right of the header: to a page, or opening
+  // something on this one, such as a drawer.
+  link?: { to: string; label: string } | { onClick: () => void; label: string };
   children: ReactNode;
   // For a body that lays itself out edge to edge, such as a list.
   flush?: boolean;
 }
+
+const LINK_CLASS = "text-xs font-semibold text-accent-fg hover:underline whitespace-nowrap";
 
 // The card most dashboard widgets sit in. It fills its grid cell and keeps the
 // header in place. The body never scrolls: widgets size what they show to fit
@@ -32,11 +35,16 @@ export function DashboardTile({ title, icon, iconClassName = "text-accent-fg", b
         </div>
         <div className="flex items-center gap-2 shrink-0">
           {actions}
-          {link && (
-            <Link to={link.to} className="text-xs font-semibold text-accent-fg hover:underline whitespace-nowrap">
-              {link.label} →
-            </Link>
-          )}
+          {link &&
+            ("to" in link ? (
+              <Link to={link.to} className={LINK_CLASS}>
+                {link.label} →
+              </Link>
+            ) : (
+              <button type="button" onClick={link.onClick} className={`${LINK_CLASS} cursor-pointer`}>
+                {link.label} →
+              </button>
+            ))}
         </div>
       </header>
       <div className={`flex-1 min-h-0 overflow-hidden ${flush ? "" : "px-4 py-3"}`}>{children}</div>

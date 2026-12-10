@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { FreeleechIcon } from "../../components/tracker/ProgressionIcons"
 import { useTrackerEvents } from "../../hooks/useTrackerEvents"
 import { useNow } from "../../hooks/useNow"
@@ -142,12 +142,15 @@ export function TrackerEventsSection({ trackerSlug, highlightId = null }: { trac
 interface TrackerEventRowProps {
     event: TrackerEvent
     now: number
-    highlighted: boolean
+    highlighted?: boolean
     trackerSlug: string
     onEdit: () => void
+    // A line above the event, e.g. its tracker where events of several are listed.
+    leading?: ReactNode
 }
 
-function TrackerEventRow({ event, now, highlighted, trackerSlug, onEdit }: TrackerEventRowProps) {
+// One event with its state, times and progress, and End now, Edit and Delete.
+export function TrackerEventRow({ event, now, highlighted = false, trackerSlug, onEdit, leading }: TrackerEventRowProps) {
     const chip = STATE_CHIPS[event.state]
     const label = TRACKER_EVENT_KIND_LABELS[event.kind]
     const length = Math.round((event.ends_at.getTime() - event.starts_at.getTime()) / 1000)
@@ -160,6 +163,7 @@ function TrackerEventRow({ event, now, highlighted, trackerSlug, onEdit }: Track
             }`}
         >
             <div className="flex-1 min-w-48 space-y-1.5">
+                {leading}
                 <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-semibold text-fg">{label}</span>
                     <StatusChip tone={chip.tone}>{chip.label}</StatusChip>

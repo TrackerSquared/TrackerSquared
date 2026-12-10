@@ -1,5 +1,5 @@
 import { queries } from "../../api/queries";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNow } from "../../hooks/useNow";
 import type { Tracker } from "../../types/tracker";
@@ -9,6 +9,7 @@ import { trackerLabel } from "../../utils/trackers";
 import { FreeleechIcon } from "../tracker/ProgressionIcons";
 import { EventProgressBar } from "../../ui/tracker-events/EventProgressBar";
 import { eventTimeLeft } from "../../ui/tracker-events/trackerEventsUi";
+import { TrackerEventsDrawer } from "../../ui/tracker-events/TrackerEventsDrawer";
 import { TrackerAvatar } from "../ui/TrackerAvatar";
 import { DashboardTile } from "./DashboardTile";
 import { FittedList } from "./FittedList";
@@ -27,12 +28,14 @@ const TIMING_CLASS: Record<TrackerEvent["state"], string> = {
 
 // One event: the tracker and kind, then how far it is from starting or
 // ending. A running event also shows how far through it is.
-function EventLine({ event, tracker, now }: { event: TrackerEvent; tracker?: Tracker; now: number }) {
+function EventLine({ event, tracker, now, onOpen }: { event: TrackerEvent; tracker?: Tracker; now: number; onOpen: () => void }) {
   const name = tracker ? trackerLabel(tracker) : event.tracker_slug;
   const ended = event.state === "ended";
   return (
-    <div
-      className="flex items-center gap-3 min-w-0 w-full h-full overflow-hidden"
+    <button
+      type="button"
+      onClick={onOpen}
+      className="flex items-center gap-3 min-w-0 w-full h-full overflow-hidden -mx-3.5 px-3.5 text-left cursor-pointer hover:bg-muted transition-colors"
       title={`${name} ${TRACKER_EVENT_KIND_LABELS[event.kind].toLowerCase()}: ${formatDate(event.starts_at, true)} → ${formatDate(event.ends_at, true)}`}
     >
       <TrackerAvatar slug={tracker?.slug} name={tracker?.name} label={tracker?.definition?.abbr} size="xs" />
@@ -46,7 +49,7 @@ function EventLine({ event, tracker, now }: { event: TrackerEvent; tracker?: Tra
           <span className={`truncate tabular-nums ${TIMING_CLASS[event.state]}`}>{eventTimeLeft(event, now)}</span>
         </div>
       </div>
-    </div>
+    </button>
   );
 }
 
@@ -55,13 +58,20 @@ function EventLine({ event, tracker, now }: { event: TrackerEvent; tracker?: Tra
 //
 // Short tiles show the key figures instead: how many are running, the one
 // ending soonest, the next to start, and how many started in the last 30 days.
+//
+// The header's All opens a drawer of every event; a row or figure opens it
+// filtered to that event's tracker.
 export function FreeleechWidget({ trackersWithStats, loading, size }: WidgetProps) {
   const { data, isLoading, error } = useQuery(queries.trackerEvents.list());
   // Ticks so countdowns and progress stay right while the page is open.
   const now = useNow(30_000);
   const events = useMemo(() => widgetEvents(data ?? []), [data]);
   const stats = useMemo(() => freeleechStats(data ?? [], now), [data, now]);
-  const trackers = useMemo(() => new Map(trackersWithStats.map(({ tracker }) => [tracker.slug, tracker])), [trackersWithStats]);
+  const trackerList = useMemo(() => trackersWithStats.map(({ tracker }) => tracker), [trackersWithStats]);
+  const trackers = useMemo(() => new Map(trackerList.map((tracker) => [tracker.slug, tracker])), [trackerList]);
+  // The drawer, filtered to a tracker or showing them all.
+  const [drawer, setDrawer] = useState<{ open: boolean; trackerSlug?: string }>({ open: false });
+  const openDrawer = (trackerSlug?: string) => setDrawer({ open: true, trackerSlug });
   const labelOf = (slug: string) => {
     const t = trackers.get(slug);
     return t ? trackerLabel(t) : slug;
@@ -69,7 +79,14 @@ export function FreeleechWidget({ trackersWithStats, loading, size }: WidgetProp
 
   const { endingSoonest: ending, nextStart: next } = stats;
   const figures: Stat[] = [
-    { key: "running", label: "Running", value: stats.running, detail: "freeleech events", tone: stats.running > 0 ? "good" : "default" },
+    {
+      key: "running",
+      label: "Running",
+      value: stats.running,
+      detail: "freeleech events",
+      tone: stats.running > 0 ? "good" : "default",
+      onClick: () => openDrawer(),
+    },
     ...(ending
       ? [
           {
@@ -77,6 +94,7 @@ export function FreeleechWidget({ trackersWithStats, loading, size }: WidgetProp
             label: "Ends soonest",
             value: eventTimeLeft(ending, now),
             detail: `${labelOf(ending.tracker_slug)} · ${TRACKER_EVENT_KIND_SHORT[ending.kind]}`,
+            onClick: () => openDrawer(ending.tracker_slug),
           },
         ]
       : []),
@@ -87,10 +105,11 @@ export function FreeleechWidget({ trackersWithStats, loading, size }: WidgetProp
             label: "Next",
             value: eventTimeLeft(next, now),
             detail: `${labelOf(next.tracker_slug)} · ${TRACKER_EVENT_KIND_SHORT[next.kind]}`,
+            onClick: () => openDrawer(next.tracker_slug),
           },
         ]
       : []),
-    { key: "recent", label: "Last 30 days", value: stats.started30d, detail: "events started" },
+    { key: "recent", label: "Last 30 days", value: stats.started30d, detail: "events started", onClick: () => openDrawer() },
   ];
 
   return (
@@ -98,6 +117,7 @@ export function FreeleechWidget({ trackersWithStats, loading, size }: WidgetProp
       title="Freeleech"
       icon={<FreeleechIcon strokeWidth={2} aria-hidden />}
       iconClassName="text-success-fg"
+      link={{ onClick: () => openDrawer(), label: "All" }}
       flush
     >
       {/* Waits for the trackers too, to name each event's tracker. */}
@@ -113,9 +133,19 @@ export function FreeleechWidget({ trackersWithStats, loading, size }: WidgetProp
         <FittedList
           items={events}
           h={size.h}
-          render={(event) => <EventLine event={event} tracker={trackers.get(event.tracker_slug)} now={now} />}
+          render={(event) => (
+            <EventLine event={event} tracker={trackers.get(event.tracker_slug)} now={now} onOpen={() => openDrawer(event.tracker_slug)} />
+          )}
         />
       )}
+
+      <TrackerEventsDrawer
+        isOpen={drawer.open}
+        onClose={() => setDrawer((d) => ({ ...d, open: false }))}
+        events={data ?? []}
+        trackers={trackerList}
+        trackerSlug={drawer.trackerSlug}
+      />
     </DashboardTile>
   );
 }
