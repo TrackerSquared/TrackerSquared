@@ -32,7 +32,7 @@ func NewTrackerRepository(db *sql.DB) *TrackerRepository {
 func (r *TrackerRepository) GetBySlug(ctx context.Context, slug string) (*domain.Tracker, error) {
 	query := `
 	SELECT 
-	t.slug, t.name, t.url, t.join_date, t.is_active, t.last_sync,
+	t.slug, t.name, t.url, t.join_date, t.is_active, t.last_sync, t.created_at,
 	uge.id, uge.tracker_slug, uge.from_group, uge.to_group, uge.event_type, uge.timestamp
 	FROM trackers t
 	LEFT JOIN (
@@ -53,6 +53,7 @@ func (r *TrackerRepository) GetBySlug(ctx context.Context, slug string) (*domain
 		&joinDate,
 		&tracker.IsActive,
 		&lastSync,
+		&tracker.CreatedAt,
 		&groupEvent.ID,
 		&groupEvent.TrackerSlug,
 		&groupEvent.FromGroup,
@@ -85,7 +86,8 @@ func (r *TrackerRepository) Create(ctx context.Context, tracker *domain.Tracker)
 	INSERT INTO trackers(slug, name, url, join_date, is_active, last_sync, created_at, updated_at)
 	VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 	`
-	now := time.Now().UTC()
+	now := time.Now().UTC().Truncate(time.Second)
+	tracker.CreatedAt = now
 	db := conn(ctx, r.db)
 	_, err := db.ExecContext(ctx, query,
 		tracker.Slug,
@@ -157,7 +159,7 @@ func (r *TrackerRepository) Update(ctx context.Context, tracker *domain.Tracker)
 func (r *TrackerRepository) List(ctx context.Context) ([]*domain.Tracker, error) {
 	query := `
 	SELECT 
-	t.slug, t.name, t.url, t.join_date, t.is_active, t.last_sync,
+	t.slug, t.name, t.url, t.join_date, t.is_active, t.last_sync, t.created_at,
 	uge.id, uge.tracker_slug, uge.from_group, uge.to_group, uge.event_type, uge.timestamp
 	FROM trackers t
 	LEFT JOIN (
@@ -186,6 +188,7 @@ func (r *TrackerRepository) List(ctx context.Context) ([]*domain.Tracker, error)
 			&joinDate,
 			&tracker.IsActive,
 			&lastSync,
+			&tracker.CreatedAt,
 			&groupEvent.ID,
 			&groupEvent.TrackerSlug,
 			&groupEvent.FromGroup,
@@ -223,7 +226,7 @@ func (r *TrackerRepository) ListBySlugs(ctx context.Context, slugs []string) ([]
 	placeholders := strings.TrimSuffix(strings.Repeat("?,", len(slugs)), ",")
 	query := fmt.Sprintf(`
 	SELECT 
-	t.slug, t.name, t.url, t.join_date, t.is_active, t.last_sync,
+	t.slug, t.name, t.url, t.join_date, t.is_active, t.last_sync, t.created_at,
 	uge.id, uge.tracker_slug, uge.from_group, uge.to_group, uge.event_type, uge.timestamp
 	FROM trackers t
 	LEFT JOIN (
@@ -253,6 +256,7 @@ func (r *TrackerRepository) ListBySlugs(ctx context.Context, slugs []string) ([]
 			&joinDate,
 			&tracker.IsActive,
 			&lastSync,
+			&tracker.CreatedAt,
 			&groupEvent.ID,
 			&groupEvent.TrackerSlug,
 			&groupEvent.FromGroup,

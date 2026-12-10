@@ -22,6 +22,7 @@ type Tracker struct {
 	JoinDate   *time.Time  `json:"join_date"`
 	IsActive   bool        `json:"is_active"`
 	LastSync   time.Time   `json:"last_sync"`
+	CreatedAt  time.Time   `json:"created_at"`
 	GroupEvent *GroupEvent `json:"last_group_event,omitempty"`
 	Definition Definition  `json:"definition"`
 }

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 )
 
 func trackerBody(name, url, slug string) map[string]any {
@@ -174,4 +175,35 @@ func TestPatchTrackerRejected(t *testing.T) {
 			t.Errorf("status = %d, want 404", rec.Code)
 		}
 	})
+}
+
+func TestTrackerResponseHasCreatedAt(t *testing.T) {
+	e := newTestEnv(t)
+	e.addDefinition(&domain.Definition{Slug: "trk", Name: "Tracker", DefaultURLs: []string{"https://trk.example"}})
+	before := time.Now().Add(-time.Second)
+	rec := e.do(http.MethodPost, "/api/trackers", trackerBody("Tracker", "https://trk.example", "trk"))
+	assertStatus(t, rec, http.StatusCreated)
+	created := decodeJSON[domain.Tracker](t, rec)
+	if created.CreatedAt.Before(before) || created.CreatedAt.After(time.Now().Add(time.Second)) {
+		t.Fatalf("created_at = %v, want about now", created.CreatedAt)
+	}
+
+	rec = e.do(http.MethodGet, "/api/trackers/trk", nil)
+	assertStatus(t, rec, http.StatusOK)
+	if got := decodeJSON[domain.Tracker](t, rec); !got.CreatedAt.Equal(created.CreatedAt) {
+		t.Errorf("GET created_at = %v, want %v", got.CreatedAt, created.CreatedAt)
+	}
+	rec = e.do(http.MethodGet, "/api/trackers", nil)
+	assertStatus(t, rec, http.StatusOK)
+	if list := decodeJSON[[]domain.Tracker](t, rec); len(list) != 1 || !list[0].CreatedAt.Equal(created.CreatedAt) {
+		t.Errorf("list created_at = %+v, want %v", list, created.CreatedAt)
+	}
+}
+
+func TestCreateTrackerRefusesCreatedAt(t *testing.T) {
+	e := newTestEnv(t)
+	e.addDefinition(&domain.Definition{Slug: "trk", Name: "Tracker", DefaultURLs: []string{"https://trk.example"}})
+	body := trackerBody("Tracker", "https://trk.example", "trk")
+	body["created_at"] = "2020-01-01T00:00:00Z"
+	assertStatus(t, e.do(http.MethodPost, "/api/trackers", body), http.StatusBadRequest)
 }
