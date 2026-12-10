@@ -11,6 +11,7 @@ export function parseTracker(dto: TrackerDTO): Tracker {
         ...dto,
         join_date: dto.join_date ? new Date(dto.join_date) : null,
         last_sync: new Date(dto.last_sync),
+        created_at: new Date(dto.created_at),
         last_group_event: dto.last_group_event
             ? {
                 ...dto.last_group_event,

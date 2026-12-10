@@ -59,8 +59,11 @@ export interface TrackerFrequency {
   // Time with any freeleech running, cut to the window: site and personal
   // running at once count once.
   timeMs: number;
-  // timeMs as a share of the window, 0 to 1.
+  // timeMs as a share of the window, 0 to 1. A tracker added during the
+  // window is measured from when it was added.
   share: number;
+  // The window was shortened to start when the tracker was added.
+  fromAdded: boolean;
   // Each event's whole length, not cut to the window. Null with no events.
   averageMs: number | null;
   longestMs: number | null;
@@ -73,19 +76,29 @@ export interface TrackerFrequency {
 }
 
 // How often each tracker has run freeleech within the window, one entry per
-// slug given, in that order; trackers with no events get zeros and nulls.
-export function trackerFrequency(events: readonly TrackerEvent[], trackerSlugs: readonly string[], window: TimeWindow | null): TrackerFrequency[] {
+// tracker given, in that order; trackers with no events get zeros and nulls.
+// Events from before a tracker was added (backfilled) still count; only its
+// share is measured from when it was added, if that's within the window.
+export function trackerFrequency(
+  events: readonly TrackerEvent[],
+  trackers: readonly { slug: string; createdAt: number }[],
+  window: TimeWindow | null,
+): TrackerFrequency[] {
   const inWindow = window
     ? started(events).filter((e) => e.starts_at.getTime() < window.end && e.ends_at.getTime() > window.start)
     : [];
-  const span = window ? window.end - window.start : 0;
-  return trackerSlugs.map((trackerSlug) => {
+  return trackers.map(({ slug: trackerSlug, createdAt }) => {
+    const fromAdded = window !== null && createdAt > window.start && createdAt < window.end;
+    // The share is of the time since the tracker was added, when that's later.
+    const shareStart = window ? (fromAdded ? createdAt : window.start) : 0;
+    const shareSpan = window ? window.end - shareStart : 0;
     const own = inWindow.filter((e) => e.tracker_slug === trackerSlug);
     const lengths = own.map((e) => e.ends_at.getTime() - e.starts_at.getTime());
     const clipped = window
       ? merge(own.map((e) => ({ start: Math.max(e.starts_at.getTime(), window.start), end: Math.min(e.ends_at.getTime(), window.end) })))
       : [];
     const timeMs = clipped.reduce((sum, i) => sum + (i.end - i.start), 0);
+    const shareTime = clipped.reduce((sum, i) => sum + Math.max(0, i.end - Math.max(i.start, shareStart)), 0);
     const stretches = merge(own.map((e) => ({ start: e.starts_at.getTime(), end: e.ends_at.getTime() })));
     const gaps = stretches.slice(1).map((s, i) => s.start - stretches[i].end);
     const running = own.filter((e) => e.state === "active").sort((a, b) => a.ends_at.getTime() - b.ends_at.getTime())[0] ?? null;
@@ -96,7 +109,8 @@ export function trackerFrequency(events: readonly TrackerEvent[], trackerSlugs: 
       site: own.filter((e) => e.kind === "freeleech").length,
       personal: own.filter((e) => e.kind === "personal_freeleech").length,
       timeMs,
-      share: span > 0 ? timeMs / span : 0,
+      share: shareSpan > 0 ? shareTime / shareSpan : 0,
+      fromAdded,
       averageMs: lengths.length > 0 ? lengths.reduce((a, b) => a + b, 0) / lengths.length : null,
       longestMs: lengths.length > 0 ? Math.max(...lengths) : null,
       medianGapMs: median(gaps),

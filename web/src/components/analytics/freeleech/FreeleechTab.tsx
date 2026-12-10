@@ -93,7 +93,7 @@ export function FreeleechTab({ trackersWithStats }: FreeleechTabProps) {
 
     const span = useMemo(() => periodWindow(period, events, now), [period, events, now]);
     const rows: Row[] = useMemo(() => {
-        const freqs = trackerFrequency(events, trackers.map((t) => t.slug), span);
+        const freqs = trackerFrequency(events, trackers.map((t) => ({ slug: t.slug, createdAt: t.created_at.getTime() })), span);
         return trackers.map((tracker, i) => ({ tracker, freq: freqs[i] }));
     }, [events, trackers, span]);
     const totals = useMemo(() => freeleechTotals(events, rows.map((r) => r.freq)), [events, rows]);
@@ -295,7 +295,15 @@ function FrequencyRow({
                 )}
             </Cell>
             <Cell>{none ? "—" : duration(freq.timeMs)}</Cell>
-            <Cell>{none ? "—" : percent(freq.share)}</Cell>
+            <Cell>
+                {none ? (
+                    "—"
+                ) : freq.fromAdded ? (
+                    <span title={`Since added on ${formatDate(tracker.created_at)}`}>{percent(freq.share)}*</span>
+                ) : (
+                    percent(freq.share)
+                )}
+            </Cell>
             <Cell>{duration(freq.averageMs)}</Cell>
             <Cell>{duration(freq.longestMs)}</Cell>
             <Cell>{duration(freq.medianGapMs)}</Cell>

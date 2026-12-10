@@ -137,6 +137,8 @@ export interface Tracker {
     current_user_group_id?: number;
     is_active: boolean;
     last_sync: Date;
+    // When the tracker was added to TrackerSquared.
+    created_at: Date;
     last_group_event?: GroupEvent | null;
     definition?: Definition;
     // The unlock types the current group gives, counting lower groups on its

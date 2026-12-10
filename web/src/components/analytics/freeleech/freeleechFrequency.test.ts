@@ -5,6 +5,8 @@ import type { TrackerEvent, TrackerEventKind, TrackerEventState } from "../../..
 
 const NOW = Date.parse("2026-12-10T12:00:00Z");
 const DAY = 86400_000;
+// A tracker added long before any window in these tests.
+const OLD = (slug: string) => ({ slug, createdAt: at(-1000).getTime() });
 const at = (days: number) => new Date(NOW + days * DAY);
 
 let nextId = 1;
@@ -57,7 +59,7 @@ describe("trackerFrequency", () => {
         ev("a", 2, 3, "scheduled"),
         ev("b", -5, -4),
       ],
-      ["a"],
+      [OLD("a")],
       window,
     );
     assert.equal(row.events, 2);
@@ -73,7 +75,7 @@ describe("trackerFrequency", () => {
         // Only its last day is in the window.
         ev("a", -31, -29),
       ],
-      ["a"],
+      [OLD("a")],
       window,
     );
     assert.equal(row.timeMs, 3 * DAY + 1 * DAY);
@@ -81,7 +83,7 @@ describe("trackerFrequency", () => {
   });
 
   it("averages and finds the longest of each event's whole length", () => {
-    const [row] = trackerFrequency([ev("a", -31, -29), ev("a", -10, -9)], ["a"], window);
+    const [row] = trackerFrequency([ev("a", -31, -29), ev("a", -10, -9)], [OLD("a")], window);
     assert.equal(row.longestMs, 2 * DAY);
     assert.equal(row.averageMs, 1.5 * DAY);
   });
@@ -95,7 +97,7 @@ describe("trackerFrequency", () => {
         ev("a", -10, -9),
         ev("a", -2, -1),
       ],
-      ["a"],
+      [OLD("a")],
       window,
     );
     // Stretches: -25→-23, -20→-19, -10→-9, -2→-1. Gaps: 3, 9, 7 days.
@@ -103,7 +105,7 @@ describe("trackerFrequency", () => {
   });
 
   it("has no median gap with a single stretch", () => {
-    const [row] = trackerFrequency([ev("a", -5, -4), ev("a", -4.5, -3, "ended", "personal_freeleech")], ["a"], window);
+    const [row] = trackerFrequency([ev("a", -5, -4), ev("a", -4.5, -3, "ended", "personal_freeleech")], [OLD("a")], window);
     assert.equal(row.medianGapMs, null);
   });
 
@@ -111,13 +113,13 @@ describe("trackerFrequency", () => {
     const later = ev("a", -1, 3, "active");
     const sooner = ev("a", -1, 1, "active", "personal_freeleech");
     const last = ev("a", -5, -4);
-    const [row] = trackerFrequency([ev("a", -10, -9), last, later, sooner], ["a"], window);
+    const [row] = trackerFrequency([ev("a", -10, -9), last, later, sooner], [OLD("a")], window);
     assert.equal(row.running?.id, sooner.id);
     assert.equal(row.lastEnded?.id, last.id);
   });
 
   it("gives a row of zeros for a tracker with no events, in the order given", () => {
-    const rows = trackerFrequency([ev("b", -5, -4)], ["a", "b"], window);
+    const rows = trackerFrequency([ev("b", -5, -4)], [OLD("a"), OLD("b")], window);
     assert.deepEqual(rows.map((r) => r.trackerSlug), ["a", "b"]);
     assert.equal(rows[0].events, 0);
     assert.equal(rows[0].timeMs, 0);
@@ -126,7 +128,7 @@ describe("trackerFrequency", () => {
   });
 
   it("counts nothing without a window", () => {
-    const [row] = trackerFrequency([ev("a", -5, -4)], ["a"], null);
+    const [row] = trackerFrequency([ev("a", -5, -4)], [OLD("a")], null);
     assert.equal(row.events, 0);
     assert.equal(row.share, 0);
   });
@@ -135,7 +137,7 @@ describe("trackerFrequency", () => {
 describe("freeleechTotals", () => {
   it("counts running events of the trackers given and adds up the window's figures", () => {
     const events = [ev("a", -1, 1, "active"), ev("b", -1, 1, "active"), ev("a", -5, -4)];
-    const rows = trackerFrequency(events, ["a"], { start: at(-30).getTime(), end: NOW, fromFirstEvent: false });
+    const rows = trackerFrequency(events, [OLD("a")], { start: at(-30).getTime(), end: NOW, fromFirstEvent: false });
     const totals = freeleechTotals(events, rows);
     assert.equal(totals.running, 1);
     assert.equal(totals.events, 2);
@@ -145,5 +147,28 @@ describe("freeleechTotals", () => {
 
   it("is all zeros with no trackers", () => {
     assert.deepEqual(freeleechTotals([], []), { running: 0, events: 0, timeMs: 0 });
+  });
+});
+
+describe("trackerFrequency share for a tracker added during the window", () => {
+  const window = { start: at(-30).getTime(), end: NOW, fromFirstEvent: false };
+
+  it("measures the share from when the tracker was added", () => {
+    const [row] = trackerFrequency([ev("a", -5, -3)], [{ slug: "a", createdAt: at(-10).getTime() }], window);
+    assert.equal(row.fromAdded, true);
+    assert.equal(row.share, (2 * DAY) / (10 * DAY));
+  });
+
+  it("still counts backfilled events from before it was added, outside the share", () => {
+    const [row] = trackerFrequency([ev("a", -20, -18), ev("a", -5, -4)], [{ slug: "a", createdAt: at(-10).getTime() }], window);
+    assert.equal(row.events, 2);
+    assert.equal(row.timeMs, 3 * DAY);
+    assert.equal(row.share, (1 * DAY) / (10 * DAY));
+  });
+
+  it("uses the whole window for a tracker added before it", () => {
+    const [row] = trackerFrequency([ev("a", -5, -4)], [OLD("a")], window);
+    assert.equal(row.fromAdded, false);
+    assert.equal(row.share, DAY / (30 * DAY));
   });
 });
