@@ -1,9 +1,16 @@
+import type { TrackerEventKind } from "./trackerEvents"
+
 export type MetricType = "ratio" | "buffer" | "bonus_points" | "tokens" | "trigger_time"
 
 export type ComparisonOperator = "==" | "<=" | "<" | ">" | ">=" | "!="
 export type LogicalOperator = "AND" | "OR" | "NOT" | "TRUE"
 export type ChangeOperator = "change"
-export type OperatorType = ComparisonOperator | LogicalOperator | ChangeOperator
+// Started and ended are true only in the run caused by that start or end; active and
+// has_freeleech hold for as long as the state does.
+export type TrackerEventChangeOperator = "event_started" | "event_ended"
+export type TrackerEventOperator = TrackerEventChangeOperator | "event_active"
+export type FreeleechOperator = TrackerEventOperator | "has_freeleech"
+export type OperatorType = ComparisonOperator | LogicalOperator | ChangeOperator | FreeleechOperator
 
 export interface LeafTrigger {
     operator: ComparisonOperator
@@ -26,7 +33,52 @@ export interface ChangeTrigger {
     metric?: never
 }
 
-export type Trigger = LeafTrigger | GroupTrigger | ChangeTrigger
+export interface TrackerEventTrigger {
+    operator: TrackerEventOperator
+    kind: TrackerEventKind
+    triggers?: never
+    metric?: never
+    amount?: never
+}
+
+// The group perk or any running freeleech event, of either kind.
+export interface HasFreeleechTrigger {
+    operator: "has_freeleech"
+    kind?: never
+    triggers?: never
+    metric?: never
+    amount?: never
+}
+
+export type FreeleechTrigger = TrackerEventTrigger | HasFreeleechTrigger
+
+export type Trigger = LeafTrigger | GroupTrigger | ChangeTrigger | FreeleechTrigger
+
+export function isFreeleechTrigger(trigger?: Trigger | null): trigger is FreeleechTrigger {
+    if (!trigger) return false
+    return (
+        trigger.operator === "event_started" ||
+        trigger.operator === "event_ended" ||
+        trigger.operator === "event_active" ||
+        trigger.operator === "has_freeleech"
+    )
+}
+
+export function isTrackerEventChange(trigger?: Trigger | null): boolean {
+    if (!trigger) return false
+    return trigger.operator === "event_started" || trigger.operator === "event_ended"
+}
+
+// Whether a start or end node sits anywhere in the tree. The server refuses
+// these under NOT, which would make them true on every other run.
+export function containsTrackerEventChange(trigger?: Trigger | null): boolean {
+    if (!trigger) return false
+    if (isTrackerEventChange(trigger)) return true
+    if (isGroupTrigger(trigger) || isChangeTrigger(trigger)) {
+        return (trigger.triggers ?? []).some(containsTrackerEventChange)
+    }
+    return false
+}
 
 export function isChangeTrigger(trigger?: Trigger | null): trigger is ChangeTrigger {
     if (!trigger) return false
@@ -53,6 +105,7 @@ export function hasTimerTrigger(trigger?: Trigger | null): boolean {
     if (isChangeTrigger(trigger)) {
         return trigger.triggers ? trigger.triggers.some(hasTimerTrigger) : false
     }
+    if (isFreeleechTrigger(trigger)) return false
     if (!isGroupTrigger(trigger)) {
         return trigger.metric === "trigger_time"
     }

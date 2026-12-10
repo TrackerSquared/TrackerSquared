@@ -9,6 +9,7 @@ import type {
 import {
     isGroupTrigger,
     isChangeTrigger,
+    isFreeleechTrigger,
     hasTimerTrigger,
     isRepeatingTrigger,
     DEFAULT_LEAF,
@@ -86,6 +87,12 @@ function normalizeTriggerForBackend(tr: Trigger): Trigger {
             operator: tr.operator,
             triggers: (tr.triggers || []).map(normalizeTriggerForBackend),
         }
+    }
+    if (tr.operator === "has_freeleech") {
+        return { operator: tr.operator }
+    }
+    if (isFreeleechTrigger(tr)) {
+        return { operator: tr.operator, kind: tr.kind }
     }
     return {
         operator: tr.operator,
@@ -479,7 +486,7 @@ export function AutomationEditor({
                                         )}
                                     </div>
                                     <p className="text-2xs text-fg-muted mt-0.5 leading-snug">
-                                        Evaluates metric rules (ratio, buffer), delta changes, or target date/time timers.
+                                        Evaluates metric rules (ratio, buffer), delta changes, freeleech, or target date/time timers.
                                     </p>
                                 </div>
                             </button>
@@ -628,7 +635,7 @@ export function AutomationEditor({
                                     Trigger Conditions
                                 </h3>
                                 <p className="text-2xs text-fg-muted">
-                                    Evaluate metrics (ratio, buffer, tokens) or specific date &amp; time triggers.
+                                    Evaluate metrics (ratio, buffer, tokens), freeleech, or specific date &amp; time triggers.
                                 </p>
                             </div>
                         </div>

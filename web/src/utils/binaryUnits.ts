@@ -1,5 +1,6 @@
 import type { Trigger, MetricType, ComparisonOperator, LogicalOperator } from "../types/automation"
 import { isGroupTrigger, isChangeTrigger } from "../types/automation"
+import { TRACKER_EVENT_KIND_LABELS } from "../types/trackerEvents"
 import { formatTriggerTime } from "./format"
 
 export const MIB_BYTES = 1024 * 1024
@@ -93,6 +94,17 @@ export function formatTriggerSummary(trigger?: Trigger | null): string {
             return isGroupTrigger(t) && t.triggers && t.triggers.length > 1 ? `(${str})` : str
         })
         return children.join(` ${trigger.operator} `)
+    }
+
+    switch (trigger.operator) {
+        case "event_started":
+            return `${TRACKER_EVENT_KIND_LABELS[trigger.kind]} starts`
+        case "event_ended":
+            return `${TRACKER_EVENT_KIND_LABELS[trigger.kind]} ends`
+        case "event_active":
+            return `${TRACKER_EVENT_KIND_LABELS[trigger.kind]} ongoing`
+        case "has_freeleech":
+            return "User freeleech active"
     }
 
     const metric = formatMetricLabel(trigger.metric)

@@ -7,10 +7,14 @@ import type {
     MetricType,
     ComparisonOperator,
     LogicalOperator,
+    FreeleechTrigger,
+    TrackerEventOperator,
 } from "../../types/automation"
 import {
     isGroupTrigger,
     isChangeTrigger,
+    isFreeleechTrigger,
+    containsTrackerEventChange,
     DEFAULT_LEAF,
     DEFAULT_CHANGE_LEAF,
     DEFAULT_CHANGE_TRIGGER,
@@ -29,6 +33,7 @@ import {
 import { CustomSelect, type CustomSelectOption } from "../../components/common/CustomSelect"
 import { inputClass } from "../../components/ui/formStyles"
 import { toneStyle } from "../../utils/theme"
+import { TRACKER_EVENT_KIND_SHORT, type TrackerEventKind } from "../../types/trackerEvents"
 
 // OR groups and sub-groups get a colour of their own, apart from AND (the
 // accent) and NOT (danger); time triggers get another.
@@ -50,6 +55,52 @@ const CHANGE_METRIC_OPTIONS: CustomSelectOption<MetricType>[] = [
     { value: "bonus_points", label: "Bonus Points" },
     { value: "ratio", label: "Ratio" },
 ]
+
+// Freeleech is picked like a metric, then narrowed down: a site or personal
+// event (starting, ending or ongoing), or the user's freeleech being active
+// (group perk or any running event).
+type ConditionType = MetricType | "freeleech"
+type FreeleechScope = "event" | "active"
+
+const CONDITION_OPTIONS: CustomSelectOption<ConditionType>[] = [...METRIC_OPTIONS, { value: "freeleech", label: "Freeleech" }]
+
+const SCOPE_OPTIONS: CustomSelectOption<FreeleechScope>[] = [
+    { value: "event", label: "Event" },
+    { value: "active", label: "Active" },
+]
+
+// Starts and ends can't sit under a NOT, as the server refuses them there.
+function eventOptions(allowStartEnd: boolean): CustomSelectOption<TrackerEventOperator>[] {
+    return [
+        { value: "event_started", label: "Starts", disabled: !allowStartEnd },
+        { value: "event_ended", label: "Ends", disabled: !allowStartEnd },
+        { value: "event_active", label: "Ongoing" },
+    ]
+}
+
+function defaultFreeleech(allowStartEnd: boolean): FreeleechTrigger {
+    return { operator: allowStartEnd ? "event_started" : "event_active", kind: "freeleech" }
+}
+
+// A fresh comparison for a metric, with a value that suits it.
+function defaultLeafFor(metric: MetricType): LeafTrigger {
+    switch (metric) {
+        case "trigger_time":
+            return { metric, operator: ">=", amount: toBackendDateTime(new Date(Date.now() + 3600 * 1000)) }
+        case "buffer":
+            return { metric, operator: "<", amount: binaryUnitToBytes(50, "GiB") }
+        case "bonus_points":
+            return { metric, operator: "<", amount: 1000 }
+        case "tokens":
+            return { metric, operator: "<", amount: 5 }
+        default:
+            return { metric, operator: "<", amount: 1.0 }
+    }
+}
+
+const KIND_OPTIONS: CustomSelectOption<TrackerEventKind>[] = (
+    Object.entries(TRACKER_EVENT_KIND_SHORT) as [TrackerEventKind, string][]
+).map(([value, label]) => ({ value, label }))
 
 interface TriggerTreeBuilderProps {
     trigger: Trigger
@@ -85,6 +136,8 @@ interface GroupNodeProps {
     isRoot?: boolean
     depth?: number
     isChangeContext?: boolean
+    // Some group above this one is a NOT.
+    insideNot?: boolean
 }
 
 function GroupNode({
@@ -94,8 +147,11 @@ function GroupNode({
     isRoot = false,
     depth = 0,
     isChangeContext = false,
+    insideNot = false,
 }: GroupNodeProps) {
     const isNot = group.operator === "NOT"
+    const childrenInsideNot = insideNot || isNot
+    const cannotNegate = !isNot && containsTrackerEventChange(group)
 
     const defaultLeaf = isChangeContext ? { ...DEFAULT_CHANGE_LEAF } : { ...DEFAULT_LEAF }
     const triggersList = group.triggers && group.triggers.length > 0 ? group.triggers : [defaultLeaf]
@@ -153,6 +209,7 @@ function GroupNode({
         })
     }
 
+
     const handleDeleteChild = (index: number) => {
         if (isNot) {
             // NOT must always have exactly 1 child
@@ -193,7 +250,9 @@ function GroupNode({
                                 key={op}
                                 type="button"
                                 onClick={() => handleOperatorChange(op)}
-                                className={`px-2.5 py-1 text-xs font-bold rounded-md transition-all cursor-pointer ${
+                                disabled={op === "NOT" && cannotNegate}
+                                title={op === "NOT" && cannotNegate ? "A freeleech start or end can't be negated" : undefined}
+                                className={`px-2.5 py-1 text-xs font-bold rounded-md transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 ${
                                     group.operator === op
                                         ? op === "AND"
                                             ? "bg-accent text-on-solid shadow-xs"
@@ -232,6 +291,7 @@ function GroupNode({
                                 onDelete={() => handleDeleteChild(index)}
                                 depth={depth + 1}
                                 isChangeContext={isChangeContext}
+                                insideNot={childrenInsideNot}
                             />
                         ) : isChangeTrigger(childTrigger) ? (
                             <ChangeNode
@@ -240,6 +300,19 @@ function GroupNode({
                                 onDelete={() => handleDeleteChild(index)}
                                 depth={depth + 1}
                             />
+                        ) : isFreeleechTrigger(childTrigger) ? (
+                            <div className="p-3 bg-surface rounded-xl border border-line shadow-2xs">
+                                <FreeleechNode
+                                    trigger={childTrigger}
+                                    onChange={(u) => handleChildChange(index, u)}
+                                    onDelete={
+                                        displayTriggers.length > 1
+                                            ? () => handleDeleteChild(index)
+                                            : undefined
+                                    }
+                                    allowStartEnd={!childrenInsideNot}
+                                />
+                            </div>
                         ) : (
                             <div className="p-3 bg-surface rounded-xl border border-line shadow-2xs">
                                 <LeafNode
@@ -251,6 +324,7 @@ function GroupNode({
                                             : undefined
                                     }
                                     isChangeContext={isChangeContext}
+                                    allowStartEnd={!childrenInsideNot}
                                 />
                             </div>
                         )}
@@ -287,6 +361,77 @@ function GroupNode({
                         </button>
                     )}
                 </div>
+            )}
+        </div>
+    )
+}
+
+// ----------------------------------------------------------------------
+// Freeleech Node (tracker events and the group perk)
+// ----------------------------------------------------------------------
+
+interface FreeleechNodeProps {
+    trigger: FreeleechTrigger
+    onChange: (updated: Trigger) => void
+    onDelete?: () => void
+    allowStartEnd: boolean
+}
+
+function FreeleechNode({ trigger, onChange, onDelete, allowStartEnd }: FreeleechNodeProps) {
+    const scope: FreeleechScope = trigger.operator === "has_freeleech" ? "active" : "event"
+
+    const handleConditionChange = (value: ConditionType) => {
+        if (value !== "freeleech") onChange(defaultLeafFor(value))
+    }
+
+    const handleScopeChange = (next: FreeleechScope) => {
+        if (next === scope) return
+        onChange(next === "active" ? { operator: "has_freeleech" } : defaultFreeleech(allowStartEnd))
+    }
+
+    return (
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-2 flex-1">
+                <CustomSelect<ConditionType>
+                    value="freeleech"
+                    onChange={handleConditionChange}
+                    options={CONDITION_OPTIONS}
+                    aria-label="Condition"
+                />
+                <CustomSelect<FreeleechScope>
+                    value={scope}
+                    onChange={handleScopeChange}
+                    options={SCOPE_OPTIONS}
+                    aria-label="Freeleech"
+                />
+                {trigger.operator !== "has_freeleech" && (
+                    <>
+                        <CustomSelect<TrackerEventOperator>
+                            value={trigger.operator}
+                            onChange={(operator) => onChange({ operator, kind: trigger.kind })}
+                            options={eventOptions(allowStartEnd)}
+                            aria-label="Event"
+                        />
+                        <CustomSelect<TrackerEventKind>
+                            value={trigger.kind}
+                            onChange={(kind) => onChange({ operator: trigger.operator, kind })}
+                            options={KIND_OPTIONS}
+                            prefix="Kind:"
+                            aria-label="Freeleech kind"
+                        />
+                    </>
+                )}
+            </div>
+
+            {onDelete && (
+                <button
+                    type="button"
+                    onClick={onDelete}
+                    className="text-fg-subtle hover:text-danger-fg p-1 rounded-md hover:bg-muted transition self-end sm:self-center cursor-pointer"
+                    title="Remove condition"
+                >
+                    ✕
+                </button>
             )}
         </div>
     )
@@ -579,9 +724,10 @@ interface LeafNodeProps {
     onChange: (updated: Trigger) => void
     onDelete?: () => void
     isChangeContext?: boolean
+    allowStartEnd?: boolean
 }
 
-function LeafNode({ leaf, onChange, onDelete, isChangeContext = false }: LeafNodeProps) {
+function LeafNode({ leaf, onChange, onDelete, isChangeContext = false, allowStartEnd = false }: LeafNodeProps) {
     const isBuffer = leaf.metric === "buffer"
     const isTriggerTime = leaf.metric === "trigger_time"
 
@@ -603,41 +749,21 @@ function LeafNode({ leaf, onChange, onDelete, isChangeContext = false }: LeafNod
         return toLocalDatetimeInput(defaultDate)
     })
 
-    const handleMetricChange = (newMetric: MetricType) => {
-        if (newMetric === "trigger_time") {
-            const defaultDate = new Date(Date.now() + 3600 * 1000)
-            const backendStr = toBackendDateTime(defaultDate)
-            setDateTimeInput(toLocalDatetimeInput(defaultDate))
-            onChange({
-                ...leaf,
-                metric: newMetric,
-                operator: ">=",
-                amount: backendStr,
-            })
+    const handleConditionChange = (value: ConditionType) => {
+        if (value === "freeleech") {
+            onChange(defaultFreeleech(allowStartEnd))
             return
         }
-
-        let defAmount: number
-        if (newMetric === "buffer") {
-            defAmount = binaryUnitToBytes(50, "GiB")
+        const next = defaultLeafFor(value)
+        if (value === "trigger_time") {
+            setDateTimeInput(toLocalDatetimeInput(String(next.amount)))
+        } else if (value === "buffer") {
             setUnit("GiB")
             setNumValue(50)
-        } else if (newMetric === "bonus_points") {
-            defAmount = 1000
-            setNumValue(1000)
-        } else if (newMetric === "tokens") {
-            defAmount = 5
-            setNumValue(5)
         } else {
-            defAmount = 1.0
-            setNumValue(1.0)
+            setNumValue(Number(next.amount))
         }
-        onChange({
-            ...leaf,
-            metric: newMetric,
-            operator: "<",
-            amount: defAmount,
-        })
+        onChange(next)
     }
 
     const handleOperatorChange = (op: ComparisonOperator) => {
@@ -697,11 +823,11 @@ function LeafNode({ leaf, onChange, onDelete, isChangeContext = false }: LeafNod
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
             <div className="flex flex-wrap items-center gap-2 flex-1">
                 {/* Metric Select */}
-                <CustomSelect<MetricType>
+                <CustomSelect<ConditionType>
                     value={leaf.metric}
-                    onChange={handleMetricChange}
-                    options={isChangeContext ? CHANGE_METRIC_OPTIONS : METRIC_OPTIONS}
-                    aria-label="Metric"
+                    onChange={handleConditionChange}
+                    options={isChangeContext ? CHANGE_METRIC_OPTIONS : CONDITION_OPTIONS}
+                    aria-label="Condition"
                 />
 
                 {/* Operator Select (hidden for Trigger Time as backend only checks if trigger time is before now) */}
