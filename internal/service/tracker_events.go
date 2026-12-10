@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
@@ -178,6 +179,107 @@ func (s *TrackerEventService) Check(ctx context.Context, now time.Time) error {
 		s.afterStateChange(ctx, event, from, react)
 	}
 	return nil
+}
+
+func (s *TrackerEventService) ApplyObservation(ctx context.Context, tracker *domain.Tracker, kind domain.TrackerEventKind, observation domain.TrackerEventObservation, polledAt time.Time) (bool, *domain.Notification, error) {
+	now := time.Now()
+	latestEnded, err := s.repo.GetLatestEnded(ctx, tracker.Slug, kind)
+	if err != nil && !errors.Is(err, domain.ErrNotFound) {
+		return false, nil, err
+	}
+	if latestEnded != nil && polledAt.Before(latestEnded.EndsAt) {
+		slog.Debug("ignoring stale tracker event observation", "tracker_slug", tracker.Slug, "kind", kind, "polled_at", polledAt, "latest_ended_at", latestEnded.EndsAt)
+		return false, nil, nil
+	}
+
+	active, err := s.repo.GetActive(ctx, tracker.Slug, kind)
+	if err != nil && !errors.Is(err, domain.ErrNotFound) {
+		return false, nil, err
+	}
+	kindName := strings.ReplaceAll(string(kind), "_", " ")
+
+	if observation.State == domain.NoneObserved {
+		if active == nil {
+			return false, nil, nil
+		}
+		return false, &domain.Notification{
+			TrackerSlug:    &tracker.Slug,
+			Type:           domain.InfoNotif,
+			Title:          fmt.Sprintf("Event no longer detected on %s", tracker.Name),
+			Message:        fmt.Sprintf("The %s event is saved as running until %s, but the tracker no longer shows it", kindName, active.EndsAt.UTC().Format(time.DateTime)),
+			DuplicationKey: new(fmt.Sprintf("tracker_event:%d:not_detected", active.ID)),
+		}, nil
+	}
+
+	endsAt := *observation.EndsAt
+	if !endsAt.After(now) {
+		slog.Debug("ignoring tracker event observation that has already ended", "tracker_slug", tracker.Slug, "kind", kind, "ends_at", endsAt)
+		return false, nil, nil
+	}
+
+	if active != nil && !endsAt.After(active.EndsAt) {
+		if endsAt.Equal(active.EndsAt) {
+			return false, nil, nil
+		}
+		return false, &domain.Notification{
+			TrackerSlug:    &tracker.Slug,
+			Type:           domain.InfoNotif,
+			Title:          fmt.Sprintf("Event ends earlier on %s", tracker.Name),
+			Message:        fmt.Sprintf("The tracker shows %s ending at %s, saved end is %s", kindName, endsAt.UTC().Format(time.DateTime), active.EndsAt.UTC().Format(time.DateTime)),
+			DuplicationKey: new(fmt.Sprintf("tracker_event:%d:earlier_end", active.ID)),
+		}, nil
+	}
+
+	merged := &domain.TrackerEvent{
+		TrackerSlug: tracker.Slug,
+		Kind:        kind,
+		StartsAt:    polledAt.UTC().Truncate(time.Second),
+		EndsAt:      endsAt,
+	}
+	if active != nil {
+		merged.StartsAt = active.StartsAt
+	}
+	mergeable, err := s.repo.ListMergeable(ctx, tracker.Slug, kind, merged.StartsAt, merged.EndsAt)
+	if err != nil {
+		return false, nil, err
+	}
+	for _, e := range mergeable {
+		if e.StartsAt.Before(merged.StartsAt) {
+			merged.StartsAt = e.StartsAt
+		}
+		if e.EndsAt.After(merged.EndsAt) {
+			merged.EndsAt = e.EndsAt
+		}
+	}
+	merged.State = merged.StateAt(now)
+	if err := merged.Validate(); err != nil {
+		return false, nil, err
+	}
+
+	if len(mergeable) == 0 {
+		return true, nil, s.repo.Create(ctx, merged)
+	}
+
+	kept := mergeable[0]
+	for _, e := range mergeable[1:] {
+		if err := s.repo.Delete(ctx, e.ID); err != nil {
+			return false, nil, err
+		}
+	}
+	merged.ID = kept.ID
+	if err := s.repo.Update(ctx, merged); err != nil {
+		return false, nil, err
+	}
+	if merged.State != kept.State {
+		changed, err := s.repo.UpdateState(ctx, kept.ID, kept.State, merged.State)
+		if err != nil {
+			return false, nil, err
+		}
+		if !changed {
+			return false, nil, fmt.Errorf("event %d changed state during the update, retry: %w", kept.ID, domain.ErrConflict)
+		}
+	}
+	return true, nil, nil
 }
 
 func (s *TrackerEventService) afterStateChange(ctx context.Context, event *domain.TrackerEvent, from domain.TrackerEventState, react bool) {

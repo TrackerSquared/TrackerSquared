@@ -14,6 +14,7 @@ type IngestionService struct {
 	dataPointservice *DataPointService
 	evaluatorService *EvaluatorService
 	groupService     *GroupService
+	eventService     *TrackerEventService
 	customService    *CustomMetricService
 	targetService    *TargetService
 	notifier         domain.Notifier
@@ -28,6 +29,7 @@ func NewIngestionService(
 	dataPointservice *DataPointService,
 	evaluatorService *EvaluatorService,
 	groupService *GroupService,
+	eventService *TrackerEventService,
 	customService *CustomMetricService,
 	targetService *TargetService,
 	notifier domain.Notifier,
@@ -40,6 +42,7 @@ func NewIngestionService(
 		dataPointservice: dataPointservice,
 		evaluatorService: evaluatorService,
 		groupService:     groupService,
+		eventService:     eventService,
 		customService:    customService,
 		targetService:    targetService,
 		notifier:         notifier,
@@ -57,6 +60,10 @@ func (s *IngestionService) IngestData(ctx context.Context, data *domain.TrackerD
 	if data.PolledAt.IsZero() {
 		data.PolledAt = time.Now().UTC()
 		slog.Warn("ingested data point without stamp", "tracker_slug", tracker.Slug, "source", data.DataSource)
+	}
+
+	if err := data.ValidateTrackerEvents(); err != nil {
+		return err
 	}
 
 	sources, err := s.sourcesRepo.ListByTracker(ctx, tracker.Slug)
@@ -79,6 +86,7 @@ func (s *IngestionService) IngestData(ctx context.Context, data *domain.TrackerD
 		return err
 	}
 	notifications := []*domain.Notification{}
+	eventsChanged := false
 	err = s.transactor.WithinTx(ctx, func(ctx context.Context) error {
 		dp.TrackerSlug = tracker.Slug
 		err = s.dataPointservice.addDataPoint(ctx, dp)
@@ -134,6 +142,17 @@ func (s *IngestionService) IngestData(ctx context.Context, data *domain.TrackerD
 				notifications = append(notifications, notif)
 			}
 		}
+		for kind, observation := range data.TrackerEvents {
+			changed, notif, err := s.eventService.ApplyObservation(ctx, tracker, kind, observation, data.PolledAt)
+			if err != nil {
+				notifications = append(notifications, s.getErrNotification(tracker, data.DataSource, "failed to apply tracker event"))
+				return err
+			}
+			if notif != nil {
+				notifications = append(notifications, notif)
+			}
+			eventsChanged = eventsChanged || changed
+		}
 		return nil
 	})
 	for _, notif := range notifications {
@@ -159,6 +178,9 @@ func (s *IngestionService) IngestData(ctx context.Context, data *domain.TrackerD
 	}
 
 	s.events.Broadcast(domain.NewDataEvent(dp.TrackerSlug))
+	if eventsChanged {
+		s.events.Broadcast(domain.NewTrackerEventEvent(dp.TrackerSlug))
+	}
 	return nil
 }
 

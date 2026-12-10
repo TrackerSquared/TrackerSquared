@@ -62,6 +62,40 @@ func (e *TrackerEvent) Validate() error {
 	return nil
 }
 
+type TrackerEventObservationState string
+
+const (
+	NoneObserved   TrackerEventObservationState = "none"
+	ActiveObserved TrackerEventObservationState = "active"
+)
+
+type TrackerEventObservation struct {
+	State  TrackerEventObservationState `json:"state"`
+	EndsAt *time.Time                   `json:"ends_at"`
+}
+
+func (o *TrackerEventObservation) Validate(polledAt time.Time) error {
+	switch o.State {
+	case NoneObserved:
+		if o.EndsAt != nil {
+			return fmt.Errorf("ends_at must not be set when state is %q: %w", o.State, ErrBadRequest)
+		}
+	case ActiveObserved:
+		if o.EndsAt == nil || o.EndsAt.IsZero() {
+			return fmt.Errorf("ends_at is required when state is %q: %w", o.State, ErrBadRequest)
+		}
+		if o.EndsAt.Nanosecond() != 0 {
+			return fmt.Errorf("ends_at must be whole seconds: %w", ErrBadRequest)
+		}
+		if !o.EndsAt.After(polledAt) {
+			return fmt.Errorf("ends_at must be after polled_at: %w", ErrBadRequest)
+		}
+	default:
+		return fmt.Errorf("unknown observation state %q: %w", o.State, ErrBadRequest)
+	}
+	return nil
+}
+
 func (e *TrackerEvent) StateAt(now time.Time) TrackerEventState {
 	if !now.Before(e.EndsAt) {
 		return EndedEventState
@@ -79,6 +113,7 @@ type TrackerEventsRepository interface {
 	ListByState(ctx context.Context, state TrackerEventState) ([]*TrackerEvent, error)
 	ListMergeable(ctx context.Context, trackerSlug string, kind TrackerEventKind, from time.Time, to time.Time) ([]*TrackerEvent, error)
 	GetActive(ctx context.Context, trackerSlug string, kind TrackerEventKind) (*TrackerEvent, error)
+	GetLatestEnded(ctx context.Context, trackerSlug string, kind TrackerEventKind) (*TrackerEvent, error)
 	ListDueToStart(ctx context.Context, now time.Time) ([]*TrackerEvent, error)
 	ListDueToEnd(ctx context.Context, now time.Time) ([]*TrackerEvent, error)
 	Create(ctx context.Context, event *TrackerEvent) error

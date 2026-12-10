@@ -8,21 +8,22 @@ import (
 )
 
 type TrackerData struct {
-	DataSource    DataSource      `json:"source"`
-	PolledAt      time.Time       `json:"polled_at"`
-	Upload        *units.ByteSize `json:"upload"`
-	Download      *units.ByteSize `json:"download"`
-	BonusPoints   *float64        `json:"bonus_points"`
-	Seeding       *int            `json:"seeding"`
-	Seedsize      *units.Seedsize `json:"seedsize"`
-	Uploads       *int            `json:"uploads"`
-	Snatched      *int            `json:"snatched"`
-	Tokens        *int            `json:"tokens"`
-	RequiredRatio *float64        `json:"required_ratio"`
-	AvgSeedtime   *units.Duration `json:"average_seedtime"`
-	UserGroup     *string         `json:"user_group"`
-	JoinDate      *time.Time      `json:"join_date"`
-	CustomMetrics map[string]any  `json:"custom_metrics"`
+	DataSource    DataSource                                   `json:"source"`
+	PolledAt      time.Time                                    `json:"polled_at"`
+	Upload        *units.ByteSize                              `json:"upload"`
+	Download      *units.ByteSize                              `json:"download"`
+	BonusPoints   *float64                                     `json:"bonus_points"`
+	Seeding       *int                                         `json:"seeding"`
+	Seedsize      *units.Seedsize                              `json:"seedsize"`
+	Uploads       *int                                         `json:"uploads"`
+	Snatched      *int                                         `json:"snatched"`
+	Tokens        *int                                         `json:"tokens"`
+	RequiredRatio *float64                                     `json:"required_ratio"`
+	AvgSeedtime   *units.Duration                              `json:"average_seedtime"`
+	UserGroup     *string                                      `json:"user_group"`
+	JoinDate      *time.Time                                   `json:"join_date"`
+	CustomMetrics map[string]any                               `json:"custom_metrics"`
+	TrackerEvents map[TrackerEventKind]TrackerEventObservation `json:"tracker_events"`
 }
 
 func (d *TrackerData) String() string {
@@ -92,6 +93,24 @@ func (d *TrackerData) Merge(data TrackerData) {
 		}
 		d.CustomMetrics[k] = v
 	}
+	for k, v := range data.TrackerEvents {
+		if d.TrackerEvents == nil {
+			d.TrackerEvents = map[TrackerEventKind]TrackerEventObservation{}
+		}
+		d.TrackerEvents[k] = v
+	}
+}
+
+func (d *TrackerData) ValidateTrackerEvents() error {
+	for kind, observation := range d.TrackerEvents {
+		if !kind.Validate() {
+			return fmt.Errorf("unknown event kind %q: %w", kind, ErrBadRequest)
+		}
+		if err := observation.Validate(d.PolledAt); err != nil {
+			return fmt.Errorf("%s: %w", kind, err)
+		}
+	}
+	return nil
 }
 
 func (d *TrackerData) IsEmpty() bool {
@@ -99,7 +118,7 @@ func (d *TrackerData) IsEmpty() bool {
 		d.Seeding == nil && d.Seedsize == nil && d.Uploads == nil &&
 		d.Snatched == nil && d.Tokens == nil && d.RequiredRatio == nil &&
 		d.AvgSeedtime == nil && d.UserGroup == nil && d.JoinDate == nil &&
-		len(d.CustomMetrics) == 0
+		len(d.CustomMetrics) == 0 && len(d.TrackerEvents) == 0
 }
 
 func (d *TrackerData) KeepFields(fields ...string) {

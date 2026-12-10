@@ -116,6 +116,18 @@ func (r *TrackerEventRepository) GetActive(ctx context.Context, trackerSlug stri
 	return r.queryOne(ctx, query, trackerSlug, kind, domain.ActiveEventState)
 }
 
+func (r *TrackerEventRepository) GetLatestEnded(ctx context.Context, trackerSlug string, kind domain.TrackerEventKind) (*domain.TrackerEvent, error) {
+	query := fmt.Sprintf(`
+	SELECT %v
+	FROM tracker_events
+	WHERE tracker_slug = ? AND kind = ? AND state = ?
+	ORDER BY ends_at DESC
+	LIMIT 1
+	`, allTrackerEventFields)
+
+	return r.queryOne(ctx, query, trackerSlug, kind, domain.EndedEventState)
+}
+
 func (r *TrackerEventRepository) List(ctx context.Context, from *time.Time, to *time.Time) ([]*domain.TrackerEvent, error) {
 	query := fmt.Sprintf(`
 		SELECT %v

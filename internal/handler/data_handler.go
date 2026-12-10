@@ -285,6 +285,10 @@ func (h *DataHandler) ingestDataPoint(w http.ResponseWriter, r *http.Request) {
 				http.Error(w, "unknown metric", http.StatusBadRequest)
 				return
 			}
+			if errors.Is(err, domain.ErrBadRequest) {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
 			serverError(w, r, "could not ingest datapoint", err)
 			return
 		}
