@@ -21,6 +21,7 @@ import { SectionCard } from "../../ui/SectionCard";
 import { StatCard } from "../../ui/StatCard";
 import { Button } from "../../ui/Button";
 import { ErrorBanner } from "../../ui/ErrorBanner";
+import { FreeleechCalendar } from "./FreeleechCalendar";
 import { freeleechTotals, periodWindow, trackerFrequency, type FreeleechPeriod, type TrackerFrequency } from "./freeleechFrequency";
 
 const PERIODS: readonly RangePillOption<FreeleechPeriod>[] = [
@@ -172,6 +173,13 @@ export function FreeleechTab({ trackersWithStats }: FreeleechTabProps) {
                     title="Trackers whose current group gives freeleech"
                 />
             </div>
+
+            <FreeleechCalendar
+                events={events}
+                trackers={trackers}
+                now={now}
+                onOpenTracker={(trackerSlug) => setDrawer({ open: true, trackerSlug })}
+            />
 
             <SectionCard
                 className="overflow-hidden"
