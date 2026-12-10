@@ -123,3 +123,14 @@ export function freeleechBands(events: readonly TrackerEvent[], minMs: number, m
         .filter((b) => b.start < b.end)
         .sort((a, b) => a.start - b.start);
 }
+
+/** Each tracker's running events, by its slug, soonest to end first. Trackers with none are left out. */
+export function runningByTracker(events: readonly TrackerEvent[]): Map<string, TrackerEvent[]> {
+    const running = new Map<string, TrackerEvent[]>();
+    for (const e of events) {
+        if (e.state !== "active") continue;
+        running.set(e.tracker_slug, [...(running.get(e.tracker_slug) ?? []), e]);
+    }
+    for (const list of running.values()) list.sort((a, b) => a.ends_at.getTime() - b.ends_at.getTime());
+    return running;
+}

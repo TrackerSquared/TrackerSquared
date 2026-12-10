@@ -19,6 +19,9 @@ import { PriorityList } from "./PriorityList";
 import type { WidgetOptionsEditorProps, WidgetProps } from "./types";
 import { Card } from "../ui/Card";
 import { Skeleton } from "../ui/Skeleton";
+import type { TrackerEvent } from "../../types/trackerEvents";
+import { NO_RUNNING_EVENTS, useRunningFreeleech } from "../../hooks/useRunningFreeleech";
+import { FreeleechBadge, FreeleechMark } from "../../ui/tracker-events/FreeleechMark";
 
 // Full class names so Tailwind can find them.
 const HEALTH_DOT: Record<TrackerHealth, string> = {
@@ -84,7 +87,7 @@ const STRIP_ICON_SHARE = 0.42;
 
 // A tracker as one square cell of the strip: just its icon. Only problems
 // get a dot, and paused trackers are dimmed, to keep it quiet.
-function StripCell({ entry: { tracker, label, health }, cellPx }: { entry: Entry; cellPx: number }) {
+function StripCell({ entry: { tracker, label, health }, cellPx, running }: { entry: Entry; cellPx: number; running: TrackerEvent[] }) {
   const icon = Math.round(cellPx * STRIP_ICON_SHARE);
   const problem = health === "stale" || health === "error" ? health : null;
   return (
@@ -104,6 +107,7 @@ function StripCell({ entry: { tracker, label, health }, cellPx }: { entry: Entry
             aria-hidden
           />
         )}
+        <FreeleechBadge running={running} ringClass="ring-surface group-hover:ring-muted" />
       </span>
     </Link>
   );
@@ -112,7 +116,7 @@ function StripCell({ entry: { tracker, label, health }, cellPx }: { entry: Entry
 // Short tiles: a single tile cut into square cells, one per tracker, only as
 // long as the trackers it shows (see stripLayout). It measures the widget's
 // space to know how many fit.
-function TrackerStrip({ entries }: { entries: Entry[] }) {
+function TrackerStrip({ entries, running }: { entries: Entry[]; running: Map<string, TrackerEvent[]> }) {
   const { ref, size } = useElementSize<HTMLDivElement>();
   const strip = size && stripLayout(size.width, size.height, entries.length);
   return (
@@ -124,7 +128,12 @@ function TrackerStrip({ entries }: { entries: Entry[] }) {
           className="flex w-fit overflow-hidden divide-x divide-line-subtle"
         >
           {entries.slice(0, strip.shown).map((entry) => (
-            <StripCell key={entry.tracker.slug} entry={entry} cellPx={strip.cellPx} />
+            <StripCell
+              key={entry.tracker.slug}
+              entry={entry}
+              cellPx={strip.cellPx}
+              running={running.get(entry.tracker.slug) ?? NO_RUNNING_EVENTS}
+            />
           ))}
         </Card>
       )}
@@ -147,16 +156,25 @@ export function TrackerRail({ trackersWithStats, loading, range, size, options }
   const entries = useMemo(() => toEntries(trackersWithStats, options), [trackersWithStats, options]);
   const slider = useSlider();
   const shape = railShape(size);
+  const running = useRunningFreeleech();
 
   if (loading) return <TrackerRailSkeleton size={size} />;
-  if (shape === "strip") return <TrackerStrip entries={entries} />;
+  if (shape === "strip") return <TrackerStrip entries={entries} running={running} />;
 
   const grid = railGrid(size, entries.length);
   const detail = cardDetail(grid.cardPx);
   const slides = entries.length > grid.perPage;
   // Buffer as the summary shows it: with converted bonus when that's on.
   const bufferMetric = settings.combineBonusAndBuffer ? "effectiveBuffer" : "buffer";
-  const card = (entry: Entry) => <TrackerCard entry={entry} detail={detail} range={range} bufferMetric={bufferMetric} />;
+  const card = (entry: Entry) => (
+    <TrackerCard
+      entry={entry}
+      detail={detail}
+      range={range}
+      bufferMetric={bufferMetric}
+      running={running.get(entry.tracker.slug) ?? NO_RUNNING_EVENTS}
+    />
+  );
 
   return (
     <DashboardTile
@@ -265,11 +283,13 @@ function TrackerCard({
   detail,
   range,
   bufferMetric,
+  running,
 }: {
   entry: Entry;
   detail: CardDetail;
   range: WidgetProps["range"];
   bufferMetric: "buffer" | "effectiveBuffer";
+  running: TrackerEvent[];
 }) {
   const { settings } = useSettings();
   const lastData = newestSync(sources);
@@ -286,7 +306,10 @@ function TrackerCard({
     >
       <AvatarWithDot tracker={tracker} health={health} />
       <div className="min-w-0 flex-1 text-2xs leading-4">
-        <div className="text-xs font-semibold text-fg truncate">{label}</div>
+        <div className="flex items-center gap-1 min-w-0">
+          <span className="text-xs font-semibold text-fg truncate">{label}</span>
+          <FreeleechMark tracker={tracker} running={running} className="w-3 h-3" />
+        </div>
         {detail === "status" && (
           <div className="truncate">
             <span className={healthClass}>{healthText(health)}</span>

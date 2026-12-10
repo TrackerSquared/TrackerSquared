@@ -3,6 +3,7 @@ import { COLUMNS, type ColumnKey } from "./columns";
 import { buildTrackerSortOption, parseTrackerSortOption, type TableSortField, type TableSortOption } from "./sort";
 import type { TrackersView } from "./metricValues";
 import { TrackersTableRow } from "./TrackersTableRow";
+import { NO_RUNNING_EVENTS, useRunningFreeleech } from "../../hooks/useRunningFreeleech";
 import { Button } from "../ui/Button";
 import { ChevronDownIcon, ChevronUpIcon, PlusIcon, SearchIcon } from "../ui/icons";
 import { Card } from "../ui/Card";
@@ -54,6 +55,7 @@ export function TrackersTable({
   totalTrackersCount,
   isLoading = false,
 }: TrackersTableProps) {
+  const running = useRunningFreeleech();
   const isAllSelected =
     trackersWithStats.length > 0 &&
     trackersWithStats.every(({ tracker }) => selectedIds.has(tracker.slug));
@@ -216,6 +218,7 @@ export function TrackersTable({
                 tracker={tracker}
                 stats={stats}
                 sources={sources}
+                running={running.get(tracker.slug) ?? NO_RUNNING_EVENTS}
                 visibleColumns={visibleColumns}
                 view={view}
                 isSelected={selectedIds.has(tracker.slug)}

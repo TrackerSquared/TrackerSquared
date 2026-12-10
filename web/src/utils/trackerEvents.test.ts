@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import type { TrackerEvent } from "../types/trackerEvents.ts";
-import { findOverlapping, freeleechBands, groupTrackerEvents, mergedRange, snapTime, timelineTicks, timelineWindow, timesProblem } from "./trackerEvents.ts";
+import { findOverlapping, freeleechBands, groupTrackerEvents, mergedRange, runningByTracker, snapTime, timelineTicks, timelineWindow, timesProblem } from "./trackerEvents.ts";
 
 const at = (s: string) => new Date(`2026-12-${s}:00Z`);
 
@@ -191,5 +191,26 @@ describe("freeleechBands", () => {
             max,
         );
         assert.deepEqual(bands.map((b) => b.start), [at("06T00:00").getTime(), at("10T00:00").getTime()]);
+    });
+});
+
+describe("runningByTracker", () => {
+    it("groups running events by tracker, soonest to end first", () => {
+        const running = runningByTracker([
+            event(1, { tracker_slug: "a", ends_at: at("14T00:00") }),
+            event(2, { tracker_slug: "a", kind: "personal_freeleech", ends_at: at("12T00:00") }),
+            event(3, { tracker_slug: "b" }),
+        ]);
+        assert.deepEqual(running.get("a")?.map((e) => e.id), [2, 1]);
+        assert.deepEqual(running.get("b")?.map((e) => e.id), [3]);
+    });
+
+    it("leaves out upcoming and ended events, and trackers with nothing running", () => {
+        const running = runningByTracker([
+            event(1, { tracker_slug: "a", state: "scheduled" }),
+            event(2, { tracker_slug: "a", state: "ended" }),
+            event(3, { tracker_slug: "b", state: "ended" }),
+        ]);
+        assert.equal(running.size, 0);
     });
 });

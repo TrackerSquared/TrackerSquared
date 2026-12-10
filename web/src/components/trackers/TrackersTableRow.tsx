@@ -27,6 +27,8 @@ import { trackerHealth } from "../../utils/sources";
 import { trackerPath } from "../../utils/trackers";
 import { CheckIcon, ExternalLinkIcon, SyncIcon, XIcon } from "../ui/icons";
 import { TrackersRowMenu } from "./TrackersRowMenu";
+import type { TrackerEvent } from "../../types/trackerEvents";
+import { FreeleechMark } from "../../ui/tracker-events/FreeleechMark";
 
 // Clicks inside these are the control's, not the row's. The checkbox and
 // actions cells count whole, so a near miss doesn't open the tracker.
@@ -92,6 +94,8 @@ interface TrackersTableRowProps {
   tracker: Tracker;
   stats: TrackerStats | null;
   sources: Source[];
+  // The tracker's running freeleech events: the same array until they change.
+  running: TrackerEvent[];
   visibleColumns: Set<ColumnKey>;
   view: TrackersView;
   isSelected: boolean;
@@ -109,6 +113,7 @@ export const TrackersTableRow = memo(function TrackersTableRow({
   tracker,
   stats,
   sources,
+  running,
   visibleColumns,
   view,
   isSelected,
@@ -182,6 +187,7 @@ export const TrackersTableRow = memo(function TrackersTableRow({
                 {tracker.definition.abbr}
               </span>
             )}
+            <FreeleechMark tracker={tracker} running={running} />
             {tracker.url && (
               <a
                 href={tracker.url}

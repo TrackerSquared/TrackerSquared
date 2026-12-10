@@ -23,3 +23,8 @@ export function findTrackerBySlug<T extends Pick<Tracker, "slug">>(
     if (!trackers || !slug) return undefined;
     return trackers.find((t) => t.slug === slug);
 }
+
+// Whether the tracker's current group gives freeleech, as a permanent perk.
+export function hasFreeleechPerk(tracker: Pick<Tracker, "active_unlocks">): boolean {
+    return tracker.active_unlocks.includes("freeleech");
+}

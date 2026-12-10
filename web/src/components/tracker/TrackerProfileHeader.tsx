@@ -11,6 +11,7 @@ import { Skeleton } from "../ui/Skeleton";
 import { TrackerWarningButton } from "./TrackerWarningButton";
 import { ExternalLinkIcon } from "../ui/icons";
 import { FreeleechIcon } from "./ProgressionIcons";
+import { hasFreeleechPerk } from "../../utils/trackers";
 
 // Full class names so Tailwind can find them. Stale and error use the warning
 // colours from PROBLEM_ACCENT so they match the warning icon.
@@ -110,6 +111,17 @@ export function TrackerProfileHeader({ tracker, sources, onManageSources, onOpen
                     <span className="font-semibold text-fg-secondary" title={`Since ${formatDate(group.timestamp)}`}>
                       {group.to_group}
                     </span>
+                    {/* The perk comes with the group, so it sits beside it. */}
+                    {hasFreeleechPerk(tracker) && (
+                      <span
+                        role="img"
+                        aria-label={`Freeleech perk from ${group.to_group}`}
+                        title={`Freeleech perk from ${group.to_group}`}
+                        className="inline-flex text-fg-subtle -ml-0.5"
+                      >
+                        <FreeleechIcon className="w-3.5 h-3.5" strokeWidth={2} aria-hidden />
+                      </span>
+                    )}
                   </>
                 )}
                 {tracker.join_date && (

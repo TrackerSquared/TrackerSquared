@@ -139,6 +139,9 @@ export interface Tracker {
     last_sync: Date;
     last_group_event?: GroupEvent | null;
     definition?: Definition;
+    // The unlock types the current group gives, counting lower groups on its
+    // track, e.g. "freeleech". Worked out by the server.
+    active_unlocks: string[];
 }
 
 export type TrackerDTO = ToDTO<Tracker>
