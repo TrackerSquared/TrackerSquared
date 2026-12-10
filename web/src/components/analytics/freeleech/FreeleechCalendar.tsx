@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "motion/react";
 import type { Tracker } from "../../../types/tracker";
@@ -66,11 +66,13 @@ const WEEKDAY_NAMES = Array.from({ length: 7 }, (_, i) => new Date(2026, 0, 5 + 
 const longDay = (date: Date) => date.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 const monthName = (year: number, month: number) => new Date(year, month, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
 
-// The card opened by clicking a day: which day, and where it was clicked.
+// The card opened by clicking a day: which day, where it was clicked, and
+// what was clicked, to give focus back to when the card closes.
 interface DayCard {
   key: string;
   date: Date;
   rect: DOMRect;
+  trigger: HTMLElement;
 }
 
 const CARD_WIDTH = 340;
@@ -119,14 +121,18 @@ export function FreeleechCalendar({ events, trackers, now, onOpenTracker }: Free
   }, [events, monthYear, month]);
 
   // The card closes on a click elsewhere, Escape, scrolling or resizing.
-  const isOpen = card !== null;
   useEffect(() => {
-    if (!isOpen) return;
+    if (!card) return;
     const close = () => setCard(null);
     const onPointerDown = (e: PointerEvent) => {
       if (!(e.target as Element).closest("[data-day-card], [data-day-trigger]")) close();
     };
-    const onKeyDown = (e: KeyboardEvent) => e.key === "Escape" && close();
+    // Escape hands focus back to the day, for keyboard use.
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      card.trigger.focus();
+      close();
+    };
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
     window.addEventListener("scroll", close, true);
@@ -137,12 +143,12 @@ export function FreeleechCalendar({ events, trackers, now, onOpenTracker }: Free
       window.removeEventListener("scroll", close, true);
       window.removeEventListener("resize", close);
     };
-  }, [isOpen]);
+  }, [card]);
 
   // Clicking the open day again closes its card.
-  const toggleDay = (date: Date, el: Element) => {
+  const toggleDay = (date: Date, el: HTMLElement) => {
     const key = dayKey(date);
-    setCard((c) => (c?.key === key ? null : { key, date, rect: el.getBoundingClientRect() }));
+    setCard((c) => (c?.key === key ? null : { key, date, rect: el.getBoundingClientRect(), trigger: el }));
   };
 
   const goToYear = (y: number) => {
@@ -229,6 +235,7 @@ export function FreeleechCalendar({ events, trackers, now, onOpenTracker }: Free
             trackerMap={trackerMap}
             labelOf={labelOf}
             onOpenTracker={(slug) => {
+              card.trigger.focus();
               setCard(null);
               onOpenTracker(slug);
             }}
@@ -296,7 +303,7 @@ function YearGrid({
   today: string;
   openKey: string | null;
   labelOf: (slug: string) => string;
-  onToggle: (date: Date, el: Element) => void;
+  onToggle: (date: Date, el: HTMLElement) => void;
 }) {
   const weeks = useMemo(() => yearWeeks(year), [year]);
   // A month's name over the week holding its 1st.
@@ -364,7 +371,7 @@ function DayRow({
   today: string;
   openKey: string | null;
   labelOf: (slug: string) => string;
-  onToggle: (date: Date, el: Element) => void;
+  onToggle: (date: Date, el: HTMLElement) => void;
 }) {
   return (
     <>
@@ -404,7 +411,7 @@ interface MonthProps {
   labelOf: (slug: string) => string;
   today: string;
   openKey: string | null;
-  onToggle: (date: Date, el: Element) => void;
+  onToggle: (date: Date, el: HTMLElement) => void;
   onOpenTracker: (trackerSlug: string) => void;
 }
 
@@ -535,12 +542,34 @@ function DayCardPanel({
   onOpenTracker: (trackerSlug: string) => void;
 }) {
   const { rect } = card;
+  const panelRef = useRef<HTMLDivElement>(null);
+  // The card is drawn at the end of the page, out of the Tab order, so focus
+  // moves into it as it opens and stays inside until it closes.
+  useEffect(() => {
+    panelRef.current?.querySelector<HTMLElement>("button")?.focus();
+  }, []);
+  const trapTab = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "Tab") return;
+    const buttons = [...(panelRef.current?.querySelectorAll<HTMLElement>("button") ?? [])];
+    if (buttons.length === 0) return;
+    const first = buttons[0];
+    const last = buttons[buttons.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
   const left = Math.max(8, Math.min(rect.left + rect.width / 2 - CARD_WIDTH / 2, window.innerWidth - CARD_WIDTH - 8));
   const below = rect.bottom + 260 < window.innerHeight;
   return (
     <div
+      ref={panelRef}
       data-day-card
       role="dialog"
+      onKeyDown={trapTab}
       aria-label={longDay(card.date)}
       className="fixed z-50 rounded-xl border border-line bg-raised shadow-lg p-3 space-y-2"
       style={{
