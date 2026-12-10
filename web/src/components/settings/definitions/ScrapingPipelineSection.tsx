@@ -1,14 +1,21 @@
+import { useState, type ReactNode } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { CHIP_CLASS, NEUTRAL_CHIP_COLORS } from "../../ui/chipStyles";
 import {
     type StepFormState,
     type CustomMetricFormItem,
+    type ResponseFieldKey,
     RESPONSE_FIELDS,
 } from "./definitionTypes";
 import type { FieldExtractor } from "../../../types/tracker";
 import { CustomSelect } from "../../common/CustomSelect";
 import { Button, IconButton } from "../../ui/Button";
-import { PlusIcon, TrashIcon } from "../../ui/icons";
+import { ChevronRightIcon, PlusIcon, TrashIcon } from "../../ui/icons";
 import { inputClass } from "../../ui/formStyles";
+import { Switch } from "../../common/Switch";
+import { TRACKER_EVENT_KINDS, type TrackerEventFormItem, type TrackerEventsForm } from "../../../utils/definitions";
+import { TRACKER_EVENT_KIND_LABELS, type TrackerEventKind } from "../../../types/trackerEvents";
+import { timeZoneOptions } from "../../../ui/tracker-events/trackerEventsUi";
 
 const METHOD_OPTIONS = [
     { value: "GET", label: "GET" },
@@ -21,6 +28,20 @@ const CUSTOM_METRIC_TYPES = [
     { value: "bytes", label: "bytes" },
 ];
 
+const REVEAL_TRANSITION = { duration: 0.2, ease: [0.16, 1, 0.3, 1] as const };
+
+const FIELD_LABEL = "block text-2xs font-semibold text-fg-muted mb-1";
+
+// The zones the browser knows, plus "Not set", plus a saved zone the browser
+// doesn't know so it still shows rather than looking empty.
+function locationOptions(location: string) {
+    const zones = timeZoneOptions();
+    const unknown = location && !zones.some((z) => z.value === location)
+        ? [{ value: location, label: location, description: "Not known to this browser" }]
+        : [];
+    return [{ value: "", label: "Not set" }, ...unknown, ...zones];
+}
+
 interface ScrapingPipelineSectionProps {
     steps: StepFormState[];
     setSteps: React.Dispatch<React.SetStateAction<StepFormState[]>>;
@@ -29,7 +50,7 @@ interface ScrapingPipelineSectionProps {
     handleAddStep: () => void;
     handleDeleteStep: (idx: number) => void;
     updateCurrentStep: (patch: Partial<StepFormState>) => void;
-    updateStepResponseField: (fieldKey: keyof Omit<StepFormState["response"], "custom">, patch: Partial<FieldExtractor>) => void;
+    updateStepResponseField: (fieldKey: ResponseFieldKey, patch: Partial<FieldExtractor>) => void;
 }
 
 export function ScrapingPipelineSection({
@@ -68,6 +89,19 @@ export function ScrapingPipelineSection({
             response: {
                 ...currentStep.response,
                 custom: updated,
+            },
+        });
+    };
+
+    const handleUpdateTrackerEvent = (kind: TrackerEventKind, patch: Partial<TrackerEventFormItem>) => {
+        if (!currentStep) return;
+        updateCurrentStep({
+            response: {
+                ...currentStep.response,
+                tracker_events: {
+                    ...currentStep.response.tracker_events,
+                    [kind]: { ...currentStep.response.tracker_events[kind], ...patch },
+                },
             },
         });
     };
@@ -454,6 +488,13 @@ export function ScrapingPipelineSection({
                                 </div>
                             </div>
 
+                            {/* Freeleech Events: keyed by step so each step opens on its own content */}
+                            <FreeleechEventsBlock
+                                key={currentStep.id}
+                                events={currentStep.response.tracker_events}
+                                onChange={handleUpdateTrackerEvent}
+                            />
+
                             {/* Custom Metrics Extractions Builder */}
                             <div className="pt-4 border-t border-line space-y-4">
                                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -539,5 +580,145 @@ export function ScrapingPipelineSection({
                 </>
             )}
         </div>
+    );
+}
+
+interface FreeleechEventsBlockProps {
+    events: TrackerEventsForm;
+    onChange: (kind: TrackerEventKind, patch: Partial<TrackerEventFormItem>) => void;
+}
+
+// Where a step reads site and personal freeleech. Collapsed unless the step
+// already reads one. Each kind is switched on, then needs only its end time path.
+function FreeleechEventsBlock({ events, onChange }: FreeleechEventsBlockProps) {
+    const enabled = TRACKER_EVENT_KINDS.filter((kind) => events[kind].enabled);
+    const [open, setOpen] = useState(enabled.length > 0);
+
+    return (
+        <div className="pt-4 border-t border-line">
+            <button
+                type="button"
+                aria-expanded={open}
+                onClick={() => setOpen(!open)}
+                className="flex items-center gap-2 cursor-pointer text-left"
+            >
+                <ChevronRightIcon className={`w-3.5 h-3.5 text-fg-muted transition-transform ${open ? "rotate-90" : ""}`} />
+                <h5 className="text-xs font-bold text-fg uppercase tracking-wider">Freeleech Events</h5>
+                <span className={`${CHIP_CLASS} ${NEUTRAL_CHIP_COLORS}`}>
+                    {enabled.length === 0 ? "Off" : enabled.map((kind) => TRACKER_EVENT_KIND_LABELS[kind]).join(", ")}
+                </span>
+            </button>
+
+            <Reveal show={open}>
+                <div className="pt-4 space-y-3">
+                    <p className="text-xs text-fg-muted">
+                        A future end time means freeleech is running. With an active flag, false means none and the
+                        end time isn't read. Without one, an empty, zero or past end time means none.
+                    </p>
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+                        {TRACKER_EVENT_KINDS.map((kind) => {
+                            const item = events[kind];
+                            const label = TRACKER_EVENT_KIND_LABELS[kind];
+                            const needsZone = item.format.includes("MST") && !item.location;
+                            return (
+                                <div
+                                    key={kind}
+                                    className={`p-3 rounded-xl border transition-all ${
+                                        item.enabled
+                                            ? "border-accent-line bg-surface shadow-xs ring-1 ring-accent-soft"
+                                            : "border-line-strong bg-raised/70"
+                                    }`}
+                                >
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="text-xs font-semibold text-fg">{label}</span>
+                                        <Switch
+                                            size="sm"
+                                            checked={item.enabled}
+                                            onChange={(enabled) => onChange(kind, { enabled })}
+                                            aria-label={`Read ${label.toLowerCase()}`}
+                                        />
+                                    </div>
+                                    <Reveal show={item.enabled}>
+                                        <div className="pt-3 space-y-3">
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                                <div>
+                                                    <label className={FIELD_LABEL}>
+                                                        End time path <span className="text-danger-fg">*</span>
+                                                    </label>
+                                                    <input
+                                                        type="text"
+                                                        value={item.endsAtPath}
+                                                        onChange={(e) => onChange(kind, { endsAtPath: e.target.value })}
+                                                        placeholder="freeleech_until"
+                                                        className={`${inputClass("sm")} w-full font-mono`}
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label className={FIELD_LABEL}>Active flag path</label>
+                                                    <input
+                                                        type="text"
+                                                        value={item.activePath}
+                                                        onChange={(e) => onChange(kind, { activePath: e.target.value })}
+                                                        placeholder="is_freeleech"
+                                                        className={`${inputClass("sm")} w-full font-mono`}
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label className={FIELD_LABEL}>Time format</label>
+                                                    <input
+                                                        type="text"
+                                                        value={item.format}
+                                                        onChange={(e) => onChange(kind, { format: e.target.value })}
+                                                        placeholder="1/2/2006 3:04 PM MST"
+                                                        className={`${inputClass("sm")} w-full font-mono`}
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label className={FIELD_LABEL}>Time zone</label>
+                                                    <CustomSelect
+                                                        value={item.location}
+                                                        onChange={(val) => onChange(kind, { location: val })}
+                                                        options={locationOptions(item.location)}
+                                                        searchable
+                                                        searchPlaceholder="Search zones"
+                                                        className="w-full"
+                                                        aria-label={`${label} time zone`}
+                                                    />
+                                                </div>
+                                            </div>
+                                            {needsZone && (
+                                                <p className="text-2xs font-semibold text-warning-fg">
+                                                    This format reads a zone name, so pick a time zone: on its own, EST would be read as UTC.
+                                                </p>
+                                            )}
+                                        </div>
+                                    </Reveal>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            </Reveal>
+        </div>
+    );
+}
+
+// Opens and closes by height. Children carry their own top padding, so the gap
+// above them shrinks with the rest instead of jumping. Overflow is visible once
+// open so focus rings aren't clipped.
+function Reveal({ show, children }: { show: boolean; children: ReactNode }) {
+    return (
+        <AnimatePresence initial={false}>
+            {show && (
+                <motion.div
+                    initial={{ height: 0, opacity: 0, overflow: "hidden" }}
+                    animate={{ height: "auto", opacity: 1, transitionEnd: { overflow: "visible" } }}
+                    exit={{ height: 0, opacity: 0, overflow: "hidden" }}
+                    transition={REVEAL_TRANSITION}
+                >
+                    {children}
+                </motion.div>
+            )}
+        </AnimatePresence>
     );
 }

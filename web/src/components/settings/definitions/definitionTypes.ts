@@ -7,6 +7,7 @@ import type {
     BonusTier,
     CustomField,
 } from "../../../types/tracker";
+import { trackerEventsToForm, type TrackerEventsForm } from "../../../utils/definitions";
 
 export interface KeyValueItem {
     key: string;
@@ -47,8 +48,11 @@ export interface StepFormState {
         average_seedtime: FieldExtractor;
         join_date: FieldExtractor;
         custom: CustomMetricFormItem[];
+        tracker_events: TrackerEventsForm;
     };
 }
+
+export type ResponseFieldKey = keyof Omit<StepFormState["response"], "custom" | "tracker_events">;
 
 export interface UnlockFormItem {
     id: string;
@@ -119,7 +123,7 @@ export interface BonusConversionFormState {
 }
 
 export const RESPONSE_FIELDS: {
-    key: keyof Omit<StepFormState["response"], "custom">;
+    key: ResponseFieldKey;
     label: string;
     description: string;
 }[] = [
@@ -339,6 +343,7 @@ export function stepDefToFormState(step: StepDef, index: number): StepFormState 
             average_seedtime: parseField(resp.average_seedtime),
             join_date: parseField(resp.join_date),
             custom: customFields,
+            tracker_events: trackerEventsToForm(resp.tracker_events),
         },
     };
 }

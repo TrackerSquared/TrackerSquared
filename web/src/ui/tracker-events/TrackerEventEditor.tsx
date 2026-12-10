@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react"
 import { RangePills } from "../../components/common/RangePills"
-import { CustomSelect, type CustomSelectOption } from "../../components/common/CustomSelect"
+import { CustomSelect } from "../../components/common/CustomSelect"
 import { Switch } from "../../components/common/Switch"
 import { Button } from "../../components/ui/Button"
 import { Alert } from "../../components/ui/Alert"
@@ -16,28 +16,17 @@ import { storageKey } from "../../utils/viewState"
 import {
     instantToZonedWallTime,
     isValidTimeZone,
-    listTimeZones,
     localTimeZone,
     zonedWallTimeToInstant,
 } from "../../utils/timezone"
 import { findOverlapping, mergedRange, timesProblem } from "../../utils/trackerEvents"
 import { TRACKER_EVENT_KIND_LABELS, type TrackerEvent, type TrackerEventKind } from "../../types/trackerEvents"
 import { EventTimeline } from "./EventTimeline"
-import { EVENT_LENGTH_PRESETS, HOUR_MS, wholeMinuteNow, type TrackerEventEditorTarget } from "./trackerEventsUi"
+import { EVENT_LENGTH_PRESETS, HOUR_MS, timeZoneOptions, wholeMinuteNow, type TrackerEventEditorTarget } from "./trackerEventsUi"
 
 const LOCAL_ZONE = localTimeZone()
 const ZONE_KEY = storageKey("tracker_events", "time_zone")
 const parseZone = (v: unknown) => (typeof v === "string" && isValidTimeZone(v) ? v : undefined)
-
-let zoneOptions: CustomSelectOption[] | null = null
-function timeZoneOptions(): CustomSelectOption[] {
-    zoneOptions ??= listTimeZones().map((zone) => ({
-        value: zone,
-        label: zone.replaceAll("_", " "),
-        description: zone === LOCAL_ZONE ? "Your time zone" : undefined,
-    }))
-    return zoneOptions
-}
 
 const KIND_OPTIONS = (Object.keys(TRACKER_EVENT_KIND_LABELS) as TrackerEventKind[]).map((kind) => ({
     value: kind,

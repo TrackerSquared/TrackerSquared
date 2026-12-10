@@ -1,3 +1,5 @@
+import type { TrackerEventKind } from "./trackerEvents"
+
 export type QueryRange = "" | "1h" | "6h" | "1d" | "24h" | "1w" | "7d" | "1m" | "1M" | "30d" | "all"
 export type Resolution = "" | "auto" | QueryRange
 export type Platform = string
@@ -175,6 +177,22 @@ export interface FieldExtractor {
     path: string | string[];
 }
 
+// A time in the response. Without a format the server accepts RFC3339,
+// "2006-01-02 15:04:05", a bare date or a Unix timestamp. format is a Go time
+// layout, and location the IANA zone a time without an offset is read in.
+export interface TimeExtractor extends FieldExtractor {
+    format?: string;
+    location?: string;
+}
+
+// Where a step reads one kind of tracker event. With an active flag, false
+// means none and the end time isn't read; without one, a null or past end
+// time means none.
+export interface TrackerEventExtractor {
+    active?: FieldExtractor;
+    ends_at: TimeExtractor;
+}
+
 export interface RequestDef {
     path: string;
     method?: string;
@@ -198,6 +216,7 @@ export interface ResponseDef {
     average_seedtime?: FieldExtractor | null;
     join_date?: FieldExtractor | null;
     custom?: CustomField[];
+    tracker_events?: Partial<Record<TrackerEventKind, TrackerEventExtractor>>;
 }
 
 export interface StepDef {

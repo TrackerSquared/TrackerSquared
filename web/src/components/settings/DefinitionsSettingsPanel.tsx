@@ -30,6 +30,7 @@ import type {
 
 import {
     type StepFormState,
+    type ResponseFieldKey,
     type UserGroupFormState,
     type MilestoneFormState,
     type BonusConversionFormState,
@@ -43,6 +44,7 @@ import {
     formStateToBonusConversion,
     formStateToCustomMetrics,
 } from "./definitions/definitionTypes";
+import { formToTrackerEvents, trackerEventsToForm } from "../../utils/definitions";
 import { GeneralInfoSection } from "./definitions/GeneralInfoSection";
 import { MetricsSection } from "./definitions/MetricsSection";
 import { ScrapingPipelineSection } from "./definitions/ScrapingPipelineSection";
@@ -278,6 +280,7 @@ export function DefinitionsSettingsPanel() {
                     average_seedtime: { path: "" },
                     join_date: { path: "" },
                     custom: [],
+                    tracker_events: trackerEventsToForm(undefined),
                 },
             },
         ]);
@@ -408,7 +411,7 @@ export function DefinitionsSettingsPanel() {
     };
 
     const updateStepResponseField = (
-        fieldKey: keyof Omit<StepFormState["response"], "custom">,
+        fieldKey: ResponseFieldKey,
         patch: Partial<FieldExtractor>
     ) => {
         if (!currentStep) return;
@@ -449,6 +452,7 @@ export function DefinitionsSettingsPanel() {
                 average_seedtime: { path: "" },
                 join_date: { path: "" },
                 custom: [],
+                tracker_events: trackerEventsToForm(undefined),
             },
         };
         setSteps([...steps, newStep]);
@@ -555,6 +559,8 @@ export function DefinitionsSettingsPanel() {
                     if (stepCustomFields.length > 0) {
                         respObj.custom = stepCustomFields;
                     }
+                    const trackerEvents = formToTrackerEvents(s.response.tracker_events, s.name.trim() || `step_${idx + 1}`);
+                    if (trackerEvents) respObj.tracker_events = trackerEvents;
 
                     return {
                         name: s.name.trim() || `step_${idx + 1}`,

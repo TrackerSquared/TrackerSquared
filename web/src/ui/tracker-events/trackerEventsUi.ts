@@ -1,5 +1,7 @@
 import { formatRelativeTime, twoUnitAge } from "../../utils/format"
 import type { TrackerEvent, TrackerEventKind } from "../../types/trackerEvents"
+import type { CustomSelectOption } from "../../components/common/CustomSelect"
+import { listTimeZones, localTimeZone } from "../../utils/timezone"
 
 // What the editor is for: a new event, optionally with its kind and times
 // filled in (by quick add), or an existing one. An edit with `extending` comes
@@ -57,4 +59,16 @@ export function eventTiming(event: TrackerEvent, now: number): string {
 // The same, worded for the header line, where a running event says what's left.
 export function eventTimeLeft(event: TrackerEvent, now: number): string {
     return event.state === "active" && event.ends_at.getTime() > now ? `${until(event.ends_at, now)} left` : eventTiming(event, now)
+}
+
+// Every IANA zone the browser knows, for a searchable select. Built once.
+let zoneOptions: CustomSelectOption[] | null = null
+export function timeZoneOptions(): CustomSelectOption[] {
+    const local = localTimeZone()
+    zoneOptions ??= listTimeZones().map((zone) => ({
+        value: zone,
+        label: zone.replaceAll("_", " "),
+        description: zone === local ? "Your time zone" : undefined,
+    }))
+    return zoneOptions
 }
