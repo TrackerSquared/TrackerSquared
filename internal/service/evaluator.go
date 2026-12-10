@@ -158,7 +158,15 @@ func (s *EvaluatorService) RunTimeAutomation(ctx context.Context, automation dom
 	if err != nil {
 		slog.Warn("failed to load tracker events for automations, event conditions will be skipped", "tracker_slug", trackerSlug, "error", err)
 	}
-	s.runAutomation(ctx, automation, domain.DataPoint{TrackerSlug: trackerSlug}, time, bufferRatio, events)
+	data := domain.DataPoint{TrackerSlug: trackerSlug}
+	dp, err := s.dataRepo.GetBackfilledDataPoint(ctx, trackerSlug, domain.DataPointFilter{To: time, Order: "DESC"})
+	if err == nil {
+		data = *dp
+	} else if !errors.Is(err, domain.ErrNotFound) {
+		slog.Warn("failed to load latest datapoint for timed automation, skipped", "automation_id", automation.ID, "tracker_slug", trackerSlug, "error", err)
+		return
+	}
+	s.runAutomation(ctx, automation, data, time, bufferRatio, events)
 }
 
 func (s *EvaluatorService) EvaluateTrackerEvent(ctx context.Context, trackerSlug string, change domain.TrackerEventChange) error {
