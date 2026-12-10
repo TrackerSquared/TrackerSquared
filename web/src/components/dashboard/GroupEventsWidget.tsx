@@ -39,16 +39,19 @@ function DirectionMark({ event }: { event: GroupEvent }) {
 }
 
 // One change: the new group, the tracker and when. Wide rows put each on
-// its own column and add how long the tracker spent in the group it left.
+// its own column; the widest also say how long the tracker spent in the
+// group it left.
 function ChangeLine({
   change: { event, heldMs },
   tracker,
   wide,
+  showHeld,
   onOpen,
 }: {
   change: GroupChange;
   tracker?: Tracker;
   wide: boolean;
+  showHeld: boolean;
   onOpen: () => void;
 }) {
   const { settings } = useSettings();
@@ -72,17 +75,15 @@ function ChangeLine({
           </div>
         )}
       </div>
-      {wide && (
-        <>
-          <span
-            className="w-24 shrink-0 text-2xs text-fg-muted truncate"
-            title={event.from_group ? `Time spent in ${event.from_group}` : "Time in the previous group"}
-          >
-            {heldMs != null && `after ${compactAge(heldMs)}`}
-          </span>
-          <span className="w-28 shrink-0 text-right text-2xs text-fg-subtle truncate">{when}</span>
-        </>
+      {showHeld && (
+        <span
+          className="w-24 shrink-0 text-2xs text-fg-muted truncate"
+          title={event.from_group ? `Time spent in ${event.from_group}` : "Time in the previous group"}
+        >
+          {heldMs != null && `after ${compactAge(heldMs)}`}
+        </span>
       )}
+      {wide && <span className="w-28 shrink-0 text-right text-2xs text-fg-subtle truncate">{when}</span>}
     </>
   );
   return (
@@ -98,8 +99,9 @@ function ChangeLine({
 
 // The latest promotions and demotions across all trackers, one per row of
 // height, each opening the group event history filtered to its tracker. From
-// seven columns wide, each row shows
-// how long the tracker had been in the group it left.
+// five columns wide, the tracker and time get columns of their own; from
+// seven, each row also shows how long the tracker had been in the group it
+// left.
 //
 // Short tiles show the key figures instead: the latest change, the last 30
 // days' promotions and demotions, and the tracker longest in its group.
@@ -172,7 +174,8 @@ export function GroupEventsWidget({ trackersWithStats, loading, size }: WidgetPr
             <ChangeLine
               change={change}
               tracker={trackers.get(change.event.tracker_slug)}
-              wide={atLeast(size, { w: 7 })}
+              wide={atLeast(size, { w: 5 })}
+              showHeld={atLeast(size, { w: 7 })}
               onOpen={() => openHistory(change.event.tracker_slug)}
             />
           )}

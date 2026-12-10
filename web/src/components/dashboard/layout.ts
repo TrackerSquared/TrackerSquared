@@ -27,8 +27,8 @@ export const WIDGET_SPECS = {
   attention: { min: { w: 3, h: 3 }, max: { w: 8, h: 12 }, default: { w: 4, h: 7 } },
   movers: { min: { w: 3, h: 3 }, max: { w: 12, h: 12 }, default: { w: 4, h: 7 } },
   targets: { min: { w: 3, h: 3 }, max: { w: 12, h: 12 }, default: { w: 4, h: 7 } },
-  groupEvents: { min: { w: 3, h: 3 }, max: { w: 12, h: 12 }, default: { w: 7, h: 7 } },
-  automations: { min: { w: 3, h: 3 }, max: { w: 12, h: 12 }, default: { w: 5, h: 7 } },
+  groupEvents: { min: { w: 3, h: 3 }, max: { w: 12, h: 12 }, default: { w: 6, h: 7 } },
+  automations: { min: { w: 3, h: 3 }, max: { w: 12, h: 12 }, default: { w: 3, h: 7 } },
 } satisfies Record<string, WidgetSizeSpec>;
 
 export type WidgetId = keyof typeof WIDGET_SPECS;
@@ -60,7 +60,7 @@ export const DEFAULT_LAYOUT: DashboardLayout = [
   place("movers", 4, 9),
   place("targets", 8, 9),
   place("groupEvents", 0, 16),
-  place("automations", 7, 16),
+  place("automations", 6, 16),
 ];
 
 function isWidgetId(value: unknown): value is WidgetId {
