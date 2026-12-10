@@ -109,6 +109,8 @@ export interface FreeleechBand {
     // Milliseconds, cut to the window asked for.
     start: number;
     end: number;
+    // The event began inside the window, not before it, so start is its real start.
+    startsInWindow: boolean;
 }
 
 /**
@@ -119,7 +121,12 @@ export interface FreeleechBand {
 export function freeleechBands(events: readonly TrackerEvent[], minMs: number, maxMs: number): FreeleechBand[] {
     return events
         .filter((e) => e.state !== "scheduled")
-        .map((e) => ({ kind: e.kind, start: Math.max(e.starts_at.getTime(), minMs), end: Math.min(e.ends_at.getTime(), maxMs) }))
+        .map((e) => ({
+            kind: e.kind,
+            start: Math.max(e.starts_at.getTime(), minMs),
+            end: Math.min(e.ends_at.getTime(), maxMs),
+            startsInWindow: e.starts_at.getTime() >= minMs,
+        }))
         .filter((b) => b.start < b.end)
         .sort((a, b) => a.start - b.start);
 }

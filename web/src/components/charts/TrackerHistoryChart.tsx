@@ -209,7 +209,7 @@ export function TrackerHistoryChart({ data, metrics, bonusConversion, bufferRati
                                     <rect x={x} y={y} width={width} height={height} fill={`url(#${hatchId})`} />
                                     <rect x={x} y={y} width={width} height={FREELEECH_STRIP_PX} fill="var(--success)" fillOpacity={0.7} />
                                     <rect x={x} y={y + height - FREELEECH_STRIP_PX} width={width} height={FREELEECH_STRIP_PX} fill="var(--success)" fillOpacity={0.7} />
-                                    {width >= FREELEECH_STAR_PX + 4 && (
+                                    {band.startsInWindow && width >= FREELEECH_STAR_PX + 4 && (
                                         <FreeleechIcon
                                             x={x + 2}
                                             y={y + FREELEECH_STRIP_PX + 2}

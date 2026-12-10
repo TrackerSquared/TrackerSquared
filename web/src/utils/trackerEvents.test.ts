@@ -172,9 +172,14 @@ describe("freeleechBands", () => {
             max,
         );
         assert.deepEqual(bands, [
-            { kind: "freeleech", start: min, end: at("06T00:00").getTime() },
-            { kind: "personal_freeleech", start: at("14T00:00").getTime(), end: max },
+            { kind: "freeleech", start: min, end: at("06T00:00").getTime(), startsInWindow: false },
+            { kind: "personal_freeleech", start: at("14T00:00").getTime(), end: max, startsInWindow: true },
         ]);
+    });
+
+    it("says a band starts in the window when its event starts exactly at the window's start", () => {
+        const [band] = freeleechBands([event(1, { state: "ended", starts_at: at("05T00:00"), ends_at: at("06T00:00") })], min, max);
+        assert.equal(band.startsInWindow, true);
     });
 
     it("leaves out upcoming events, even inside the window", () => {
