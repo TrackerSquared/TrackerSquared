@@ -375,6 +375,35 @@ func TestEventRunMatchesKind(t *testing.T) {
 	}
 }
 
+// "any" kind nodes react to either kind's start and end, and count either kind as running.
+func TestEventRunMatchesAnyKind(t *testing.T) {
+	a := newTestApp(t, withRecordingDispatcher())
+	a.seedTracker("abc", true)
+	anyStarted := a.addAutomationFor("abc", domain.Trigger{Operator: domain.EventStarted, Kind: domain.AnyEventKind}, 0)
+	anyEnded := a.addAutomationFor("abc", domain.Trigger{Operator: domain.EventEnded, Kind: domain.AnyEventKind}, 0)
+	anyActive := a.addAutomationFor("abc", domain.Trigger{Operator: domain.EventActive, Kind: domain.AnyEventKind}, 0)
+	now := nowSecond()
+
+	site := a.createEvent("abc", domain.FreeleechEvent, at(now, -1), at(now, 24), true)
+	a.createEvent("abc", domain.PersonalFreeleechEvent, at(now, -1), at(now, 24), true)
+	if got := a.firedBy(anyStarted); got != 2 {
+		t.Errorf("any started fired %d, want 2 (site, then personal)", got)
+	}
+	if got := a.firedBy(anyActive); got != 2 {
+		t.Errorf("any ongoing fired %d, want 2 (in each start's run)", got)
+	}
+
+	if err := a.trackerEvents.Delete(a.ctx, site.ID, true); err != nil {
+		t.Fatalf("Delete: %v", err)
+	}
+	if got := a.firedBy(anyEnded); got != 1 {
+		t.Errorf("any ended fired %d, want 1", got)
+	}
+	if got := a.firedBy(anyActive); got != 3 {
+		t.Errorf("any ongoing fired %d after the site event ended, want 3: personal is still running", got)
+	}
+}
+
 // ---- conditions in datapoint and timed runs ----
 
 // seedTrackerWithGroups creates a tracker whose definition has User (1), Power (2, freeleech)

@@ -71,6 +71,15 @@ func TestEventChangeNodes(t *testing.T) {
 		{"ended: a start", ended(FreeleechEvent), TrackerEventSnapshot{Change: changed(fl, ScheduledEventState, ActiveEventState)}, false},
 		{"ended: no state change", ended(FreeleechEvent), TrackerEventSnapshot{Change: changed(fl, EndedEventState, EndedEventState)}, false},
 		{"ended: no change in this run", ended(FreeleechEvent), TrackerEventSnapshot{}, false},
+
+		// "any" matches every kind, but is still only true for an actual start or end
+		{"started any: site", started(AnyEventKind), TrackerEventSnapshot{Change: changed(fl, ScheduledEventState, ActiveEventState)}, true},
+		{"started any: personal", started(AnyEventKind), TrackerEventSnapshot{Change: changed(pfl, "", ActiveEventState)}, true},
+		{"started any: an end", started(AnyEventKind), TrackerEventSnapshot{Change: changed(fl, ActiveEventState, EndedEventState)}, false},
+		{"started any: no state change", started(AnyEventKind), TrackerEventSnapshot{Change: changed(pfl, ActiveEventState, ActiveEventState)}, false},
+		{"started any: no change in this run", started(AnyEventKind), TrackerEventSnapshot{Active: []TrackerEvent{fl, pfl}}, false},
+		{"ended any: personal", ended(AnyEventKind), TrackerEventSnapshot{Change: changed(pfl, ActiveEventState, EndedEventState)}, true},
+		{"ended any: site, personal still running", ended(AnyEventKind), TrackerEventSnapshot{Change: changed(fl, ActiveEventState, EndedEventState), Active: []TrackerEvent{pfl}}, true},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -122,6 +131,11 @@ func TestEventActiveNode(t *testing.T) {
 		{"nothing running", active(FreeleechEvent), TrackerEventSnapshot{}, false},
 		{"perk only", active(FreeleechEvent), TrackerEventSnapshot{HasFreeleechPerk: true}, false},
 		{"run caused by its start", active(FreeleechEvent), TrackerEventSnapshot{Change: changed(fl, ScheduledEventState, ActiveEventState), Active: []TrackerEvent{fl}}, true},
+		{"any: site running", active(AnyEventKind), TrackerEventSnapshot{Active: []TrackerEvent{fl}}, true},
+		{"any: personal running", active(AnyEventKind), TrackerEventSnapshot{Active: []TrackerEvent{pfl}}, true},
+		{"any: nothing running", active(AnyEventKind), TrackerEventSnapshot{}, false},
+		{"any: perk only", active(AnyEventKind), TrackerEventSnapshot{HasFreeleechPerk: true}, false},
+		{"any: just ended", active(AnyEventKind), TrackerEventSnapshot{Change: changed(fl, ActiveEventState, EndedEventState)}, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -239,7 +253,7 @@ func TestPlainEnvHasNoTrackerEvents(t *testing.T) {
 
 // Event nodes print back as the trigger that was posted, with only the fields they take.
 func TestEventNodesToTrigger(t *testing.T) {
-	for _, trigger := range []Trigger{started(FreeleechEvent), ended(PersonalFreeleechEvent), active(FreeleechEvent), hasFreeleech} {
+	for _, trigger := range []Trigger{started(FreeleechEvent), ended(PersonalFreeleechEvent), active(FreeleechEvent), started(AnyEventKind), active(AnyEventKind), hasFreeleech} {
 		node, err := trigger.ToNode()
 		if err != nil {
 			t.Fatalf("ToNode(%+v): %v", trigger, err)

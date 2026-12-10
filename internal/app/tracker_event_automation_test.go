@@ -42,6 +42,8 @@ func TestCreateTrackerEventAutomation(t *testing.T) {
 		"event_started":        startedNode("freeleech"),
 		"event_ended personal": endedNode("personal_freeleech"),
 		"event_active":         {"operator": "event_active", "kind": "freeleech"},
+		"event_started any":    startedNode("any"),
+		"event_active any":     {"operator": "event_active", "kind": "any"},
 		"has_freeleech":        {"operator": "has_freeleech"},
 		"NOT has_freeleech":    {"operator": "NOT", "triggers": []any{map[string]any{"operator": "has_freeleech"}}},
 		"started AND ratio":    {"operator": "AND", "triggers": []any{startedNode("freeleech"), ratioBelow("1")}},
@@ -73,15 +75,16 @@ func TestCreateTrackerEventAutomation(t *testing.T) {
 // Shapes the new nodes can't take are refused with a 400 and leave nothing behind.
 func TestCreateTrackerEventAutomationRejected(t *testing.T) {
 	triggers := map[string]map[string]any{
-		"started without kind":      {"operator": "event_started"},
-		"started with unknown kind": {"operator": "event_started", "kind": "double_upload"},
-		"active without kind":       {"operator": "event_active"},
-		"started with an amount":    {"operator": "event_started", "kind": "freeleech", "amount": "1"},
-		"has_freeleech with kind":   {"operator": "has_freeleech", "kind": "freeleech"},
-		"kind on a comparison":      {"operator": "<", "metric": "ratio", "amount": "1", "kind": "freeleech"},
-		"NOT of started":            {"operator": "NOT", "triggers": []any{startedNode("freeleech")}},
-		"change of has_freeleech":   {"operator": "change", "amount": "1d", "triggers": []any{map[string]any{"operator": "has_freeleech"}}},
-		"change of ended":           {"operator": "change", "amount": "1d", "triggers": []any{endedNode("freeleech")}},
+		"started without kind":        {"operator": "event_started"},
+		"started with unknown kind":   {"operator": "event_started", "kind": "double_upload"},
+		"active without kind":         {"operator": "event_active"},
+		"started with an amount":      {"operator": "event_started", "kind": "freeleech", "amount": "1"},
+		"has_freeleech with kind":     {"operator": "has_freeleech", "kind": "freeleech"},
+		"has_freeleech with kind any": {"operator": "has_freeleech", "kind": "any"},
+		"kind on a comparison":        {"operator": "<", "metric": "ratio", "amount": "1", "kind": "freeleech"},
+		"NOT of started":              {"operator": "NOT", "triggers": []any{startedNode("freeleech")}},
+		"change of has_freeleech":     {"operator": "change", "amount": "1d", "triggers": []any{map[string]any{"operator": "has_freeleech"}}},
+		"change of ended":             {"operator": "change", "amount": "1d", "triggers": []any{endedNode("freeleech")}},
 	}
 	for name, trigger := range triggers {
 		t.Run(name, func(t *testing.T) {

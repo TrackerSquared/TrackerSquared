@@ -33,9 +33,12 @@ export interface ChangeTrigger {
     metric?: never
 }
 
+// "any" matches either kind; it's a trigger value only, never an event's kind.
+export type TriggerEventKind = TrackerEventKind | "any"
+
 export interface TrackerEventTrigger {
     operator: TrackerEventOperator
-    kind: TrackerEventKind
+    kind: TriggerEventKind
     triggers?: never
     metric?: never
     amount?: never

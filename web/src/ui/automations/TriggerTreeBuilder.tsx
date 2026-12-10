@@ -9,6 +9,7 @@ import type {
     LogicalOperator,
     FreeleechTrigger,
     TrackerEventOperator,
+    TriggerEventKind,
 } from "../../types/automation"
 import {
     isGroupTrigger,
@@ -79,7 +80,7 @@ function eventOptions(allowStartEnd: boolean): CustomSelectOption<TrackerEventOp
 }
 
 function defaultFreeleech(allowStartEnd: boolean): FreeleechTrigger {
-    return { operator: allowStartEnd ? "event_started" : "event_active", kind: "freeleech" }
+    return { operator: allowStartEnd ? "event_started" : "event_active", kind: "any" }
 }
 
 // A fresh comparison for a metric, with a value that suits it.
@@ -98,9 +99,10 @@ function defaultLeafFor(metric: MetricType): LeafTrigger {
     }
 }
 
-const KIND_OPTIONS: CustomSelectOption<TrackerEventKind>[] = (
-    Object.entries(TRACKER_EVENT_KIND_SHORT) as [TrackerEventKind, string][]
-).map(([value, label]) => ({ value, label }))
+const KIND_OPTIONS: CustomSelectOption<TriggerEventKind>[] = [
+    { value: "any", label: "Any" },
+    ...(Object.entries(TRACKER_EVENT_KIND_SHORT) as [TrackerEventKind, string][]).map(([value, label]) => ({ value, label })),
+]
 
 interface TriggerTreeBuilderProps {
     trigger: Trigger
@@ -412,7 +414,7 @@ function FreeleechNode({ trigger, onChange, onDelete, allowStartEnd }: Freeleech
                             options={eventOptions(allowStartEnd)}
                             aria-label="Event"
                         />
-                        <CustomSelect<TrackerEventKind>
+                        <CustomSelect<TriggerEventKind>
                             value={trigger.kind}
                             onChange={(kind) => onChange({ operator: trigger.operator, kind })}
                             options={KIND_OPTIONS}

@@ -608,7 +608,7 @@ func newEventChangeNode(trigger Trigger) (TriggerNode, error) {
 	if trigger.Metric != "" || trigger.Amount != nil || len(trigger.Triggers) != 0 {
 		return nil, fmt.Errorf("%s node only takes a kind: %w", trigger.Operator, ErrBadAutomation)
 	}
-	if !trigger.Kind.Validate() {
+	if trigger.Kind != AnyEventKind && !trigger.Kind.Validate() {
 		return nil, fmt.Errorf("unknown event kind %q: %w", trigger.Kind, ErrBadAutomation)
 	}
 	return &eventChangeNode{
@@ -634,7 +634,7 @@ func (n *eventChangeNode) Check(env Env) (bool, error) {
 		return false, nil
 	}
 	change := events.Change
-	if change.Event.Kind != n.kind || change.From == change.Event.State {
+	if (n.kind != AnyEventKind && change.Event.Kind != n.kind) || change.From == change.Event.State {
 		return false, nil
 	}
 	if n.operator == EventStarted {
@@ -654,7 +654,7 @@ func newEventActiveNode(trigger Trigger) (TriggerNode, error) {
 	if trigger.Metric != "" || trigger.Amount != nil || len(trigger.Triggers) != 0 {
 		return nil, fmt.Errorf("%s node only takes a kind: %w", trigger.Operator, ErrBadAutomation)
 	}
-	if !trigger.Kind.Validate() {
+	if trigger.Kind != AnyEventKind && !trigger.Kind.Validate() {
 		return nil, fmt.Errorf("unknown event kind %q: %w", trigger.Kind, ErrBadAutomation)
 	}
 	return &eventActiveNode{kind: trigger.Kind}, nil
@@ -677,7 +677,7 @@ func (n *eventActiveNode) Check(env Env) (bool, error) {
 		return false, err
 	}
 	for _, e := range events.Active {
-		if e.Kind == n.kind && e.State == ActiveEventState {
+		if (n.kind == AnyEventKind || e.Kind == n.kind) && e.State == ActiveEventState {
 			return true, nil
 		}
 	}

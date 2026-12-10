@@ -11,6 +11,7 @@ type TrackerEventKind string
 const (
 	FreeleechEvent         TrackerEventKind = "freeleech"
 	PersonalFreeleechEvent TrackerEventKind = "personal_freeleech"
+	AnyEventKind           TrackerEventKind = "any"
 )
 
 func (k TrackerEventKind) Validate() bool {
