@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -27,6 +28,10 @@ const (
 
 	AutomationAction ActionType   = "automation"
 	DeleteAutomation ActionTarget = "delete_automation"
+
+	TrackerEventAction ActionType   = "tracker_event"
+	SetTrackerEventEnd ActionTarget = "set_end"
+	EndTrackerEvent    ActionTarget = "end"
 )
 
 type Action struct {
@@ -50,6 +55,22 @@ func NewSetJoinDateFunction(trackerSlug string, joinDate time.Time) Action {
 		Type:    TrackerAction,
 		Target:  SetJoinDate,
 		Payload: map[string]string{"tracker_slug": trackerSlug, "join_date": joinDate.Format(time.RFC3339)},
+	}
+}
+
+func NewSetTrackerEventEndFunction(eventID int64, endsAt time.Time) Action {
+	return Action{
+		Type:    TrackerEventAction,
+		Target:  SetTrackerEventEnd,
+		Payload: map[string]string{"event_id": strconv.FormatInt(eventID, 10), "ends_at": endsAt.UTC().Format(time.RFC3339), "trigger_events": "true"},
+	}
+}
+
+func NewEndTrackerEventFunction(eventID int64) Action {
+	return Action{
+		Type:    TrackerEventAction,
+		Target:  EndTrackerEvent,
+		Payload: map[string]string{"event_id": strconv.FormatInt(eventID, 10), "trigger_events": "true"},
 	}
 }
 

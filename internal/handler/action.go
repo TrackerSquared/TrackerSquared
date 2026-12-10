@@ -86,6 +86,10 @@ func (h *actionHandler) performAction(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
+		if errors.Is(err, domain.ErrConflict) {
+			http.Error(w, err.Error(), http.StatusConflict)
+			return
+		}
 		serverError(w, r, "failed to run action", err)
 		return
 	}

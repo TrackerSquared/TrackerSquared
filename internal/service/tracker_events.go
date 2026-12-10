@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strconv"
 	"strings"
 	"time"
 
@@ -203,10 +204,17 @@ func (s *TrackerEventService) ApplyObservation(ctx context.Context, tracker *dom
 			return false, nil, nil
 		}
 		return false, &domain.Notification{
-			TrackerSlug:    &tracker.Slug,
-			Type:           domain.InfoNotif,
-			Title:          fmt.Sprintf("Event no longer detected on %s", tracker.Name),
-			Message:        fmt.Sprintf("The %s event is saved as running until %s, but the tracker no longer shows it", kindName, active.EndsAt.UTC().Format(time.DateTime)),
+			TrackerSlug: &tracker.Slug,
+			Type:        domain.InfoNotif,
+			Title:       fmt.Sprintf("Event no longer detected on %s", tracker.Name),
+			Message:     fmt.Sprintf("The %s event is saved as running until %s, but the tracker no longer shows it", kindName, active.EndsAt.UTC().Format(time.DateTime)),
+			Actions: []domain.NotificationAction{
+				{
+					Label:  "End Now",
+					Style:  domain.PrimaryStyle,
+					Action: domain.NewEndTrackerEventFunction(active.ID),
+				},
+			},
 			DuplicationKey: new(fmt.Sprintf("tracker_event:%d:not_detected", active.ID)),
 		}, nil
 	}
@@ -222,10 +230,17 @@ func (s *TrackerEventService) ApplyObservation(ctx context.Context, tracker *dom
 			return false, nil, nil
 		}
 		return false, &domain.Notification{
-			TrackerSlug:    &tracker.Slug,
-			Type:           domain.InfoNotif,
-			Title:          fmt.Sprintf("Event ends earlier on %s", tracker.Name),
-			Message:        fmt.Sprintf("The tracker shows %s ending at %s, saved end is %s", kindName, endsAt.UTC().Format(time.DateTime), active.EndsAt.UTC().Format(time.DateTime)),
+			TrackerSlug: &tracker.Slug,
+			Type:        domain.InfoNotif,
+			Title:       fmt.Sprintf("Event ends earlier on %s", tracker.Name),
+			Message:     fmt.Sprintf("The tracker shows %s ending at %s, saved end is %s", kindName, endsAt.UTC().Format(time.DateTime), active.EndsAt.UTC().Format(time.DateTime)),
+			Actions: []domain.NotificationAction{
+				{
+					Label:  "Update End Time",
+					Style:  domain.PrimaryStyle,
+					Action: domain.NewSetTrackerEventEndFunction(active.ID, endsAt),
+				},
+			},
 			DuplicationKey: new(fmt.Sprintf("tracker_event:%d:earlier_end", active.ID)),
 		}, nil
 	}
@@ -280,6 +295,62 @@ func (s *TrackerEventService) ApplyObservation(ctx context.Context, tracker *dom
 		}
 	}
 	return true, nil, nil
+}
+
+func (s *TrackerEventService) GetActionType() domain.ActionType {
+	return domain.TrackerEventAction
+}
+
+func (s *TrackerEventService) Execute(ctx context.Context, action *domain.Action) error {
+	id, endsAt, triggerEvents, err := parseTrackerEventAction(action)
+	if err != nil {
+		return err
+	}
+	event, err := s.repo.Get(ctx, id)
+	if err != nil {
+		return err
+	}
+	switch action.Target {
+	case domain.SetTrackerEventEnd:
+		event.EndsAt = endsAt
+	case domain.EndTrackerEvent:
+		now := time.Now().UTC().Truncate(time.Second)
+		if event.EndsAt.After(now) {
+			event.EndsAt = now
+		}
+	}
+	return s.Update(ctx, event, triggerEvents)
+}
+
+func (s *TrackerEventService) Validate(ctx context.Context, action *domain.Action) error {
+	_, _, _, err := parseTrackerEventAction(action)
+	return err
+}
+
+func parseTrackerEventAction(action *domain.Action) (int64, time.Time, bool, error) {
+	if action.Type != domain.TrackerEventAction {
+		return 0, time.Time{}, false, domain.ErrBadAction
+	}
+	id, err := strconv.ParseInt(action.Payload["event_id"], 10, 64)
+	if err != nil {
+		return 0, time.Time{}, false, fmt.Errorf("event_id: %w: %w", domain.ErrBadAction, err)
+	}
+	triggerEvents, err := strconv.ParseBool(action.Payload["trigger_events"])
+	if err != nil {
+		return 0, time.Time{}, false, fmt.Errorf("trigger_events: %w: %w", domain.ErrBadAction, err)
+	}
+	var endsAt time.Time
+	switch action.Target {
+	case domain.SetTrackerEventEnd:
+		endsAt, err = time.Parse(time.RFC3339, action.Payload["ends_at"])
+		if err != nil {
+			return 0, time.Time{}, false, fmt.Errorf("ends_at: %w: %w", domain.ErrBadAction, err)
+		}
+	case domain.EndTrackerEvent:
+	default:
+		return 0, time.Time{}, false, fmt.Errorf("unknown tracker event action %q: %w", action.Target, domain.ErrBadAction)
+	}
+	return id, endsAt, triggerEvents, nil
 }
 
 func (s *TrackerEventService) afterStateChange(ctx context.Context, event *domain.TrackerEvent, from domain.TrackerEventState, react bool) {
