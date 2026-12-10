@@ -229,6 +229,7 @@ func newTestApp(t *testing.T, opts ...appOption) *testApp {
 	}
 	a.automations = NewAutomationService(a.automationRepo, dispatch, a.jobs, transactor)
 	a.dispatcher.Register(a.automations)
+	a.dispatcher.Register(a.trackerEvents)
 	a.evaluator = NewEvaluatorService(a.automations, dispatch, a.dataPointRepo)
 	a.targets = NewTargetService(a.targetRepo, a.progression, a.trackers, a.notif)
 	a.dataPoints = NewDataPointService(a.dataPointRepo, a.trackers, a.evaluator, a.custom, a.settings, a.sources, a.transactor, a.targets)

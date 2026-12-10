@@ -168,6 +168,30 @@ func TestTrackerEventGetActive(t *testing.T) {
 	}
 }
 
+// GetLatestEnded returns the ended event of a tracker and kind that ended last, whatever order
+// the events were stored in.
+func TestTrackerEventGetLatestEnded(t *testing.T) {
+	f := newEventsFixture(t, "abc", "def")
+	f.create("abc", domain.FreeleechEvent, domain.ActiveEventState, 0, 24)
+	f.create("abc", domain.FreeleechEvent, domain.ScheduledEventState, 48, 72)
+	f.create("abc", domain.PersonalFreeleechEvent, domain.EndedEventState, -12, -1)
+	f.create("def", domain.FreeleechEvent, domain.EndedEventState, -12, -1)
+
+	if _, err := f.repo.GetLatestEnded(f.ctx, "abc", domain.FreeleechEvent); !errors.Is(err, domain.ErrNotFound) {
+		t.Errorf("GetLatestEnded with no ended freeleech on abc = %v, want ErrNotFound", err)
+	}
+
+	latest := f.create("abc", domain.FreeleechEvent, domain.EndedEventState, -10, -2)
+	f.create("abc", domain.FreeleechEvent, domain.EndedEventState, -48, -24)
+	got, err := f.repo.GetLatestEnded(f.ctx, "abc", domain.FreeleechEvent)
+	if err != nil {
+		t.Fatalf("GetLatestEnded: %v", err)
+	}
+	if got.ID != latest.ID {
+		t.Errorf("GetLatestEnded = event %d, want %d", got.ID, latest.ID)
+	}
+}
+
 // ---- listing ----
 
 // List and ListByTracker return every event running at any point in [from, to], boundaries included.
