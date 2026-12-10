@@ -1,4 +1,4 @@
-/// Version 4
+/// Version 5
 const fetchProfileStats = async (profileUrl) => {
     const response = await fetch(profileUrl);
     if (!response.ok) {
@@ -40,6 +40,20 @@ const scrape = async () => {
         seeding,
         tokens,
         ...extraStats,
+    }
+
+    const eventAlert = document.querySelector("div.special-event-alert__date")
+    if (eventAlert) {
+        const dateText = eventAlert.textContent.split("Active until")[1].trim()
+        const date = dateToEndsAt(dateText)
+        payload.tracker_events = {"freeleech": {
+            state: "active",
+            ends_at: date,
+        }}
+    } else {
+        payload.tracker_events = {"freeleech": {
+            state: "none",
+        }}
     }
 
     return payload

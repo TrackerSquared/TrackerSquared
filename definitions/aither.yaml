@@ -239,6 +239,6 @@ steps:
           active:
             path: "is_global_free_leech"
           endsAt:
-            path: "global_freeleech_until"
+            path: "global_free_leech_until"
             format: "1/2/2006 3:04 PM MST"
             location: "America/New_York"
