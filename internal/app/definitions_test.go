@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -135,4 +136,80 @@ func TestDefinitionYAMLRoundTrip(t *testing.T) {
 		e.mux.ServeHTTP(rec, req)
 		assertStatus(t, rec, http.StatusBadRequest)
 	})
+}
+
+// The editor saves tracker event mappings as JSON and definitions are exported and
+// imported as YAML. The mapping comes back the same through both, and a definition
+// with a bad mapping is refused rather than stored.
+func TestDefinitionTrackerEventsRoundTrip(t *testing.T) {
+	want := map[domain.TrackerEventKind]domain.TrackerEventExtractor{
+		domain.FreeleechEvent: {
+			Active: &domain.FieldExtractor{Path: domain.StringList{"is_global_free_leech"}},
+			EndsAt: domain.TimeExtractor{
+				FieldExtractor: domain.FieldExtractor{Path: domain.StringList{"global_free_leech_until"}},
+				Format:         "1/2/2006 3:04 PM MST",
+				Location:       "America/New_York",
+			},
+		},
+	}
+	body := func(events any) map[string]any {
+		b := definitionBody("fl-tracker", "https://fl.example")
+		b["steps"] = []map[string]any{{
+			"name":     "freeleech",
+			"request":  map[string]any{"path": "/api/events"},
+			"response": map[string]any{"tracker_events": events},
+		}}
+		return b
+	}
+	stepEvents := func(t *testing.T, e *testEnv) map[domain.TrackerEventKind]domain.TrackerEventExtractor {
+		t.Helper()
+		rec := e.do(http.MethodGet, "/api/definitions/fl-tracker", nil)
+		assertStatus(t, rec, http.StatusOK)
+		def := decodeJSON[domain.Definition](t, rec)
+		if len(def.Steps) != 1 {
+			t.Fatalf("steps = %+v, want one", def.Steps)
+		}
+		return def.Steps[0].Response.TrackerEvents
+	}
+
+	t.Run("json and yaml", func(t *testing.T) {
+		e := newTestEnv(t)
+		assertStatus(t, e.doDefinition(http.MethodPost, "/api/definitions", body(want)), http.StatusCreated)
+		if got := stepEvents(t, e); !reflect.DeepEqual(got, want) {
+			t.Fatalf("after json create:\nGOT:  %#v\nWANT: %#v", got, want)
+		}
+
+		rec := e.do(http.MethodGet, "/api/definitions/fl-tracker?format=yaml", nil)
+		assertStatus(t, rec, http.StatusOK)
+		exported := rec.Body.String()
+		if !strings.Contains(exported, "trackerEvents:") || !strings.Contains(exported, "endsAt:") {
+			t.Errorf("exported yaml doesn't use the definition file's keys:\n%s", exported)
+		}
+
+		req := httptest.NewRequest(http.MethodPut, "/api/definitions/fl-tracker", strings.NewReader(exported))
+		req.Header.Set("Content-Type", "application/yaml")
+		rec = httptest.NewRecorder()
+		e.mux.ServeHTTP(rec, req)
+		assertStatus(t, rec, http.StatusOK)
+		if got := stepEvents(t, e); !reflect.DeepEqual(got, want) {
+			t.Errorf("after yaml re-import:\nGOT:  %#v\nWANT: %#v", got, want)
+		}
+	})
+
+	refused := []struct {
+		name   string
+		events map[string]any
+	}{
+		{"unknown kind", map[string]any{"double_upload": map[string]any{"ends_at": map[string]any{"path": "until"}}}},
+		{"no end time path", map[string]any{"freeleech": map[string]any{"active": map[string]any{"path": "on"}}}},
+		{"unknown location", map[string]any{"freeleech": map[string]any{"ends_at": map[string]any{"path": "until", "location": "Mars/Olympus_Mons"}}}},
+		{"zone name in format without location", map[string]any{"freeleech": map[string]any{"ends_at": map[string]any{"path": "until", "format": "1/2/2006 3:04 PM MST"}}}},
+	}
+	for _, c := range refused {
+		t.Run("refuses "+c.name, func(t *testing.T) {
+			e := newTestEnv(t)
+			assertStatus(t, e.doDefinition(http.MethodPost, "/api/definitions", body(c.events)), http.StatusBadRequest)
+			assertStatus(t, e.do(http.MethodGet, "/api/definitions/fl-tracker", nil), http.StatusNotFound)
+		})
+	}
 }

@@ -1,8 +1,13 @@
 package domain
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
+	"reflect"
 	"testing"
+
+	"gopkg.in/yaml.v3"
 )
 
 // Each custom metric a step reads must be declared in the definition with the same
@@ -48,4 +53,163 @@ func TestDefinitionValidateCustomMetrics(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A step's tracker event mapping is checked when the definition loads, so a mistake
+// shows up once at load rather than as a warning on every sync.
+func TestDefinitionValidateTrackerEvents(t *testing.T) {
+	path := func(p ...string) FieldExtractor { return FieldExtractor{Path: p} }
+	def := func(events map[TrackerEventKind]TrackerEventExtractor) *Definition {
+		return &Definition{
+			Slug: "t",
+			Steps: []StepsDef{
+				{Name: "user", Request: RequestDef{Path: "/api/user"}},
+				{Name: "events", Request: RequestDef{Path: "/api/events"}, Response: ResponseDef{TrackerEvents: events}},
+			},
+		}
+	}
+	endsAt := func(p string, format, location string) TimeExtractor {
+		return TimeExtractor{FieldExtractor: path(p), Format: format, Location: location}
+	}
+
+	tests := []struct {
+		name    string
+		events  map[TrackerEventKind]TrackerEventExtractor
+		wantErr bool
+	}{
+		{"no tracker events", nil, false},
+		{"end time only", map[TrackerEventKind]TrackerEventExtractor{FreeleechEvent: {EndsAt: endsAt("until", "", "")}}, false},
+		{"both kinds", map[TrackerEventKind]TrackerEventExtractor{
+			FreeleechEvent:         {EndsAt: endsAt("site_until", "", "")},
+			PersonalFreeleechEvent: {EndsAt: endsAt("personal_until", "", "")},
+		}, false},
+		{"flag and end time", map[TrackerEventKind]TrackerEventExtractor{FreeleechEvent: {Active: new(path("on")), EndsAt: endsAt("until", "", "")}}, false},
+		{"format with zone name and location", map[TrackerEventKind]TrackerEventExtractor{FreeleechEvent: {EndsAt: endsAt("until", "1/2/2006 3:04 PM MST", "America/New_York")}}, false},
+		{"format without zone name or location", map[TrackerEventKind]TrackerEventExtractor{FreeleechEvent: {EndsAt: endsAt("until", "02.01.2006 15:04", "")}}, false},
+		{"location without format", map[TrackerEventKind]TrackerEventExtractor{FreeleechEvent: {EndsAt: endsAt("until", "", "Europe/Paris")}}, false},
+		{"UTC location", map[TrackerEventKind]TrackerEventExtractor{FreeleechEvent: {EndsAt: endsAt("until", "", "UTC")}}, false},
+
+		{"unknown kind", map[TrackerEventKind]TrackerEventExtractor{"double_upload": {EndsAt: endsAt("until", "", "")}}, true},
+		{"blank kind", map[TrackerEventKind]TrackerEventExtractor{"": {EndsAt: endsAt("until", "", "")}}, true},
+		{"no end time path", map[TrackerEventKind]TrackerEventExtractor{FreeleechEvent: {}}, true},
+		{"two end time paths", map[TrackerEventKind]TrackerEventExtractor{FreeleechEvent: {EndsAt: TimeExtractor{FieldExtractor: path("a", "b")}}}, true},
+		{"flag with no path", map[TrackerEventKind]TrackerEventExtractor{FreeleechEvent: {Active: new(path()), EndsAt: endsAt("until", "", "")}}, true},
+		{"flag with two paths", map[TrackerEventKind]TrackerEventExtractor{FreeleechEvent: {Active: new(path("a", "b")), EndsAt: endsAt("until", "", "")}}, true},
+		{"unknown location", map[TrackerEventKind]TrackerEventExtractor{FreeleechEvent: {EndsAt: endsAt("until", "", "Mars/Olympus_Mons")}}, true},
+		{"zone name in format without location", map[TrackerEventKind]TrackerEventExtractor{FreeleechEvent: {EndsAt: endsAt("until", "1/2/2006 3:04 PM MST", "")}}, true},
+		{"one bad kind among good ones", map[TrackerEventKind]TrackerEventExtractor{
+			FreeleechEvent:         {EndsAt: endsAt("site_until", "", "")},
+			PersonalFreeleechEvent: {},
+		}, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := def(tt.events).Validate()
+			if !tt.wantErr {
+				if err != nil {
+					t.Errorf("Validate() = %v, want nil", err)
+				}
+				return
+			}
+			if !errors.Is(err, ErrBadDefinition) {
+				t.Errorf("Validate() = %v, want ErrBadDefinition", err)
+			}
+		})
+	}
+}
+
+// The YAML a definition file uses and the JSON the definitions API and editor use
+// describe the same mapping, with path at the same level as format and location.
+func TestTrackerEventExtractorDecodes(t *testing.T) {
+	want := map[TrackerEventKind]TrackerEventExtractor{
+		FreeleechEvent: {
+			Active: &FieldExtractor{Path: StringList{"is_global_free_leech"}},
+			EndsAt: TimeExtractor{
+				FieldExtractor: FieldExtractor{Path: StringList{"global_free_leech_until"}},
+				Format:         "1/2/2006 3:04 PM MST",
+				Location:       "America/New_York",
+			},
+		},
+		PersonalFreeleechEvent: {
+			EndsAt: TimeExtractor{FieldExtractor: FieldExtractor{Path: StringList{"personal.until"}}},
+		},
+	}
+
+	t.Run("yaml", func(t *testing.T) {
+		src := `
+trackerEvents:
+  freeleech:
+    active:
+      path: "is_global_free_leech"
+    endsAt:
+      path: "global_free_leech_until"
+      format: "1/2/2006 3:04 PM MST"
+      location: "America/New_York"
+  personal_freeleech:
+    endsAt:
+      path: "personal.until"
+`
+		var got ResponseDef
+		if err := yaml.Unmarshal([]byte(src), &got); err != nil {
+			t.Fatalf("unmarshal: %v", err)
+		}
+		if !reflect.DeepEqual(got.TrackerEvents, want) {
+			t.Errorf("tracker events:\nGOT:  %#v\nWANT: %#v", got.TrackerEvents, want)
+		}
+	})
+
+	t.Run("json", func(t *testing.T) {
+		src := `{"tracker_events": {
+			"freeleech": {
+				"active": {"path": "is_global_free_leech"},
+				"ends_at": {"path": "global_free_leech_until", "format": "1/2/2006 3:04 PM MST", "location": "America/New_York"}
+			},
+			"personal_freeleech": {"ends_at": {"path": "personal.until"}}
+		}}`
+		var got ResponseDef
+		if err := json.Unmarshal([]byte(src), &got); err != nil {
+			t.Fatalf("unmarshal: %v", err)
+		}
+		if !reflect.DeepEqual(got.TrackerEvents, want) {
+			t.Errorf("tracker events:\nGOT:  %#v\nWANT: %#v", got.TrackerEvents, want)
+		}
+	})
+
+	t.Run("json round trip", func(t *testing.T) {
+		raw, err := json.Marshal(ResponseDef{TrackerEvents: want})
+		if err != nil {
+			t.Fatalf("marshal: %v", err)
+		}
+		var got ResponseDef
+		if err := json.Unmarshal(raw, &got); err != nil {
+			t.Fatalf("unmarshal %s: %v", raw, err)
+		}
+		if !reflect.DeepEqual(got.TrackerEvents, want) {
+			t.Errorf("tracker events after round trip of %s:\nGOT:  %#v\nWANT: %#v", raw, got.TrackerEvents, want)
+		}
+	})
+
+	t.Run("yaml round trip", func(t *testing.T) {
+		raw, err := yaml.Marshal(ResponseDef{TrackerEvents: want})
+		if err != nil {
+			t.Fatalf("marshal: %v", err)
+		}
+		var got ResponseDef
+		if err := yaml.Unmarshal(raw, &got); err != nil {
+			t.Fatalf("unmarshal %s: %v", raw, err)
+		}
+		if !reflect.DeepEqual(got.TrackerEvents, want) {
+			t.Errorf("tracker events after round trip of\n%s\nGOT:  %#v\nWANT: %#v", raw, got.TrackerEvents, want)
+		}
+	})
+
+	t.Run("no tracker events are left out", func(t *testing.T) {
+		raw, err := json.Marshal(ResponseDef{})
+		if err != nil {
+			t.Fatalf("marshal: %v", err)
+		}
+		if bytes.Contains(raw, []byte("tracker_events")) {
+			t.Errorf("empty response def marshals tracker_events: %s", raw)
+		}
+	})
 }
