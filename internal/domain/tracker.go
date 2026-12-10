@@ -2,8 +2,10 @@ package domain
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"regexp"
+	"slices"
 	"time"
 
 	"github.com/TrackerSquared/TrackerSquared/internal/platform/units"
@@ -61,6 +63,31 @@ func (t *Tracker) HasUnlock(unlock UnlockType) bool {
 		}
 	}
 	return false
+}
+
+func (t *Tracker) MarshalJSON() ([]byte, error) {
+	type tracker Tracker
+	activeUnlocks := []UnlockType{}
+	if current, err := t.CurrentGroup(); err == nil {
+		for _, g := range t.Definition.UserGroups {
+			if !IsGroupEqualOrBetter(g, current) {
+				continue
+			}
+			for _, u := range g.Unlocks {
+				if !slices.Contains(activeUnlocks, u.Type) {
+					activeUnlocks = append(activeUnlocks, u.Type)
+				}
+			}
+		}
+	}
+	slices.Sort(activeUnlocks)
+	return json.Marshal(&struct {
+		*tracker
+		ActiveUnlocks []UnlockType `json:"active_unlocks"`
+	}{
+		tracker:       (*tracker)(t),
+		ActiveUnlocks: activeUnlocks,
+	})
 }
 
 type Stats struct {
