@@ -65,6 +65,10 @@ export function TrashIcon(p: IconProps) {
 export function WarningIcon(p: IconProps) {
     return <Outline {...p} d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />;
 }
+// A play triangle: runs a scheduled job now.
+export function PlayIcon(p: IconProps) {
+    return <Outline {...p} d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 0 1 0 1.972l-11.54 6.347a1.125 1.125 0 0 1-1.667-.986V5.653Z" />;
+}
 export function ClockIcon(p: IconProps) {
     return <Outline {...p} d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />;
 }

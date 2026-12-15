@@ -1,18 +1,22 @@
 import { queries } from "../../api/queries";
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { queueJob } from "../../api/jobs";
+import { queryKeys } from "../../api/queryKeys";
 import { getApiErrorMessage } from "../../api/client";
 import type { Job } from "../../types/job";
 import { useSettings } from "../../context/SettingsContext";
+import { useToast } from "../../context/ToastContext";
 import { useNow } from "../../hooks/useNow";
 import { trackerPath } from "../../utils/trackers";
 import { formatDuration, formatTimestamp, getTimestampTooltip } from "../../utils/format";
 import { SOURCE_LABELS, isDataSource } from "../../utils/sources";
 import { RefreshButton } from "../common/RefreshButton";
 import { Alert } from "../ui/Alert";
+import { IconButton } from "../ui/Button";
 import { CountBadge, SectionCard, SectionEmpty, SectionSkeleton } from "../ui/SectionCard";
-import { CogIcon, SyncIcon, TargetIcon, UploadArrowIcon } from "../ui/icons";
+import { CogIcon, PlayIcon, SyncIcon, TargetIcon, UploadArrowIcon } from "../ui/icons";
 import { FreeleechIcon } from "../tracker/ProgressionIcons";
 import { SettingsPanelHeader } from "./SettingsPanelHeader";
 
@@ -29,11 +33,47 @@ const CATEGORIES: Record<string, { label: string; icon?: ReactNode }> = {
 const EVERY_CELL = "w-16 shrink-0 text-right";
 const LAST_CELL = "hidden md:block w-24 shrink-0 text-right";
 const NEXT_CELL = "w-24 shrink-0 text-right";
+const ACTION_CELL = "w-8 shrink-0 flex justify-end";
 const HEADER_TEXT = "whitespace-nowrap text-3xs font-semibold uppercase tracking-wider text-fg-subtle";
 
 // Go's zero time, sent for a job that has never run.
 function isUnset(date: string): boolean {
     return !date || date.startsWith("0001-01-01");
+}
+
+// Queues the job for the scheduler's next tick. One-shot jobs get no button:
+// running one early fires it now and the scheduler then deletes it.
+function RunJobButton({ job }: { job: Job }) {
+    const toast = useToast();
+    const queryClient = useQueryClient();
+    const [busy, setBusy] = useState(false);
+    const label = CATEGORIES[job.category]?.label ?? job.category;
+
+    async function run() {
+        setBusy(true);
+        try {
+            await queueJob(job.id);
+            toast.success(`${label} queued, runs within 30 seconds`);
+            await queryClient.invalidateQueries({ queryKey: queryKeys.jobs.list() });
+        } catch (err) {
+            toast.error(getApiErrorMessage(err, "Couldn't queue the job."));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    return (
+        <IconButton
+            variant="ghost"
+            size="sm"
+            onClick={run}
+            busy={busy}
+            disabled={busy}
+            aria-label="Run now"
+            title="Run now. Starts on the scheduler's next tick, within 30 seconds."
+            icon={<PlayIcon />}
+        />
+    );
 }
 
 export function JobsSettingsPanel() {
@@ -145,11 +185,10 @@ export function JobsSettingsPanel() {
                             <span className={EVERY_CELL}>Every</span>
                             <span className={LAST_CELL}>Last run</span>
                             <span className={NEXT_CELL}>Next run</span>
+                            <span className={ACTION_CELL} />
                         </div>
                         <ul className="divide-y divide-line-subtle">
                             {jobs.map((job) => (
-                                // TODO(backend): a "Run now" button could go at the end of this
-                                // row once POST /api/jobs/{id}/run exists.
                                 <li key={job.id} className="flex items-center gap-3 px-2 py-2.5 text-xs text-fg-secondary">
                                     <span className="flex-1 min-w-0 flex items-center gap-2.5">
                                         <span className="w-4 shrink-0 flex text-fg-subtle [&>svg]:w-4 [&>svg]:h-4">
@@ -167,6 +206,7 @@ export function JobsSettingsPanel() {
                                     </span>
                                     <span className={`${LAST_CELL} tabular-nums`}>{time(job.last_run, "Never")}</span>
                                     <span className={`${NEXT_CELL} tabular-nums font-semibold text-fg`}>{nextRun(job.next_run)}</span>
+                                    <span className={ACTION_CELL}>{job.cooldown_seconds !== -1 && <RunJobButton job={job} />}</span>
                                 </li>
                             ))}
                         </ul>
