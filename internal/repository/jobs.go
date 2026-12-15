@@ -135,6 +135,31 @@ func (r *JobsRepository) UpdateRunTimes(ctx context.Context, id int64, lastRun t
 	return nil
 }
 
+func (r *JobsRepository) UpdateNextRun(ctx context.Context, id int64, nextRun time.Time) error {
+	query := `
+	UPDATE scheduled_jobs SET next_run = ? WHERE id = ?
+	`
+
+	result, err := conn(ctx, r.db).ExecContext(ctx, query,
+		nextRun.UTC().Format(time.RFC3339),
+		id,
+	)
+	if err != nil {
+		return err
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if rowsAffected == 0 {
+		return fmt.Errorf("job not found: %w", domain.ErrNotFound)
+	}
+
+	return nil
+}
+
 func (r *JobsRepository) Update(ctx context.Context, job *domain.Job) error {
 	query := `
 	UPDATE scheduled_jobs SET category = ?, payload = ?, last_run = ?, next_run = ?, cooldown_seconds = ? 

@@ -33,6 +33,7 @@ const (
 	IntegrationsReadScope   KeyScope = "integrations:read"
 	IntegrationsWriteScope  KeyScope = "integrations:write"
 	JobsReadScope           KeyScope = "jobs:read"
+	JobsWriteScope          KeyScope = "jobs:write"
 	NotificationsReadScope  KeyScope = "notifications:read"
 	NotificationsWriteScope KeyScope = "notifications:write"
 	PathwaysReadScope       KeyScope = "pathways:read"
@@ -72,6 +73,7 @@ func AllScopes() KeyScopes {
 		IntegrationsReadScope:   {},
 		IntegrationsWriteScope:  {},
 		JobsReadScope:           {},
+		JobsWriteScope:          {},
 		NotificationsReadScope:  {},
 		NotificationsWriteScope: {},
 		PathwaysReadScope:       {},

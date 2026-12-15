@@ -15,6 +15,7 @@ type JobsRepository interface {
 	Delete(ctx context.Context, id int64) error
 	DeleteByCategory(ctx context.Context, category Category) error
 	UpdateRunTimes(ctx context.Context, id int64, lastRun time.Time, nextRun time.Time) error
+	UpdateNextRun(ctx context.Context, id int64, nextRun time.Time) error
 	Update(ctx context.Context, job *Job) error
 }
 

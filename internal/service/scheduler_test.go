@@ -1,6 +1,7 @@
 package service
 
 import (
+	"errors"
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 	"strconv"
 	"testing"
@@ -200,5 +201,40 @@ func TestSchedulerAutomationJobRunsForEachTracker(t *testing.T) {
 	}
 	if p := stored.Actions[0].Payload; len(p) != 1 || p["title"] != "hi" {
 		t.Errorf("B8: stored action payload = %v, want unchanged {title: hi}", p)
+	}
+}
+
+// A job queued by QueueJob runs on the next tick, then goes back to its cooldown.
+func TestSchedulerRunsQueuedJobOnNextTick(t *testing.T) {
+	a := newTestApp(t)
+	site := a.schedulerSite()
+	future := time.Now().UTC().Add(time.Hour).Truncate(time.Second)
+	job := a.addJob(&domain.Job{Category: domain.TrackerSync, Payload: syncPayload(site.tracker.Slug, domain.APISource), LastRun: baseTime, NextRun: future, CooldownSeconds: 7200})
+
+	if err := a.jobs.QueueJob(a.ctx, job.ID); err != nil {
+		t.Fatalf("QueueJob: %v", err)
+	}
+	before := time.Now().UTC()
+	a.runJobs()
+	after := time.Now().UTC()
+
+	if !waitFor(t, 5*time.Second, func() bool {
+		return a.rowCount("data_points", "tracker_slug = ? AND source = ?", site.tracker.Slug, domain.APISource) == 1
+	}) {
+		t.Errorf("queued sync job stored no api point")
+	}
+	got := a.job(job.ID)
+	if got == nil {
+		t.Fatalf("job was deleted")
+	}
+	assertNear(t, "last_run", got.LastRun, before, after)
+	cooldown := 2 * time.Hour
+	assertNear(t, "next_run", got.NextRun, before.Add(cooldown), after.Add(cooldown+cooldown/10))
+}
+
+func TestQueueJobMissingIsNotFound(t *testing.T) {
+	a := newTestApp(t)
+	if err := a.jobs.QueueJob(a.ctx, 99999); !errors.Is(err, domain.ErrNotFound) {
+		t.Errorf("err = %v, want ErrNotFound", err)
 	}
 }

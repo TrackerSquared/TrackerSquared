@@ -41,6 +41,10 @@ func (s *JobsService) UpdateRunTime(ctx context.Context, id int64, lastRun time.
 	return s.jobsRepo.UpdateRunTimes(ctx, id, lastRun, nextRun)
 }
 
+func (s *JobsService) QueueJob(ctx context.Context, id int64) error {
+	return s.jobsRepo.UpdateNextRun(ctx, id, time.Now().UTC())
+}
+
 func (s *JobsService) Remove(ctx context.Context, id int64) error {
 	return s.jobsRepo.Delete(ctx, id)
 }

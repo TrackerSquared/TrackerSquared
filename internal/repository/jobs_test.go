@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 	"maps"
 	"testing"
@@ -161,5 +162,51 @@ func TestJobsGetJobsByCategory(t *testing.T) {
 
 	if all := mustGetJobs(t, repo); len(all) != 3 {
 		t.Errorf("GetJobs = %d jobs, want all 3", len(all))
+	}
+}
+
+func TestJobsUpdateNextRunChangesOnlyThatJobsNextRun(t *testing.T) {
+	repo, ctx := newJobsRepo(t)
+	for range 2 {
+		if err := repo.Create(ctx, &domain.Job{Category: domain.TargetJob, Payload: domain.JobPayload{}, LastRun: baseTime, NextRun: baseTime, CooldownSeconds: 60}); err != nil {
+			t.Fatalf("Create: %v", err)
+		}
+	}
+	target := mustGetJobs(t, repo)[0]
+
+	next := baseTime.Add(3 * time.Hour).In(time.FixedZone("+1", 3600))
+	if err := repo.UpdateNextRun(ctx, target.ID, next); err != nil {
+		t.Fatalf("UpdateNextRun: %v", err)
+	}
+	for _, j := range mustGetJobs(t, repo) {
+		wantNext := baseTime
+		if j.ID == target.ID {
+			wantNext = baseTime.Add(3 * time.Hour)
+		}
+		if !j.LastRun.Equal(baseTime) || !j.NextRun.Equal(wantNext) {
+			t.Errorf("job %d times = %v/%v, want %v/%v", j.ID, j.LastRun, j.NextRun, baseTime, wantNext)
+		}
+		if j.CooldownSeconds != 60 || j.Category != domain.TargetJob {
+			t.Errorf("job %d category/cooldown = %s/%d, want %s/60", j.ID, j.Category, j.CooldownSeconds, domain.TargetJob)
+		}
+	}
+}
+
+func TestJobsUpdateNextRunMissingIsNotFound(t *testing.T) {
+	repo, ctx := newJobsRepo(t)
+	if err := repo.UpdateNextRun(ctx, 99, baseTime); !errors.Is(err, domain.ErrNotFound) {
+		t.Errorf("err = %v, want ErrNotFound", err)
+	}
+}
+
+// Asking for the time a job already has still finds the job.
+func TestJobsUpdateNextRunToSameTimeIsNotNotFound(t *testing.T) {
+	repo, ctx := newJobsRepo(t)
+	if err := repo.Create(ctx, &domain.Job{Category: domain.TargetJob, Payload: domain.JobPayload{}, LastRun: baseTime, NextRun: baseTime, CooldownSeconds: 60}); err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	job := mustGetJobs(t, repo)[0]
+	if err := repo.UpdateNextRun(ctx, job.ID, baseTime); err != nil {
+		t.Errorf("UpdateNextRun to the same time: %v", err)
 	}
 }
