@@ -7,7 +7,9 @@ import (
 )
 
 // An observation reports one kind of event as either checked and not running ("none") or
-// running until a stated end ("active"). Anything else is refused rather than guessed at.
+// running until a stated end ("active"). Anything else is refused rather than guessed at. An end
+// at or before polling is still a readable observation (a countdown read as it runs out); the
+// service decides what it means.
 
 func observedUntil(t time.Time) TrackerEventObservation {
 	return TrackerEventObservation{State: ActiveObserved, EndsAt: &t}
@@ -23,10 +25,12 @@ func TestTrackerEventObservationValidate(t *testing.T) {
 		{"active until later", observedUntil(polled.Add(time.Hour))},
 		{"active until one second after polling", observedUntil(polled.Add(time.Second))},
 		{"active with an end in another zone", observedUntil(polled.Add(time.Hour).In(time.FixedZone("CEST", 2*60*60)))},
+		{"active ending when polled", observedUntil(polled)},
+		{"active ending before polled", observedUntil(polled.Add(-time.Hour))},
 	}
 	for _, c := range ok {
 		t.Run(c.name, func(t *testing.T) {
-			if err := c.obs.Validate(polled); err != nil {
+			if err := c.obs.Validate(); err != nil {
 				t.Errorf("Validate = %v, want nil", err)
 			}
 		})
@@ -44,12 +48,10 @@ func TestTrackerEventObservationValidate(t *testing.T) {
 		{"active without an end", TrackerEventObservation{State: ActiveObserved}},
 		{"active with a zero end", TrackerEventObservation{State: ActiveObserved, EndsAt: &time.Time{}}},
 		{"active with fractional seconds", observedUntil(polled.Add(time.Hour + 500*time.Millisecond))},
-		{"active ending when polled", observedUntil(polled)},
-		{"active ending before polled", observedUntil(polled.Add(-time.Hour))},
 	}
 	for _, c := range bad {
 		t.Run(c.name, func(t *testing.T) {
-			if err := c.obs.Validate(polled); !errors.Is(err, ErrBadRequest) {
+			if err := c.obs.Validate(); !errors.Is(err, ErrBadRequest) {
 				t.Errorf("Validate = %v, want ErrBadRequest", err)
 			}
 		})

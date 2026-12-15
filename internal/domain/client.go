@@ -106,7 +106,7 @@ func (d *TrackerData) ValidateTrackerEvents() error {
 		if !kind.Validate() {
 			return fmt.Errorf("unknown event kind %q: %w", kind, ErrBadRequest)
 		}
-		if err := observation.Validate(d.PolledAt); err != nil {
+		if err := observation.Validate(); err != nil {
 			return fmt.Errorf("%s: %w", kind, err)
 		}
 	}

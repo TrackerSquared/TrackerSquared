@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### Added
+
+- Userscripts report key prefix to help figure out stale keys 
+- Check for updates endpoint and button
+
+### Changed
+
+- Requirements for userscripts API keys to be classed as stale or replaced are a easier to hit under the right circumstances
+
+### Fixed
+
+- A countdown timer with all 0s no longer creates a short freeleech event
+
 ## [0.3.6] - 2026-12-10
 
 Added freeleech tracking, includes userscript tracking, API tracking and manual adding.

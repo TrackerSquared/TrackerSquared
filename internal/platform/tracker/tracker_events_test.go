@@ -161,7 +161,7 @@ func Test_extractTrackerEvent(t *testing.T) {
 				t.Errorf("ends_at = %v, want %v", got.EndsAt.UTC(), tt.want.EndsAt.UTC())
 			}
 			if got.EndsAt != nil {
-				if err := got.Validate(polledAt); err != nil {
+				if err := got.Validate(); err != nil {
 					t.Errorf("observation would be refused by ingestion: %v", err)
 				}
 			}

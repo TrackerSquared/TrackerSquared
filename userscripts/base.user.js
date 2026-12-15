@@ -34,6 +34,9 @@
         if (matched === 0 || leftover !== "") {
             throw new Error(`can't read countdown "${text}"`)
         }
+        if (seconds === 0) {
+            return null
+        }
         const minute = 60 * 1000
         const end = Math.round((from.getTime() + seconds * 1000) / minute) * minute
         return new Date(end).toISOString()

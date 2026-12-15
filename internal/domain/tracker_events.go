@@ -75,7 +75,7 @@ type TrackerEventObservation struct {
 	EndsAt *time.Time                   `json:"ends_at"`
 }
 
-func (o *TrackerEventObservation) Validate(polledAt time.Time) error {
+func (o *TrackerEventObservation) Validate() error {
 	switch o.State {
 	case NoneObserved:
 		if o.EndsAt != nil {
@@ -87,9 +87,6 @@ func (o *TrackerEventObservation) Validate(polledAt time.Time) error {
 		}
 		if o.EndsAt.Nanosecond() != 0 {
 			return fmt.Errorf("ends_at must be whole seconds: %w", ErrBadRequest)
-		}
-		if !o.EndsAt.After(polledAt) {
-			return fmt.Errorf("ends_at must be after polled_at: %w", ErrBadRequest)
 		}
 	default:
 		return fmt.Errorf("unknown observation state %q: %w", o.State, ErrBadRequest)

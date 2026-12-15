@@ -83,7 +83,6 @@ func TestIngestRejectsBadTrackerEvents(t *testing.T) {
 		{"none with an end", map[string]any{"freeleech": map[string]any{"state": "none", "ends_at": hoursFromNow(24).Format(time.RFC3339)}}},
 		{"relative end", map[string]any{"freeleech": map[string]any{"state": "active", "ends_at": "2d 4h"}}},
 		{"fractional end", map[string]any{"freeleech": map[string]any{"state": "active", "ends_at": hoursFromNow(24).Add(500 * time.Millisecond).Format(time.RFC3339Nano)}}},
-		{"end before polled", map[string]any{"freeleech": activeUntil(-1)}},
 		{"unknown field", map[string]any{"freeleech": map[string]any{"state": "active", "ends_at": hoursFromNow(24).Format(time.RFC3339), "starts_at": hoursFromNow(-1).Format(time.RFC3339)}}},
 		{"not an object", []any{"freeleech"}},
 		{"boolean instead of an observation", map[string]any{"freeleech": true}},
@@ -95,6 +94,30 @@ func TestIngestRejectsBadTrackerEvents(t *testing.T) {
 			rec := e.ingest(success(hoursFromNow(0), map[string]any{"tracker_events": c.events}))
 			assertStatus(t, rec, http.StatusBadRequest)
 			e.assertTablesUnchanged(before)
+		})
+	}
+}
+
+// A countdown read as it runs out reports an end at or just before polling. That is old news,
+// not a bad payload: the point is kept and no event is made.
+func TestIngestKeepsPointWhenObservedEndHasPassed(t *testing.T) {
+	cases := []struct {
+		name string
+		end  float64
+	}{
+		{"end when polled", 0},
+		{"end before polled", -1},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			e := newIngestEnv(t)
+			assertStatus(t, e.ingestEvents(0, map[string]any{"freeleech": activeUntil(c.end)}), http.StatusNoContent)
+			if n := e.rowCount("data_points", ""); n != 1 {
+				t.Errorf("data_points rows = %d, want the payload's point", n)
+			}
+			if events := e.listTrackerEvents(e.tracker.Slug); len(events) != 0 {
+				t.Errorf("events = %+v, want none", events)
+			}
 		})
 	}
 }
