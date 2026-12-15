@@ -3,7 +3,7 @@ export interface SystemVersion {
     version: string;
     commit: string;
     // The newest release on GitHub, as its tag ("v0.3.3"). Absent until the
-    // server has checked, or when update checks are off.
+    // server has checked, either automatically or from "Check for updates".
     latest_version?: string;
     // The server's verdict. Absent when it can't say: a dev or prerelease
     // build, or no check yet.

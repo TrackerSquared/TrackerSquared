@@ -1,13 +1,15 @@
 import { describe, it, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import apiClient from "./client.ts";
-import { getChangelog, getVersion } from "./system.ts";
+import { checkVersion, getChangelog, getVersion } from "./system.ts";
 
 describe("system API client", () => {
     const originalGet = apiClient.get;
+    const originalPost = apiClient.post;
 
     afterEach(() => {
         apiClient.get = originalGet;
+        apiClient.post = originalPost;
     });
 
     it("fetches version from /system/version", async () => {
@@ -68,5 +70,28 @@ describe("system API client", () => {
         };
 
         await assert.rejects(getChangelog(), /network down/);
+    });
+
+    it("checks for updates with a POST to /system/version and returns the fresh version", async () => {
+        let calls = 0;
+        // @ts-expect-error mocking for test
+        apiClient.post = async (url: string, body?: unknown) => {
+            calls++;
+            assert.equal(url, "/system/version");
+            assert.equal(body, undefined);
+            return { data: { version: "v1.2.3", commit: "abc1234", latest_version: "v1.3.0", update_available: true } };
+        };
+
+        assert.deepEqual(await checkVersion(), { version: "v1.2.3", commit: "abc1234", latest_version: "v1.3.0", update_available: true });
+        assert.equal(calls, 1);
+    });
+
+    it("passes on a failed check with the server's message", async () => {
+        // @ts-expect-error mocking for test
+        apiClient.post = async () => {
+            throw new Error("could not reach github");
+        };
+
+        await assert.rejects(checkVersion(), /could not reach github/);
     });
 });

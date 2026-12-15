@@ -7,6 +7,12 @@ export async function getVersion(): Promise<SystemVersion> {
     return data;
 }
 
+// Asks GitHub now, even with automatic update checks off, and returns the fresh version.
+export async function checkVersion(): Promise<SystemVersion> {
+    const { data } = await apiClient.post<SystemVersion>("/system/version");
+    return data;
+}
+
 // The server sends CHANGELOG.md as markdown.
 export async function getChangelog(): Promise<ChangelogEntry[]> {
     const { data } = await apiClient.get<string>("/system/changelog", { responseType: "text" });
