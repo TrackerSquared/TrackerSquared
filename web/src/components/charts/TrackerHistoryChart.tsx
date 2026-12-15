@@ -1,4 +1,4 @@
-import { useId, useMemo } from "react"
+import { useId, useMemo, type FC } from "react"
 import { ResponsiveContainer, ComposedChart, Area, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, ReferenceArea } from "recharts"
 import type { BonusConversion, DataPointSource, TrackerDataPoint } from "../../types/tracker"
 import { bytesToString, formatDate, formatRatio } from "../../utils/format"
@@ -8,9 +8,9 @@ import { calculateEffectiveBuffer, calculateRedeemableBonus, calculateReserveBuf
 import { bufferOf, uploadAsBuffer } from "../../utils/buffer"
 import { CHART_AXIS_COLOR, GRID_PROPS } from "./chartTheme"
 import { axisOrder, type HistoryMetric, type HistoryMetricKey } from "../tracker/historyMetrics"
-import { TRACKER_EVENT_KIND_LABELS } from "../../types/trackerEvents"
+import { TRACKER_EVENT_KIND_LABELS, type TrackerEventKind } from "../../types/trackerEvents"
 import type { FreeleechBand } from "../../utils/trackerEvents"
-import { FreeleechIcon } from "../tracker/ProgressionIcons"
+import { FreeleechIcon, PersonalFreeleechIcon, type IconProps } from "../tracker/ProgressionIcons"
 
 export interface TrackerHistoryChartProps {
     data: TrackerDataPoint[]
@@ -71,12 +71,15 @@ function HistoryTooltip({ active, payload, label, metrics, combineBonus, freelee
                         </div>
                     )
                 })}
-                {freeleechKinds.map((kind) => (
-                    <div key={kind} className="flex items-center gap-1.5 text-success">
-                        <span className="w-2 h-2 rounded-sm bg-success" />
-                        {TRACKER_EVENT_KIND_LABELS[kind]}
-                    </div>
-                ))}
+                {freeleechKinds.map((kind) => {
+                    const Icon = FREELEECH_KIND_ICON[kind]
+                    return (
+                        <div key={kind} className="flex items-center gap-1.5 text-success">
+                            <Icon className="w-3 h-3" strokeWidth={2} aria-hidden />
+                            {TRACKER_EVENT_KIND_LABELS[kind]}
+                        </div>
+                    )
+                })}
                 <div className="pt-2 border-t border-on-inverse/10 text-3xs text-on-inverse/60 font-medium flex items-center justify-between">
                     <span>Click point to view/edit</span>
                     <span>↗</span>
@@ -87,9 +90,20 @@ function HistoryTooltip({ active, payload, label, metrics, combineBonus, freelee
 }
 
 // How tall the freeleech strips along the top and bottom of the chart are,
-// and the star marking each period's start.
+// and the icon marking each period's start.
 const FREELEECH_STRIP_PX = 2
-const FREELEECH_STAR_PX = 10
+const FREELEECH_ICON_PX = 10
+
+// Each kind of freeleech has its own icon and hatch angle, so where both run
+// the hatches cross.
+const FREELEECH_KIND_ICON: Record<TrackerEventKind, FC<IconProps>> = {
+    freeleech: FreeleechIcon,
+    personal_freeleech: PersonalFreeleechIcon,
+}
+const FREELEECH_KIND_ANGLE: Record<TrackerEventKind, number> = {
+    freeleech: 45,
+    personal_freeleech: -45,
+}
 
 // Zoomed, an axis hugs its data with a little room either side; otherwise it
 // starts at zero (or goes below it, for a negative buffer).
@@ -111,7 +125,8 @@ export function TrackerHistoryChart({ data, metrics, bonusConversion, bufferRati
     // Dots are filled with the card colour so they read as hollow.
     const dotFill = "var(--surface)"
     // Unique per chart, as SVG ids are page-wide.
-    const hatchId = `freeleech-hatch-${useId().replaceAll(":", "")}`
+    const hatchBase = `freeleech-hatch-${useId().replaceAll(":", "")}`
+    const hatchId = (kind: TrackerEventKind) => `${hatchBase}-${kind}`
 
     const uploadConversion = bonusConversion?.upload
     const tokensConversion = bonusConversion?.tokens
@@ -187,16 +202,20 @@ export function TrackerHistoryChart({ data, metrics, bonusConversion, bufferRati
                                 <stop offset="95%" stopColor={m.color} stopOpacity={0} />
                             </linearGradient>
                         ))}
-                        <pattern id={hatchId} width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                            <line x1={0} y1={0} x2={0} y2={6} stroke="var(--success)" strokeOpacity={0.25} strokeWidth={1.5} />
-                        </pattern>
+                        {(Object.keys(FREELEECH_KIND_ANGLE) as TrackerEventKind[]).map((kind) => (
+                            <pattern key={kind} id={hatchId(kind)} width={6} height={6} patternUnits="userSpaceOnUse" patternTransform={`rotate(${FREELEECH_KIND_ANGLE[kind]})`}>
+                                <line x1={0} y1={0} x2={0} y2={6} stroke="var(--success)" strokeOpacity={0.25} strokeWidth={1.5} />
+                            </pattern>
+                        ))}
                     </defs>
 
                     <CartesianGrid {...GRID_PROPS} />
 
-                    {/* Freeleech, behind the lines: hatched across the full height,
-                        with solid strips along the top and bottom like a timeline
-                        track, and a star where each period starts (when it fits). */}
+                    {/* Freeleech, behind the lines: hatched across the full height
+                        (site one way, personal the other), with solid strips along
+                        the top and bottom like a timeline track, and an icon where
+                        each period starts (when it fits): a star for site, a person
+                        for personal. */}
                     {freeleech.map((band) => (
                         <ReferenceArea
                             key={`${band.kind}-${band.start}`}
@@ -204,25 +223,50 @@ export function TrackerHistoryChart({ data, metrics, bonusConversion, bufferRati
                             x1={band.start}
                             x2={band.end}
                             ifOverflow="hidden"
-                            shape={({ x, y, width, height }: { x: number; y: number; width: number; height: number }) => (
-                                <g>
-                                    <rect x={x} y={y} width={width} height={height} fill={`url(#${hatchId})`} />
-                                    <rect x={x} y={y} width={width} height={FREELEECH_STRIP_PX} fill="var(--success)" fillOpacity={0.7} />
-                                    <rect x={x} y={y + height - FREELEECH_STRIP_PX} width={width} height={FREELEECH_STRIP_PX} fill="var(--success)" fillOpacity={0.7} />
-                                    {band.startsInWindow && width >= FREELEECH_STAR_PX + 4 && (
-                                        <FreeleechIcon
-                                            x={x + 2}
-                                            y={y + FREELEECH_STRIP_PX + 2}
-                                            width={FREELEECH_STAR_PX}
-                                            height={FREELEECH_STAR_PX}
-                                            className="text-success-fg"
-                                            fill="currentColor"
-                                            strokeWidth={2}
-                                            aria-hidden
-                                        />
-                                    )}
-                                </g>
-                            )}
+                            shape={({ x, y, width, height }: { x: number; y: number; width: number; height: number }) => {
+                                // A person starting where a site band's star is drawn sits
+                                // beside the star instead of on it. The band's own pixels
+                                // give the axis scale, to place the other band's start.
+                                const pxPerMs = width / (band.end - band.start)
+                                const besideStar =
+                                    band.kind === "personal_freeleech" &&
+                                    freeleech.some(
+                                        (b) =>
+                                            b.kind === "freeleech" &&
+                                            b.startsInWindow &&
+                                            (b.end - b.start) * pxPerMs >= FREELEECH_ICON_PX + 4 &&
+                                            Math.abs(b.start - band.start) * pxPerMs < FREELEECH_ICON_PX + 2,
+                                    )
+                                return (
+                                    <g>
+                                        <rect x={x} y={y} width={width} height={height} fill={`url(#${hatchId(band.kind)})`} />
+                                        <rect x={x} y={y} width={width} height={FREELEECH_STRIP_PX} fill="var(--success)" fillOpacity={0.7} />
+                                        <rect x={x} y={y + height - FREELEECH_STRIP_PX} width={width} height={FREELEECH_STRIP_PX} fill="var(--success)" fillOpacity={0.7} />
+                                        {band.startsInWindow && width >= FREELEECH_ICON_PX + 4 && (band.kind === "freeleech" ? (
+                                            <FreeleechIcon
+                                                x={x + 2}
+                                                y={y + FREELEECH_STRIP_PX + 2}
+                                                width={FREELEECH_ICON_PX}
+                                                height={FREELEECH_ICON_PX}
+                                                className="text-success-fg"
+                                                fill="currentColor"
+                                                strokeWidth={2}
+                                                aria-hidden
+                                            />
+                                        ) : (
+                                            <PersonalFreeleechIcon
+                                                x={x + 2 + (besideStar ? FREELEECH_ICON_PX + 2 : 0)}
+                                                y={y + FREELEECH_STRIP_PX + 2}
+                                                width={FREELEECH_ICON_PX}
+                                                height={FREELEECH_ICON_PX}
+                                                className="text-success-fg"
+                                                strokeWidth={2.5}
+                                                aria-hidden
+                                            />
+                                        ))}
+                                    </g>
+                                )
+                            }}
                         />
                     ))}
 
