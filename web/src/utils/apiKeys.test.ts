@@ -88,7 +88,7 @@ describe("classifyApiKeys", () => {
     const UA = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0";
     const ago = (ms: number) => new Date(now - ms).toISOString();
     const userscript = (extra: Partial<ApiKey>) => key(1, ago(365 * DAY), { tracker_slug: "lst", ...extra });
-    const status = (k: ApiKey, ua = UA) => classifyApiKeys([k], ua, now).get(k.id);
+    const status = (k: ApiKey, ua = UA) => classifyApiKeys([k], {}, ua, now).get(k.id);
     const flag = (k: ApiKey) => status(k)?.flag;
 
     it("never flags a hand-made key, however old or unused", () => {
@@ -121,7 +121,7 @@ describe("classifyApiKeys", () => {
         const old = (extra: Partial<ApiKey> = {}) => key(1, ago(60 * DAY), { tracker_slug: "lst", device: OLD_UA, last_used: ago(8 * DAY), ...extra });
         const newer = (extra: Partial<ApiKey> = {}) => key(2, ago(10 * DAY), { tracker_slug: "lst", device: UA, last_used: ago(DAY / 24), ...extra });
         const flagsOf = (...keys: ApiKey[]) => {
-            const statuses = classifyApiKeys(keys, UA, now);
+            const statuses = classifyApiKeys(keys, {}, UA, now);
             return keys.map((k) => statuses.get(k.id)?.flag);
         };
 
@@ -163,9 +163,70 @@ describe("classifyApiKeys", () => {
         });
     });
 
+    describe("replaced", () => {
+        const OLD_UA = "Mozilla/5.0 (X11; Linux x86_64; rv:139.0) Gecko/20100101 Firefox/139.0";
+        const installedPrefixes = { lst: "t2_new0000" };
+        const old = (extra: Partial<ApiKey> = {}) =>
+            key(1, ago(60 * DAY), { tracker_slug: "lst", prefix: "t2_old0000", device: UA, last_used: ago(9 * DAY), ...extra });
+        const installed = (extra: Partial<ApiKey> = {}) =>
+            key(2, ago(8 * DAY), { tracker_slug: "lst", prefix: "t2_new0000", device: UA, last_used: ago(DAY / 24), ...extra });
+        const statusesOf = (prefixes: Record<string, string>, ...keys: ApiKey[]) => {
+            const statuses = classifyApiKeys(keys, prefixes, UA, now);
+            return keys.map((k) => statuses.get(k.id));
+        };
+        const flagsOf = (prefixes: Record<string, string>, ...keys: ApiKey[]) => statusesOf(prefixes, ...keys).map((s) => s?.flag);
+
+        it("flags this browser's key left idle since the installed script's key was made", () => {
+            assert.deepEqual(flagsOf(installedPrefixes, old(), installed()), ["replaced", null]);
+        });
+
+        it("waits more than a week, so a second device with the same browser isn't flagged", () => {
+            assert.deepEqual(flagsOf(installedPrefixes, old({ last_used: ago(3 * DAY) }), installed({ created_at: ago(2 * DAY) })), [null, null]);
+        });
+
+        it("isn't replaced when it was used after the installed key was made", () => {
+            assert.deepEqual(flagsOf(installedPrefixes, old({ last_used: ago(8 * DAY) }), installed({ created_at: ago(10 * DAY) })), [
+                "probably_replaced",
+                null,
+            ]);
+        });
+
+        it("only says replaced for a key made by this exact browser", () => {
+            assert.deepEqual(flagsOf(installedPrefixes, old({ device: OLD_UA }), installed()), ["probably_replaced", null]);
+        });
+
+        it("only says replaced when the installed script reported its key", () => {
+            assert.deepEqual(flagsOf({}, old(), installed()), ["probably_replaced", null]);
+            assert.deepEqual(flagsOf({ lst: "t2_gone000" }, old(), installed()), ["probably_replaced", null]);
+            assert.deepEqual(flagsOf({ blu: "t2_new0000" }, old(), installed()), ["probably_replaced", null]);
+        });
+
+        it("takes priority over never used", () => {
+            assert.deepEqual(flagsOf(installedPrefixes, old({ created_at: ago(20 * DAY), last_used: null }), installed()), ["replaced", null]);
+        });
+
+        it("marks only the installed script's key as this browser's", () => {
+            assert.deepEqual(
+                statusesOf(installedPrefixes, old(), installed()).map((s) => s?.thisBrowser),
+                [false, true],
+            );
+        });
+
+        it("falls back to the User-Agent for a script that doesn't report its key", () => {
+            assert.deepEqual(
+                statusesOf({}, old(), installed()).map((s) => s?.thisBrowser),
+                [true, true],
+            );
+        });
+
+        it("labels the flag", () => {
+            assert.equal(keyFlagLabel("replaced", old(), now), "Replaced");
+        });
+    });
+
     it("has a status for every key", () => {
         const keys = [key(1, ago(DAY)), userscript({ id: 2 }), userscript({ id: 3 })];
-        assert.deepEqual([...classifyApiKeys(keys, UA, now).keys()], [1, 2, 3]);
+        assert.deepEqual([...classifyApiKeys(keys, {}, UA, now).keys()], [1, 2, 3]);
     });
 
     it("marks userscript keys made by this browser", () => {

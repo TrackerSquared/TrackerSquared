@@ -7,6 +7,7 @@ import { getApiErrorMessage, isNotFoundError } from "../../../api/client";
 import { apiKeysChanged } from "../../../api/invalidation";
 import { queries } from "../../../api/queries";
 import { useNotification } from "../../../context/NotificationContext";
+import { useInstalledKeyPrefixes } from "../../../hooks/useInstalledKeyPrefixes";
 import { useNow } from "../../../hooks/useNow";
 import type { ApiKey } from "../../../types/apiKeys";
 import type { Tracker } from "../../../types/tracker";
@@ -37,6 +38,9 @@ export function ApiKeysCard() {
     const [creating, setCreating] = useState(false);
     // A minute is plenty: flags are counted in days.
     const now = useNow(60_000);
+    // Which key each script installed in this browser uses, so "This browser"
+    // is exact and the keys it replaced can be flagged.
+    const installedPrefixes = useInstalledKeyPrefixes();
     // The flagged keys the confirm dialog is about, with why, fixed when it
     // opens so the list can't shift under the user while they decide.
     const [clearing, setClearing] = useState<{ key: ApiKey; reason: string }[] | null>(null);
@@ -44,7 +48,10 @@ export function ApiKeysCard() {
 
     const trackerBySlug = useMemo(() => new Map<string, Tracker>((trackers ?? []).map((t) => [t.slug, t])), [trackers]);
     const groups = useMemo(() => groupApiKeys(keysQuery.data ?? []), [keysQuery.data]);
-    const statuses = useMemo(() => classifyApiKeys(keysQuery.data ?? [], navigator.userAgent, now), [keysQuery.data, now]);
+    const statuses = useMemo(
+        () => classifyApiKeys(keysQuery.data ?? [], installedPrefixes, navigator.userAgent, now),
+        [keysQuery.data, installedPrefixes, now],
+    );
     const flaggedKeys = useMemo(() => (keysQuery.data ?? []).filter((k) => statuses.get(k.id)?.flag), [keysQuery.data, statuses]);
     const statusOf = (key: ApiKey): KeyStatus => statuses.get(key.id) ?? { flag: null, thisBrowser: false };
     const openClearDialog = () =>

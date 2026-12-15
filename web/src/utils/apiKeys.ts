@@ -108,12 +108,13 @@ export const STALE_AFTER_DAYS = 30;
 export const NEVER_USED_AFTER_DAYS = 1;
 // Idle this long while a newer install on the same kind of device is in use,
 // the key was most likely replaced by a reinstall. Long enough that a laptop
-// used now and then isn't mistaken for one left behind.
+// used now and then isn't mistaken for one left behind, even when it has the
+// same User-Agent as this browser.
 export const REPLACED_AFTER_DAYS = 7;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export type KeyFlag = "probably_replaced" | "never_used" | "stale";
+export type KeyFlag = "replaced" | "probably_replaced" | "never_used" | "stale";
 
 export interface KeyStatus {
     // Why the key can probably be cleared, or null if it looks in use.
@@ -133,11 +134,17 @@ export function keyIdleDays(key: ApiKey, now: number): number {
 
 // Only userscript keys are flagged. A hand-made key may be used rarely on
 // purpose, so it's never flagged or cleared automatically. `keys` is every
-// key, for finding newer installs of the same tracker.
-function userscriptKeyFlag(key: ApiKey, keys: ApiKey[], now: number): KeyFlag | null {
+// key, for finding newer installs of the same tracker; `installed` is the key
+// the script in this browser reported using for this key's tracker, if any.
+function userscriptKeyFlag(key: ApiKey, keys: ApiKey[], installed: ApiKey | undefined, userAgent: string, now: number): KeyFlag | null {
     if (!key.tracker_slug) return null;
     const idleSince = lastActivity(key);
     if (now - idleSince > REPLACED_AFTER_DAYS * DAY_MS) {
+        // A browser holds one copy of a script, so another key made by this
+        // browser and idle since the installed one was made was replaced.
+        if (installed && installed.id !== key.id && key.device === userAgent && idleSince <= Date.parse(installed.created_at)) {
+            return "replaced";
+        }
         // The device label rather than the raw User-Agent, which changes with
         // every browser update and so differs across a reinstall.
         const device = describeUserAgent(key.device);
@@ -161,6 +168,8 @@ export function keyFlagLabel(flag: KeyFlag, key: ApiKey, now: number): string {
     const days = keyIdleDays(key, now);
     const span = `${days} ${days === 1 ? "day" : "days"}`;
     switch (flag) {
+        case "replaced":
+            return "Replaced";
         case "probably_replaced":
             return "Probably replaced";
         case "never_used":
@@ -170,15 +179,26 @@ export function keyFlagLabel(flag: KeyFlag, key: ApiKey, now: number): string {
     }
 }
 
-// Every key's status, by id. `userAgent` is this browser's.
-export function classifyApiKeys(keys: ApiKey[], userAgent: string, now: number): Map<number, KeyStatus> {
+// Every key's status, by id. `installedPrefixes` is the key prefix each script
+// installed in this browser reported, by tracker slug; `userAgent` is this
+// browser's, the fallback for scripts that don't report a prefix.
+export function classifyApiKeys(
+    keys: ApiKey[],
+    installedPrefixes: Record<string, string>,
+    userAgent: string,
+    now: number,
+): Map<number, KeyStatus> {
     return new Map(
-        keys.map((key) => [
-            key.id,
-            {
-                flag: userscriptKeyFlag(key, keys, now),
-                thisBrowser: Boolean(key.tracker_slug) && key.device === userAgent,
-            },
-        ]),
+        keys.map((key) => {
+            const prefix = key.tracker_slug ? installedPrefixes[key.tracker_slug] : undefined;
+            const installed = prefix ? keys.find((k) => k.tracker_slug === key.tracker_slug && k.prefix === prefix) : undefined;
+            return [
+                key.id,
+                {
+                    flag: userscriptKeyFlag(key, keys, installed, userAgent, now),
+                    thisBrowser: Boolean(key.tracker_slug) && (prefix ? key.prefix === prefix : key.device === userAgent),
+                },
+            ];
+        }),
     );
 }

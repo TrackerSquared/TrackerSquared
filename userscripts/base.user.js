@@ -1,4 +1,4 @@
-/// Version 15
+/// Version 16
 // ==UserScript==
 // @name         {{ .Name }} Tracker
 // @version      {{ .Version }}
@@ -229,6 +229,7 @@
                     cooldown_notif: cooldown_notif,
                     backoff_minutes: backoff_minutes,
                     retry_count: retry_count,
+                    key_prefix: "{{ .APIKey }}".slice(0, 10),
                 }
             }));
         };
