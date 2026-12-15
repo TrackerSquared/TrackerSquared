@@ -9,6 +9,7 @@ import {
     keyIdleDays,
     matchingPreset,
     NEVER_USED_AFTER_DAYS,
+    REPLACED_AFTER_DAYS,
     SCOPE_PRESETS,
     STALE_AFTER_DAYS,
 } from "./apiKeys.ts";
@@ -111,6 +112,55 @@ describe("classifyApiKeys", () => {
     it("flags a used key as stale only after more than 30 days", () => {
         assert.equal(flag(userscript({ last_used: ago(STALE_AFTER_DAYS * DAY) })), null);
         assert.equal(flag(userscript({ last_used: ago(STALE_AFTER_DAYS * DAY + 1) })), "stale");
+    });
+
+    describe("probably replaced", () => {
+        // An older Firefox on the same Linux machine: a different raw User-Agent, the same device label.
+        const OLD_UA = "Mozilla/5.0 (X11; Linux x86_64; rv:139.0) Gecko/20100101 Firefox/139.0";
+        const MAC_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
+        const old = (extra: Partial<ApiKey> = {}) => key(1, ago(60 * DAY), { tracker_slug: "lst", device: OLD_UA, last_used: ago(8 * DAY), ...extra });
+        const newer = (extra: Partial<ApiKey> = {}) => key(2, ago(10 * DAY), { tracker_slug: "lst", device: UA, last_used: ago(DAY / 24), ...extra });
+        const flagsOf = (...keys: ApiKey[]) => {
+            const statuses = classifyApiKeys(keys, UA, now);
+            return keys.map((k) => statuses.get(k.id)?.flag);
+        };
+
+        it("flags an idle key once a newer install on the same kind of device is used since", () => {
+            assert.deepEqual(flagsOf(old(), newer()), ["probably_replaced", null]);
+        });
+
+        it("waits more than a week, so a device used now and then isn't flagged", () => {
+            assert.deepEqual(flagsOf(old({ last_used: ago(6 * DAY) }), newer()), [null, null]);
+            assert.deepEqual(flagsOf(old({ last_used: ago(REPLACED_AFTER_DAYS * DAY) }), newer()), [null, null]);
+            assert.deepEqual(flagsOf(old({ last_used: ago(REPLACED_AFTER_DAYS * DAY + 1) }), newer()), ["probably_replaced", null]);
+        });
+
+        it("isn't replaced by an older install", () => {
+            const older = key(2, ago(90 * DAY), { tracker_slug: "lst", device: UA, last_used: ago(DAY / 24) });
+            assert.deepEqual(flagsOf(old(), older), [null, null]);
+        });
+
+        it("isn't replaced by a newer install that hasn't been used since", () => {
+            assert.deepEqual(flagsOf(old({ last_used: ago(10 * DAY) }), newer({ last_used: ago(20 * DAY) })), [null, null]);
+            assert.deepEqual(flagsOf(old(), newer({ created_at: ago(DAY / 2), last_used: null })), [null, null]);
+        });
+
+        it("isn't replaced by an install on a different kind of device", () => {
+            assert.deepEqual(flagsOf(old(), newer({ device: MAC_UA })), [null, null]);
+        });
+
+        it("isn't replaced by an install for a different tracker", () => {
+            assert.deepEqual(flagsOf(old(), newer({ tracker_slug: "blu" })), [null, null]);
+        });
+
+        it("takes priority over never used and stale", () => {
+            assert.deepEqual(flagsOf(old({ created_at: ago(20 * DAY), last_used: null }), newer()), ["probably_replaced", null]);
+            assert.deepEqual(flagsOf(old({ last_used: ago(45 * DAY) }), newer()), ["probably_replaced", null]);
+        });
+
+        it("labels the flag", () => {
+            assert.equal(keyFlagLabel("probably_replaced", old(), now), "Probably replaced");
+        });
     });
 
     it("has a status for every key", () => {

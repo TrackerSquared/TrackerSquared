@@ -12,6 +12,8 @@ const MAX_SCOPE_CHIPS = 3;
 
 // What each flag's chip explains on hover.
 const FLAG_HELP: Record<KeyFlag, string> = {
+    probably_replaced:
+        "A newer install on the same kind of device has been used since this key last was, so this one was probably left behind by a reinstall. If it's a second device that's just used less, keep it.",
     never_used: "Made but never used: the install probably didn't finish. Revoke the key if it's no longer needed.",
     stale: "The script was probably removed or reinstalled. Revoke the key if it's no longer needed.",
 };

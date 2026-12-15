@@ -1,4 +1,5 @@
 import type { ApiKey } from "../types/apiKeys.ts";
+import { describeUserAgent } from "./userAgent.ts";
 
 export interface UserscriptKeyGroup {
     slug: string;
@@ -105,10 +106,14 @@ export const STALE_AFTER_DAYS = 30;
 // Still unused this long after it was made, the install most likely didn't
 // finish or the copied link was never used.
 export const NEVER_USED_AFTER_DAYS = 1;
+// Idle this long while a newer install on the same kind of device is in use,
+// the key was most likely replaced by a reinstall. Long enough that a laptop
+// used now and then isn't mistaken for one left behind.
+export const REPLACED_AFTER_DAYS = 7;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export type KeyFlag = "never_used" | "stale";
+export type KeyFlag = "probably_replaced" | "never_used" | "stale";
 
 export interface KeyStatus {
     // Why the key can probably be cleared, or null if it looks in use.
@@ -127,9 +132,25 @@ export function keyIdleDays(key: ApiKey, now: number): number {
 }
 
 // Only userscript keys are flagged. A hand-made key may be used rarely on
-// purpose, so it's never flagged or cleared automatically.
-function userscriptKeyFlag(key: ApiKey, now: number): KeyFlag | null {
+// purpose, so it's never flagged or cleared automatically. `keys` is every
+// key, for finding newer installs of the same tracker.
+function userscriptKeyFlag(key: ApiKey, keys: ApiKey[], now: number): KeyFlag | null {
     if (!key.tracker_slug) return null;
+    const idleSince = lastActivity(key);
+    if (now - idleSince > REPLACED_AFTER_DAYS * DAY_MS) {
+        // The device label rather than the raw User-Agent, which changes with
+        // every browser update and so differs across a reinstall.
+        const device = describeUserAgent(key.device);
+        const replaced = keys.some(
+            (other) =>
+                other.tracker_slug === key.tracker_slug &&
+                describeUserAgent(other.device) === device &&
+                Date.parse(other.created_at) > Date.parse(key.created_at) &&
+                other.last_used !== null &&
+                Date.parse(other.last_used) > idleSince,
+        );
+        if (replaced) return "probably_replaced";
+    }
     if (key.last_used === null && now - Date.parse(key.created_at) > NEVER_USED_AFTER_DAYS * DAY_MS) return "never_used";
     if (now - lastActivity(key) > STALE_AFTER_DAYS * DAY_MS) return "stale";
     return null;
@@ -140,6 +161,8 @@ export function keyFlagLabel(flag: KeyFlag, key: ApiKey, now: number): string {
     const days = keyIdleDays(key, now);
     const span = `${days} ${days === 1 ? "day" : "days"}`;
     switch (flag) {
+        case "probably_replaced":
+            return "Probably replaced";
         case "never_used":
             return `Never used in ${span}`;
         case "stale":
@@ -153,7 +176,7 @@ export function classifyApiKeys(keys: ApiKey[], userAgent: string, now: number):
         keys.map((key) => [
             key.id,
             {
-                flag: userscriptKeyFlag(key, now),
+                flag: userscriptKeyFlag(key, keys, now),
                 thisBrowser: Boolean(key.tracker_slug) && key.device === userAgent,
             },
         ]),
