@@ -14,6 +14,7 @@ import (
 
 type Fetcher[T any] interface {
 	Fetch(ctx context.Context) (bool, error)
+	ForceFetch(ctx context.Context) (bool, error)
 	Get(ctx context.Context) (T, error)
 }
 
@@ -38,12 +39,12 @@ func FetchIfChanged(ctx context.Context, reqURL, ETag string) (RemoteData, bool,
 
 	resp, err := c.Do(req)
 	if err != nil {
-		return RemoteData{}, false, err
+		return RemoteData{}, false, fmt.Errorf("%w: %w", domain.ErrUpstreamUnreachable, err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		return RemoteData{}, false, fmt.Errorf("response rejected")
+		return RemoteData{}, false, fmt.Errorf("%w: response rejected with status %d", domain.ErrUpstreamUnreachable, resp.StatusCode)
 	}
 	if resp.StatusCode == http.StatusNotModified {
 		return RemoteData{}, false, nil

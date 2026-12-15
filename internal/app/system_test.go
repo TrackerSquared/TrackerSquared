@@ -202,3 +202,137 @@ func TestSystemStartSetsUpOneVersionJob(t *testing.T) {
 		t.Errorf("version job cooldown = %d, want a positive interval", jobs[0].CooldownSeconds)
 	}
 }
+
+func TestSystemCheckVersionNeedsAuth(t *testing.T) {
+	e := newTestEnv(t)
+	rec := httptest.NewRecorder()
+	e.server.ServeHTTP(rec, e.newRequest(http.MethodPost, "/api/system/version", nil))
+	assertStatus(t, rec, http.StatusUnauthorized)
+	if n := e.github.requests.Load(); n != 0 {
+		t.Errorf("github requests = %d, want 0", n)
+	}
+}
+
+// Checking asks GitHub, so it needs system:write: a read-only key may not.
+func TestSystemCheckVersionNeedsSystemWriteScope(t *testing.T) {
+	e := newTestEnv(t)
+	_, write, err := e.auth.CreateKey(e.ctx, "system-write", []string{string(domain.SystemWriteScope)})
+	if err != nil {
+		t.Fatalf("CreateKey(system:write): %v", err)
+	}
+	_, read, err := e.auth.CreateKey(e.ctx, "system-read", []string{string(domain.SystemReadScope)})
+	if err != nil {
+		t.Fatalf("CreateKey(system:read): %v", err)
+	}
+
+	assertStatus(t, e.doWithKey(read, http.MethodPost, "/api/system/version", nil), http.StatusForbidden)
+	if n := e.github.requests.Load(); n != 0 {
+		t.Errorf("github requests = %d after a forbidden check, want 0", n)
+	}
+	assertStatus(t, e.doWithKey(write, http.MethodPost, "/api/system/version", nil), http.StatusOK)
+}
+
+func TestSystemScopesListSystemWrite(t *testing.T) {
+	e := newTestEnv(t)
+	rec := e.do(http.MethodGet, "/api/auth/keys/scopes", nil)
+	assertStatus(t, rec, http.StatusOK)
+	scopes := decodeJSON[[]string](t, rec)
+	for _, s := range scopes {
+		if s == string(domain.SystemWriteScope) {
+			return
+		}
+	}
+	t.Errorf("scopes = %v, want system:write among them", scopes)
+}
+
+// A user pressing "check for updates" is asked for even with automatic checks
+// off (the default). The response is the fresh version, and the changelog follows.
+func TestSystemCheckVersionFindsNewerRelease(t *testing.T) {
+	setBuildVersion(t, "v0.9.0")
+	e := newTestEnv(t)
+
+	rec := e.do(http.MethodPost, "/api/system/version", nil)
+	assertStatus(t, rec, http.StatusOK)
+	got := decodeJSON[domain.Version](t, rec)
+	if got.Version != "v0.9.0" {
+		t.Errorf("version = %q, want v0.9.0", got.Version)
+	}
+	if got.LatestVersion == nil || *got.LatestVersion != "v1.0.0" || got.UpdateAvailable == nil || !*got.UpdateAvailable {
+		t.Errorf("version = %+v, want latest v1.0.0 with an update available", got)
+	}
+	after := decodeJSON[domain.Version](t, e.do(http.MethodGet, "/api/system/version", nil))
+	if after.LatestVersion == nil || *after.LatestVersion != "v1.0.0" || after.UpdateAvailable == nil || !*after.UpdateAvailable {
+		t.Errorf("GET version = %+v, want what the check found", after)
+	}
+	if body := e.do(http.MethodGet, "/api/system/changelog", nil).Body.String(); body != "# v1.0.0 changelog\n" {
+		t.Errorf("changelog = %.40q..., want the v1.0.0 changelog", body)
+	}
+}
+
+func TestSystemCheckVersionUpToDate(t *testing.T) {
+	setBuildVersion(t, "v1.0.0")
+	e := newTestEnv(t)
+
+	rec := e.do(http.MethodPost, "/api/system/version", nil)
+	assertStatus(t, rec, http.StatusOK)
+	got := decodeJSON[domain.Version](t, rec)
+	if got.LatestVersion == nil || *got.LatestVersion != "v1.0.0" || got.UpdateAvailable == nil || *got.UpdateAvailable {
+		t.Errorf("version = %+v, want latest v1.0.0 and up to date", got)
+	}
+}
+
+// Every press reaches GitHub: a release out since the last check is found
+// straight away, not after the cache runs out.
+func TestSystemCheckVersionSkipsCache(t *testing.T) {
+	setBuildVersion(t, "v1.0.0")
+	e := newTestEnv(t)
+	assertStatus(t, e.do(http.MethodPost, "/api/system/version", nil), http.StatusOK)
+
+	e.github.mu.Lock()
+	e.github.tag = "v1.1.0"
+	e.github.changelogs["v1.1.0"] = "# v1.1.0 changelog\n"
+	e.github.mu.Unlock()
+
+	rec := e.do(http.MethodPost, "/api/system/version", nil)
+	assertStatus(t, rec, http.StatusOK)
+	got := decodeJSON[domain.Version](t, rec)
+	if got.LatestVersion == nil || *got.LatestVersion != "v1.1.0" {
+		latest := "unset"
+		if got.LatestVersion != nil {
+			latest = *got.LatestVersion
+		}
+		t.Errorf("latest_version = %s, want v1.1.0", latest)
+	}
+	if got.UpdateAvailable == nil || !*got.UpdateAvailable {
+		t.Error("update_available is not true, want an update available")
+	}
+}
+
+// GitHub being unreachable is its fault, not ours: 502, and the version still reads.
+func TestSystemCheckVersionGitHubDownIsBadGateway(t *testing.T) {
+	setBuildVersion(t, "v1.0.0")
+	e := newTestEnv(t)
+	e.github.srv.Close()
+
+	assertStatus(t, e.do(http.MethodPost, "/api/system/version", nil), http.StatusBadGateway)
+
+	rec := e.do(http.MethodGet, "/api/system/version", nil)
+	assertStatus(t, rec, http.StatusOK)
+	if got := decodeJSON[domain.Version](t, rec); got.Version != "v1.0.0" || got.LatestVersion != nil {
+		t.Errorf("version = %+v, want the build's own with no latest version", got)
+	}
+}
+
+// The release was found but its changelog wasn't: still GitHub's fault, so 502.
+func TestSystemCheckVersionMissingChangelogIsBadGateway(t *testing.T) {
+	setBuildVersion(t, "v0.9.0")
+	e := newTestEnv(t)
+	e.github.mu.Lock()
+	delete(e.github.changelogs, "v1.0.0")
+	e.github.mu.Unlock()
+
+	assertStatus(t, e.do(http.MethodPost, "/api/system/version", nil), http.StatusBadGateway)
+	if body := e.do(http.MethodGet, "/api/system/changelog", nil).Body.String(); body != string(trackersquared.Changelog) {
+		t.Error("changelog is not the embedded CHANGELOG.md")
+	}
+}

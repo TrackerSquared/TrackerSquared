@@ -104,6 +104,65 @@ func TestCacherFetchWithinCacheTimeMakesNoRequest(t *testing.T) {
 	}
 }
 
+// ForceFetch is for a user asking: it goes to the upstream however recent the last fetch.
+func TestCacherForceFetchIgnoresCacheTime(t *testing.T) {
+	u := newUpstream(t, "remote")
+	c := NewCacher(u.srv.URL, time.Hour, "initial", replace)
+	if _, err := c.Fetch(t.Context()); err != nil {
+		t.Fatalf("Fetch: %v", err)
+	}
+
+	u.set("newer", 0)
+	changed, err := c.ForceFetch(t.Context())
+	if err != nil {
+		t.Fatalf("ForceFetch: %v", err)
+	}
+	if !changed {
+		t.Error("changed = false, want true")
+	}
+	if got, _ := c.Get(t.Context()); got != "newer" {
+		t.Errorf("Get = %q, want %q", got, "newer")
+	}
+}
+
+// Forcing still sends the etag, so an unchanged upstream costs a 304 and keeps the value.
+func TestCacherForceFetchUnchangedSendsEtag(t *testing.T) {
+	u := newUpstream(t, "remote")
+	c := NewCacher(u.srv.URL, time.Hour, "initial", replace)
+	if _, err := c.Fetch(t.Context()); err != nil {
+		t.Fatalf("Fetch: %v", err)
+	}
+
+	changed, err := c.ForceFetch(t.Context())
+	if err != nil {
+		t.Fatalf("ForceFetch: %v", err)
+	}
+	if changed {
+		t.Error("changed = true, want false for an unchanged upstream")
+	}
+	if got := u.ifNoneMatch(); got != fmt.Sprintf("%q", "remote") {
+		t.Errorf("If-None-Match = %q, want the stored etag", got)
+	}
+	if got, _ := c.Get(t.Context()); got != "remote" {
+		t.Errorf("Get = %q, want %q", got, "remote")
+	}
+}
+
+// A forced fetch counts as a check: an automatic Fetch straight after makes no request.
+func TestCacherForceFetchRestartsCacheTime(t *testing.T) {
+	u := newUpstream(t, "remote")
+	c := NewCacher(u.srv.URL, time.Hour, "initial", replace)
+	if _, err := c.ForceFetch(t.Context()); err != nil {
+		t.Fatalf("ForceFetch: %v", err)
+	}
+	if _, err := c.Fetch(t.Context()); err != nil {
+		t.Fatalf("Fetch: %v", err)
+	}
+	if n := u.requests.Load(); n != 1 {
+		t.Errorf("requests = %d, want 1", n)
+	}
+}
+
 func TestCacherFetchReportsChanges(t *testing.T) {
 	u := newUpstream(t, "v1")
 	c := NewCacher(u.srv.URL, 0, "initial", replace)
@@ -245,6 +304,10 @@ func TestStaticData(t *testing.T) {
 	changed, err := f.Fetch(t.Context())
 	if err != nil || changed {
 		t.Errorf("Fetch = %v, %v; want false, nil", changed, err)
+	}
+	changed, err = f.ForceFetch(t.Context())
+	if err != nil || changed {
+		t.Errorf("ForceFetch = %v, %v; want false, nil", changed, err)
 	}
 	got, err := f.Get(t.Context())
 	if err != nil || got != "fixed" {

@@ -3,6 +3,7 @@ package service
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -102,16 +103,123 @@ func TestSystemGetChangelogIsTheEmbeddedChangelog(t *testing.T) {
 	}
 }
 
-func TestSystemUpdateLatestVersionDisabledMakesNoRequests(t *testing.T) {
+func TestSystemCheckForUpdateDisabledMakesNoRequests(t *testing.T) {
 	gh := newFakeGitHub(t, "v9.9.9", "remote")
+	s := NewSystemService(false, gh.srv.URL+"/releases/latest", gh.srv.URL+"/tags")
+
+	if err := s.CheckForUpdate(context.Background()); err != nil {
+		t.Fatalf("CheckForUpdate: %v", err)
+	}
+	if n := gh.requests.Load(); n != 0 {
+		t.Errorf("requests = %d, want none with update checks off", n)
+	}
+}
+
+// Automatic checks (start, the daily job, a settings change) share the cache:
+// a second one soon after the first doesn't ask GitHub again.
+func TestSystemCheckForUpdateUsesCache(t *testing.T) {
+	setBuildInfo(t, "v1.2.3", "abc1234")
+	gh := newFakeGitHub(t, "v1.2.3", "")
+	s := gh.service()
+	if err := s.CheckForUpdate(context.Background()); err != nil {
+		t.Fatalf("first CheckForUpdate: %v", err)
+	}
+	before := gh.requests.Load()
+
+	if err := s.CheckForUpdate(context.Background()); err != nil {
+		t.Fatalf("second CheckForUpdate: %v", err)
+	}
+	if n := gh.requests.Load() - before; n != 0 {
+		t.Errorf("requests = %d, want none within the cache time", n)
+	}
+}
+
+// UpdateLatestVersion is the user asking: it checks even with automatic checks off.
+func TestSystemUpdateLatestVersionIgnoresSetting(t *testing.T) {
+	setBuildInfo(t, "v1.2.3", "abc1234")
+	gh := newFakeGitHub(t, "v1.3.0", "# remote changelog")
 	s := NewSystemService(false, gh.srv.URL+"/releases/latest", gh.srv.URL+"/tags")
 
 	if err := s.UpdateLatestVersion(context.Background()); err != nil {
 		t.Fatalf("UpdateLatestVersion: %v", err)
 	}
-	if n := gh.requests.Load(); n != 0 {
-		t.Errorf("requests = %d, want none with update checks off", n)
+	got, _ := s.GetVersion(context.Background())
+	if got.LatestVersion == nil || *got.LatestVersion != "v1.3.0" || got.UpdateAvailable == nil || !*got.UpdateAvailable {
+		t.Errorf("version = %+v, want latest v1.3.0 with an update available", got)
 	}
+	if got := s.GetChangelog(context.Background()); string(got) != "# remote changelog" {
+		t.Errorf("GetChangelog = %.40q..., want the v1.3.0 changelog", got)
+	}
+}
+
+// A user asking always reaches GitHub, even straight after an automatic check
+// filled the cache, so a release out since then is found.
+func TestSystemUpdateLatestVersionSkipsCache(t *testing.T) {
+	setBuildInfo(t, "v1.2.3", "abc1234")
+	gh := newFakeGitHub(t, "v1.2.3", "# remote changelog")
+	s := gh.service()
+	if err := s.CheckForUpdate(context.Background()); err != nil {
+		t.Fatalf("CheckForUpdate: %v", err)
+	}
+
+	gh.tag = "v1.3.0"
+	if err := s.UpdateLatestVersion(context.Background()); err != nil {
+		t.Fatalf("UpdateLatestVersion: %v", err)
+	}
+	got, _ := s.GetVersion(context.Background())
+	if got.LatestVersion == nil || *got.LatestVersion != "v1.3.0" {
+		t.Errorf("latest_version = %s, want v1.3.0", fmtPtr(got.LatestVersion))
+	}
+	if got.UpdateAvailable == nil || !*got.UpdateAvailable {
+		t.Errorf("update_available = %s, want true", fmtPtr(got.UpdateAvailable))
+	}
+}
+
+// Every way of failing to get an answer from GitHub is ErrUpstreamUnreachable,
+// so the handler can tell it apart from a fault of our own.
+func TestSystemUpdateLatestVersionUpstreamFailures(t *testing.T) {
+	cases := []struct {
+		name  string
+		setup func(gh *fakeGitHub) *SystemService
+	}{
+		{"release server error", func(gh *fakeGitHub) *SystemService {
+			gh.status = http.StatusServiceUnavailable
+			return gh.service()
+		}},
+		{"release rate limited", func(gh *fakeGitHub) *SystemService {
+			gh.status = http.StatusForbidden
+			return gh.service()
+		}},
+		{"host down", func(gh *fakeGitHub) *SystemService {
+			s := gh.service()
+			gh.srv.Close()
+			return s
+		}},
+		{"changelog missing", func(gh *fakeGitHub) *SystemService {
+			return NewSystemService(true, gh.srv.URL+"/releases/latest", gh.srv.URL+"/missing")
+		}},
+		{"changelog server error", func(gh *fakeGitHub) *SystemService {
+			gh.changelogStatus.Store(http.StatusBadGateway)
+			return gh.service()
+		}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			setBuildInfo(t, "v1.2.3", "abc1234")
+			gh := newFakeGitHub(t, "v1.3.0", "# remote changelog")
+			s := c.setup(gh)
+			if err := s.UpdateLatestVersion(context.Background()); !errors.Is(err, domain.ErrUpstreamUnreachable) {
+				t.Errorf("UpdateLatestVersion err = %v, want ErrUpstreamUnreachable", err)
+			}
+		})
+	}
+}
+
+func fmtPtr[T any](p *T) string {
+	if p == nil {
+		return "unset"
+	}
+	return fmt.Sprint(*p)
 }
 
 func TestSystemVersionCheck(t *testing.T) {
@@ -139,8 +247,8 @@ func TestSystemVersionCheck(t *testing.T) {
 			setBuildInfo(t, c.running, "abc1234")
 			gh := newFakeGitHub(t, c.latest, "")
 			s := gh.service()
-			if err := s.UpdateLatestVersion(context.Background()); err != nil {
-				t.Fatalf("UpdateLatestVersion: %v", err)
+			if err := s.CheckForUpdate(context.Background()); err != nil {
+				t.Fatalf("CheckForUpdate: %v", err)
 			}
 
 			got, err := s.GetVersion(context.Background())
@@ -170,8 +278,8 @@ func TestSystemVersionCheckUnreachableStillReportsBuildInfo(t *testing.T) {
 	gh := newFakeGitHub(t, "v1.3.0", "")
 	gh.status = http.StatusServiceUnavailable
 	s := gh.service()
-	if err := s.UpdateLatestVersion(context.Background()); err == nil {
-		t.Error("UpdateLatestVersion: expected the upstream error")
+	if err := s.CheckForUpdate(context.Background()); err == nil {
+		t.Error("CheckForUpdate: expected the upstream error")
 	}
 
 	got, err := s.GetVersion(context.Background())
@@ -209,8 +317,8 @@ func TestSystemChangelogIsNewReleasesWhenUpdateAvailable(t *testing.T) {
 	setBuildInfo(t, "v1.2.3", "abc1234")
 	gh := newFakeGitHub(t, "v1.3.0", "# remote changelog")
 	s := gh.service()
-	if err := s.UpdateLatestVersion(context.Background()); err != nil {
-		t.Fatalf("UpdateLatestVersion: %v", err)
+	if err := s.CheckForUpdate(context.Background()); err != nil {
+		t.Fatalf("CheckForUpdate: %v", err)
 	}
 
 	if got := s.GetChangelog(context.Background()); string(got) != "# remote changelog" {
@@ -222,8 +330,8 @@ func TestSystemChangelogStaysEmbeddedWhenUpToDate(t *testing.T) {
 	setBuildInfo(t, "v1.3.0", "abc1234")
 	gh := newFakeGitHub(t, "v1.3.0", "# remote changelog")
 	s := gh.service()
-	if err := s.UpdateLatestVersion(context.Background()); err != nil {
-		t.Fatalf("UpdateLatestVersion: %v", err)
+	if err := s.CheckForUpdate(context.Background()); err != nil {
+		t.Fatalf("CheckForUpdate: %v", err)
 	}
 
 	if !bytes.Equal(s.GetChangelog(context.Background()), trackersquared.Changelog) {
@@ -236,8 +344,8 @@ func TestSystemChangelogMissingKeepsEmbedded(t *testing.T) {
 	setBuildInfo(t, "v1.2.3", "abc1234")
 	gh := newFakeGitHub(t, "v1.3.0", "# remote changelog")
 	s := NewSystemService(true, gh.srv.URL+"/releases/latest", gh.srv.URL+"/missing")
-	if err := s.UpdateLatestVersion(context.Background()); err == nil {
-		t.Error("UpdateLatestVersion: expected an error for the missing changelog")
+	if err := s.CheckForUpdate(context.Background()); err == nil {
+		t.Error("CheckForUpdate: expected an error for the missing changelog")
 	}
 
 	if !bytes.Equal(s.GetChangelog(context.Background()), trackersquared.Changelog) {
@@ -252,13 +360,13 @@ func TestSystemChangelogRetriedAfterFailure(t *testing.T) {
 	gh := newFakeGitHub(t, "v1.3.0", "# remote changelog")
 	gh.changelogStatus.Store(http.StatusBadGateway)
 	s := gh.service()
-	if err := s.UpdateLatestVersion(context.Background()); err == nil {
-		t.Error("first UpdateLatestVersion: expected the changelog error")
+	if err := s.CheckForUpdate(context.Background()); err == nil {
+		t.Error("first CheckForUpdate: expected the changelog error")
 	}
 
 	gh.changelogStatus.Store(0)
-	if err := s.UpdateLatestVersion(context.Background()); err != nil {
-		t.Fatalf("second UpdateLatestVersion: %v", err)
+	if err := s.CheckForUpdate(context.Background()); err != nil {
+		t.Fatalf("second CheckForUpdate: %v", err)
 	}
 	if got := s.GetChangelog(context.Background()); string(got) != "# remote changelog" {
 		t.Errorf("GetChangelog = %.40q..., want the v1.3.0 changelog", got)

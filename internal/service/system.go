@@ -54,13 +54,17 @@ func (s *SystemService) GetVersion(ctx context.Context) (domain.Version, error) 
 	return v, nil
 }
 
-func (s *SystemService) UpdateLatestVersion(ctx context.Context) error {
+func (s *SystemService) CheckForUpdate(ctx context.Context) error {
 	if !s.willUpdateVersion.Load() {
 		return nil
 	}
+	return s.UpdateLatestVersion(ctx)
+}
+
+func (s *SystemService) UpdateLatestVersion(ctx context.Context) error {
 	_, err := s.versionCache.Fetch(ctx)
 	if err != nil {
-		return err
+		return fmt.Errorf("fetch latest release: %w", err)
 	}
 	v, err := s.versionCache.Get(ctx)
 	if err != nil {
@@ -73,7 +77,7 @@ func (s *SystemService) UpdateLatestVersion(ctx context.Context) error {
 	if v.LatestVersion != nil && semver.Compare(*v.LatestVersion, changelogVer) > 0 {
 		data, _, err := fetch.FetchIfChanged(ctx, fmt.Sprintf("%s/%s/CHANGELOG.md", s.changelogURL, *v.LatestVersion), "")
 		if err != nil {
-			return err
+			return fmt.Errorf("fetch changelog for %s: %w", *v.LatestVersion, err)
 		}
 		s.changelogMu.Lock()
 		s.changelog = data.Data
@@ -96,7 +100,7 @@ func (s *SystemService) OnSettingChange(ctx context.Context, oldSetting, newSett
 	go func() {
 		ctxWithTimeout, cancel := context.WithTimeout(context.Background(), time.Second*60)
 		defer cancel()
-		err := s.UpdateLatestVersion(ctxWithTimeout)
+		err := s.CheckForUpdate(ctxWithTimeout)
 		if err != nil {
 			slog.Error("failed to update version")
 		}

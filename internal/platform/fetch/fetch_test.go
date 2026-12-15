@@ -130,14 +130,14 @@ func TestFetchIfChanged_NotModifiedReportsUnchanged(t *testing.T) {
 	}
 }
 
-func TestFetchIfChanged_RejectedIsError(t *testing.T) {
+func TestFetchIfChanged_RejectedIsUpstreamUnreachable(t *testing.T) {
 	for _, status := range []int{http.StatusUnauthorized, http.StatusForbidden} {
 		t.Run(http.StatusText(status), func(t *testing.T) {
 			srv := statusServer(t, status)
 
 			_, changed, err := FetchIfChanged(t.Context(), srv.URL, "")
-			if err == nil {
-				t.Fatalf("expected an error for status %d", status)
+			if !errors.Is(err, domain.ErrUpstreamUnreachable) {
+				t.Errorf("err = %v, want ErrUpstreamUnreachable for status %d", err, status)
 			}
 			if changed {
 				t.Errorf("changed = true, want false on error")
@@ -168,12 +168,12 @@ func TestFetchIfChanged_BadURLIsError(t *testing.T) {
 	}
 }
 
-func TestFetchIfChanged_UnreachableHostIsError(t *testing.T) {
+func TestFetchIfChanged_UnreachableHostIsUpstreamUnreachable(t *testing.T) {
 	srv := httptest.NewServer(http.NotFoundHandler())
 	url := srv.URL
 	srv.Close()
 
-	if _, _, err := FetchIfChanged(t.Context(), url, ""); err == nil {
-		t.Fatal("expected an error when the host is unreachable")
+	if _, _, err := FetchIfChanged(t.Context(), url, ""); !errors.Is(err, domain.ErrUpstreamUnreachable) {
+		t.Errorf("err = %v, want ErrUpstreamUnreachable when the host is unreachable", err)
 	}
 }

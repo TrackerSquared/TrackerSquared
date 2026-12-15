@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
@@ -22,6 +23,7 @@ func NewSystemHandler(
 func (h *SystemHandler) RegisterRoutes(mux *MuxWithScope) {
 	mux.HandleFunc("GET /api/version", domain.SystemReadScope, h.getVersion) // TODO: BREAKING: remove route
 	mux.HandleFunc("GET /api/system/version", domain.SystemReadScope, h.getVersion)
+	mux.HandleFunc("POST /api/system/version", domain.SystemWriteScope, h.checkVersion)
 	mux.HandleFunc("GET /api/system/changelog", domain.SystemReadScope, h.getChangelog)
 }
 
@@ -32,6 +34,19 @@ func (h *SystemHandler) getVersion(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sendJSON(w, http.StatusOK, version)
+}
+
+func (h *SystemHandler) checkVersion(w http.ResponseWriter, r *http.Request) {
+	err := h.system.UpdateLatestVersion(r.Context())
+	if err != nil {
+		if errors.Is(err, domain.ErrUpstreamUnreachable) {
+			http.Error(w, "could not reach github", http.StatusBadGateway)
+			return
+		}
+		serverError(w, r, "failed to check for updates", err)
+		return
+	}
+	h.getVersion(w, r)
 }
 
 func (h *SystemHandler) getChangelog(w http.ResponseWriter, r *http.Request) {

@@ -34,13 +34,21 @@ func (c *Cacher[T]) Get(ctx context.Context) (T, error) {
 }
 
 func (c *Cacher[T]) Fetch(ctx context.Context) (bool, error) {
+	return c.fetch(ctx, false)
+}
+
+func (c *Cacher[T]) ForceFetch(ctx context.Context) (bool, error) {
+	return c.fetch(ctx, true)
+}
+
+func (c *Cacher[T]) fetch(ctx context.Context, forced bool) (bool, error) {
 	c.mu.RLock()
 	lastChecked := c.lastChecked
 	reqURL := c.reqURL
 	eTag := c.eTag
 	c.mu.RUnlock()
 
-	if lastChecked.After(time.Now().UTC().Add(-c.cacheTime)) {
+	if !forced && lastChecked.After(time.Now().UTC().Add(-c.cacheTime)) {
 		return false, nil
 	}
 

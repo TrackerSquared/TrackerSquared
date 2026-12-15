@@ -322,7 +322,7 @@ func (a *App) Start(ctx context.Context) error {
 	}
 	if a.generalSettings.CheckForUpdates {
 		go func() {
-			if err := a.system.UpdateLatestVersion(ctx); err != nil {
+			if err := a.system.CheckForUpdate(ctx); err != nil {
 				slog.Error("failed to update latest version", "error", err)
 			}
 		}()

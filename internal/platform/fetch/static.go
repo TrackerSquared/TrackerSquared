@@ -21,3 +21,7 @@ func (c *StaticData[T]) Get(ctx context.Context) (T, error) {
 func (c *StaticData[T]) Fetch(ctx context.Context) (bool, error) {
 	return false, nil
 }
+
+func (c *StaticData[T]) ForceFetch(ctx context.Context) (bool, error) {
+	return false, nil
+}

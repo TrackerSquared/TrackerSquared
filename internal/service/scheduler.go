@@ -102,7 +102,7 @@ func (s *SchedulerService) runTargetJob(ctx context.Context) {
 func (s *SchedulerService) runVersionJob(ctx context.Context) {
 	go func() {
 
-		err := s.systemService.UpdateLatestVersion(ctx)
+		err := s.systemService.CheckForUpdate(ctx)
 		if err != nil {
 			slog.Error("failed to check latest version", "error", err)
 		}
