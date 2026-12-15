@@ -1,5 +1,5 @@
 import type { ApiKey } from "../../../types/apiKeys";
-import { isStaleUserscriptKey, keyIdleDays } from "../../../utils/apiKeys";
+import { keyFlagLabel, type KeyFlag, type KeyStatus } from "../../../utils/apiKeys";
 import { formatDate, formatRelativeTime } from "../../../utils/format";
 import { describeUserAgent } from "../../../utils/userAgent";
 import { ConfirmIconButton } from "../../common/ConfirmIconButton";
@@ -10,19 +10,24 @@ import { StatusChip } from "../../ui/StatusChip";
 // Past this many, scopes are summarised as a count with the list on hover.
 const MAX_SCOPE_CHIPS = 3;
 
+// What each flag's chip explains on hover.
+const FLAG_HELP: Record<KeyFlag, string> = {
+    never_used: "Made but never used: the install probably didn't finish. Revoke the key if it's no longer needed.",
+    stale: "The script was probably removed or reinstalled. Revoke the key if it's no longer needed.",
+};
+
 interface ApiKeyRowProps {
     apiKey: ApiKey;
-    // The current time, for whether the key has gone stale.
+    status: KeyStatus;
+    // The current time, for the flag's day count.
     now: number;
     onRevoke: (key: ApiKey) => Promise<void>;
 }
 
-export function ApiKeyRow({ apiKey: key, now, onRevoke }: ApiKeyRowProps) {
+export function ApiKeyRow({ apiKey: key, status, now, onRevoke }: ApiKeyRowProps) {
     const isUserscript = Boolean(key.tracker_slug);
     // Several installs of one tracker share a name, so the device tells them apart.
     const title = isUserscript ? describeUserAgent(key.device) : key.name;
-    const thisBrowser = isUserscript && key.device === navigator.userAgent;
-    const stale = isStaleUserscriptKey(key, now);
 
     return (
         <li className="px-2 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -34,10 +39,10 @@ export function ApiKeyRow({ apiKey: key, now, onRevoke }: ApiKeyRowProps) {
                     <span className="font-mono text-2xs text-fg-subtle" title="The start of the key">
                         {key.prefix}…
                     </span>
-                    {thisBrowser && <span className={`${CHIP_CLASS} bg-accent-soft text-accent-fg ring-accent-line`}>This browser</span>}
-                    {stale && (
-                        <StatusChip tone="warn" title="The script was probably removed or reinstalled. Revoke the key if it's no longer needed.">
-                            Not used in {keyIdleDays(key, now)} days
+                    {status.thisBrowser && <span className={`${CHIP_CLASS} bg-accent-soft text-accent-fg ring-accent-line`}>This browser</span>}
+                    {status.flag && (
+                        <StatusChip tone="warn" title={FLAG_HELP[status.flag]}>
+                            {keyFlagLabel(status.flag, key, now)}
                         </StatusChip>
                     )}
                 </div>

@@ -10,7 +10,7 @@ import { useNotification } from "../../../context/NotificationContext";
 import { useNow } from "../../../hooks/useNow";
 import type { ApiKey } from "../../../types/apiKeys";
 import type { Tracker } from "../../../types/tracker";
-import { groupApiKeys, isStaleUserscriptKey, keyIdleDays, STALE_AFTER_DAYS } from "../../../utils/apiKeys";
+import { classifyApiKeys, groupApiKeys, keyFlagLabel, type KeyStatus } from "../../../utils/apiKeys";
 import { describeUserAgent } from "../../../utils/userAgent";
 import { trackerPath } from "../../../utils/trackers";
 import { ConfirmDialog } from "../../common/ConfirmDialog";
@@ -35,16 +35,25 @@ export function ApiKeysCard() {
     useQuery(queries.auth.keyScopes());
     const { success, error } = useNotification();
     const [creating, setCreating] = useState(false);
-    // A minute is plenty: staleness is counted in days.
+    // A minute is plenty: flags are counted in days.
     const now = useNow(60_000);
-    // The stale keys the confirm dialog is about, fixed when it opens so the
-    // list can't shift under the user while they decide.
-    const [clearing, setClearing] = useState<ApiKey[] | null>(null);
+    // The flagged keys the confirm dialog is about, with why, fixed when it
+    // opens so the list can't shift under the user while they decide.
+    const [clearing, setClearing] = useState<{ key: ApiKey; reason: string }[] | null>(null);
     const [clearBusy, setClearBusy] = useState(false);
 
     const trackerBySlug = useMemo(() => new Map<string, Tracker>((trackers ?? []).map((t) => [t.slug, t])), [trackers]);
     const groups = useMemo(() => groupApiKeys(keysQuery.data ?? []), [keysQuery.data]);
-    const staleKeys = useMemo(() => (keysQuery.data ?? []).filter((k) => isStaleUserscriptKey(k, now)), [keysQuery.data, now]);
+    const statuses = useMemo(() => classifyApiKeys(keysQuery.data ?? [], navigator.userAgent, now), [keysQuery.data, now]);
+    const flaggedKeys = useMemo(() => (keysQuery.data ?? []).filter((k) => statuses.get(k.id)?.flag), [keysQuery.data, statuses]);
+    const statusOf = (key: ApiKey): KeyStatus => statuses.get(key.id) ?? { flag: null, thisBrowser: false };
+    const openClearDialog = () =>
+        setClearing(
+            flaggedKeys.flatMap((key) => {
+                const flag = statuses.get(key.id)?.flag;
+                return flag ? [{ key, reason: keyFlagLabel(flag, key, now) }] : [];
+            }),
+        );
 
     const handleRevoke = async (key: ApiKey) => {
         const label = key.tracker_slug ? `the ${describeUserAgent(key.device)} key` : `"${key.name}"`;
@@ -65,16 +74,16 @@ export function ApiKeysCard() {
 
     // There's no bulk endpoint: one DELETE per key, and some may fail while
     // the rest go through. A 404 means it's already gone, which is the goal.
-    const handleClearStale = async () => {
+    const handleClearFlagged = async () => {
         if (!clearing) return;
         setClearBusy(true);
-        const results = await Promise.allSettled(clearing.map((k) => revokeApiKey(k.id)));
+        const results = await Promise.allSettled(clearing.map(({ key }) => revokeApiKey(key.id)));
         const failures = results.filter((r): r is PromiseRejectedResult => r.status === "rejected" && !isNotFoundError(r.reason));
         const revoked = results.length - failures.length;
         if (failures.length === 0) {
-            success(`Revoked ${revoked} stale ${revoked === 1 ? "key" : "keys"}.`);
+            success(`Revoked ${revoked} unused ${revoked === 1 ? "key" : "keys"}.`);
         } else {
-            error(`Revoked ${revoked} of ${results.length} stale keys. ${failures.length} failed: ${getApiErrorMessage(failures[0].reason)}`);
+            error(`Revoked ${revoked} of ${results.length} unused keys. ${failures.length} failed: ${getApiErrorMessage(failures[0].reason)}`);
         }
         setClearBusy(false);
         setClearing(null);
@@ -133,9 +142,9 @@ export function ApiKeysCard() {
                                             Each install has its own key. Revoking one stops the script on that device until it's reinstalled.
                                         </p>
                                     </div>
-                                    {staleKeys.length > 0 && (
-                                        <Button size="sm" variant="danger" onClick={() => setClearing(staleKeys)}>
-                                            Clear {staleKeys.length} stale {staleKeys.length === 1 ? "key" : "keys"}
+                                    {flaggedKeys.length > 0 && (
+                                        <Button size="sm" variant="danger" onClick={openClearDialog}>
+                                            Clear {flaggedKeys.length} unused {flaggedKeys.length === 1 ? "key" : "keys"}
                                         </Button>
                                     )}
                                 </div>
@@ -158,7 +167,7 @@ export function ApiKeysCard() {
                                             </div>
                                             <ul className="-mx-2 divide-y divide-line-subtle">
                                                 {group.keys.map((key) => (
-                                                    <ApiKeyRow key={key.id} apiKey={key} now={now} onRevoke={handleRevoke} />
+                                                    <ApiKeyRow key={key.id} apiKey={key} status={statusOf(key)} now={now} onRevoke={handleRevoke} />
                                                 ))}
                                             </ul>
                                         </div>
@@ -171,7 +180,7 @@ export function ApiKeysCard() {
                                 <h3 className={GROUP_HEADING}>{groups.userscripts.length > 0 ? "Other keys" : "Keys"}</h3>
                                 <ul className="-mx-2 divide-y divide-line-subtle">
                                     {groups.other.map((key) => (
-                                        <ApiKeyRow key={key.id} apiKey={key} now={now} onRevoke={handleRevoke} />
+                                        <ApiKeyRow key={key.id} apiKey={key} status={statusOf(key)} now={now} onRevoke={handleRevoke} />
                                     ))}
                                 </ul>
                             </div>
@@ -184,24 +193,24 @@ export function ApiKeysCard() {
                 isOpen={clearing !== null}
                 tone="danger"
                 title={`Revoke ${clearing?.length ?? 0} userscript ${clearing?.length === 1 ? "key" : "keys"}?`}
-                subtitle={`Not used in over ${STALE_AFTER_DAYS} days.`}
+                subtitle="These look unused or left behind by a reinstall."
                 confirmLabel="Revoke"
                 busyLabel="Revoking..."
                 busy={clearBusy}
-                onConfirm={handleClearStale}
+                onConfirm={handleClearFlagged}
                 onCancel={() => setClearing(null)}
             >
                 <div className="space-y-3 text-xs text-fg-secondary">
                     <p>If a script on one of these devices is still installed, it stops sending data until it's reinstalled.</p>
                     <ul className="max-h-48 overflow-y-auto rounded-xl border border-line-subtle divide-y divide-line-subtle">
-                        {clearing?.map((k) => (
+                        {clearing?.map(({ key: k, reason }) => (
                             <li key={k.id} className="flex items-center justify-between gap-3 px-3 py-1.5">
                                 <span className="truncate">
                                     <span className="font-semibold text-fg">{trackerBySlug.get(k.tracker_slug ?? "")?.name ?? k.tracker_slug}</span>
                                     {" · "}
                                     {describeUserAgent(k.device)}
                                 </span>
-                                <span className="shrink-0 text-2xs text-fg-muted">{keyIdleDays(k, now)} days</span>
+                                <span className="shrink-0 text-2xs text-fg-muted">{reason}</span>
                             </li>
                         ))}
                     </ul>

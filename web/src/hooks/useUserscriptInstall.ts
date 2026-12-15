@@ -77,8 +77,8 @@ export function useUserscriptInstall(options: UserscriptInstallOptions = {}) {
                 await navigator.clipboard.writeText(`${window.location.origin}${url}`)
                 return true
             } catch {
-                // The key was made but never handed out; unused, it goes stale
-                // and can be cleared from Settings → Account.
+                // The key was made but never handed out. After a day unused
+                // it's flagged and can be cleared from Settings → Account.
                 notify.error("Couldn't copy the link to the clipboard.")
                 return false
             }

@@ -1,7 +1,17 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import type { ApiKey } from "../types/apiKeys.ts";
-import { groupApiKeys, groupScopes, isStaleUserscriptKey, keyIdleDays, matchingPreset, SCOPE_PRESETS, STALE_AFTER_DAYS } from "./apiKeys.ts";
+import {
+    classifyApiKeys,
+    groupApiKeys,
+    groupScopes,
+    keyFlagLabel,
+    keyIdleDays,
+    matchingPreset,
+    NEVER_USED_AFTER_DAYS,
+    SCOPE_PRESETS,
+    STALE_AFTER_DAYS,
+} from "./apiKeys.ts";
 
 function key(id: number, created_at: string, extra: Partial<ApiKey> = {}): ApiKey {
     return { id, name: `key${id}`, prefix: "t2_0000000", scopes: ["data:read"], created_at, last_used: null, used_count: 0, ...extra };
@@ -71,29 +81,56 @@ describe("scope presets", () => {
     });
 });
 
-describe("stale userscript keys", () => {
+describe("classifyApiKeys", () => {
     const now = Date.parse("2026-03-01T00:00:00Z");
     const DAY = 86_400_000;
+    const UA = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0";
     const ago = (ms: number) => new Date(now - ms).toISOString();
     const userscript = (extra: Partial<ApiKey>) => key(1, ago(365 * DAY), { tracker_slug: "lst", ...extra });
+    const status = (k: ApiKey, ua = UA) => classifyApiKeys([k], ua, now).get(k.id);
+    const flag = (k: ApiKey) => status(k)?.flag;
 
-    it("never counts a hand-made key, however old", () => {
-        assert.equal(isStaleUserscriptKey(key(1, ago(365 * DAY)), now), false);
+    it("never flags a hand-made key, however old or unused", () => {
+        assert.equal(flag(key(1, ago(365 * DAY))), null);
+        assert.equal(flag(key(1, ago(365 * DAY), { last_used: ago(365 * DAY) })), null);
     });
 
-    it("goes by last use when there is one", () => {
-        assert.equal(isStaleUserscriptKey(userscript({ last_used: ago(2 * DAY) }), now), false);
-        assert.equal(isStaleUserscriptKey(userscript({ last_used: ago(45 * DAY) }), now), true);
+    it("flags a key still unused after a day", () => {
+        assert.equal(flag(userscript({ created_at: ago(NEVER_USED_AFTER_DAYS * DAY) })), null);
+        assert.equal(flag(userscript({ created_at: ago(NEVER_USED_AFTER_DAYS * DAY + 1) })), "never_used");
     });
 
-    it("goes by when it was made when it was never used", () => {
-        assert.equal(isStaleUserscriptKey(key(1, ago(10 * DAY), { tracker_slug: "lst" }), now), false);
-        assert.equal(isStaleUserscriptKey(key(1, ago(31 * DAY), { tracker_slug: "lst" }), now), true);
+    it("calls a never-used key never used, not stale, however old", () => {
+        assert.equal(flag(userscript({ created_at: ago(45 * DAY) })), "never_used");
     });
 
-    it("is stale only after more than 30 days", () => {
-        assert.equal(isStaleUserscriptKey(userscript({ last_used: ago(STALE_AFTER_DAYS * DAY) }), now), false);
-        assert.equal(isStaleUserscriptKey(userscript({ last_used: ago(STALE_AFTER_DAYS * DAY + 1) }), now), true);
+    it("leaves a recently used key alone", () => {
+        assert.equal(flag(userscript({ last_used: ago(2 * DAY) })), null);
+    });
+
+    it("flags a used key as stale only after more than 30 days", () => {
+        assert.equal(flag(userscript({ last_used: ago(STALE_AFTER_DAYS * DAY) })), null);
+        assert.equal(flag(userscript({ last_used: ago(STALE_AFTER_DAYS * DAY + 1) })), "stale");
+    });
+
+    it("has a status for every key", () => {
+        const keys = [key(1, ago(DAY)), userscript({ id: 2 }), userscript({ id: 3 })];
+        assert.deepEqual([...classifyApiKeys(keys, UA, now).keys()], [1, 2, 3]);
+    });
+
+    it("marks userscript keys made by this browser", () => {
+        assert.equal(status(userscript({ device: UA }))?.thisBrowser, true);
+        assert.equal(status(userscript({ device: "Other/1.0" }))?.thisBrowser, false);
+        assert.equal(status(userscript({}))?.thisBrowser, false);
+    });
+
+    it("never marks a hand-made key as this browser's", () => {
+        assert.equal(status(key(1, ago(DAY), { device: UA }))?.thisBrowser, false);
+    });
+
+    it("labels each flag with its day count", () => {
+        assert.equal(keyFlagLabel("never_used", userscript({ created_at: ago(3 * DAY) }), now), "Never used in 3 days");
+        assert.equal(keyFlagLabel("stale", userscript({ last_used: ago(DAY + 5000) }), now), "Not used in 1 day");
     });
 
     it("counts whole idle days", () => {

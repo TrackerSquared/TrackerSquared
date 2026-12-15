@@ -98,21 +98,64 @@ export function matchingPreset(selected: ReadonlySet<string>, all: string[]): Sc
     return null;
 }
 
-// A userscript key unused for longer than this is stale: the script was most
-// likely removed or reinstalled, which leaves the old key behind. A frontend
-// choice, not a server rule.
+// When a userscript key is flagged as probably safe to clear. These are
+// frontend choices, not server rules.
+// Unused for this long, the script was most likely removed or reinstalled.
 export const STALE_AFTER_DAYS = 30;
+// Still unused this long after it was made, the install most likely didn't
+// finish or the copied link was never used.
+export const NEVER_USED_AFTER_DAYS = 1;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-// Whole days since the key was last used, or made if it never has been.
-export function keyIdleDays(key: ApiKey, now: number): number {
-    return Math.floor((now - Date.parse(key.last_used ?? key.created_at)) / DAY_MS);
+export type KeyFlag = "never_used" | "stale";
+
+export interface KeyStatus {
+    // Why the key can probably be cleared, or null if it looks in use.
+    flag: KeyFlag | null;
+    // Whether the key belongs to the script installed in this browser.
+    thisBrowser: boolean;
 }
 
-// Only userscript keys go stale. A hand-made key may be used rarely on
+function lastActivity(key: ApiKey): number {
+    return Date.parse(key.last_used ?? key.created_at);
+}
+
+// Whole days since the key was last used, or made if it never has been.
+export function keyIdleDays(key: ApiKey, now: number): number {
+    return Math.floor((now - lastActivity(key)) / DAY_MS);
+}
+
+// Only userscript keys are flagged. A hand-made key may be used rarely on
 // purpose, so it's never flagged or cleared automatically.
-export function isStaleUserscriptKey(key: ApiKey, now: number): boolean {
-    if (!key.tracker_slug) return false;
-    return now - Date.parse(key.last_used ?? key.created_at) > STALE_AFTER_DAYS * DAY_MS;
+function userscriptKeyFlag(key: ApiKey, now: number): KeyFlag | null {
+    if (!key.tracker_slug) return null;
+    if (key.last_used === null && now - Date.parse(key.created_at) > NEVER_USED_AFTER_DAYS * DAY_MS) return "never_used";
+    if (now - lastActivity(key) > STALE_AFTER_DAYS * DAY_MS) return "stale";
+    return null;
+}
+
+// A short label for why a key is flagged, for its chip and the clear dialog.
+export function keyFlagLabel(flag: KeyFlag, key: ApiKey, now: number): string {
+    const days = keyIdleDays(key, now);
+    const span = `${days} ${days === 1 ? "day" : "days"}`;
+    switch (flag) {
+        case "never_used":
+            return `Never used in ${span}`;
+        case "stale":
+            return `Not used in ${span}`;
+    }
+}
+
+// Every key's status, by id. `userAgent` is this browser's.
+export function classifyApiKeys(keys: ApiKey[], userAgent: string, now: number): Map<number, KeyStatus> {
+    return new Map(
+        keys.map((key) => [
+            key.id,
+            {
+                flag: userscriptKeyFlag(key, now),
+                thisBrowser: Boolean(key.tracker_slug) && key.device === userAgent,
+            },
+        ]),
+    );
 }
