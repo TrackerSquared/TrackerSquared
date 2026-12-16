@@ -60,6 +60,11 @@ func (s *TrackerService) AddTracker(ctx context.Context, tracker *domain.Tracker
 	if err := tracker.Validate(); err != nil {
 		return fmt.Errorf("%w: %w", domain.ErrBadRequest, err)
 	}
+	if tracker.Join.From != nil {
+		if err := s.checkJoinCycle(ctx, tracker); err != nil {
+			return err
+		}
+	}
 	def, ok := s.registry.Find(tracker.Slug)
 	if !ok {
 		return fmt.Errorf("tracker does not have a corresponding matching definition: %w", domain.ErrDefinitionNotFound)
@@ -72,6 +77,11 @@ func (s *TrackerService) UpdateTracker(ctx context.Context, tracker *domain.Trac
 	oldTracker, err := s.repo.GetBySlug(ctx, tracker.Slug)
 	if err != nil {
 		return err
+	}
+	if tracker.Join.From != nil && (oldTracker.Join.From == nil || *oldTracker.Join.From != *tracker.Join.From) {
+		if err := s.checkJoinCycle(ctx, tracker); err != nil {
+			return err
+		}
 	}
 	err = s.repo.Update(ctx, tracker)
 	if err != nil {
@@ -91,6 +101,32 @@ func (s *TrackerService) UpdateTracker(ctx context.Context, tracker *domain.Trac
 				s.jobsService.AddSyncJob(ctx, tracker.Slug, *source)
 			}
 		}
+	}
+	return nil
+}
+
+func (s *TrackerService) checkJoinCycle(ctx context.Context, tracker *domain.Tracker) error {
+	trackers, err := s.repo.List(ctx)
+	if err != nil {
+		return err
+	}
+	joinedFrom := make(map[string]string, len(trackers)+1)
+	for _, t := range trackers {
+		if t.Join.From != nil {
+			joinedFrom[t.Slug] = *t.Join.From
+		}
+	}
+	joinedFrom[tracker.Slug] = *tracker.Join.From
+	slug := *tracker.Join.From
+	for range len(joinedFrom) {
+		if slug == tracker.Slug {
+			return fmt.Errorf("%w: joining %s from %s would create a cycle", domain.ErrBadRequest, tracker.Slug, *tracker.Join.From)
+		}
+		next, ok := joinedFrom[slug]
+		if !ok {
+			return nil
+		}
+		slug = next
 	}
 	return nil
 }

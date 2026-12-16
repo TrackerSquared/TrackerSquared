@@ -93,6 +93,10 @@ func (h *trackerHandler) addTracker(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "slug does not match existing definition", http.StatusBadRequest)
 			return
 		}
+		if errors.Is(err, domain.ErrBadRequest) {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 		serverError(w, r, "failed to add tracker", err)
 		return
 	}
@@ -154,7 +158,7 @@ func (h *trackerHandler) updateTracker(w http.ResponseWriter, r *http.Request) {
 	trackerRequest.applyTo(tracker)
 
 	if err = tracker.Validate(); err != nil {
-		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
@@ -166,6 +170,10 @@ func (h *trackerHandler) updateTracker(w http.ResponseWriter, r *http.Request) {
 		}
 		if errors.Is(err, domain.ErrConstraintConflict) {
 			http.Error(w, "a tracker with this URL or slug already exists", http.StatusConflict)
+			return
+		}
+		if errors.Is(err, domain.ErrBadRequest) {
+			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
 		serverError(w, r, "failed to update tracker", err)
