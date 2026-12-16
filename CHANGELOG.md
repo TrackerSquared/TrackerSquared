@@ -21,6 +21,7 @@
 ### Fixed
 
 - A countdown timer with all 0s no longer creates a short freeleech event
+- Targets are now checked on addition / being updated
 
 ### Removed
 

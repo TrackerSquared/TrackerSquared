@@ -237,7 +237,14 @@ func (s *TargetService) Create(ctx context.Context, target *domain.Target) error
 	if err != nil {
 		return err
 	}
-	return s.targetRepo.Create(ctx, target)
+	err = s.targetRepo.Create(ctx, target)
+	if err != nil {
+		return err
+	}
+	if _, err := s.checkTarget(ctx, target); err != nil {
+		slog.Warn("failed to check target after creation", "target_id", target.ID, "tracker_slug", target.TrackerSlug, "error", err)
+	}
+	return nil
 }
 
 func (s *TargetService) Update(ctx context.Context, target *domain.Target) error {
@@ -256,7 +263,19 @@ func (s *TargetService) Update(ctx context.Context, target *domain.Target) error
 	if err != nil {
 		return err
 	}
-	return s.targetRepo.Update(ctx, target)
+	err = s.targetRepo.Update(ctx, target)
+	if err != nil {
+		return err
+	}
+	stored, err := s.targetRepo.GetTarget(ctx, target.ID)
+	if err != nil {
+		slog.Warn("failed to load target after update", "target_id", target.ID, "error", err)
+		return nil
+	}
+	if _, err := s.checkTarget(ctx, stored); err != nil {
+		slog.Warn("failed to check target after update", "target_id", stored.ID, "tracker_slug", stored.TrackerSlug, "error", err)
+	}
+	return nil
 }
 
 func checkValidTargetRef(tracker *domain.Tracker, target *domain.Target) error {
