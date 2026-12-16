@@ -81,7 +81,7 @@ export function CustomSelect<T extends string = string>({
     const [isOpen, setIsOpen] = useState(false);
     const [query, setQuery] = useState("");
     const [activeIndex, setActiveIndex] = useState(-1);
-    const [position, setPosition] = useState<{ top: number; left: number; width: number; maxHeight: number } | null>(null);
+    const [position, setPosition] = useState<{ top?: number; bottom?: number; left: number; width: number; maxHeight: number } | null>(null);
     const rootRef = useRef<HTMLDivElement>(null);
     const triggerRef = useRef<HTMLButtonElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -140,6 +140,9 @@ export function CustomSelect<T extends string = string>({
 
     // Places the list under the trigger, or above it when it would run off
     // the bottom of the screen. Runs before paint, so it never shows misplaced.
+    // The side is picked once, as it opens: a list above is pinned by its
+    // bottom edge, so as typing shortens it, it stays against the trigger
+    // rather than jumping below.
     useLayoutEffect(() => {
         if (!isOpen || !rootRef.current) return;
         const rect = rootRef.current.getBoundingClientRect();
@@ -150,12 +153,12 @@ export function CustomSelect<T extends string = string>({
         const maxHeight = Math.min(LIST_MAX_HEIGHT, openUp ? above : below);
         const width = rect.width;
         setPosition({
-            top: openUp ? rect.top - GAP - Math.min(listHeight, maxHeight) : rect.bottom + GAP,
+            ...(openUp ? { bottom: window.innerHeight - rect.top + GAP } : { top: rect.bottom + GAP }),
             left: Math.max(8, Math.min(rect.left, window.innerWidth - Math.max(width, 160) - 8)),
             width,
             maxHeight,
         });
-    }, [isOpen, needle]);
+    }, [isOpen]);
 
     // Closes on an outside click, or when the page scrolls or resizes under it.
     useEffect(() => {
@@ -352,7 +355,8 @@ export function CustomSelect<T extends string = string>({
                             transition={{ duration: 0.12 }}
                             style={{
                                 position: "fixed",
-                                top: position?.top ?? 0,
+                                top: position ? position.top : 0,
+                                bottom: position?.bottom,
                                 left: position?.left ?? 0,
                                 minWidth: position?.width,
                                 width: size === "md" ? position?.width : undefined,

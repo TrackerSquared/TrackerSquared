@@ -1,6 +1,16 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { apiReadsJoinDate, formToTrackerEvents, supportsApiSync, trackerEventsToForm } from "./definitions.ts";
+import {
+    apiReadsJoinDate,
+    customMetricsToForm,
+    formToCustomMetrics,
+    formToStepCustomFields,
+    formToTrackerEvents,
+    stepCustomFieldsToForm,
+    supportsApiSync,
+    trackerEventsToForm,
+} from "./definitions.ts";
+import type { CustomMetricDef } from "../types/tracker.ts";
 
 describe("supportsApiSync", () => {
     it("accepts a definition with one step", () => {
@@ -91,5 +101,72 @@ describe("tracker events in the definition editor", () => {
         const form = trackerEventsToForm(undefined);
         form.personal_freeleech = { enabled: true, activePath: "", endsAtPath: " ", format: "", location: "" };
         assert.throws(() => formToTrackerEvents(form, "profile"), /profile.*personal freeleech.*end time path/);
+    });
+});
+
+describe("custom metric declarations in the editor", () => {
+    const declared: Record<string, CustomMetricDef> = {
+        adoptions: { type: "int", name: "Adoptions", icon: "heart" },
+        // Only the userscript reports this one; no step reads it.
+        monthlyUploads: { type: "int", name: "Monthly Uploads", icon: "calendar-days" },
+        karma: { type: "float" },
+    };
+
+    it("saves what it loaded, including metrics no step reads", () => {
+        assert.deepEqual(formToCustomMetrics(customMetricsToForm(declared)), declared);
+    });
+
+    it("saves nothing when no metrics are declared", () => {
+        assert.equal(formToCustomMetrics(customMetricsToForm(undefined)), undefined);
+    });
+
+    it("trims the key and name, and leaves out an empty name or icon", () => {
+        const form = [{ id: "a", key: " hnrCount ", name: "  ", type: "int" as const, icon: "" }];
+        assert.deepEqual(formToCustomMetrics(form), { hnrCount: { type: "int" } });
+    });
+
+    it("rejects a metric with no key", () => {
+        assert.throws(() => formToCustomMetrics([{ id: "a", key: " ", name: "Thing", type: "int", icon: "" }]), /needs a key/);
+    });
+
+    it("rejects a key declared twice", () => {
+        const row = { name: "", type: "int" as const, icon: "" };
+        assert.throws(
+            () => formToCustomMetrics([{ ...row, id: "a", key: "karma" }, { ...row, id: "b", key: "karma " }]),
+            /more than once/,
+        );
+    });
+});
+
+describe("custom metrics a step reads", () => {
+    const declared: Record<string, CustomMetricDef> = { adoptions: { type: "int" }, seedVolume: { type: "bytes" } };
+
+    it("saves what it loaded, with the declared type", () => {
+        const fields = [
+            { key: "adoptions", type: "int", path: "response.Adoptions" },
+            { key: "seedVolume", type: "bytes", path: ["a.size", "b.size"] },
+        ];
+        assert.deepEqual(formToStepCustomFields(stepCustomFieldsToForm(fields), declared, "stats"), fields);
+    });
+
+    it("takes the type from the declaration", () => {
+        const got = formToStepCustomFields([{ id: "a", key: "seedVolume", path: "size" }], declared, "stats");
+        assert.deepEqual(got, [{ key: "seedVolume", type: "bytes", path: "size" }]);
+    });
+
+    it("saves nothing when the step reads no custom metrics", () => {
+        assert.equal(formToStepCustomFields([], declared, "stats"), undefined);
+    });
+
+    it("rejects a row with no metric chosen", () => {
+        assert.throws(() => formToStepCustomFields([{ id: "a", key: "", path: "x" }], declared, "stats"), /Step 'stats': choose a custom metric/);
+    });
+
+    it("rejects a metric that isn't declared", () => {
+        assert.throws(() => formToStepCustomFields([{ id: "a", key: "renamed", path: "x" }], declared, "stats"), /'renamed' isn't declared/);
+    });
+
+    it("rejects a row with no path", () => {
+        assert.throws(() => formToStepCustomFields([{ id: "a", key: "adoptions", path: "  " }], declared, "stats"), /needs a JSON path/);
     });
 });

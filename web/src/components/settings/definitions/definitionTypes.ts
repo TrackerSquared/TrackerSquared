@@ -5,10 +5,8 @@ import type {
     Milestone,
     BonusConversion,
     BonusTier,
-    CustomField,
-    CustomMetricDef,
 } from "../../../types/tracker";
-import { trackerEventsToForm, type TrackerEventsForm } from "../../../utils/definitions";
+import { stepCustomFieldsToForm, trackerEventsToForm, type CustomMetricFormItem, type TrackerEventsForm } from "../../../utils/definitions";
 
 export interface KeyValueItem {
     key: string;
@@ -16,15 +14,6 @@ export interface KeyValueItem {
 }
 
 // Mirrors domain.MetricType in the Go backend.
-export type CustomMetricType = "int" | "float" | "bytes";
-
-export interface CustomMetricFormItem {
-    id: string;
-    key: string;
-    type: CustomMetricType;
-    path: string;
-}
-
 export interface StepFormState {
     id: string;
     name: string;
@@ -313,13 +302,6 @@ export function stepDefToFormState(step: StepDef, index: number): StepFormState 
     const req = step.request;
     const resp = step.response || {};
 
-    const customFields: CustomMetricFormItem[] = (resp.custom || []).map((cf, cIdx) => ({
-        id: `cf-${cIdx}-${cf.key}`,
-        key: cf.key,
-        type: cf.type as CustomMetricType,
-        path: Array.isArray(cf.path) ? cf.path.join(", ") : String(cf.path || ""),
-    }));
-
     return {
         id: `step-${Date.now()}-${index}-${Math.random()}`,
         name: step.name || `step_${index + 1}`,
@@ -343,7 +325,7 @@ export function stepDefToFormState(step: StepDef, index: number): StepFormState 
             required_ratio: parseField(resp.required_ratio),
             average_seedtime: parseField(resp.average_seedtime),
             join_date: parseField(resp.join_date),
-            custom: customFields,
+            custom: stepCustomFieldsToForm(resp.custom),
             tracker_events: trackerEventsToForm(resp.tracker_events),
         },
     };
@@ -576,37 +558,4 @@ export function formStateToBonusConversion(bc: BonusConversionFormState): BonusC
     }
 
     return hasAny ? result : undefined;
-}
-
-export function formStateToCustomMetrics(steps: StepFormState[]): {
-    customMetricsMap?: Record<string, CustomMetricDef>;
-    customResponseFields: CustomField[];
-} {
-    const map: Record<string, CustomMetricDef> = {};
-    const fields: CustomField[] = [];
-
-    steps.forEach((s) => {
-        (s.response.custom || []).forEach((c) => {
-            const cleanKey = c.key.trim();
-            const cleanPath = c.path.trim();
-            if (cleanKey && cleanPath) {
-                map[cleanKey] = { type: c.type };
-
-                let pathVal: string | string[] = cleanPath;
-                if (cleanPath.includes(",")) {
-                    pathVal = cleanPath.split(",").map((p) => p.trim()).filter(Boolean);
-                }
-                fields.push({
-                    key: cleanKey,
-                    type: c.type,
-                    path: pathVal,
-                });
-            }
-        });
-    });
-
-    return {
-        customMetricsMap: Object.keys(map).length > 0 ? map : undefined,
-        customResponseFields: fields,
-    };
 }

@@ -3,7 +3,6 @@ import { AnimatePresence, motion } from "motion/react";
 import { CHIP_CLASS, NEUTRAL_CHIP_COLORS } from "../../ui/chipStyles";
 import {
     type StepFormState,
-    type CustomMetricFormItem,
     type ResponseFieldKey,
     RESPONSE_FIELDS,
 } from "./definitionTypes";
@@ -13,20 +12,39 @@ import { Button, IconButton } from "../../ui/Button";
 import { ChevronRightIcon, PlusIcon, TrashIcon } from "../../ui/icons";
 import { inputClass } from "../../ui/formStyles";
 import { Switch } from "../../common/Switch";
-import { TRACKER_EVENT_KINDS, type TrackerEventFormItem, type TrackerEventsForm } from "../../../utils/definitions";
+import {
+    TRACKER_EVENT_KINDS,
+    newCustomMetricDef,
+    type CustomMetricDefFormItem,
+    type CustomMetricFormItem,
+    type TrackerEventFormItem,
+    type TrackerEventsForm,
+} from "../../../utils/definitions";
 import { TRACKER_EVENT_KIND_LABELS, type TrackerEventKind } from "../../../types/trackerEvents";
 import { timeZoneOptions } from "../../../ui/tracker-events/trackerEventsUi";
+import { CustomMetricDefFields } from "./CustomMetricDefFields";
 
 const METHOD_OPTIONS = [
     { value: "GET", label: "GET" },
     { value: "POST", label: "POST" },
 ];
 
-const CUSTOM_METRIC_TYPES = [
-    { value: "int", label: "int" },
-    { value: "float", label: "float" },
-    { value: "bytes", label: "bytes" },
-];
+// The declared metrics a step row can pick, by name with the key and type
+// beside it. A key the row already uses but that isn't declared any more (say
+// it was renamed) stays listed so the row shows what it reads.
+function customMetricOptions(declared: CustomMetricDefFormItem[], current: string) {
+    const options = declared
+        .filter((m) => m.key.trim())
+        .map((m) => ({ value: m.key.trim(), label: m.name.trim() || m.key.trim(), description: `${m.key.trim()} · ${m.type}` }));
+    if (current && !options.some((o) => o.value === current)) {
+        options.push({ value: current, label: current, description: "Not declared" });
+    }
+    return [...options, { value: NEW_CUSTOM_METRIC, label: "+ New custom metric…", description: "Declare it here" }];
+}
+
+// The option that declares a new metric from a step row. Starts with a NUL so it
+// can't clash with a key anyone types.
+const NEW_CUSTOM_METRIC = "\u0000new";
 
 const REVEAL_TRANSITION = { duration: 0.2, ease: [0.16, 1, 0.3, 1] as const };
 
@@ -51,6 +69,10 @@ interface ScrapingPipelineSectionProps {
     handleDeleteStep: (idx: number) => void;
     updateCurrentStep: (patch: Partial<StepFormState>) => void;
     updateStepResponseField: (fieldKey: ResponseFieldKey, patch: Partial<FieldExtractor>) => void;
+    // The custom metrics the definition declares, which a step can read. A step
+    // row can also declare a new one.
+    customMetrics: CustomMetricDefFormItem[];
+    setCustomMetrics: React.Dispatch<React.SetStateAction<CustomMetricDefFormItem[]>>;
 }
 
 export function ScrapingPipelineSection({
@@ -62,14 +84,19 @@ export function ScrapingPipelineSection({
     handleDeleteStep,
     updateCurrentStep,
     updateStepResponseField,
+    customMetrics,
+    setCustomMetrics,
 }: ScrapingPipelineSectionProps) {
     const currentStep = steps[activeStepIndex] || steps[0];
+    // Step rows declaring a new metric, by row id, to the id of the declaration
+    // they're filling in. Only open while the fields are shown; the declaration
+    // itself is in customMetrics from the start.
+    const [declaring, setDeclaring] = useState<Record<string, string>>({});
 
     const handleAddCustomMetric = () => {
         const newMetric: CustomMetricFormItem = {
             id: `cm-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
             key: "",
-            type: "int",
             path: "",
         };
         updateCurrentStep({
@@ -106,7 +133,33 @@ export function ScrapingPipelineSection({
         });
     };
 
+    const handleChooseCustomMetric = (rowId: string, value: string) => {
+        if (value !== NEW_CUSTOM_METRIC) {
+            handleUpdateCustomMetric(rowId, { key: value });
+            return;
+        }
+        const def = newCustomMetricDef();
+        setCustomMetrics((prev) => [...prev, def]);
+        handleUpdateCustomMetric(rowId, { key: "" });
+        setDeclaring((prev) => ({ ...prev, [rowId]: def.id }));
+    };
+
+    // Edits the declaration a row is filling in. The row reads whatever key it ends up with.
+    const handleUpdateDeclaring = (rowId: string, defId: string, patch: Partial<CustomMetricDefFormItem>) => {
+        setCustomMetrics((prev) => prev.map((m) => (m.id === defId ? { ...m, ...patch } : m)));
+        if (patch.key !== undefined) handleUpdateCustomMetric(rowId, { key: patch.key.trim() });
+    };
+
+    const stopDeclaring = (rowId: string) =>
+        setDeclaring((prev) => {
+            const next = { ...prev };
+            delete next[rowId];
+            return next;
+        });
+
+    // Deleting a row that declared a metric leaves the declaration, to delete on the Metrics tab.
     const handleDeleteCustomMetric = (id: string) => {
+        stopDeclaring(id);
         if (!currentStep) return;
         const filtered = (currentStep.response.custom || []).filter((c) => c.id !== id);
         updateCurrentStep({
@@ -512,66 +565,86 @@ export function ScrapingPipelineSection({
                                         icon={<PlusIcon />}
                                         onClick={handleAddCustomMetric}
                                     >
-                                        Add Custom Metric
+                                        Read Custom Metric
                                     </Button>
                                 </div>
 
                                 {(currentStep.response.custom || []).length === 0 ? (
                                     <div className="p-4 rounded-xl border border-dashed border-line-strong text-center text-xs text-fg-subtle">
-                                        No custom metrics for this step yet.
+                                        This step doesn't read any custom metrics.
                                     </div>
                                 ) : (
                                     <div className="space-y-2">
                                         <div className="hidden sm:grid sm:grid-cols-12 gap-2 text-2xs font-semibold text-fg-muted px-3 py-1">
-                                            <div className="sm:col-span-4">Metric Key (Identifier)</div>
-                                            <div className="sm:col-span-3">Data Type</div>
-                                            <div className="sm:col-span-4">JSON Path</div>
+                                            <div className="sm:col-span-5">Metric</div>
+                                            <div className="sm:col-span-6">JSON Path</div>
                                             <div className="sm:col-span-1 text-right">Action</div>
                                         </div>
 
-                                        {(currentStep.response.custom || []).map((cm) => (
-                                            <div
-                                                key={cm.id}
-                                                className="p-3 sm:p-2 rounded-xl border border-line-strong bg-surface grid grid-cols-1 sm:grid-cols-12 gap-2 items-center"
-                                            >
-                                                <div className="sm:col-span-4">
-                                                    <input
-                                                        type="text"
-                                                        value={cm.key}
-                                                        onChange={(e) => handleUpdateCustomMetric(cm.id, { key: e.target.value })}
-                                                        placeholder="e.g. hnr_count"
-                                                        className={`${inputClass("sm")} w-full font-mono`}
-                                                    />
+                                        {(currentStep.response.custom || []).map((cm) => {
+                                            const declaringDef = customMetrics.find((m) => m.id === declaring[cm.id]);
+                                            return (
+                                                <div
+                                                    key={cm.id}
+                                                    className="p-3 sm:p-2 rounded-xl border border-line-strong bg-surface space-y-2"
+                                                >
+                                                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                                                        <div className="sm:col-span-5">
+                                                            {declaringDef ? (
+                                                                <div className="px-2.5 py-1.5 text-xs font-semibold text-accent-fg truncate">
+                                                                    New metric{declaringDef.name.trim() || declaringDef.key.trim() ? `: ${declaringDef.name.trim() || declaringDef.key.trim()}` : ""}
+                                                                </div>
+                                                            ) : (
+                                                                <CustomSelect
+                                                                    value={cm.key}
+                                                                    onChange={(val) => handleChooseCustomMetric(cm.id, val)}
+                                                                    options={customMetricOptions(customMetrics, cm.key)}
+                                                                    placeholder="Choose a metric"
+                                                                    aria-label="Custom metric"
+                                                                    className="w-full"
+                                                                />
+                                                            )}
+                                                        </div>
+                                                        <div className="sm:col-span-6">
+                                                            <input
+                                                                type="text"
+                                                                value={cm.path}
+                                                                onChange={(e) => handleUpdateCustomMetric(cm.id, { path: e.target.value })}
+                                                                placeholder="e.g. response.hnr_count"
+                                                                aria-label="JSON path"
+                                                                className={`${inputClass("sm")} w-full font-mono`}
+                                                            />
+                                                        </div>
+                                                        <div className="sm:col-span-1 flex justify-end">
+                                                            <IconButton
+                                                                variant="danger-ghost"
+                                                                size="sm"
+                                                                aria-label="Delete custom metric"
+                                                                icon={<TrashIcon />}
+                                                                onClick={() => handleDeleteCustomMetric(cm.id)}
+                                                                title="Delete custom metric"
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                    {declaringDef && (
+                                                        <div className="p-2 rounded-lg bg-well border border-line-subtle space-y-2">
+                                                            <CustomMetricDefFields
+                                                                metric={declaringDef}
+                                                                onChange={(patch) => handleUpdateDeclaring(cm.id, declaringDef.id, patch)}
+                                                            />
+                                                            <div className="flex items-center justify-between gap-2">
+                                                                <p className="text-3xs text-fg-subtle">
+                                                                    Declared for the whole definition, so other steps can read it too. Edit it later on the Metrics tab.
+                                                                </p>
+                                                                <Button size="sm" onClick={() => stopDeclaring(cm.id)}>
+                                                                    Done
+                                                                </Button>
+                                                            </div>
+                                                        </div>
+                                                    )}
                                                 </div>
-                                                <div className="sm:col-span-3">
-                                                    <CustomSelect
-                                                        value={cm.type}
-                                                        onChange={(val) => handleUpdateCustomMetric(cm.id, { type: val as CustomMetricFormItem["type"] })}
-                                                        options={CUSTOM_METRIC_TYPES}
-                                                        className="w-full"
-                                                    />
-                                                </div>
-                                                <div className="sm:col-span-4">
-                                                    <input
-                                                        type="text"
-                                                        value={cm.path}
-                                                        onChange={(e) => handleUpdateCustomMetric(cm.id, { path: e.target.value })}
-                                                        placeholder="e.g. response.hnr_count"
-                                                        className={`${inputClass("sm")} w-full font-mono`}
-                                                    />
-                                                </div>
-                                                <div className="sm:col-span-1 flex justify-end">
-                                                    <IconButton
-                                                        variant="danger-ghost"
-                                                        size="sm"
-                                                        aria-label="Delete custom metric"
-                                                        icon={<TrashIcon />}
-                                                        onClick={() => handleDeleteCustomMetric(cm.id)}
-                                                        title="Delete custom metric"
-                                                      />
-                                                </div>
-                                            </div>
-                                        ))}
+                                            );
+                                        })}
                                     </div>
                                 )}
                             </div>

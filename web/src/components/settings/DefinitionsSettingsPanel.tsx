@@ -42,11 +42,18 @@ import {
     formStateToUserGroups,
     formStateToMilestones,
     formStateToBonusConversion,
-    formStateToCustomMetrics,
 } from "./definitions/definitionTypes";
-import { formToTrackerEvents, trackerEventsToForm } from "../../utils/definitions";
+import {
+    customMetricsToForm,
+    formToCustomMetrics,
+    formToStepCustomFields,
+    formToTrackerEvents,
+    trackerEventsToForm,
+    type CustomMetricDefFormItem,
+} from "../../utils/definitions";
 import { GeneralInfoSection } from "./definitions/GeneralInfoSection";
 import { MetricsSection } from "./definitions/MetricsSection";
+import { CustomMetricsSection } from "./definitions/CustomMetricsSection";
 import { ScrapingPipelineSection } from "./definitions/ScrapingPipelineSection";
 import { UserGroupsSection } from "./definitions/UserGroupsSection";
 import { MilestonesSection } from "./definitions/MilestonesSection";
@@ -136,6 +143,9 @@ export function DefinitionsSettingsPanel() {
     const [formMetrics, setFormMetrics] = useState<StandardMetricKey[]>(["upload", "download", "bonus_points"]);
     const [actions, setActions] = useState<TrackerAction[] | undefined>(undefined);
 
+    // UI Form State: Custom metrics the definition declares
+    const [customMetrics, setCustomMetrics] = useState<CustomMetricDefFormItem[]>([]);
+
     // UI Form State: Steps
     const [steps, setSteps] = useState<StepFormState[]>([]);
     const [activeStepIndex, setActiveStepIndex] = useState(0);
@@ -197,6 +207,7 @@ export function DefinitionsSettingsPanel() {
         const rawMetrics = def.metrics || [];
         const initialMetrics = Array.from(new Set([...REQUIRED_METRICS, ...rawMetrics])) as StandardMetricKey[];
         setFormMetrics(initialMetrics);
+        setCustomMetrics(customMetricsToForm(def.custom_metrics));
 
         // No steps means the definition is entered by hand.
         setSteps((def.steps || []).map(stepDefToFormState));
@@ -253,6 +264,7 @@ export function DefinitionsSettingsPanel() {
         setFormName("");
         setFormUrls(["https://tracker.example.com"]);
         setFormMetrics(["upload", "download", "bonus_points"]);
+        setCustomMetrics([]);
         setActions(undefined);
 
         setSteps([
@@ -501,7 +513,7 @@ export function DefinitionsSettingsPanel() {
 
                 const validUrls = formUrls.map((u) => u.trim()).filter((u) => u.length > 0);
 
-                const { customMetricsMap } = formStateToCustomMetrics(steps);
+                const customMetricsMap = formToCustomMetrics(customMetrics);
 
                 const convertedSteps: StepDef[] = steps.map((s, idx) => {
                     const headersObj: Record<string, string> = {};
@@ -547,18 +559,8 @@ export function DefinitionsSettingsPanel() {
                     const jd = serializeField(s.response.join_date);
                     if (jd) respObj.join_date = jd;
 
-                    const stepCustomFields = (s.response.custom || [])
-                        .filter((c) => c.key.trim() && c.path.trim())
-                        .map((c) => ({
-                            key: c.key.trim(),
-                            type: c.type,
-                            path: c.path.includes(",")
-                                ? c.path.split(",").map((p) => p.trim()).filter(Boolean)
-                                : c.path.trim(),
-                        }));
-                    if (stepCustomFields.length > 0) {
-                        respObj.custom = stepCustomFields;
-                    }
+                    const stepCustomFields = formToStepCustomFields(s.response.custom, customMetricsMap, s.name.trim() || `step_${idx + 1}`);
+                    if (stepCustomFields) respObj.custom = stepCustomFields;
                     const trackerEvents = formToTrackerEvents(s.response.tracker_events, s.name.trim() || `step_${idx + 1}`);
                     if (trackerEvents) respObj.tracker_events = trackerEvents;
 
@@ -950,17 +952,22 @@ export function DefinitionsSettingsPanel() {
                                         handleDeleteStep={handleDeleteStep}
                                         updateCurrentStep={updateCurrentStep}
                                         updateStepResponseField={updateStepResponseField}
+                                        customMetrics={customMetrics}
+                                        setCustomMetrics={setCustomMetrics}
                                     />
                                 )}
 
                                 {activeTab === "metrics" && (
-                                    <MetricsSection
-                                        formMetrics={formMetrics}
-                                        setFormMetrics={setFormMetrics}
-                                        formBufferRatio={formBufferRatio}
-                                        setFormBufferRatio={setFormBufferRatio}
-                                        steps={steps}
-                                    />
+                                    <div className="space-y-6">
+                                        <MetricsSection
+                                            formMetrics={formMetrics}
+                                            setFormMetrics={setFormMetrics}
+                                            formBufferRatio={formBufferRatio}
+                                            setFormBufferRatio={setFormBufferRatio}
+                                            steps={steps}
+                                        />
+                                        <CustomMetricsSection metrics={customMetrics} setMetrics={setCustomMetrics} />
+                                    </div>
                                 )}
 
                                 {activeTab === "groups" && (
