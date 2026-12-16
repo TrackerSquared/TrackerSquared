@@ -4,7 +4,7 @@
 
 ### Added
 
-- Userscripts report key prefix to help figure out stale keys 
+- Userscripts report key prefix to help figure out stale keys
 - Check for updates endpoint and button
 - Run now button to jobs page
 - Docker images for linux/arm64
@@ -16,6 +16,10 @@
 ### Fixed
 
 - A countdown timer with all 0s no longer creates a short freeleech event
+
+### Removed
+
+- targets no longer show on timeline
 
 ## [0.3.6] - 2026-12-10
 
@@ -73,7 +77,7 @@ A big focus on the Prowlarr integration: adding new features, improving existing
 - About settings shows the changelog, can be fetched from GitHub
 - Update check every midnight for new github releases.
 - Option to disable update checks
-- Added check for updates setting to setup wizard, defaults to off. 
+- Added check for updates setting to setup wizard, defaults to off.
 
 ### Changed
 

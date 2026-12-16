@@ -29,7 +29,7 @@ interface ProgressionTimelineTabProps {
 }
 
 const TRACKER_PARAM = stringParam;
-const CATEGORY_PARAM = oneOfParam<TimelineCategoryFilter>(["all", "promotions", "demotions", "milestones", "joins"]);
+const CATEGORY_PARAM = oneOfParam<TimelineCategoryFilter>(["all", "promotions", "demotions", "joins"]);
 
 export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
   trackersWithStats,
@@ -40,13 +40,11 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
   const [selectedCategory, setSelectedCategory] = useUrlState("category", CATEGORY_PARAM, "all");
   const [isHistoryDrawerOpen, setIsHistoryDrawerOpen] = useState(false);
 
-  // Same keys as the dashboard widgets and Targets page, so they share data.
+  // Same key as the dashboard widgets, so they share data.
   const eventsQuery = useQuery(queries.groupEvents.list());
-  const targetsQuery = useQuery(queries.targets.list());
   const groupEvents = useMemo(() => eventsQuery.data ?? [], [eventsQuery.data]);
-  const targets = useMemo(() => targetsQuery.data ?? [], [targetsQuery.data]);
-  const isLoading = eventsQuery.isLoading || targetsQuery.isLoading;
-  const loadError = eventsQuery.error ?? targetsQuery.error;
+  const isLoading = eventsQuery.isLoading;
+  const loadError = eventsQuery.error;
   const error = loadError ? loadError.message || "Failed to load timeline data" : null;
 
   // Edits and deletes already invalidate the events; waiting on the reload
@@ -57,8 +55,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
   }, [refetchEvents]);
 
   const retryLoad = () => {
-    if (eventsQuery.error) eventsQuery.refetch();
-    if (targetsQuery.error) targetsQuery.refetch();
+    eventsQuery.refetch();
   };
 
   // Quick tracker map lookup
@@ -95,14 +92,6 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
       if (!isNaN(t)) timestamps.push(t);
     });
 
-    // Targets
-    targets.forEach((tg) => {
-      if (tg.is_completed && tg.achieved_at) {
-        const t = new Date(tg.achieved_at).getTime();
-        if (!isNaN(t)) timestamps.push(t);
-      }
-    });
-
     const now = new Date();
     if (timestamps.length === 0) {
       const start = new Date(now);
@@ -132,7 +121,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
     }
 
     return { startDate: start, endDate: end };
-  }, [trackersWithStats, groupEvents, targets]);
+  }, [trackersWithStats, groupEvents]);
 
   // Aggregate into unified TimelineEvent array across all continuous history
   const allTimelineEvents = useMemo<TimelineEvent[]>(() => {
@@ -210,46 +199,8 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
       });
     });
 
-    // 3. Targets Achieved / Milestones Reached
-    targets.forEach((target) => {
-      if (target.is_completed && target.achieved_at) {
-        const achievedTime = new Date(target.achieved_at);
-        if (!isNaN(achievedTime.getTime())) {
-          const trackerInfo = trackerMap.get(target.tracker_slug);
-          const trackerName = trackerInfo?.tracker.name || target.tracker_slug;
-          const trackerAbbr = trackerInfo ? trackerLabel(trackerInfo.tracker) : trackerName;
-          const color = colors.get(target.tracker_slug) ?? "var(--fg-muted)";
-
-          // If milestone target, find perks in definition
-          const milestoneDef = trackerInfo?.tracker.definition?.milestones?.find(
-            (m) => m.name.toLowerCase() === target.target_ref.toLowerCase()
-          );
-
-          const perks = milestoneDef?.unlocks;
-
-          list.push({
-            id: `target-${target.id}`,
-            trackerSlug: target.tracker_slug,
-            linkSlug: trackerInfo?.tracker.slug,
-            trackerName,
-            trackerAbbr,
-            type: "milestone",
-            timestamp: achievedTime,
-            title:
-              target.target_type === "milestone"
-                ? `Milestone: ${target.target_ref}`
-                : `Target Achieved: ${target.target_ref}`,
-            subtitle: target.target_value ? `Requirement met (${target.target_value})` : "Goal achieved",
-            perks,
-            definitionName: trackerInfo?.tracker.definition?.name,
-            color,
-          });
-        }
-      }
-    });
-
     return list;
-  }, [trackersWithStats, groupEvents, targets, trackerMap, colors]);
+  }, [trackersWithStats, groupEvents, trackerMap, colors]);
 
   // Delete event handler
   const handleDeleteGroupEvent = async (id: number) => {
@@ -262,7 +213,6 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
     let all = 0;
     let promotions = 0;
     let demotions = 0;
-    let milestones = 0;
     let joins = 0;
 
     allTimelineEvents.forEach((ev) => {
@@ -272,11 +222,10 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
       all++;
       if (ev.type === "promotion" || ev.type === "initial") promotions++;
       else if (ev.type === "demotion") demotions++;
-      else if (ev.type === "milestone") milestones++;
       else if (ev.type === "join") joins++;
     });
 
-    return { all, promotions, demotions, milestones, joins };
+    return { all, promotions, demotions, joins };
   }, [allTimelineEvents, selectedTrackerSlug]);
 
   // Tracker-specific event counts for tracker filter pills
@@ -298,8 +247,6 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
           return ev.type === "promotion" || ev.type === "initial";
         case "demotions":
           return ev.type === "demotion";
-        case "milestones":
-          return ev.type === "milestone";
         case "joins":
           return ev.type === "join";
         default:
@@ -313,13 +260,13 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
 
   const timelineSubtitle = useMemo(() => {
     const sMonth = startDate.toLocaleString(undefined, { month: "short", year: "numeric" });
-    return `Promotions, demotions, milestones and join dates, ${sMonth} to today`;
+    return `Promotions, demotions and join dates, ${sMonth} to today`;
   }, [startDate]);
 
   return (
     <div className="space-y-6">
       {/* Each card highlights its events on the timeline; clicking it again clears it. */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard
           label="Promotions"
           value={counts.promotions}
@@ -335,13 +282,6 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
           detail="Moves down a user group"
           onClick={() => toggleCategory("demotions")}
           isPressed={selectedCategory === "demotions"}
-        />
-        <StatCard
-          label="Milestones"
-          value={counts.milestones}
-          detail="Targets and milestones reached"
-          onClick={() => toggleCategory("milestones")}
-          isPressed={selectedCategory === "milestones"}
         />
         <StatCard
           label="Trackers joined"
@@ -416,7 +356,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
               No progression events recorded yet
             </h3>
             <p className="text-xs text-fg-muted leading-relaxed">
-              Promotions, demotions, target achievements, and tracker join dates will automatically plot along the continuous timeline as your trackers progress.
+              Promotions, demotions and tracker join dates will automatically plot along the continuous timeline as your trackers progress.
             </p>
           </div>
         </motion.div>

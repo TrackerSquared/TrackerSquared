@@ -29,7 +29,7 @@ export interface TimelineEvent {
     isManual?: boolean;
 }
 
-export type TimelineCategoryFilter = "all" | "promotions" | "demotions" | "milestones" | "joins";
+export type TimelineCategoryFilter = "all" | "promotions" | "demotions" | "joins";
 
 export type AnalyticsPresetRange = "24h" | "7d" | "1M" | "all" | "custom";
 
