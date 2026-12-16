@@ -103,7 +103,7 @@ export function TargetsWidget({ size }: WidgetProps) {
       .filter((t) => !t.is_completed)
       .map((target) => {
         const tws = byId.get(target.tracker_slug);
-        return { target, tws, progress: computeTargetProgress(target, tws?.tracker, tws?.stats, settings.unitSystem) };
+        return { target, tws, progress: computeTargetProgress(target, tws?.tracker, tws?.stats, settings.unitSystem, tws?.custom_metrics) };
       })
       // Ties by id, so equal targets keep their places when the data refreshes.
       .sort((a, b) => b.progress.progressPct - a.progress.progressPct || a.target.id - b.target.id);

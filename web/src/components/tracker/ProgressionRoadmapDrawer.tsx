@@ -23,6 +23,7 @@ interface ProgressionRoadmapDrawerProps {
     uploads?: number | null;
     bonusPoints?: number | null;
     customMetrics?: Record<string, unknown>;
+    customMetricTypes?: Record<string, string>;
   };
   targets?: Target[];
   onSetTarget?: (targetRef: string) => void;

@@ -19,6 +19,7 @@ import { CountBadge } from "../components/ui/SectionCard"
 import { StatSectionHeading } from "../components/tracker/StatSectionHeading"
 import { MetricCard, MetricChip } from "../components/tracker/MetricCard"
 import { metricColor } from "../utils/metricColors"
+import { customMetricTypes, formatCustomMetricLabel, formatCustomMetricValue } from "../utils/customMetrics"
 import { balancedRowSizes } from "../components/tracker/metricRows"
 
 import { TrackerHistoryChart } from "../components/charts/TrackerHistoryChart"
@@ -266,68 +267,6 @@ function emptyTrackerStats(): TrackerStats {
         previous: EMPTY_STATS,
         delta: EMPTY_STATS,
     }
-}
-
-function formatCustomMetricValue(
-    val: unknown,
-    type?: string,
-    unitSystem?: "binary" | "decimal"
-): string {
-    if (val == null || val === "") {
-        return "—"
-    }
-
-    const normalizedType = type?.toLowerCase()
-
-    if (normalizedType === "bytes" || normalizedType === "formatted_bytes") {
-        const num = Number(val)
-        if (!isNaN(num)) {
-            return bytesToString(num, unitSystem)
-        }
-    }
-
-    if (normalizedType === "duration") {
-        const num = Number(val)
-        if (!isNaN(num)) {
-            return formatDuration(num)
-        }
-    }
-
-    if (normalizedType === "boolean") {
-        const isTrue = val === true || val === "true" || val === 1 || val === "1"
-        return isTrue ? "Yes" : "No"
-    }
-
-    if (normalizedType === "float") {
-        const num = Number(val)
-        if (!isNaN(num)) {
-            return num.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })
-        }
-    }
-
-    if (normalizedType === "int") {
-        const num = Number(val)
-        if (!isNaN(num)) {
-            return num.toLocaleString()
-        }
-    }
-
-    if (typeof val === "number") {
-        return val.toLocaleString()
-    }
-
-    if (typeof val === "boolean") {
-        return val ? "Yes" : "No"
-    }
-
-    return String(val)
-}
-
-function formatMetricTitle(key: string): string {
-    return key
-        .replace(/[_-]+/g, " ")
-        .replace(/([a-z])([A-Z])/g, "$1 $2")
-        .replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
 // /trackers/:slug. The slug is the tracker's identifier, so the page asks for
@@ -709,28 +648,14 @@ function TrackerDetailView({ slug }: { slug: string }) {
     }
 
     // 3. Custom Metrics (from tracker definition & scraped stats)
-    const customMetricDefs: Record<string, string> = {
-        ...(tracker?.definition?.custom_metrics || {}),
-    }
-
-    if (tracker?.definition?.steps) {
-        for (const step of tracker.definition.steps) {
-            if (step.response?.custom) {
-                for (const cf of step.response.custom) {
-                    if (cf.key && !customMetricDefs[cf.key]) {
-                        customMetricDefs[cf.key] = cf.type
-                    }
-                }
-            }
-        }
-    }
+    const customMetricDefs = customMetricTypes(tracker?.definition)
 
     // Unique keys from both definition and scraped stats
     const allCustomKeys = Array.from(new Set([...Object.keys(customMetricDefs), ...Object.keys(customMetrics)]))
 
     for (const key of allCustomKeys) {
         addCard(`custom_${key}`, {
-            label: formatMetricTitle(key),
+            label: formatCustomMetricLabel(key),
             labelTitle: key,
             icon: ICON_SPARKLES,
             color: metricColor("custom"),

@@ -126,7 +126,7 @@ export function Targets() {
     const map = new Map<number, ComputedTargetProgress>();
     for (const t of targets) {
       const tws = trackersMap.get(t.tracker_slug);
-      map.set(t.id, computeTargetProgress(t, tws?.tracker, tws?.stats, settings.unitSystem));
+      map.set(t.id, computeTargetProgress(t, tws?.tracker, tws?.stats, settings.unitSystem, tws?.custom_metrics));
     }
     return map;
   }, [targets, trackersMap, settings.unitSystem]);
@@ -576,6 +576,7 @@ export function Targets() {
                 target={target}
                 tracker={tws?.tracker}
                 trackerStats={tws?.stats}
+                customMetrics={tws?.custom_metrics}
                 unitSystem={settings.unitSystem}
                 onDelete={handleDeleteTarget}
                 isDeleting={deletingId === target.id}

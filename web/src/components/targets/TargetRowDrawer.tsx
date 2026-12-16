@@ -19,6 +19,7 @@ export interface TargetRowDrawerProps {
   dailyVelocityText?: string | null;
   targetUnlockDate?: Date | null;
   sampleDays?: number | null;
+  noForecastItems?: FormattedRequirement[];
 }
 
 export function TargetRowDrawer({
@@ -31,6 +32,7 @@ export function TargetRowDrawer({
   dailyVelocityText,
   targetUnlockDate,
   sampleDays,
+  noForecastItems = [],
 }: TargetRowDrawerProps) {
   return (
     <div className="p-4 sm:p-5 bg-well border-t border-line space-y-4">
@@ -171,6 +173,21 @@ export function TargetRowDrawer({
                 </div>
               );
             })}
+          </div>
+        </div>
+      )}
+
+      {noForecastItems.length > 0 && !target.is_completed && (
+        <div className="p-3.5 rounded-xl bg-muted border border-line-strong flex items-center gap-2.5">
+          <span className="w-7 h-7 rounded-lg bg-raised text-fg-muted border border-line flex items-center justify-center shrink-0">
+            <MetricIcon metricKey={noForecastItems[0].key} className="w-4 h-4" />
+          </span>
+          <div>
+            <div className="text-xs font-bold text-fg-secondary">No forecast</div>
+            <div className="text-2xs text-fg-muted">
+              {noForecastItems.map((i) => i.label).join(", ")}{" "}
+              {noForecastItems.length === 1 ? "is a custom metric" : "are custom metrics"}. Only the latest value is kept, so there's no rate to estimate from.
+            </div>
           </div>
         </div>
       )}

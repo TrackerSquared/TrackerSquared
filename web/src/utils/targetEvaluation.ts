@@ -2,6 +2,7 @@ import type { GroupProgression, MilestoneProgression, TargetProgression, Tracker
 import type { UnitSystemOption } from "../types/settings";
 import { formatRequirementsList, getUnlockInfo, type FormattedRequirement } from "./benefitRegistry.ts";
 import { bytesToString } from "./format.ts";
+import { customMetricTypes } from "./customMetrics.ts";
 
 export type ForecastType = "waiting" | "estimating" | null;
 
@@ -21,6 +22,9 @@ export interface ComputedTargetProgress {
   dailyVelocityText: string | null;
   targetUnlockDate: Date | null;
   sampleDays: number | null;
+  // Unmet custom metric requirements. Custom metrics keep no history, so
+  // while any of these is unmet there is no forecast.
+  noForecastItems: FormattedRequirement[];
 }
 
 // Overall progress of one set of requirements: the average of each
@@ -47,7 +51,8 @@ export function computeTargetProgress(
   target: TargetProgression,
   tracker?: Tracker,
   trackerStats?: TrackerStats | null,
-  unitSystem: UnitSystemOption = "binary"
+  unitSystem: UnitSystemOption = "binary",
+  customMetrics?: Record<string, unknown>
 ): ComputedTargetProgress {
   const milestoneProg = target.milestone_progression?.[0];
 
@@ -69,7 +74,8 @@ export function computeTargetProgress(
     avgSeedtimeSeconds: trackerStats?.current.average_seedtime ?? null,
     uploads: trackerStats?.current.uploads ?? null,
     bonusPoints: trackerStats?.current.bonus_points ?? null,
-    customMetrics: undefined,
+    customMetrics,
+    customMetricTypes: customMetricTypes(tracker?.definition),
   };
 
   // The group (or milestone) whose requirements this target is measured
@@ -121,6 +127,7 @@ export function computeTargetProgress(
       dailyVelocityText: null,
       targetUnlockDate: null,
       sampleDays: null,
+      noForecastItems: [],
     };
   }
 
@@ -174,12 +181,16 @@ export function computeTargetProgress(
   // Differentiate between "waiting" and "estimating"
   // Waiting = the only unmet metric(s) is account age (or purely time-based).
   // Estimating = progress depends on variable activity (upload speed estimate based on 30d).
+  const noForecastItems = unmetItems.filter((i) => i.key.startsWith("custom_"));
   const onlyWaitingOnAge = unmetItems.length > 0 && unmetItems.every((i) => i.key === "account_age");
 
   let forecastType: ForecastType = null;
   let finalEtaDays: number | null = null;
 
-  if (onlyWaitingOnAge && ageDaysNeeded != null && ageDaysNeeded > 0) {
+  if (noForecastItems.length > 0) {
+    // An estimate from upload or account age alone would undersell the wait.
+    velocityStr = null;
+  } else if (onlyWaitingOnAge && ageDaysNeeded != null && ageDaysNeeded > 0) {
     forecastType = "waiting";
     finalEtaDays = ageDaysNeeded;
   } else if (uploadDaysNeeded != null && uploadDaysNeeded > 0) {
@@ -218,5 +229,6 @@ export function computeTargetProgress(
     dailyVelocityText: velocityStr,
     targetUnlockDate,
     sampleDays: actualSampleDays,
+    noForecastItems,
   };
 }

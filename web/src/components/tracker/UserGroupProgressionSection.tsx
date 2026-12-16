@@ -11,6 +11,7 @@ import { UnlockPill } from "./UnlockPill";
 import { RANK_COLOR, toneStyle } from "../../utils/theme";
 import { StatSectionHeading } from "./StatSectionHeading";
 import { ChevronDownIcon } from "../ui/icons";
+import { customMetricTypes } from "../../utils/customMetrics";
 
 export interface UserGroupProgressionSectionProps {
   tracker: Tracker;
@@ -95,6 +96,7 @@ export function UserGroupProgressionSection({
       uploads: currentUploads,
       bonusPoints: currentBonus,
       customMetrics,
+      customMetricTypes: customMetricTypes(tracker.definition),
     };
   }, [
     currentUpload,
@@ -106,6 +108,7 @@ export function UserGroupProgressionSection({
     currentUploads,
     currentBonus,
     customMetrics,
+    tracker.definition,
   ]);
 
   // Current active group identification

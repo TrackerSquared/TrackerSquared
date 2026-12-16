@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { computeTargetProgress } from "./targetEvaluation.ts";
-import type { GroupProgression, TargetProgression, TrackerStats } from "../types/tracker.ts";
+import type { GroupProgression, TargetProgression, Tracker, TrackerStats } from "../types/tracker.ts";
 
 const group = (name: string, tier: number, track: string, upload: number): GroupProgression => ({
     name,
@@ -77,5 +77,73 @@ describe("computeTargetProgress with the server's remaining requirements", () =>
         const g = { ...group("G", 3, "Upload", 100), remaining: {} };
         const upload = computeTargetProgress(unlockTarget([g]), undefined, stats(100)).criteriaItems.find((i) => i.key === "upload");
         assert.equal(upload?.isMet, true);
+    });
+});
+
+describe("computeTargetProgress with custom metric requirements", () => {
+    const customGroup = (custom: Record<string, number>, remaining: Record<string, number> = {}): GroupProgression => ({
+        name: "C",
+        tier: 1,
+        track: "Main",
+        requirements: { custom },
+        remaining: { custom: remaining },
+        is_met: false,
+    });
+    const tracker = (types: Record<string, string>) => ({ definition: { slug: "t", name: "T", custom_metrics: types } }) as unknown as Tracker;
+
+    it("counts a custom requirement the tracker already meets as met", () => {
+        const progress = computeTargetProgress(unlockTarget([customGroup({ adoptions: 50 })]), undefined, stats(0), "binary", { adoptions: 60 });
+        const item = progress.criteriaItems.find((i) => i.key === "custom_adoptions");
+        assert.equal(item?.isMet, true);
+        assert.equal(item?.currentText, "60");
+        assert.equal(item?.progressPct, 100);
+    });
+
+    it("shows a custom requirement's progress from the current value", () => {
+        const progress = computeTargetProgress(unlockTarget([customGroup({ adoptions: 50 }, { adoptions: 25 })]), undefined, stats(0), "binary", { adoptions: 25 });
+        const item = progress.criteriaItems.find((i) => i.key === "custom_adoptions");
+        assert.equal(item?.isMet, false);
+        assert.equal(item?.progressPct, 50);
+        assert.equal(item?.diffText, "25 needed");
+    });
+
+    it("says when a custom metric hasn't been reported", () => {
+        const progress = computeTargetProgress(unlockTarget([customGroup({ adoptions: 50 }, { adoptions: 50 })]), undefined, stats(0), "binary", {});
+        const item = progress.criteriaItems.find((i) => i.key === "custom_adoptions");
+        assert.equal(item?.isMet, false);
+        assert.equal(item?.currentText, "Not reported yet");
+    });
+
+    it("formats a bytes custom metric as a size", () => {
+        const progress = computeTargetProgress(
+            unlockTarget([customGroup({ seedVolume: 2048 }, { seedVolume: 1024 })]),
+            tracker({ seedVolume: "bytes" }),
+            stats(0),
+            "binary",
+            { seedVolume: 1024 },
+        );
+        const item = progress.criteriaItems.find((i) => i.key === "custom_seedVolume");
+        assert.equal(item?.label, "Seed Volume");
+        assert.equal(item?.requiredText, "2.00 KiB");
+        assert.equal(item?.currentText, "1.00 KiB");
+    });
+
+    it("gives no forecast while a custom requirement is unmet, even when upload has an estimate", () => {
+        const g: GroupProgression = {
+            ...customGroup({ adoptions: 50 }, { adoptions: 10 }),
+            requirements: { upload: 200, custom: { adoptions: 50 } },
+            remaining: { upload: 100, custom: { adoptions: 10 } },
+        };
+        const s = {
+            start: new Date(0),
+            end: new Date(10 * 86400 * 1000),
+            current: { upload: 100 },
+            previous: {},
+            delta: { upload: 100 },
+        } as unknown as TrackerStats;
+        const progress = computeTargetProgress(unlockTarget([g]), undefined, s, "binary", { adoptions: 40 });
+        assert.equal(progress.etaText, null);
+        assert.equal(progress.forecastType, null);
+        assert.deepEqual(progress.noForecastItems.map((i) => i.key), ["custom_adoptions"]);
     });
 });

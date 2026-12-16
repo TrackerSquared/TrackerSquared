@@ -23,6 +23,7 @@ export interface TargetRowProps {
   target: TargetProgression;
   tracker?: Tracker;
   trackerStats?: TrackerStats | null;
+  customMetrics?: Record<string, unknown>;
   unitSystem?: UnitSystemOption;
   onDelete: (targetId: number, trackerSlug: string) => void;
   isDeleting?: boolean;
@@ -34,6 +35,7 @@ export function TargetRow({
   target,
   tracker,
   trackerStats,
+  customMetrics,
   unitSystem = "binary",
   onDelete,
   isDeleting = false,
@@ -58,9 +60,10 @@ export function TargetRow({
     dailyVelocityText,
     targetUnlockDate,
     sampleDays,
+    noForecastItems,
   } = useMemo(() => {
-    return computeTargetProgress(target, tracker, trackerStats, unitSystem);
-  }, [target, tracker, trackerStats, unitSystem]);
+    return computeTargetProgress(target, tracker, trackerStats, unitSystem, customMetrics);
+  }, [target, tracker, trackerStats, unitSystem, customMetrics]);
 
   const unlocks = groupProg?.unlocks || milestoneProg?.unlocks || [];
 
@@ -184,6 +187,15 @@ export function TargetRow({
 
         {/* Right: Progress Bar / ETA / Action Buttons */}
         <div className="flex items-center gap-3 shrink-0 self-end lg:self-center">
+          {noForecastItems.length > 0 && !target.is_completed && (
+            <span
+              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs font-bold bg-muted text-fg-muted ring-1 ring-line-strong"
+              title={`No estimate: ${noForecastItems.map((i) => i.label).join(", ")} ${noForecastItems.length === 1 ? "is a custom metric" : "are custom metrics"} without history`}
+            >
+              No forecast
+            </span>
+          )}
+
           {/* Velocity / Waiting ETA Pill */}
           {etaText && !target.is_completed && (
             forecastType === "waiting" ? (
@@ -283,6 +295,7 @@ export function TargetRow({
             dailyVelocityText={dailyVelocityText}
             targetUnlockDate={targetUnlockDate}
             sampleDays={sampleDays}
+            noForecastItems={noForecastItems}
           />
         </div>
       </div>

@@ -1,5 +1,6 @@
 import type { Unlock, Requirements } from "../types/tracker";
 import { bytesToString, formatDetailedDuration, formatShortDuration } from "./format.ts";
+import { formatCustomMetricLabel, formatCustomMetricValue } from "./customMetrics.ts";
 import type { UnitSystemOption } from "../types/settings";
 
 export interface UnlockDisplayInfo {
@@ -116,6 +117,8 @@ export function formatRequirementsList(
     uploads?: number | null;
     bonusPoints?: number | null;
     customMetrics?: Record<string, unknown>;
+    // Each custom metric's type from the definition, so bytes read as sizes.
+    customMetricTypes?: Record<string, string>;
   },
   unitSystem?: UnitSystemOption
 ): FormattedRequirement[] {
@@ -314,26 +317,30 @@ export function formatRequirementsList(
   // 9. Custom Metrics (e.g. adoptions, titlesUploaded)
   if (requirements.custom) {
     for (const [k, v] of Object.entries(requirements.custom)) {
+      const type = currentStats.customMetricTypes?.[k];
+      const fmt = (n: number) => formatCustomMetricValue(n, type, unitSystem);
       const requiredNum = typeof v === "number" ? v : 0;
       const currentVal = currentStats.customMetrics?.[k];
-      const currentNum = typeof currentVal === "number" ? currentVal : 0;
+      const hasCurrent = typeof currentVal === "number";
+      const currentNum = hasCurrent ? currentVal : 0;
       const diffVal = progressionDiff?.custom?.[k];
       const diffNum = typeof diffVal === "number" ? diffVal : undefined;
       const isMet = diffNum == null && currentNum >= requiredNum;
       const pct = requiredNum > 0 ? Math.min(100, Math.max(0, (currentNum / requiredNum) * 100)) : 100;
-      const label = k.replace(/([A-Z])/g, " $1").replace(/^./, (s) => s.toUpperCase());
+      const label = formatCustomMetricLabel(k);
       const remaining = diffNum != null && diffNum > 0 ? diffNum : Math.max(0, requiredNum - currentNum);
+      const currentText = hasCurrent ? fmt(currentNum) : "Not reported yet";
 
       items.push({
         key: `custom_${k}`,
         label,
-        requiredText: `${requiredNum.toLocaleString()}`,
-        valueText: `${requiredNum.toLocaleString()}`,
-        badgeText: `${label}: ${requiredNum.toLocaleString()}`,
-        currentText: `${currentNum.toLocaleString()}`,
-        remainingText: `${remaining.toLocaleString()}`,
-        diffText: diffNum != null && diffNum > 0 ? `${diffNum.toLocaleString()} needed` : undefined,
-        detailedCurrentText: `${currentNum.toLocaleString()}`,
+        requiredText: fmt(requiredNum),
+        valueText: fmt(requiredNum),
+        badgeText: `${label}: ${fmt(requiredNum)}`,
+        currentText,
+        remainingText: fmt(remaining),
+        diffText: diffNum != null && diffNum > 0 ? `${fmt(diffNum)} needed` : undefined,
+        detailedCurrentText: currentText,
         isMet,
         progressPct: Math.round(pct),
       });
