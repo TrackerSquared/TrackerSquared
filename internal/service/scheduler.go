@@ -61,6 +61,31 @@ func (s *SchedulerService) runAutomationJob(ctx context.Context, job *domain.Job
 	}
 }
 
+func (s *SchedulerService) runAutomationEvaluateJob(ctx context.Context, job *domain.Job) {
+	if job.Payload == nil {
+		slog.Warn("automation evaluate job missing payload, skipped", "job_id", job.ID)
+		return
+	}
+	automationID, isOk := job.Payload["automation_id"]
+	if !isOk {
+		slog.Warn("automation evaluate job missing automation id, skipped", "job_id", job.ID)
+		return
+	}
+	trackerSlug, isOk := job.Payload["tracker_slug"]
+	if !isOk {
+		slog.Warn("automation evaluate job missing tracker slug, skipped", "job_id", job.ID)
+		return
+	}
+	automation, err := s.automationService.GetAutomation(ctx, automationID)
+	if err != nil {
+		slog.Warn("failed to get automation for automation evaluate job", "job_id", job.ID, "automation_id", automationID, "error", err)
+		return
+	}
+	if err := s.evaluator.EvaluateLinked(ctx, *automation, trackerSlug, s.now); err != nil {
+		slog.Warn("failed to evaluate linked automation", "job_id", job.ID, "automation_id", automationID, "tracker_slug", trackerSlug, "error", err)
+	}
+}
+
 func (s *SchedulerService) runSyncJob(ctx context.Context, job *domain.Job) {
 	if job.Payload == nil {
 		slog.Warn("sync job missing payload, skipped", "job_id", job.ID)
@@ -140,6 +165,8 @@ func (s *SchedulerService) runJobs(ctx context.Context) error {
 			}
 		case domain.AutomationJob:
 			s.runAutomationJob(ctx, job)
+		case domain.AutomationEvaluateJob:
+			s.runAutomationEvaluateJob(ctx, job)
 		case domain.TargetJob:
 			s.runTargetJob(ctx)
 		case domain.VersionJob:

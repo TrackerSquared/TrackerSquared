@@ -532,9 +532,9 @@ func TestRepeatingAutomationRescheduleKeepsCooldown(t *testing.T) {
 	if err := a.automations.UpdateAutomation(a.ctx, stored, strconv.FormatInt(auto.ID, 10)); err != nil {
 		t.Fatalf("UpdateAutomation: %v", err)
 	}
-	jobs, err := a.jobs.GetJobs(a.ctx)
+	jobs, err := a.jobsRepo.GetJobsByCategory(a.ctx, domain.AutomationJob)
 	if err != nil {
-		t.Fatalf("GetJobs: %v", err)
+		t.Fatalf("GetJobsByCategory: %v", err)
 	}
 	// the most recent trigger sets the cooldown: 10 minutes ago + 1 hour
 	want := now.Add(50 * time.Minute)

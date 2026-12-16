@@ -17,6 +17,7 @@
 - Requirements for userscripts API keys to be classed as stale or replaced are a easier to hit under the right circumstances
 - More clear display of trackers with the freeleech perk, shown on the tracker badge, widget, freeleech header section on tracker detail page.
 - Nicer looked any of section in group requirements drawer
+- Automations are evaluated on add against the latest data rather than the next data that comes in
 
 ### Fixed
 

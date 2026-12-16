@@ -23,11 +23,12 @@ type Category string
 type JobPayload map[string]string
 
 const (
-	TrackerSync     Category = "tracker_sync"
-	AutomationJob   Category = "automation_job"
-	TargetJob       Category = "target_job"
-	VersionJob      Category = "version"
-	TrackerEventJob Category = "tracker_event_check"
+	TrackerSync           Category = "tracker_sync"
+	AutomationJob         Category = "automation_job"
+	TargetJob             Category = "target_job"
+	VersionJob            Category = "version"
+	TrackerEventJob       Category = "tracker_event_check"
+	AutomationEvaluateJob Category = "automation_evaluate"
 )
 
 type Job struct {

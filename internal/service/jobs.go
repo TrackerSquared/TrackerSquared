@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"strconv"
 	"time"
 
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
@@ -157,6 +158,18 @@ func (s *JobsService) AddSyncJob(ctx context.Context, trackerSlug string, source
 		LastRun:         lastSync,
 		NextRun:         nextSync,
 		CooldownSeconds: cooldownSeconds,
+	})
+}
+
+func (s *JobsService) AddAutomationEvaluateJob(ctx context.Context, automationID int64, trackerSlug string) error {
+	return s.AddJob(ctx, &domain.Job{
+		Category: domain.AutomationEvaluateJob,
+		Payload: domain.JobPayload{
+			"automation_id": strconv.FormatInt(automationID, 10),
+			"tracker_slug":  trackerSlug,
+		},
+		NextRun:         time.Now().UTC(),
+		CooldownSeconds: -1,
 	})
 }
 

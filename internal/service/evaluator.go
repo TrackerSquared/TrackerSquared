@@ -169,6 +169,37 @@ func (s *EvaluatorService) RunTimeAutomation(ctx context.Context, automation dom
 	s.runAutomation(ctx, automation, data, time, bufferRatio, events)
 }
 
+func (s *EvaluatorService) EvaluateLinked(ctx context.Context, automation domain.Automation, trackerSlug string, now time.Time) error {
+	if _, err := automation.FindTrackerLastTriggered(trackerSlug); err != nil {
+		slog.Debug("automation no longer linked to tracker, evaluation skipped", "automation_id", automation.ID, "tracker_slug", trackerSlug)
+		return nil
+	}
+	tracker, err := s.trackerFinder.GetTracker(ctx, trackerSlug)
+	if err != nil {
+		return err
+	}
+	if !tracker.IsActive {
+		return nil
+	}
+	dp, err := s.dataRepo.GetBackfilledDataPoint(ctx, trackerSlug, domain.DataPointFilter{To: now, Order: "DESC"})
+	if errors.Is(err, domain.ErrNotFound) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	bufferRatio := 1.0
+	if tracker.Definition.BufferRatio != nil {
+		bufferRatio = *tracker.Definition.BufferRatio
+	}
+	events, err := s.trackerEventSnapshot(ctx, tracker)
+	if err != nil {
+		slog.Warn("failed to load tracker events for automations, event conditions will be skipped", "tracker_slug", trackerSlug, "error", err)
+	}
+	s.runAutomation(ctx, automation, *dp, now, bufferRatio, events)
+	return nil
+}
+
 func (s *EvaluatorService) EvaluateTrackerEvent(ctx context.Context, trackerSlug string, change domain.TrackerEventChange) error {
 	tracker, err := s.trackerFinder.GetTracker(ctx, trackerSlug)
 	if err != nil {

@@ -3,9 +3,11 @@ package service
 import (
 	"context"
 	"fmt"
-	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+	"slices"
 	"strconv"
 	"time"
+
+	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 )
 
 type AutomationService struct {
@@ -112,6 +114,21 @@ func (s *AutomationService) scheduleAutomation(ctx context.Context, automation *
 	return nil
 }
 
+func (s *AutomationService) queueEvaluation(ctx context.Context, automation *domain.Automation, trackerSlugs []string) error {
+	if !automation.IsEnabled {
+		return nil
+	}
+	if isTimed, _ := automation.Trigger.IncludesMetric(domain.TriggerTime); isTimed {
+		return nil
+	}
+	for _, slug := range trackerSlugs {
+		if err := s.jobsService.AddAutomationEvaluateJob(ctx, automation.ID, slug); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (s *AutomationService) AddAutomation(ctx context.Context, automation *domain.Automation, trackerSlugs []string) error {
 	if len(trackerSlugs) == 0 {
 		return fmt.Errorf("must link at least one tracker")
@@ -125,7 +142,7 @@ func (s *AutomationService) AddAutomation(ctx context.Context, automation *domai
 		if err != nil {
 			return err
 		}
-		return nil
+		return s.queueEvaluation(ctx, automation, trackerSlugs)
 	})
 
 	if err != nil {
@@ -155,7 +172,11 @@ func (s *AutomationService) UpdateAutomation(ctx context.Context, automation *do
 	}
 	s.jobsService.RemoveUsingPayload(ctx, "automation_id", automationID)
 	s.scheduleAutomation(ctx, automation)
-	return nil
+	linked := make([]string, 0, len(automation.Trackers))
+	for _, t := range automation.Trackers {
+		linked = append(linked, t.TrackerSlug)
+	}
+	return s.queueEvaluation(ctx, automation, linked)
 }
 
 func (s *AutomationService) DeleteAutomation(ctx context.Context, automationID string) error {
@@ -196,23 +217,38 @@ func (s *AutomationService) AddTrackersLink(ctx context.Context, automationID st
 	if err != nil {
 		return err
 	}
-	err = s.repo.LinkTrackersToAutomation(ctx, automation.ID, trackerSlugs)
-	if err != nil {
-		return err
+	added := []string{}
+	for _, slug := range trackerSlugs {
+		if !slices.ContainsFunc(automation.Trackers, func(t domain.TrackerAutomations) bool { return t.TrackerSlug == slug }) {
+			added = append(added, slug)
+		}
 	}
-	return nil
+	return s.transactor.WithinTx(ctx, func(ctx context.Context) error {
+		err := s.repo.LinkTrackersToAutomation(ctx, automation.ID, trackerSlugs)
+		if err != nil {
+			return err
+		}
+		return s.queueEvaluation(ctx, automation, added)
+	})
 }
 func (s *AutomationService) ReplaceAutomationLinks(ctx context.Context, automationID string, trackerSlugs []string) error {
 	automation, err := s.GetAutomation(ctx, automationID)
 	if err != nil {
 		return err
 	}
-
-	err = s.repo.UpdateAutomationLinks(ctx, automation.ID, trackerSlugs)
-	if err != nil {
-		return err
+	added := []string{}
+	for _, slug := range trackerSlugs {
+		if !slices.ContainsFunc(automation.Trackers, func(t domain.TrackerAutomations) bool { return t.TrackerSlug == slug }) {
+			added = append(added, slug)
+		}
 	}
-	return nil
+	return s.transactor.WithinTx(ctx, func(ctx context.Context) error {
+		err := s.repo.UpdateAutomationLinks(ctx, automation.ID, trackerSlugs)
+		if err != nil {
+			return err
+		}
+		return s.queueEvaluation(ctx, automation, added)
+	})
 }
 
 func (s *AutomationService) DeleteLink(ctx context.Context, automationID string, trackerSlug string) error {
