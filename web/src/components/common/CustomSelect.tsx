@@ -38,6 +38,9 @@ interface CustomSelectProps<T extends string> {
     searchable?: boolean;
     // What the empty search box says when nothing is selected yet.
     searchPlaceholder?: string;
+    // Extra rows built from the search text, added after the matches, e.g. for
+    // a value that isn't listed. Rows whose value is already listed are dropped.
+    searchExtras?: (query: string) => CustomSelectOption<T>[];
 }
 
 const TRIGGER_SIZES = {
@@ -73,6 +76,7 @@ export function CustomSelect<T extends string = string>({
     highlighted = false,
     searchable = false,
     searchPlaceholder = "Search...",
+    searchExtras,
 }: CustomSelectProps<T>) {
     const [isOpen, setIsOpen] = useState(false);
     const [query, setQuery] = useState("");
@@ -88,11 +92,14 @@ export function CustomSelect<T extends string = string>({
     const listId = useId();
 
     const needle = query.trim().toLowerCase();
-    const visibleOptions = needle
+    const matches = needle
         ? options.filter(
               (opt) => opt.label.toLowerCase().includes(needle) || opt.description?.toLowerCase().includes(needle)
           )
         : options;
+    const extras = needle && searchExtras ? searchExtras(query.trim()) : [];
+    const listed = new Set(options.map((opt) => opt.value));
+    const visibleOptions = extras.length ? [...matches, ...extras.filter((opt) => !listed.has(opt.value))] : matches;
 
     const selectedOption = options.find((opt) => opt.value === value);
 

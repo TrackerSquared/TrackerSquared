@@ -23,6 +23,9 @@ import { ClockIcon, XIcon } from "../../ui/icons";
 import { ErrorBanner } from "../../ui/ErrorBanner";
 import { CountBadge, SectionCard } from "../../ui/SectionCard";
 import { StatCard } from "../../ui/StatCard";
+import { JoinPathCard } from "./JoinPathCard";
+import { useJoinSourceName } from "../../../hooks/useJoinSourceName";
+import { joinSummary } from "../../../utils/join";
 
 interface ProgressionTimelineTabProps {
   trackersWithStats: TrackerWithStats[];
@@ -71,6 +74,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
     () => trackersWithStats.map((tws) => tws.tracker),
     [trackersWithStats]
   );
+  const nameOf = useJoinSourceName();
 
   // Continuous timeline date boundary calculation:
   // Starts from earliest recorded event (with 1 month padding) to now (+ 1 month padding)
@@ -141,7 +145,9 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
             type: "join",
             timestamp: joinTime,
             title: `Joined ${tracker.name}`,
-            subtitle: tracker.platform ? `Platform: ${tracker.platform}` : "Tracker account created",
+            subtitle:
+              joinSummary(tracker.join, nameOf) ??
+              (tracker.platform ? `Platform: ${tracker.platform}` : "Tracker account created"),
             color: colors.get(tracker.slug) ?? "var(--fg-muted)",
           });
         }
@@ -200,7 +206,7 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
     });
 
     return list;
-  }, [trackersWithStats, groupEvents, trackerMap, colors]);
+  }, [trackersWithStats, groupEvents, trackerMap, colors, nameOf]);
 
   // Delete event handler
   const handleDeleteGroupEvent = async (id: number) => {
@@ -371,6 +377,8 @@ export const ProgressionTimelineTab: FC<ProgressionTimelineTabProps> = ({
         />
       )}
       </SectionCard>
+
+      <JoinPathCard trackers={trackers} selectedSlug={selectedTrackerSlug} />
 
       {/* Slide-over Group Event History & Edit Drawer */}
       <GroupEventHistoryDrawer

@@ -35,6 +35,8 @@ interface TrackerSelectProps {
     prefix?: string;
     heading?: string;
     "aria-label"?: string;
+    // Extra rows built from the search text, e.g. a tracker that isn't listed.
+    searchExtras?: (query: string) => TrackerSelectItem[];
 }
 
 // The one dropdown for picking a tracker or tracker definition: alphabetical,
@@ -56,21 +58,23 @@ export function TrackerSelect({
     prefix,
     heading,
     "aria-label": ariaLabel,
+    searchExtras,
 }: TrackerSelectProps) {
     const excluded = new Set(exclude.map(String));
     const sorted = items
         .filter((item) => !excluded.has(String(item.value)))
         .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+    const toOption = (item: TrackerSelectItem) => ({
+        value: String(item.value),
+        label: item.name,
+        description: item.description,
+        meta: item.meta,
+        disabled: item.disabled,
+        icon: <TrackerAvatar slug={item.slug} label={item.label} name={item.name} size="2xs" variant="blue" />,
+    });
     const options = [
         ...(allOption ? [{ value: String(allOption.value), label: allOption.label }] : []),
-        ...sorted.map((item) => ({
-            value: String(item.value),
-            label: item.name,
-            description: item.description,
-            meta: item.meta,
-            disabled: item.disabled,
-            icon: <TrackerAvatar slug={item.slug} label={item.label} name={item.name} size="2xs" variant="blue" />,
-        })),
+        ...sorted.map(toOption),
     ];
 
     return (
@@ -90,6 +94,9 @@ export function TrackerSelect({
             heading={heading}
             aria-label={ariaLabel}
             searchPlaceholder="Search trackers..."
+            searchExtras={
+                searchExtras && ((query) => searchExtras(query).filter((item) => !excluded.has(String(item.value))).map(toOption))
+            }
         />
     );
 }

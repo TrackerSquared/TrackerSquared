@@ -126,6 +126,18 @@ export interface CreateTargetInput {
 
 // Tracker
 
+// How the account on a tracker was got. Null when not set.
+export type JoinMethod = "invite" | "recruitment" | "interview" | "open_signup" | "other";
+
+export interface TrackerJoin {
+    method: JoinMethod | null;
+    // The tracker the invite or recruitment came through, by slug. It needn't
+    // be one of the user's trackers (e.g. one that has closed). Only set for
+    // invite and recruitment.
+    from: string | null;
+    note: string | null;
+}
+
 export interface Tracker {
     name: string;
     url: string;
@@ -134,6 +146,7 @@ export interface Tracker {
     slug: string;
     platform?: string;
     join_date: Date | null;
+    join: TrackerJoin;
     current_user_group_id?: number;
     is_active: boolean;
     last_sync: Date;
@@ -353,6 +366,7 @@ export interface CreateTrackerInput {
     slug: string;
     join_date?: Date | string | null;
     is_active: boolean;
+    join?: TrackerJoin;
 }
 
 export interface UpdateTrackerInput {
@@ -361,6 +375,8 @@ export interface UpdateTrackerInput {
     join_date?: Date | string;
     current_user_group_id?: number;
     is_active?: boolean;
+    // Replaces all three fields; { method: null, from: null, note: null } clears it.
+    join?: TrackerJoin;
 }
 
 export type UpdateCredentialsInput = Omit<Credentials, "tracker_slug">

@@ -1,7 +1,9 @@
 import { queries } from "../../api/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useTrackerQui } from "../../hooks/useTrackerQui";
-import type { Definition, Source, Tracker } from "../../types/tracker";
+import type { Definition, Source, Tracker, TrackerJoin } from "../../types/tracker";
+import { useJoinSourceName } from "../../hooks/useJoinSourceName";
+import { joinSummary } from "../../utils/join";
 import { formatCooldown } from "../../utils/binaryUnits";
 import { TrackerAvatar } from "../../components/ui/TrackerAvatar";
 import type { TrackerDetailsValue } from "../tracker-settings/trackerDetails";
@@ -11,6 +13,7 @@ import { SummaryCard, SummaryItem, type SummaryItemState } from "../../component
 interface SummaryStepProps {
     tracker: Tracker;
     details: TrackerDetailsValue;
+    join: TrackerJoin;
     definition?: Definition;
     sources: Source[];
     hasCredentials: boolean;
@@ -30,7 +33,7 @@ function sourceItem(sources: Source[], name: Source["source"], label: string): {
 }
 
 // What the wizard set up, at a glance, with a way back to each step.
-export function SummaryStep({ tracker, details, definition, sources, hasCredentials, importedFromProwlarr = false, includesApi, includesUserscript, includesQui, includesProwlarr, onEdit }: SummaryStepProps) {
+export function SummaryStep({ tracker, details, join, definition, sources, hasCredentials, importedFromProwlarr = false, includesApi, includesUserscript, includesQui, includesProwlarr, onEdit }: SummaryStepProps) {
     // Shared with the integration components that edit these, so changes made
     // there show here.
     const qui = useTrackerQui(tracker.slug);
@@ -42,6 +45,8 @@ export function SummaryStep({ tracker, details, definition, sources, hasCredenti
     const api = sourceItem(sources, "api", "API sync");
     const userscript = sourceItem(sources, "userscript", "Userscript sync");
     const quiSync = sourceItem(sources, "qui", "qui sync");
+    const nameOf = useJoinSourceName();
+    const joinedHow = joinSummary(join, nameOf);
 
     return (
         <div className="space-y-4">
@@ -58,6 +63,8 @@ export function SummaryStep({ tracker, details, definition, sources, hasCredenti
                             <span>
                                 Joined {details.autoJoinDate ? "— filled in on first sync" : details.joinDate || "— not set"}
                             </span>
+                            <span aria-hidden>·</span>
+                            <span title={join.note ?? undefined}>{joinedHow ?? "How you joined — not set"}</span>
                             {importedFromProwlarr && (
                                 <>
                                         <span aria-hidden>·</span>

@@ -9,6 +9,7 @@
 - Check for updates endpoint and button
 - Run now button to jobs page
 - Docker images for linux/arm64
+- Add tracking of where you got invite to a tracker from, display it on the front end on the trackers page and on Analytics/Timeline
 
 ### Changed
 

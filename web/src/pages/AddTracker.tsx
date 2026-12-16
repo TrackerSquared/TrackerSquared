@@ -13,6 +13,8 @@ import { useDefinitions } from "../hooks/useDefinitions"
 import { useUserscripts } from "../hooks/useUserscripts"
 import type { DataSource, Tracker } from "../types/tracker"
 import { TrackerDetailsFields } from "../ui/tracker-settings/TrackerDetailsFields"
+import { TrackerJoinFields } from "../ui/tracker-settings/TrackerJoinFields"
+import { EMPTY_JOIN, joinToInput, validateJoin, type JoinFormValue } from "../ui/tracker-settings/trackerJoin"
 import { CredentialsForm } from "../ui/tracker-settings/CredentialsForm"
 import { SourceToggle } from "../ui/tracker-settings/SourceToggle"
 import { SourceSwitch } from "../ui/tracker-settings/SourceSwitch"
@@ -104,6 +106,7 @@ export function AddTracker() {
 
     const [step, setStep] = useState<AddTrackerStep>("details")
     const [details, setDetails] = useState<TrackerDetailsValue>(() => detailsForDefinition(undefined))
+    const [join, setJoin] = useState<JoinFormValue>(EMPTY_JOIN)
     const [tracker, setTracker] = useState<Tracker | null>(null)
     const [hasCredentials, setHasCredentials] = useState(false)
     const [syncOnFinish, setSyncOnFinish] = useState(true)
@@ -198,13 +201,14 @@ export function AddTracker() {
 
     // Details: create the tracker the first time, update it on later passes.
     const saveDetails = async (): Promise<boolean> => {
-        const invalid = validateDetails(details)
+        const invalid = validateDetails(details) ?? validateJoin(join, details.definitionSlug)
         if (invalid) {
             setError(invalid)
             return false
         }
+        const joinInput = joinToInput(join)
         if (tracker) {
-            await updateTracker(tracker.slug, toUpdateInput(details, false))
+            await updateTracker(tracker.slug, { ...toUpdateInput(details, false), join: joinInput })
             setTracker(await getTracker(tracker.slug))
         } else if (importSelection) {
             let imported
@@ -223,10 +227,10 @@ export function AddTracker() {
             if (imported.credential_status === "saved") setHasCredentials(true)
             // The import takes the definition's name and Prowlarr's URL; keep
             // what the user set here instead.
-            await updateTracker(slug, toUpdateInput(details, false))
+            await updateTracker(slug, { ...toUpdateInput(details, false), join: joinInput })
             setTracker(await getTracker(slug))
         } else {
-            const created = await addTracker(toCreateInput(details, false))
+            const created = await addTracker({ ...toCreateInput(details, false), join: joinInput })
             createdSlugRef.current = created.slug
             // Re-read so the tracker carries its definition for the later steps.
             setTracker(await getTracker(created.slug))
@@ -384,6 +388,18 @@ export function AddTracker() {
                         />
                     )}
 
+                    {step === "details" && !allDefinitionsUsed && (
+                        <div className="pt-5 border-t border-line-subtle space-y-3">
+                            <div>
+                                <h3 className="text-sm font-bold text-fg">How you joined</h3>
+                                <p className={HELP_CLASS}>
+                                    Optional. Shown on the tracker's page and as your join path in Analytics → Timeline.
+                                </p>
+                            </div>
+                            <TrackerJoinFields value={join} onChange={setJoin} selfSlug={details.definitionSlug} disabled={busy} />
+                        </div>
+                    )}
+
                     {step === "api" && tracker && (
                         <div className="space-y-5">
                             <CredentialsForm
@@ -472,6 +488,7 @@ export function AddTracker() {
                             <SummaryStep
                                 tracker={tracker}
                                 details={details}
+                                join={joinToInput(join)}
                                 definition={definition}
                                 sources={sources}
                                 hasCredentials={hasCredentials}

@@ -1,4 +1,9 @@
 import { useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { queries } from "../../api/queries";
+import { useJoinSourceName } from "../../hooks/useJoinSourceName";
+import { JOIN_METHODS, joinPhrase, takesSource } from "../../utils/join";
 import type { Source, Tracker } from "../../types/tracker";
 import { useSettings } from "../../context/SettingsContext";
 import { getDefinitionIconUrl } from "../../api/definitions";
@@ -11,7 +16,7 @@ import { Skeleton } from "../ui/Skeleton";
 import { TrackerWarningButton } from "./TrackerWarningButton";
 import { ExternalLinkIcon } from "../ui/icons";
 import { FreeleechIcon } from "./ProgressionIcons";
-import { hasFreeleechPerk } from "../../utils/trackers";
+import { hasFreeleechPerk, trackerPath } from "../../utils/trackers";
 
 // Full class names so Tailwind can find them. Stale and error use the warning
 // colours from PROBLEM_ACCENT so they match the warning icon.
@@ -124,10 +129,16 @@ export function TrackerProfileHeader({ tracker, sources, onManageSources, onOpen
                     )}
                   </>
                 )}
-                {tracker.join_date && (
+                {(tracker.join_date || tracker.join?.method) && (
                   <>
                     <Dot />
-                    <span title={getTimestampTooltip(tracker.join_date, settings.timeFormat)}>Joined {formatDate(tracker.join_date)}</span>
+                    <span>
+                      Joined
+                      {tracker.join_date && (
+                        <span title={getTimestampTooltip(tracker.join_date, settings.timeFormat)}> {formatDate(tracker.join_date)}</span>
+                      )}
+                      <JoinedVia tracker={tracker} />
+                    </span>
                   </>
                 )}
               </p>
@@ -147,6 +158,31 @@ export function TrackerProfileHeader({ tracker, sources, onManageSources, onOpen
         </div>
       </div>
     </Card>
+  );
+}
+
+// "via RED invite" after the join date. The source links to it when it's one
+// of your trackers; a note shows on hover.
+function JoinedVia({ tracker }: { tracker: Tracker }) {
+  const { data: trackers } = useQuery(queries.trackers.list());
+  const nameOf = useJoinSourceName();
+  const join = tracker.join;
+  const phrase = joinPhrase(join, nameOf);
+  if (!join?.method || !phrase) return null;
+  const title = join.method === "other" ? undefined : (join.note ?? undefined);
+  const from = join.from && takesSource(join.method) ? join.from : null;
+  if (!from || !trackers?.some((t) => t.slug === from)) {
+    return <span title={title}> {phrase}</span>;
+  }
+  const method = JOIN_METHODS.find((m) => m.value === join.method)?.phrase;
+  return (
+    <span title={title}>
+      {" via "}
+      <Link to={trackerPath({ slug: from })} className="font-semibold text-fg-secondary hover:text-accent-fg transition-colors">
+        {nameOf(from)}
+      </Link>{" "}
+      {method}
+    </span>
   );
 }
 

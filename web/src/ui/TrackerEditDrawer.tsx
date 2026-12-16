@@ -5,6 +5,7 @@ import type { CredentialTestResult, Tracker } from "../types/tracker"
 import { ConfirmIconButton } from "../components/common/ConfirmIconButton"
 import { StatusButton } from "../components/common/StatusButton"
 import { TrackerDetailsSection, type TrackerDetailsSectionHandle } from "./tracker-settings/TrackerDetailsSection"
+import { TrackerJoinSection, type TrackerJoinSectionHandle } from "./tracker-settings/TrackerJoinSection"
 import { successMessage } from "./tracker-settings/credentialWarnings"
 import { CredentialsForm, type CredentialsFormHandle } from "./tracker-settings/CredentialsForm"
 import { TrackerSourcesSection } from "./tracker-settings/TrackerSourcesSection"
@@ -50,6 +51,7 @@ export function TrackerEditDrawer({ tracker, initialTab, onClose, onSaved, onDel
     const isOpen = tracker !== null
     const bodyRef = useRef<HTMLDivElement>(null)
     const detailsRef = useRef<TrackerDetailsSectionHandle>(null)
+    const joinRef = useRef<TrackerJoinSectionHandle>(null)
     const credentialsRef = useRef<CredentialsFormHandle>(null)
     const [busy, setBusy] = useState<"save" | "test" | null>(null)
     // The last save and test, each shown on its own button as a tick or cross.
@@ -86,21 +88,30 @@ export function TrackerEditDrawer({ tracker, initialTab, onClose, onSaved, onDel
         return () => clearTimeout(timer)
     }, [saveResult])
 
-    // Saves the details, then the credentials if they were changed. Each
-    // section shows its own error if its part fails.
+    // Saves the details, how the tracker was joined, then the credentials if
+    // they were changed, stopping at the first that fails. Each section shows
+    // its own error.
     const handleSave = async () => {
         if (busy) return
         setBusy("save")
         setSaveResult(null)
         try {
-            const detailsOk = (await detailsRef.current?.save()) ?? true
-            const credentialsOk = detailsOk ? ((await credentialsRef.current?.save()) ?? true) : false
-            if (detailsOk) onSaved?.()
-            setSaveResult(
-                detailsOk && credentialsOk
-                    ? { ok: true, message: "Saved" }
-                    : { ok: false, message: `Couldn't save the ${detailsOk ? "credentials" : "details"}; see the error above` },
-            )
+            const parts = [
+                { name: "the details", save: detailsRef },
+                { name: "how you joined", save: joinRef },
+                { name: "the credentials", save: credentialsRef },
+            ] as const
+            let failed: string | null = null
+            let anySaved = false
+            for (const part of parts) {
+                if (!((await part.save.current?.save()) ?? true)) {
+                    failed = part.name
+                    break
+                }
+                anySaved = true
+            }
+            if (anySaved) onSaved?.()
+            setSaveResult(failed ? { ok: false, message: `Couldn't save ${failed}; see the error above` } : { ok: true, message: "Saved" })
         } finally {
             setBusy(null)
         }
@@ -140,6 +151,13 @@ export function TrackerEditDrawer({ tracker, initialTab, onClose, onSaved, onDel
                             {/* Not disabled while saving: the brief dimming read as a flash, and the
                                 footer's Save button already shows progress and blocks double saves. */}
                             <TrackerDetailsSection key={current.slug} ref={detailsRef} tracker={current} />
+                        </DrawerSection>
+                        <DrawerSection
+                            id="edit-join"
+                            title="How you joined"
+                            description="Optional. Shown on the tracker's page and as your join path in Analytics → Timeline."
+                        >
+                            <TrackerJoinSection key={current.slug} ref={joinRef} tracker={current} />
                         </DrawerSection>
                         <DrawerSection id="edit-credentials" title="Credentials" description="Used by API sync to sign in to the tracker.">
                             <CredentialsForm

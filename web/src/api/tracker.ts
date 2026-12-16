@@ -152,6 +152,7 @@ export async function addTracker(trackerRequest: CreateTrackerInput): Promise<Tr
                     ? trackerRequest.join_date.toISOString()
                     : new Date(trackerRequest.join_date).toISOString())
                 : null,
+            join: trackerRequest.join,
         }
         const { data } = await api.post<TrackerDTO>(`/trackers`, payload)
         trackerAdded();
@@ -174,6 +175,7 @@ export async function updateTracker(slug: string, trackerRequest: UpdateTrackerI
             join_date: trackerRequest.join_date instanceof Date
                 ? trackerRequest.join_date.toISOString()
                 : trackerRequest.join_date,
+            join: trackerRequest.join,
         }
         await api.patch(`/trackers/${slug}`, payload)
         trackerChanged(slug);
