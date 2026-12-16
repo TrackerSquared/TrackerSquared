@@ -1,6 +1,7 @@
 /// Version 16
 // ==UserScript==
 // @name         {{ .Name }} Tracker
+// @namespace    {{ .BaseURL }}
 // @version      {{ .Version }}
 // @match        {{ .BaseURL }}/*
 {{ range .Matches }}// @match        {{ . }}

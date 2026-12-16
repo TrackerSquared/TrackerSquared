@@ -19,6 +19,7 @@
 - More clear display of trackers with the freeleech perk, shown on the tracker badge, widget, freeleech header section on tracker detail page.
 - Nicer looked any of section in group requirements drawer
 - Automations are evaluated on add against the latest data rather than the next data that comes in
+- Userscripts include namespace using the instance URL to help prevent collisions
 
 ### Fixed
 
