@@ -52,7 +52,9 @@ export function TargetRow({
     group: groupProg,
     milestone: milestoneProg,
     criteriaItems,
+    anyOf,
     metCount,
+    totalCount,
     isAllMet,
     progressPct: overallProgressPct,
     forecastType,
@@ -172,7 +174,7 @@ export function TargetRow({
 
         {/* Center: Requirements Chips + Unlocks */}
         <div className="flex items-center gap-1.5 flex-wrap flex-1 min-w-0">
-          <CriteriaChips items={criteriaItems} />
+          <CriteriaChips items={criteriaItems} anyOf={anyOf} />
 
           {/* Unlock Perks Pills */}
           {unlocks.length > 0 && (
@@ -232,12 +234,12 @@ export function TargetRow({
           ) : (
             <div
               className="flex flex-col items-end gap-1 shrink-0"
-              title={`${overallProgressPct}% complete (${metCount} of ${criteriaItems.length} criteria satisfied)`}
+              title={`${overallProgressPct}% complete (${metCount} of ${totalCount} criteria satisfied)`}
             >
               <div className="flex items-center gap-1.5 text-xs font-bold text-fg-secondary">
                 <span>{overallProgressPct}%</span>
                 <span className="text-3xs text-fg-subtle font-normal">
-                  ({metCount}/{criteriaItems.length})
+                  ({metCount}/{totalCount})
                 </span>
               </div>
               <div className="w-24 sm:w-32 bg-muted h-2 rounded-full overflow-hidden">
@@ -290,6 +292,7 @@ export function TargetRow({
             tracker={tracker}
             unlocks={unlocks}
             criteriaItems={criteriaItems}
+            anyOf={anyOf}
             forecastType={forecastType}
             etaText={etaText}
             dailyVelocityText={dailyVelocityText}

@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import type { TargetProgression, Tracker, Unlock } from "../../types/tracker";
 import type { FormattedRequirement } from "../../utils/benefitRegistry";
 import { getUnlockInfo } from "../../utils/benefitRegistry";
-import type { ForecastType } from "../../utils/targetEvaluation";
+import type { AnyOfProgress, ForecastType } from "../../utils/targetEvaluation";
 import { MetricIcon, UnlockIcon, AccountAgeIcon } from "../tracker/ProgressionIcons";
 import { trackerPath } from "../../utils/trackers";
 import { ClockIcon, ExternalLinkIcon } from "../ui/icons";
@@ -14,6 +14,7 @@ export interface TargetRowDrawerProps {
   // measured against.
   unlocks: Unlock[];
   criteriaItems: FormattedRequirement[];
+  anyOf?: AnyOfProgress | null;
   forecastType?: ForecastType;
   etaText?: string | null;
   dailyVelocityText?: string | null;
@@ -22,11 +23,127 @@ export interface TargetRowDrawerProps {
   noForecastItems?: FormattedRequirement[];
 }
 
+function RequirementCard({ item }: { item: FormattedRequirement }) {
+  return (
+    <div className="h-full p-3 rounded-xl bg-surface border border-line flex items-center justify-between gap-3 shadow-2xs">
+      {/* Left: Icon & Label & Target info */}
+      <div className="flex items-center gap-2.5 min-w-0">
+        <span
+          className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${
+            item.isMet
+              ? "bg-success text-on-solid shadow-2xs"
+              : "bg-muted text-fg-muted border border-line-strong"
+          }`}
+        >
+          {item.isMet ? "✓" : <MetricIcon metricKey={item.key} className="w-3.5 h-3.5" />}
+        </span>
+        <div className="min-w-0">
+          <div className="text-xs font-bold text-fg truncate">
+            {item.label}
+          </div>
+          <div className="text-2xs text-fg-subtle truncate" title={item.detailedRequiredText}>
+            Target: <strong className="text-fg-secondary font-semibold">{item.detailedRequiredText || item.requiredText}</strong>
+          </div>
+        </div>
+      </div>
+
+      {/* Right: Current progress & Deficit */}
+      <div className="flex flex-col items-end gap-1 shrink-0 ml-2">
+        <div className="text-xs font-bold text-fg-secondary">
+          {item.detailedCurrentText || item.currentText}
+          {item.diffText && !item.isMet && (
+            <span className="text-3xs text-warning-fg font-semibold ml-1.5">
+              ({item.diffText})
+            </span>
+          )}
+        </div>
+        <div className="w-24 sm:w-32 bg-muted h-2 rounded-full overflow-hidden">
+          <div
+            className={`h-full rounded-full transition-all duration-300 ${
+              item.isMet ? "bg-success" : "bg-accent"
+            }`}
+            style={{ width: `${item.progressPct}%` }}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// A small word sat in the grid gap before a card: above it when the card
+// starts a row, to its left when it follows another on the same row (md and
+// up, two columns).
+function GapBadge({ label, beside }: { label: string; beside: boolean }) {
+  return (
+    <span
+      className={`absolute z-10 left-1/2 -top-[5px] -translate-x-1/2 -translate-y-1/2 px-1.5 rounded-full bg-well border border-line text-3xs font-bold text-fg-muted leading-4 ${
+        beside ? "md:left-[-5px] md:top-1/2" : ""
+      }`}
+    >
+      {label}
+    </span>
+  );
+}
+
+// An any_of: its alternatives flow through a two-column grid like the other
+// requirements, an "or" in the gap between them. One-requirement
+// alternatives sit side by side; one of several takes a full row of its own,
+// its requirements joined by "+".
+function AnyOfSection({ anyOf }: { anyOf: AnyOfProgress }) {
+  const placed: { alt: AnyOfProgress["alternatives"][number]; i: number; wide: boolean; beside: boolean }[] = [];
+  let col = 0;
+  for (const [i, alt] of anyOf.alternatives.entries()) {
+    const wide = alt.items.length > 1;
+    const beside = !wide && col === 1;
+    col = wide || beside ? 0 : 1;
+    placed.push({ alt, i, wide, beside });
+  }
+
+  return (
+    <div className="space-y-2 pt-1">
+      <span className="text-3xs font-bold uppercase tracking-wider text-fg-subtle flex items-center gap-1.5">
+        Any One Of
+        {anyOf.isMet ? (
+          <span className="text-success-fg">✓</span>
+        ) : (
+          <span className="normal-case tracking-normal font-semibold">· closest {anyOf.progressPct}%</span>
+        )}
+      </span>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+        {placed.map(({ alt, i, wide, beside }) => {
+          const or = i > 0 && <GapBadge label="or" beside={beside} />;
+          if (!wide) {
+            const item = alt.items[0];
+            return (
+              <div key={i} className="relative">
+                {or}
+                {item && <RequirementCard item={item} />}
+              </div>
+            );
+          }
+          return (
+            <div key={i} className="relative md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              {or}
+              {alt.items.map((item, j) => (
+                <div key={item.key} className="relative">
+                  {j > 0 && <GapBadge label="+" beside={j % 2 === 1} />}
+                  <RequirementCard item={item} />
+                </div>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function TargetRowDrawer({
   target,
   tracker,
   unlocks,
   criteriaItems,
+  anyOf,
   forecastType,
   etaText,
   dailyVelocityText,
@@ -83,64 +200,22 @@ export function TargetRowDrawer({
       {/* Detailed Criteria Breakdown Grid */}
       <div className="space-y-2">
         <span className="text-3xs font-bold uppercase tracking-wider text-fg-subtle block">
-          Required Qualifications ({criteriaItems.length})
+          Required Qualifications ({criteriaItems.length + (anyOf ? 1 : 0)})
         </span>
 
-        {criteriaItems.length === 0 ? (
+        {criteriaItems.length === 0 && !anyOf ? (
           <p className="text-xs text-fg-subtle italic p-3 rounded-xl bg-surface border border-line">
             No specific criteria requirements defined for this target.
           </p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
             {criteriaItems.map((item) => (
-              <div
-                key={item.key}
-                className="p-3 rounded-xl bg-surface border border-line flex items-center justify-between gap-3 shadow-2xs"
-              >
-                {/* Left: Icon & Label & Target info */}
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span
-                    className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${
-                      item.isMet
-                        ? "bg-success text-on-solid shadow-2xs"
-                        : "bg-muted text-fg-muted border border-line-strong"
-                    }`}
-                  >
-                    {item.isMet ? "✓" : <MetricIcon metricKey={item.key} className="w-3.5 h-3.5" />}
-                  </span>
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-fg truncate">
-                      {item.label}
-                    </div>
-                    <div className="text-2xs text-fg-subtle truncate" title={item.detailedRequiredText}>
-                      Target: <strong className="text-fg-secondary font-semibold">{item.detailedRequiredText || item.requiredText}</strong>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Right: Current progress & Deficit */}
-                <div className="flex flex-col items-end gap-1 shrink-0 ml-2">
-                  <div className="text-xs font-bold text-fg-secondary">
-                    {item.detailedCurrentText || item.currentText}
-                    {item.diffText && !item.isMet && (
-                      <span className="text-3xs text-warning-fg font-semibold ml-1.5">
-                        ({item.diffText})
-                      </span>
-                    )}
-                  </div>
-                  <div className="w-24 sm:w-32 bg-muted h-2 rounded-full overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all duration-300 ${
-                        item.isMet ? "bg-success" : "bg-accent"
-                      }`}
-                      style={{ width: `${item.progressPct}%` }}
-                    />
-                  </div>
-                </div>
-              </div>
+              <RequirementCard key={item.key} item={item} />
             ))}
           </div>
         )}
+
+        {anyOf && <AnyOfSection anyOf={anyOf} />}
       </div>
 
       {/* Unlocked Perks & Privileges Section */}

@@ -147,3 +147,101 @@ describe("computeTargetProgress with custom metric requirements", () => {
         assert.deepEqual(progress.noForecastItems.map((i) => i.key), ["custom_adoptions"]);
     });
 });
+
+describe("computeTargetProgress with an any_of", () => {
+    // Needs ratio 1 and either 5 uploads or 10 adoptions, like Anthelion's Power User.
+    const anyOfGroup = (remaining: GroupProgression["remaining"]): GroupProgression => ({
+        name: "Power User",
+        tier: 2,
+        track: "",
+        requirements: { ratio: 1, any_of: [{ uploads: 5 }, { custom: { adoptions: 10 } }] },
+        remaining,
+        is_met: false,
+    });
+    const statsWith = (current: Record<string, number>) =>
+        ({ start: new Date(0), end: new Date(0), current, previous: {}, delta: {} }) as unknown as TrackerStats;
+    const target = (g: GroupProgression): TargetProgression => ({ ...unlockTarget([g]), target_type: "user_group", target_ref: g.name });
+
+    it("lists each alternative with its own requirements", () => {
+        const progress = computeTargetProgress(
+            target(anyOfGroup({ any_of: [{ uploads: 3 }, { custom: { adoptions: 7 } }] })),
+            undefined,
+            statsWith({ upload: 1, download: 1, uploads: 2 }),
+            "binary",
+            { adoptions: 3 },
+        );
+        assert.deepEqual(progress.criteriaItems.map((i) => i.key), ["ratio"]);
+        assert.deepEqual(progress.anyOf?.alternatives.map((a) => a.items.map((i) => i.key)), [["uploads"], ["custom_adoptions"]]);
+        assert.equal(progress.anyOf?.isMet, false);
+    });
+
+    it("counts the any_of as one criterion, as far along as its closest alternative", () => {
+        const progress = computeTargetProgress(
+            target(anyOfGroup({ any_of: [{ uploads: 4 }, { custom: { adoptions: 5 } }] })),
+            undefined,
+            statsWith({ upload: 1, download: 1, uploads: 1 }),
+            "binary",
+            { adoptions: 5 },
+        );
+        assert.equal(progress.anyOf?.bestIndex, 1);
+        assert.equal(progress.anyOf?.progressPct, 50);
+        assert.equal(progress.totalCount, 2);
+        assert.equal(progress.metCount, 1);
+        assert.equal(progress.progressPct, 75);
+    });
+
+    it("is met when any one alternative is met", () => {
+        const progress = computeTargetProgress(
+            target(anyOfGroup({ any_of: [{ uploads: 3 }, {}] })),
+            undefined,
+            statsWith({ upload: 1, download: 1, uploads: 2 }),
+            "binary",
+            { adoptions: 12 },
+        );
+        assert.equal(progress.anyOf?.isMet, true);
+        assert.equal(progress.metCount, 2);
+        assert.equal(progress.isAllMet, true);
+    });
+
+    it("is not met while every alternative is unmet, even when the top-level requirements are", () => {
+        const progress = computeTargetProgress(
+            target(anyOfGroup({ any_of: [{ uploads: 3 }, { custom: { adoptions: 7 } }] })),
+            undefined,
+            statsWith({ upload: 1, download: 1, uploads: 2 }),
+            "binary",
+            { adoptions: 3 },
+        );
+        assert.equal(progress.isAllMet, false);
+        assert.ok(progress.progressPct < 100);
+    });
+
+    it("still forecasts when an alternative needs no custom metric", () => {
+        const progress = computeTargetProgress(
+            target(anyOfGroup({ any_of: [{ uploads: 3 }, { custom: { adoptions: 7 } }] })),
+            undefined,
+            statsWith({ upload: 1, download: 1, uploads: 2 }),
+            "binary",
+            { adoptions: 3 },
+        );
+        assert.deepEqual(progress.noForecastItems, []);
+    });
+
+    it("gives no forecast when every alternative needs an unmet custom metric", () => {
+        const g: GroupProgression = {
+            ...anyOfGroup({ any_of: [{ custom: { adoptions: 7 } }, { custom: { proofs: 2 } }] }),
+            requirements: { any_of: [{ custom: { adoptions: 10 } }, { custom: { proofs: 4 } }] },
+        };
+        const progress = computeTargetProgress(target(g), undefined, statsWith({}), "binary", { adoptions: 3, proofs: 2 });
+        assert.deepEqual(progress.noForecastItems.map((i) => i.key), ["custom_proofs"]);
+    });
+
+    it("doesn't say it is only waiting on account age while the any_of is unmet", () => {
+        const g: GroupProgression = {
+            ...anyOfGroup({ account_age: 86400, any_of: [{ uploads: 3 }, { custom: { adoptions: 7 } }] }),
+            requirements: { account_age: 10 * 86400, any_of: [{ uploads: 5 }, { custom: { adoptions: 10 } }] },
+        };
+        const joined = { join_date: new Date(Date.now() - 9 * 86400 * 1000) } as unknown as Tracker;
+        const progress = computeTargetProgress(target(g), joined, statsWith({ uploads: 2 }), "binary", { adoptions: 3 });
+        assert.notEqual(progress.forecastType, "waiting");
+    });
+});

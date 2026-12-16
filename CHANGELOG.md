@@ -10,6 +10,7 @@
 - Run now button to jobs page
 - Docker images for linux/arm64
 - Add tracking of where you got invite to a tracker from, display it on the front end on the trackers page and on Analytics/Timeline
+- Targets page now shows any of and custom metrics where it was previously missing for each target
 
 ### Changed
 

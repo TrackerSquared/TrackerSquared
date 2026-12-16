@@ -1,4 +1,4 @@
-import type { GroupProgression, MilestoneProgression, TargetProgression, Tracker, TrackerStats } from "../types/tracker";
+import type { GroupProgression, MilestoneProgression, Requirements, TargetProgression, Tracker, TrackerStats } from "../types/tracker";
 import type { UnitSystemOption } from "../types/settings";
 import { formatRequirementsList, getUnlockInfo, type FormattedRequirement } from "./benefitRegistry.ts";
 import { bytesToString } from "./format.ts";
@@ -6,12 +6,29 @@ import { customMetricTypes } from "./customMetrics.ts";
 
 export type ForecastType = "waiting" | "estimating" | null;
 
+export interface AnyOfAlternative {
+  items: FormattedRequirement[];
+  isMet: boolean;
+  progressPct: number;
+}
+
+// A requirement's any_of: met when one alternative is met, and as far along
+// as its furthest alternative.
+export interface AnyOfProgress {
+  alternatives: AnyOfAlternative[];
+  bestIndex: number;
+  isMet: boolean;
+  progressPct: number;
+}
+
 export interface ComputedTargetProgress {
   // The group the target is measured against (for an unlock, the closest of
   // the groups that grant it), or its milestone.
   group?: GroupProgression;
   milestone?: MilestoneProgression;
   criteriaItems: FormattedRequirement[];
+  anyOf: AnyOfProgress | null;
+  // Counts include the any_of as one criterion.
   metCount: number;
   totalCount: number;
   isAllMet: boolean;
@@ -29,11 +46,37 @@ export interface ComputedTargetProgress {
 
 // Overall progress of one set of requirements: the average of each
 // requirement's progress, held under 100 until every one is met.
-function overallPct(items: FormattedRequirement[], isMet = false): number {
+function overallPct(items: { isMet: boolean; progressPct: number }[], isMet = false): number {
   if (isMet || (items.length > 0 && items.every((i) => i.isMet))) return 100;
   if (items.length === 0) return 0;
   const avg = items.reduce((acc, curr) => acc + curr.progressPct, 0) / items.length;
   return Math.min(99, Math.round(avg));
+}
+
+type CurrentStats = Parameters<typeof formatRequirementsList>[2];
+
+function evaluateRequirements(
+  requirements: Requirements,
+  remaining: Requirements | undefined,
+  currentStats: CurrentStats,
+  unitSystem: UnitSystemOption
+): { items: FormattedRequirement[]; anyOf: AnyOfProgress | null; criteria: { isMet: boolean; progressPct: number }[] } {
+  const items = formatRequirementsList(requirements, remaining, currentStats, unitSystem);
+  let anyOf: AnyOfProgress | null = null;
+  if (requirements.any_of && requirements.any_of.length > 0) {
+    const alternatives = requirements.any_of.map((alt, i) => {
+      const altItems = formatRequirementsList(alt, remaining?.any_of?.[i], currentStats, unitSystem);
+      const pct = overallPct(altItems);
+      return { items: altItems, isMet: pct === 100, progressPct: pct };
+    });
+    let bestIndex = 0;
+    alternatives.forEach((alt, i) => {
+      if (alt.progressPct > alternatives[bestIndex].progressPct) bestIndex = i;
+    });
+    const best = alternatives[bestIndex];
+    anyOf = { alternatives, bestIndex, isMet: best.isMet, progressPct: best.progressPct };
+  }
+  return { items, anyOf, criteria: anyOf ? [...items, anyOf] : items };
 }
 
 export function formatTargetTitle(target: TargetProgression, tracker?: Tracker): string {
@@ -83,33 +126,29 @@ export function computeTargetProgress(
   // closest to done is shown, so the choice doesn't depend on the order the
   // server lists them in.
   let groupProg: GroupProgression | undefined;
-  let criteriaItems: FormattedRequirement[] = [];
+  let evaluated: ReturnType<typeof evaluateRequirements> = { items: [], anyOf: null, criteria: [] };
 
   if (target.target_type === "user_group" || target.target_type === "unlock") {
     let bestPct = -1;
     for (const group of target.group_progression ?? []) {
-      const items = formatRequirementsList(group.requirements || {}, group.remaining, currentStats, unitSystem);
-      const pct = overallPct(items, group.is_met);
+      const candidate = evaluateRequirements(group.requirements || {}, group.remaining, currentStats, unitSystem);
+      const pct = overallPct(candidate.criteria, group.is_met);
       if (pct > bestPct) {
         bestPct = pct;
         groupProg = group;
-        criteriaItems = items;
+        evaluated = candidate;
       }
     }
   } else if (target.target_type === "milestone" && milestoneProg) {
-    criteriaItems = formatRequirementsList(
-      milestoneProg.requirements || {},
-      milestoneProg.remaining,
-      currentStats,
-      unitSystem
-    );
+    evaluated = evaluateRequirements(milestoneProg.requirements || {}, milestoneProg.remaining, currentStats, unitSystem);
   }
 
-  const metCount = criteriaItems.filter((i) => i.isMet).length;
-  const totalCount = criteriaItems.length;
+  const { items: criteriaItems, anyOf, criteria } = evaluated;
+  const metCount = criteria.filter((i) => i.isMet).length;
+  const totalCount = criteria.length;
   const isAllMet = target.is_completed || (totalCount > 0 && metCount === totalCount);
 
-  const progressPct = target.is_completed ? 100 : overallPct(criteriaItems);
+  const progressPct = target.is_completed ? 100 : overallPct(criteria);
 
   // Already completed or met
   if (target.is_completed || isAllMet) {
@@ -117,6 +156,7 @@ export function computeTargetProgress(
       group: groupProg,
       milestone: milestoneProg,
       criteriaItems,
+      anyOf,
       metCount,
       totalCount,
       isAllMet: true,
@@ -181,8 +221,15 @@ export function computeTargetProgress(
   // Differentiate between "waiting" and "estimating"
   // Waiting = the only unmet metric(s) is account age (or purely time-based).
   // Estimating = progress depends on variable activity (upload speed estimate based on 30d).
-  const noForecastItems = unmetItems.filter((i) => i.key.startsWith("custom_"));
-  const onlyWaitingOnAge = unmetItems.length > 0 && unmetItems.every((i) => i.key === "account_age");
+  const isUnmetCustom = (i: FormattedRequirement) => !i.isMet && i.key.startsWith("custom_");
+  const noForecastItems = unmetItems.filter(isUnmetCustom);
+  // An unmet any_of only blocks a forecast when every way through it needs a
+  // custom metric.
+  if (anyOf && !anyOf.isMet && anyOf.alternatives.every((alt) => alt.items.some(isUnmetCustom))) {
+    noForecastItems.push(...anyOf.alternatives[anyOf.bestIndex].items.filter(isUnmetCustom));
+  }
+  const onlyWaitingOnAge =
+    (!anyOf || anyOf.isMet) && unmetItems.length > 0 && unmetItems.every((i) => i.key === "account_age");
 
   let forecastType: ForecastType = null;
   let finalEtaDays: number | null = null;
@@ -219,6 +266,7 @@ export function computeTargetProgress(
     group: groupProg,
     milestone: milestoneProg,
     criteriaItems,
+    anyOf,
     metCount,
     totalCount,
     isAllMet: false,

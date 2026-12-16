@@ -62,7 +62,7 @@ function TargetLine({ row: { target, tws, progress }, wide }: { row: Row; wide: 
       {wide && (
         <>
           {/* One line of requirement chips; whatever doesn't fit is cut off. */}
-          <CriteriaChips items={progress.criteriaItems} className="w-2/5 shrink-0 overflow-hidden flex-nowrap" />
+          <CriteriaChips items={progress.criteriaItems} anyOf={progress.anyOf} className="w-2/5 shrink-0 overflow-hidden flex-nowrap" />
           <span className="w-20 shrink-0 text-right text-2xs text-fg-subtle">{eta}</span>
         </>
       )}
