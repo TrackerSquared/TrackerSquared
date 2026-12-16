@@ -23,8 +23,29 @@ type Tracker struct {
 	IsActive   bool        `json:"is_active"`
 	LastSync   time.Time   `json:"last_sync"`
 	CreatedAt  time.Time   `json:"created_at"`
+	Join       Join        `json:"join"`
 	GroupEvent *GroupEvent `json:"last_group_event,omitempty"`
 	Definition Definition  `json:"definition"`
+}
+
+type JoinMethod string
+
+const (
+	InviteJoin      JoinMethod = "invite"
+	RecruitmentJoin JoinMethod = "recruitment"
+	InterviewJoin   JoinMethod = "interview"
+	OpenSignupJoin  JoinMethod = "open_signup"
+	OtherJoin       JoinMethod = "other"
+)
+
+func (m JoinMethod) Validate() bool {
+	return m == InviteJoin || m == RecruitmentJoin || m == InterviewJoin || m == OpenSignupJoin || m == OtherJoin
+}
+
+type Join struct {
+	Method *JoinMethod `json:"method"`
+	From   *string     `json:"from"`
+	Note   *string     `json:"note"`
 }
 
 var ValidSlugRegex = regexp.MustCompile(`^[a-z0-9_-]{1,64}$`)
@@ -41,6 +62,23 @@ func (t *Tracker) Validate() error {
 	}
 	if t.Slug == "new" {
 		return fmt.Errorf("slug cannot equal new")
+	}
+	if t.Join.Method != nil && !t.Join.Method.Validate() {
+		return fmt.Errorf("unknown join method %q", *t.Join.Method)
+	}
+	if t.Join.From != nil {
+		if t.Join.Method == nil || (*t.Join.Method != InviteJoin && *t.Join.Method != RecruitmentJoin) {
+			return fmt.Errorf("join from is only allowed with the invite or recruitment join method")
+		}
+		if !ValidSlugRegex.MatchString(*t.Join.From) {
+			return fmt.Errorf("malformed join from slug")
+		}
+		if *t.Join.From == t.Slug {
+			return fmt.Errorf("tracker cannot be joined from itself")
+		}
+	}
+	if t.Join.Note != nil && *t.Join.Note == "" {
+		return fmt.Errorf("join note must not be blank")
 	}
 	return nil
 }

@@ -33,6 +33,7 @@ func (r *TrackerRepository) GetBySlug(ctx context.Context, slug string) (*domain
 	query := `
 	SELECT 
 	t.slug, t.name, t.url, t.join_date, t.is_active, t.last_sync, t.created_at,
+	t.join_method, t.joined_from, t.join_note,
 	uge.id, uge.tracker_slug, uge.from_group, uge.to_group, uge.event_type, uge.timestamp
 	FROM trackers t
 	LEFT JOIN (
@@ -54,6 +55,9 @@ func (r *TrackerRepository) GetBySlug(ctx context.Context, slug string) (*domain
 		&tracker.IsActive,
 		&lastSync,
 		&tracker.CreatedAt,
+		&tracker.Join.Method,
+		&tracker.Join.From,
+		&tracker.Join.Note,
 		&groupEvent.ID,
 		&groupEvent.TrackerSlug,
 		&groupEvent.FromGroup,
@@ -83,8 +87,8 @@ func (r *TrackerRepository) GetBySlug(ctx context.Context, slug string) (*domain
 
 func (r *TrackerRepository) Create(ctx context.Context, tracker *domain.Tracker) error {
 	query := `
-	INSERT INTO trackers(slug, name, url, join_date, is_active, last_sync, created_at, updated_at)
-	VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+	INSERT INTO trackers(slug, name, url, join_date, is_active, last_sync, join_method, joined_from, join_note, created_at, updated_at)
+	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`
 	now := time.Now().UTC().Truncate(time.Second)
 	tracker.CreatedAt = now
@@ -96,6 +100,9 @@ func (r *TrackerRepository) Create(ctx context.Context, tracker *domain.Tracker)
 		nullTime(tracker.JoinDate),
 		tracker.IsActive,
 		nullTime(&tracker.LastSync),
+		tracker.Join.Method,
+		tracker.Join.From,
+		tracker.Join.Note,
 		now.UTC().Format(time.DateTime),
 		now.UTC().Format(time.DateTime),
 	)
@@ -117,7 +124,7 @@ func (r *TrackerRepository) Create(ctx context.Context, tracker *domain.Tracker)
 func (r *TrackerRepository) Update(ctx context.Context, tracker *domain.Tracker) error {
 	query := `
 	UPDATE trackers
-	SET name = ?, url = ?, join_date = ?, is_active = ?, last_sync = ?, updated_at = ?
+	SET name = ?, url = ?, join_date = ?, is_active = ?, last_sync = ?, join_method = ?, joined_from = ?, join_note = ?, updated_at = ?
 	WHERE slug = ?
 	`
 
@@ -129,6 +136,9 @@ func (r *TrackerRepository) Update(ctx context.Context, tracker *domain.Tracker)
 		nullTime(tracker.JoinDate),
 		tracker.IsActive,
 		nullTime(&tracker.LastSync),
+		tracker.Join.Method,
+		tracker.Join.From,
+		tracker.Join.Note,
 		now.UTC().Format(time.DateTime),
 		tracker.Slug,
 	)
@@ -160,6 +170,7 @@ func (r *TrackerRepository) List(ctx context.Context) ([]*domain.Tracker, error)
 	query := `
 	SELECT 
 	t.slug, t.name, t.url, t.join_date, t.is_active, t.last_sync, t.created_at,
+	t.join_method, t.joined_from, t.join_note,
 	uge.id, uge.tracker_slug, uge.from_group, uge.to_group, uge.event_type, uge.timestamp
 	FROM trackers t
 	LEFT JOIN (
@@ -189,6 +200,9 @@ func (r *TrackerRepository) List(ctx context.Context) ([]*domain.Tracker, error)
 			&tracker.IsActive,
 			&lastSync,
 			&tracker.CreatedAt,
+			&tracker.Join.Method,
+			&tracker.Join.From,
+			&tracker.Join.Note,
 			&groupEvent.ID,
 			&groupEvent.TrackerSlug,
 			&groupEvent.FromGroup,
@@ -227,6 +241,7 @@ func (r *TrackerRepository) ListBySlugs(ctx context.Context, slugs []string) ([]
 	query := fmt.Sprintf(`
 	SELECT 
 	t.slug, t.name, t.url, t.join_date, t.is_active, t.last_sync, t.created_at,
+	t.join_method, t.joined_from, t.join_note,
 	uge.id, uge.tracker_slug, uge.from_group, uge.to_group, uge.event_type, uge.timestamp
 	FROM trackers t
 	LEFT JOIN (
@@ -257,6 +272,9 @@ func (r *TrackerRepository) ListBySlugs(ctx context.Context, slugs []string) ([]
 			&tracker.IsActive,
 			&lastSync,
 			&tracker.CreatedAt,
+			&tracker.Join.Method,
+			&tracker.Join.From,
+			&tracker.Join.Note,
 			&groupEvent.ID,
 			&groupEvent.TrackerSlug,
 			&groupEvent.FromGroup,
