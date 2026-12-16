@@ -31,5 +31,7 @@ jobs:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: echo "$TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
+      - uses: docker/setup-buildx-action@v3
+
       - name: Build and push develop image
         run: make push-dev

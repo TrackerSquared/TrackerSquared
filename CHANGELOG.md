@@ -7,6 +7,7 @@
 - Userscripts report key prefix to help figure out stale keys 
 - Check for updates endpoint and button
 - Run now button to jobs page
+- Docker images for linux/arm64
 
 ### Changed
 

@@ -1,6 +1,7 @@
 REGISTRY := ghcr.io/trackersquared/trackersquared
 VERSION := $(shell git describe --tags --always --dirty)
 COMMIT := $(shell git rev-parse --short HEAD)
+PLATFORMS := linux/amd64,linux/arm64
 
 MAJOR := $(shell echo $(VERSION) | sed -nE 's/^v([0-9]+)\.[0-9]+\.[0-9]+$$/\1/p')
 MINOR := $(shell echo $(VERSION) | sed -nE 's/^v([0-9]+\.[0-9]+)\.[0-9]+$$/\1/p')
@@ -15,17 +16,21 @@ build:
 		-t $(REGISTRY):$(VERSION) \
 		$(foreach t,$(FLOATING),-t $(REGISTRY):$(t)) .
 
-push: check-clean build
-	docker push $(REGISTRY):$(VERSION)
-	$(foreach t,$(FLOATING),docker push $(REGISTRY):$(t) &&) true
+push: check-clean
+	docker buildx build --platform $(PLATFORMS) --push \
+		--build-arg VERSION=$(VERSION) --build-arg COMMIT=$(COMMIT) \
+		-t $(REGISTRY):$(VERSION) \
+		$(foreach t,$(FLOATING),-t $(REGISTRY):$(t)) .
 
 build-dev:
 	docker build \
 		--build-arg VERSION=$(VERSION) --build-arg COMMIT=$(COMMIT) \
 		-t $(REGISTRY):develop .
 
-push-dev: check-clean build-dev
-	docker push $(REGISTRY):develop
+push-dev: check-clean
+	docker buildx build --platform $(PLATFORMS) --push \
+		--build-arg VERSION=$(VERSION) --build-arg COMMIT=$(COMMIT) \
+		-t $(REGISTRY):develop .
 
 check-clean:
 	@case "$(VERSION)" in *-dirty) echo "Refusing to push a dirty build ($(VERSION)). Commit or stash first."; exit 1;; esac

@@ -1,11 +1,11 @@
-FROM node:22-alpine AS web-builder
+FROM --platform=$BUILDPLATFORM node:22-alpine AS web-builder
 WORKDIR /web
 COPY web/package*.json ./
 RUN npm ci
 COPY web/ ./
 RUN npm run build
 
-FROM golang:1.26 AS build-stage
+FROM --platform=$BUILDPLATFORM golang:1.26 AS build-stage
 WORKDIR /app
 COPY go.mod go.sum ./
 RUN go mod download
@@ -13,7 +13,9 @@ COPY . .
 COPY --from=web-builder /web/dist ./web/dist
 ARG VERSION=dev
 ARG COMMIT=none
-RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w -X 'github.com/TrackerSquared/TrackerSquared/internal/config.Version=${VERSION}' -X 'github.com/TrackerSquared/TrackerSquared/internal/config.Commit=${COMMIT}'" \
+ARG TARGETOS
+ARG TARGETARCH
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -ldflags="-s -w -X 'github.com/TrackerSquared/TrackerSquared/internal/config.Version=${VERSION}' -X 'github.com/TrackerSquared/TrackerSquared/internal/config.Commit=${COMMIT}'" \
     -o /trackersquared ./cmd/trackersquared
 
 FROM gcr.io/distroless/base-debian12 AS build-release-stage
