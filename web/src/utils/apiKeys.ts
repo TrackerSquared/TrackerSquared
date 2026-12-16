@@ -202,3 +202,14 @@ export function classifyApiKeys(
         }),
     );
 }
+
+// The trackers whose script in this browser uses a key the server no longer
+// has, so everything it sends is rejected. `installedPrefixes` is the key
+// prefix each script reported, by tracker slug. `keys` must be the full,
+// loaded list: an empty one flags every script.
+export function revokedInstalls(keys: ApiKey[], installedPrefixes: Record<string, string>): string[] {
+    return Object.entries(installedPrefixes)
+        .filter(([slug, prefix]) => !keys.some((k) => k.tracker_slug === slug && k.prefix === prefix))
+        .map(([slug]) => slug)
+        .sort();
+}

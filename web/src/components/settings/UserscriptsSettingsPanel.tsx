@@ -1,9 +1,10 @@
 import { queries } from "../../api/queries";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useUserscripts } from "../../hooks/useUserscripts";
 import type { UserscriptUrlParams } from "../../api/userscripts";
 import { useUserscriptInstall } from "../../hooks/useUserscriptInstall";
+import { useInstalledScripts } from "../../hooks/useInstalledScripts";
 import { useQuery } from "@tanstack/react-query";
 import type { Tracker } from "../../types/tracker";
 import { TrackerAvatar } from "../ui/TrackerAvatar";
@@ -37,19 +38,6 @@ import { SettingsPanelHeader } from "./SettingsPanelHeader";
 
 const USERSCRIPT_INFO_BANNER_KEY = storageKey("userscripts", "hide_banner");
 
-// What an installed script reports about itself in its ts:userscript-pong.
-interface InstalledScriptState extends UserscriptValues {
-    version: string;
-    name?: string;
-}
-
-// Pong values may arrive as numbers or strings; 0 is a real value (e.g. no retries).
-function pongNumber(value: unknown): number | undefined {
-    if (value === undefined || value === null || value === "") return undefined;
-    const n = Number(value);
-    return Number.isFinite(n) ? n : undefined;
-}
-
 type FilterMode = "configured" | "needs_attention" | "all";
 const FILTER_PARAM = oneOfParam<FilterMode>(["configured", "needs_attention", "all"]);
 
@@ -59,7 +47,7 @@ export function UserscriptsSettingsPanel() {
 
     const { data: trackersData, isLoading: isTrackersLoading } = useQuery(queries.trackers.list());
 
-    const [installedScripts, setInstalledScripts] = useState<Record<string, InstalledScriptState>>({});
+    const { scripts: installedScripts, forgetSettings } = useInstalledScripts();
     const [expandedTracker, setExpandedTracker] = useState<string | null>(null);
     const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
     const [editingDefaults, setEditingDefaults] = useState(false);
@@ -99,11 +87,7 @@ export function UserscriptsSettingsPanel() {
         });
 
         // 2. Forget the installed script's reported values, so a reinstall uses the defaults
-        setInstalledScripts((prev) => {
-            if (!prev[key]) return prev;
-            const { version, name } = prev[key];
-            return { ...prev, [key]: { version, name } };
-        });
+        forgetSettings(slug);
     };
 
     const [filterMode, setFilterMode] = useUrlState("filter", FILTER_PARAM, "configured");
@@ -140,43 +124,6 @@ export function UserscriptsSettingsPanel() {
         for (const t of trackersData ?? []) map.set(t.slug, t);
         return map;
     }, [trackersData]);
-
-    // CustomEvent handshake listener
-    useEffect(() => {
-        const handlePong = (e: Event) => {
-            const customEvent = e as CustomEvent<{
-                slug?: string;
-                version?: string;
-                name?: string;
-                cooldown_minutes?: number | string;
-                cooldown_notif?: number | string;
-                retry_count?: number | string;
-                backoff_minutes?: number | string;
-            }>;
-            const detail = customEvent.detail;
-            if (detail?.slug) {
-                setInstalledScripts((prev) => ({
-                    ...prev,
-                    [userscriptKey(detail.slug!)]: {
-                        version: detail.version || "unknown",
-                        name: detail.name,
-                        cooldownMinutes: pongNumber(detail.cooldown_minutes),
-                        cooldownNotifs: pongNumber(detail.cooldown_notif),
-                        retryCount: pongNumber(detail.retry_count),
-                        backoffMinutes: pongNumber(detail.backoff_minutes),
-                    },
-                }));
-            }
-        };
-
-        window.addEventListener("ts:userscript-pong", handlePong);
-        // Immediate ping on mount
-        window.dispatchEvent(new CustomEvent("ts:userscript-ping"));
-
-        return () => {
-            window.removeEventListener("ts:userscript-pong", handlePong);
-        };
-    }, []);
 
     // Filter scripts according to configured trackers
     const configuredScripts = useMemo(() => {

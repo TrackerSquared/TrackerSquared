@@ -7,7 +7,7 @@ import { getApiErrorMessage, isNotFoundError } from "../../../api/client";
 import { apiKeysChanged } from "../../../api/invalidation";
 import { queries } from "../../../api/queries";
 import { useNotification } from "../../../context/NotificationContext";
-import { useInstalledKeyPrefixes } from "../../../hooks/useInstalledKeyPrefixes";
+import { useInstalledScripts } from "../../../hooks/useInstalledScripts";
 import { useNow } from "../../../hooks/useNow";
 import type { ApiKey } from "../../../types/apiKeys";
 import type { Tracker } from "../../../types/tracker";
@@ -40,7 +40,7 @@ export function ApiKeysCard() {
     const now = useNow(60_000);
     // Which key each script installed in this browser uses, so "This browser"
     // is exact and the keys it replaced can be flagged.
-    const installedPrefixes = useInstalledKeyPrefixes();
+    const { keyPrefixes: installedPrefixes } = useInstalledScripts();
     // The flagged keys the confirm dialog is about, with why, fixed when it
     // opens so the list can't shift under the user while they decide.
     const [clearing, setClearing] = useState<{ key: ApiKey; reason: string }[] | null>(null);

@@ -8,6 +8,7 @@ import {
     keyFlagLabel,
     keyIdleDays,
     matchingPreset,
+    revokedInstalls,
     NEVER_USED_AFTER_DAYS,
     REPLACED_AFTER_DAYS,
     SCOPE_PRESETS,
@@ -251,5 +252,35 @@ describe("classifyApiKeys", () => {
 
     it("reads the server's timestamps, fractional seconds and all", () => {
         assert.equal(keyIdleDays(key(1, "2026-01-15T09:38:21.90555072Z"), now), 44);
+    });
+});
+
+describe("revokedInstalls", () => {
+    const at = "2026-01-01T00:00:00Z";
+    const lst = key(1, at, { tracker_slug: "lst", prefix: "t2_aaaaaaa" });
+    const blu = key(2, at, { tracker_slug: "blu", prefix: "t2_bbbbbbb" });
+
+    it("flags a script whose key isn't on the server", () => {
+        assert.deepEqual(revokedInstalls([lst, blu], { lst: "t2_gone000" }), ["lst"]);
+    });
+
+    it("doesn't flag a script whose key is on the server", () => {
+        assert.deepEqual(revokedInstalls([lst, blu], { lst: "t2_aaaaaaa", blu: "t2_bbbbbbb" }), []);
+    });
+
+    it("only matches a key for the script's own tracker", () => {
+        assert.deepEqual(revokedInstalls([lst, blu], { lst: "t2_bbbbbbb" }), ["lst"]);
+    });
+
+    it("doesn't match a hand-made key with the same prefix", () => {
+        assert.deepEqual(revokedInstalls([key(3, at, { prefix: "t2_aaaaaaa" })], { lst: "t2_aaaaaaa" }), ["lst"]);
+    });
+
+    it("never flags a script that didn't report a prefix", () => {
+        assert.deepEqual(revokedInstalls([lst], {}), []);
+    });
+
+    it("flags every reported script when there are no keys", () => {
+        assert.deepEqual(revokedInstalls([], { lst: "t2_aaaaaaa", blu: "t2_bbbbbbb" }), ["blu", "lst"]);
     });
 });
