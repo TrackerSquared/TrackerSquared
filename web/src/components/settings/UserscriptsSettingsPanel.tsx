@@ -23,6 +23,7 @@ import {
 import { USERSCRIPT_FIELDS } from "./userscripts/userscriptFields";
 import { NumberSettingInput } from "./userscripts/NumberSettingInput";
 import { trackerPath } from "../../utils/trackers";
+import { revokedInstalls } from "../../utils/apiKeys";
 import { Button, IconButton } from "../ui/Button";
 import { CheckIcon, CogIcon } from "../ui/icons";
 import { Card } from "../ui/Card";
@@ -47,7 +48,14 @@ export function UserscriptsSettingsPanel() {
 
     const { data: trackersData, isLoading: isTrackersLoading } = useQuery(queries.trackers.list());
 
-    const { scripts: installedScripts, forgetSettings } = useInstalledScripts();
+    const { scripts: installedScripts, keyPrefixes, forgetSettings } = useInstalledScripts();
+    const keysQuery = useQuery(queries.auth.keys());
+    // Scripts in this browser whose key was revoked. Only once the keys have
+    // loaded, so nothing is flagged while they load or if the request fails.
+    const revokedSlugs = useMemo(
+        () => new Set(keysQuery.isSuccess ? revokedInstalls(keysQuery.data, keyPrefixes) : []),
+        [keysQuery.isSuccess, keysQuery.data, keyPrefixes],
+    );
     const [expandedTracker, setExpandedTracker] = useState<string | null>(null);
     const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
     const [editingDefaults, setEditingDefaults] = useState(false);
@@ -130,13 +138,13 @@ export function UserscriptsSettingsPanel() {
         return scripts.filter((s) => trackerMap.has(s.slug));
     }, [scripts, trackerMap]);
 
-    // Configured trackers with userscript that isn't installed or isn't up to date
+    // Configured trackers with userscript that isn't installed, isn't up to date, or uses a revoked key
     const needsAttentionScripts = useMemo(() => {
         return configuredScripts.filter((s) => {
             const installed = installedScripts[s.slug];
-            return !installed || installed.version !== s.version;
+            return !installed || installed.version !== s.version || revokedSlugs.has(s.slug);
         });
-    }, [configuredScripts, installedScripts]);
+    }, [configuredScripts, installedScripts, revokedSlugs]);
 
     // Effective settings for a script: override, then installed value, then default.
     const getEffectiveParams = (slug: string) => {
@@ -175,7 +183,7 @@ export function UserscriptsSettingsPanel() {
 
     const filters: RangePillOption<FilterMode>[] = [
         { value: "configured", label: `Your trackers (${configuredScripts.length})`, title: "Userscripts for trackers you've added" },
-        { value: "needs_attention", label: `Needs attention (${needsAttentionScripts.length})`, title: "Not installed in this browser, or out of date" },
+        { value: "needs_attention", label: `Needs attention (${needsAttentionScripts.length})`, title: "Not installed in this browser, out of date, or using a revoked key" },
         { value: "all", label: `All (${scripts.length})`, title: "Every userscript on the server" },
     ];
 
@@ -208,7 +216,7 @@ export function UserscriptsSettingsPanel() {
                             .
                         </li>
                         <li>Install the script for each tracker below. It sends your stats when you visit the site, at most once per sync gap.</li>
-                        <li>The status shows whether this browser has the latest version. Other browsers aren't checked.</li>
+                        <li>The status shows whether this browser has the latest version, and whether its key has been revoked. Other browsers aren't checked.</li>
                         <li>
                             Each install creates a key for that browser, so it can send data without signing in. You can see or revoke keys in{" "}
                             <Link to="/settings?tab=account" className="font-semibold text-accent-fg hover:underline">
@@ -299,6 +307,7 @@ export function UserscriptsSettingsPanel() {
                             const tracker = trackerMap.get(slugKey);
                             const isInstalled = !!installed;
                             const isUpToDate = isInstalled && installed.version === script.version;
+                            const isRevoked = revokedSlugs.has(slugKey);
                             const isExpanded = expandedTracker === slugKey;
                             const effectiveParams = getEffectiveParams(script.slug);
                             const install = () => userscript.install(script.slug, script.name);
@@ -335,6 +344,10 @@ export function UserscriptsSettingsPanel() {
                                                 <StatusChip tone="neutral" title="Add this tracker first to install its script">
                                                     No tracker
                                                 </StatusChip>
+                                            ) : isRevoked ? (
+                                                <StatusChip tone="error" title="This browser's script uses a key that's been revoked. Reinstall to get a new one.">
+                                                    Key revoked
+                                                </StatusChip>
                                             ) : isUpToDate ? (
                                                 <StatusChip tone="ok">Installed</StatusChip>
                                             ) : isInstalled ? (
@@ -355,14 +368,14 @@ export function UserscriptsSettingsPanel() {
                                             />
                                             <Button
                                                 size="sm"
-                                                variant={isUpToDate ? "secondary" : "primary"}
+                                                variant={isUpToDate && !isRevoked ? "secondary" : "primary"}
                                                 onClick={install}
                                                 disabled={!tracker}
                                                 busy={busy}
                                                 title={noTracker}
                                                 className="w-24"
                                             >
-                                                {isUpToDate ? "Reinstall" : isInstalled ? "Update" : "Install"}
+                                                {isRevoked || isUpToDate ? "Reinstall" : isInstalled ? "Update" : "Install"}
                                             </Button>
                                         </div>
                                     </div>
