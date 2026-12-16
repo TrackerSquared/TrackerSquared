@@ -147,6 +147,7 @@
   --tone-custom: var(--metric-custom);
   --tone-rank: var(--rank);
   --tone-milestone: var(--milestone);
+  --tone-perk: var(--perk);
   --tone-join: var(--join);
   --tone-prowlarr: var(--prowlarr);
   --tone-logic-or: var(--logic-or);
@@ -262,6 +263,8 @@
   /* Things told apart by colour that are neither a metric nor a tracker. */
   --rank: var(--viz-9); /* user groups and pinned targets */
   --milestone: var(--viz-12);
+  --perk: #eab308; /* gold: group perks, such as permanent freeleech */
+  /* --perk: var(--warning); */ /* the progression section's orange */
   --join: var(--color-sky-500); /* a tracker joining the fleet */
   --source-api: var(--color-sky-500); /* where a data point came from */
   --source-qui: var(--color-teal-500);

@@ -784,7 +784,7 @@ function TrackerDetailView({ slug }: { slug: string }) {
                 onManageSources={() => setEditTab("sources")}
                 onOpenUserscript={hasUserscript(tracker.slug) ? handleOpenUserscript : undefined}
                 freeleechActive={freeleech.active.length > 0}
-                freeleechLine={<TrackerFreeleechLine active={freeleech.active} scheduled={freeleech.scheduled} onOpen={showEvent} />}
+                freeleechLine={<TrackerFreeleechLine tracker={tracker} active={freeleech.active} scheduled={freeleech.scheduled} onOpen={showEvent} />}
                 actions={
                     <>
                         <IconButton variant="ghost" onClick={() => setEditTab("details")} icon={<PencilIcon />} aria-label="Edit tracker" />

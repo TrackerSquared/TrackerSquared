@@ -14,6 +14,7 @@
 ### Changed
 
 - Requirements for userscripts API keys to be classed as stale or replaced are a easier to hit under the right circumstances
+- More clear display of trackers with the freeleech perk, shown on the tracker badge, widget, freeleech header section on tracker detail page.
 
 ### Fixed
 

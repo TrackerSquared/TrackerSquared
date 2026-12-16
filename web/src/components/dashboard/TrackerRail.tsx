@@ -107,7 +107,7 @@ function StripCell({ entry: { tracker, label, health }, cellPx, running }: { ent
             aria-hidden
           />
         )}
-        <FreeleechBadge running={running} ringClass="ring-surface group-hover:ring-muted" />
+        <FreeleechBadge tracker={tracker} running={running} ringClass="ring-surface group-hover:ring-muted" />
       </span>
     </Link>
   );

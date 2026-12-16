@@ -10,7 +10,7 @@ const perkText = (tracker: Tracker) =>
     tracker.last_group_event?.to_group ? `Freeleech perk from ${tracker.last_group_event.to_group}` : "Freeleech perk from your group"
 
 // The tracker's freeleech after its name: a filled green star while an event
-// runs, else a quiet outline star when its group gives freeleech, else nothing.
+// runs, else a filled gold star when its group gives freeleech, else nothing.
 // The tooltip says which, and when each running event ends.
 export function FreeleechMark({ tracker, running, className = "w-3.5 h-3.5" }: { tracker: Tracker; running: TrackerEvent[]; className?: string }) {
     const perk = hasFreeleechPerk(tracker)
@@ -18,8 +18,8 @@ export function FreeleechMark({ tracker, running, className = "w-3.5 h-3.5" }: {
     if (!perk) return null
     const text = perkText(tracker)
     return (
-        <span role="img" aria-label={text} title={text} className="shrink-0 inline-flex text-fg-subtle">
-            <FreeleechIcon className={className} strokeWidth={2} aria-hidden />
+        <span role="img" aria-label={text} title={text} className="tone-perk shrink-0 inline-flex text-tone-fg">
+            <FreeleechIcon className={className} strokeWidth={2} fill="currentColor" aria-hidden />
         </span>
     )
 }
@@ -39,11 +39,23 @@ function RunningMark({ tracker, running, perk, className }: { tracker: Tracker; 
 }
 
 // For an avatar with no name beside it (the dashboard rail's strip): a small
-// green star disc on its top corner while an event runs. The perk isn't shown.
-// Goes inside the avatar's relative wrapper; ringClass matches the surface
-// behind it, so the disc looks cut out.
-export function FreeleechBadge({ running, ringClass = "ring-surface" }: { running: TrackerEvent[]; ringClass?: string }) {
-    return running.length > 0 ? <RunningBadge running={running} ringClass={ringClass} /> : null
+// star disc on its top corner, green while an event runs, else gold when its
+// group gives freeleech. Goes inside the avatar's relative wrapper; ringClass
+// matches the surface behind it, so the disc looks cut out.
+export function FreeleechBadge({ tracker, running, ringClass = "ring-surface" }: { tracker: Tracker; running: TrackerEvent[]; ringClass?: string }) {
+    if (running.length > 0) return <RunningBadge running={running} ringClass={ringClass} />
+    if (!hasFreeleechPerk(tracker)) return null
+    const text = perkText(tracker)
+    return (
+        <span
+            role="img"
+            aria-label={text}
+            title={text}
+            className={`tone-perk absolute -top-1 -right-1 w-3 h-3 rounded-full bg-tone text-on-solid ring-2 ${ringClass} flex items-center justify-center`}
+        >
+            <FreeleechIcon className="w-2 h-2" strokeWidth={2.5} fill="currentColor" aria-hidden />
+        </span>
+    )
 }
 
 function RunningBadge({ running, ringClass }: { running: TrackerEvent[]; ringClass: string }) {

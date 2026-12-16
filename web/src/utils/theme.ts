@@ -22,6 +22,7 @@ export const TRACKER_PALETTE = [
 // themes/tokens.css. Each also has a class: tone-rank, tone-milestone…
 export const RANK_COLOR = "var(--rank)"; // user groups and pinned targets
 export const MILESTONE_COLOR = "var(--milestone)";
+export const PERK_COLOR = "var(--perk)"; // group perks, such as permanent freeleech
 export const PROWLARR_COLOR = "var(--prowlarr)";
 
 // For an element coloured by its data (a metric, a tracker) rather than by a
