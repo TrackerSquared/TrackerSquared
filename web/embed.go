@@ -10,6 +10,9 @@ import (
 //go:embed all:dist
 var Dist embed.FS
 
+//go:embed src/assets/metric-icons/*.svg
+var MetricIcons embed.FS
+
 func DistFS() fs.FS {
 	sub, err := fs.Sub(Dist, "dist")
 	if err != nil {
