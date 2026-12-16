@@ -1,21 +1,21 @@
-import type { Definition } from "../types/tracker";
+import type { CustomMetricDef, Definition } from "../types/tracker";
 import type { UnitSystemOption } from "../types/settings";
 import { bytesToString, formatDuration } from "./format.ts";
 
-// The type of each custom metric a definition declares, plus any a step reads
-// without declaring, keyed by metric key.
-export function customMetricTypes(definition?: Definition): Record<string, string> {
-  const types: Record<string, string> = { ...(definition?.custom_metrics ?? {}) };
-  for (const step of definition?.steps ?? []) {
-    for (const field of step.response?.custom ?? []) {
-      if (field.key && !types[field.key]) types[field.key] = field.type;
-    }
-  }
-  return types;
+// The custom metrics a definition declares, keyed by metric key. The server
+// rejects a step that reads a metric the definition doesn't declare.
+export function customMetricDefs(definition?: Definition): Record<string, CustomMetricDef> {
+  return definition?.custom_metrics ?? {};
+}
+
+// The metric's name from the definition, or one made from its key when the
+// definition doesn't give one (or doesn't declare the metric at all).
+export function customMetricLabel(key: string, def?: CustomMetricDef): string {
+  return def?.name ?? formatCustomMetricLabel(key);
 }
 
 // "titlesUploaded" or "titles_uploaded" -> "Titles Uploaded".
-export function formatCustomMetricLabel(key: string): string {
+function formatCustomMetricLabel(key: string): string {
   return key
     .replace(/[_-]+/g, " ")
     .replace(/([a-z])([A-Z])/g, "$1 $2")

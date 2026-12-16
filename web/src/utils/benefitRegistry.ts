@@ -1,6 +1,6 @@
-import type { Unlock, Requirements } from "../types/tracker";
+import type { CustomMetricDef, Unlock, Requirements } from "../types/tracker";
 import { bytesToString, formatDetailedDuration, formatShortDuration } from "./format.ts";
-import { formatCustomMetricLabel, formatCustomMetricValue } from "./customMetrics.ts";
+import { customMetricLabel, formatCustomMetricValue } from "./customMetrics.ts";
 import type { UnitSystemOption } from "../types/settings";
 
 export interface UnlockDisplayInfo {
@@ -102,6 +102,8 @@ export interface FormattedRequirement {
   detailedRemainingText?: string;
   isMet: boolean;
   progressPct: number;
+  // A custom metric's icon from its definition.
+  icon?: string;
 }
 
 export function formatRequirementsList(
@@ -117,8 +119,8 @@ export function formatRequirementsList(
     uploads?: number | null;
     bonusPoints?: number | null;
     customMetrics?: Record<string, unknown>;
-    // Each custom metric's type from the definition, so bytes read as sizes.
-    customMetricTypes?: Record<string, string>;
+    // Each custom metric's declaration, for its name and its type (so bytes read as sizes).
+    customMetricDefs?: Record<string, CustomMetricDef>;
   },
   unitSystem?: UnitSystemOption
 ): FormattedRequirement[] {
@@ -317,7 +319,8 @@ export function formatRequirementsList(
   // 9. Custom Metrics (e.g. adoptions, titlesUploaded)
   if (requirements.custom) {
     for (const [k, v] of Object.entries(requirements.custom)) {
-      const type = currentStats.customMetricTypes?.[k];
+      const def = currentStats.customMetricDefs?.[k];
+      const type = def?.type;
       const fmt = (n: number) => formatCustomMetricValue(n, type, unitSystem);
       const requiredNum = typeof v === "number" ? v : 0;
       const currentVal = currentStats.customMetrics?.[k];
@@ -327,7 +330,7 @@ export function formatRequirementsList(
       const diffNum = typeof diffVal === "number" ? diffVal : undefined;
       const isMet = diffNum == null && currentNum >= requiredNum;
       const pct = requiredNum > 0 ? Math.min(100, Math.max(0, (currentNum / requiredNum) * 100)) : 100;
-      const label = formatCustomMetricLabel(k);
+      const label = customMetricLabel(k, def);
       const remaining = diffNum != null && diffNum > 0 ? diffNum : Math.max(0, requiredNum - currentNum);
       const currentText = hasCurrent ? fmt(currentNum) : "Not reported yet";
 
@@ -343,6 +346,7 @@ export function formatRequirementsList(
         detailedCurrentText: currentText,
         isMet,
         progressPct: Math.round(pct),
+        icon: def?.icon,
       });
     }
   }

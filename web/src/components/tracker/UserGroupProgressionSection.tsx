@@ -11,7 +11,7 @@ import { UnlockPill } from "./UnlockPill";
 import { RANK_COLOR, toneStyle } from "../../utils/theme";
 import { StatSectionHeading } from "./StatSectionHeading";
 import { ChevronDownIcon } from "../ui/icons";
-import { customMetricTypes } from "../../utils/customMetrics";
+import { customMetricDefs } from "../../utils/customMetrics";
 
 export interface UserGroupProgressionSectionProps {
   tracker: Tracker;
@@ -96,7 +96,7 @@ export function UserGroupProgressionSection({
       uploads: currentUploads,
       bonusPoints: currentBonus,
       customMetrics,
-      customMetricTypes: customMetricTypes(tracker.definition),
+      customMetricDefs: customMetricDefs(tracker.definition),
     };
   }, [
     currentUpload,
@@ -323,7 +323,7 @@ export function UserGroupProgressionSection({
                         title={`${r.label}: ${r.detailedRequiredText || r.requiredText} (Current: ${r.detailedCurrentText || r.currentText})`}
                         className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-3xs font-medium border bg-success-soft text-success-strong border-success-line"
                       >
-                        <MetricIcon metricKey={r.key} className="w-3 h-3 shrink-0 opacity-75" />
+                        <MetricIcon metricKey={r.key} icon={r.icon} className="w-3 h-3 shrink-0 opacity-75" />
                         <span>{r.valueText || r.requiredText.replace(/^(Ratio\s*)/i, "")}</span>
                       </span>
                     ))}
@@ -510,7 +510,7 @@ export function UserGroupProgressionSection({
                             : "bg-muted text-fg-muted border border-line-strong"
                         }`}
                       >
-                        <MetricIcon metricKey={r.key} className="w-3 h-3 shrink-0 opacity-75" />
+                        <MetricIcon metricKey={r.key} icon={r.icon} className="w-3 h-3 shrink-0 opacity-75" />
                         <span>{r.valueText || r.requiredText.replace(/^(Ratio\s*)/i, "")}</span>
                         {r.isMet && (
                           <span className="text-success-fg font-bold ml-0.5">✓</span>
@@ -551,7 +551,7 @@ export function UserGroupProgressionSection({
                                     : "bg-muted text-fg-muted border border-line-strong"
                                 }`}
                               >
-                                <MetricIcon metricKey={ai.key} className="w-3 h-3 shrink-0 opacity-75" />
+                                <MetricIcon metricKey={ai.key} icon={ai.icon} className="w-3 h-3 shrink-0 opacity-75" />
                                 <span>{ai.valueText || ai.requiredText.replace(/^(Ratio\s*)/i, "")}</span>
                                 {ai.isMet && <span className="text-success-fg font-bold ml-0.5">✓</span>}
                               </span>

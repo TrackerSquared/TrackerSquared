@@ -1,4 +1,5 @@
 import type { FC, SVGProps } from "react";
+import { HeroIcon } from "../common/HeroIcon";
 
 export interface IconProps extends SVGProps<SVGSVGElement> {
   className?: string;
@@ -97,11 +98,15 @@ export const InvitesIcon: FC<IconProps> = ({ className = "w-3.5 h-3.5", ...props
 
 export function MetricIcon({
   metricKey,
+  icon,
   className = "w-3.5 h-3.5",
 }: {
   metricKey: string;
+  // A custom metric's Heroicons name from its definition.
+  icon?: string;
   className?: string;
 }) {
+  if (icon) return <HeroIcon name={icon} className={className} />;
   switch (metricKey) {
     case "upload":
       return <UploadIcon className={className} />;

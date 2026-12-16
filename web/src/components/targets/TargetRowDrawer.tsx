@@ -35,7 +35,7 @@ function RequirementCard({ item }: { item: FormattedRequirement }) {
               : "bg-muted text-fg-muted border border-line-strong"
           }`}
         >
-          {item.isMet ? "✓" : <MetricIcon metricKey={item.key} className="w-3.5 h-3.5" />}
+          {item.isMet ? "✓" : <MetricIcon metricKey={item.key} icon={item.icon} className="w-3.5 h-3.5" />}
         </span>
         <div className="min-w-0">
           <div className="text-xs font-bold text-fg truncate">
@@ -255,7 +255,7 @@ export function TargetRowDrawer({
       {noForecastItems.length > 0 && !target.is_completed && (
         <div className="p-3.5 rounded-xl bg-muted border border-line-strong flex items-center gap-2.5">
           <span className="w-7 h-7 rounded-lg bg-raised text-fg-muted border border-line flex items-center justify-center shrink-0">
-            <MetricIcon metricKey={noForecastItems[0].key} className="w-4 h-4" />
+            <MetricIcon metricKey={noForecastItems[0].key} icon={noForecastItems[0].icon} className="w-4 h-4" />
           </span>
           <div>
             <div className="text-xs font-bold text-fg-secondary">No forecast</div>

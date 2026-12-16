@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { Milestone, Target } from "../../types/tracker";
+import type { CustomMetricDef, Milestone, Target } from "../../types/tracker";
 import { useSettings } from "../../context/SettingsContext";
 import { formatRequirementsList } from "../../utils/benefitRegistry";
 import { MetricIcon } from "./ProgressionIcons";
@@ -18,7 +18,7 @@ interface MilestoneRibbonProps {
     uploads?: number | null;
     bonusPoints?: number | null;
     customMetrics?: Record<string, unknown>;
-    customMetricTypes?: Record<string, string>;
+    customMetricDefs?: Record<string, CustomMetricDef>;
   };
   targets?: Target[];
   onSetTarget?: (targetRef: string) => void;
@@ -142,7 +142,7 @@ export function MilestoneRibbon({
                         : "bg-muted text-fg-muted border border-line-strong"
                     }`}
                   >
-                    <MetricIcon metricKey={r.key} className="w-3 h-3 shrink-0 opacity-75" />
+                    <MetricIcon metricKey={r.key} icon={r.icon} className="w-3 h-3 shrink-0 opacity-75" />
                     <span>{r.valueText || r.requiredText.replace(/^(Ratio\s*)/i, "")}</span>
                   </span>
                 ))}

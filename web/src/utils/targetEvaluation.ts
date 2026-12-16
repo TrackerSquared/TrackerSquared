@@ -2,7 +2,7 @@ import type { GroupProgression, MilestoneProgression, Requirements, TargetProgre
 import type { UnitSystemOption } from "../types/settings";
 import { formatRequirementsList, getUnlockInfo, type FormattedRequirement } from "./benefitRegistry.ts";
 import { bytesToString } from "./format.ts";
-import { customMetricTypes } from "./customMetrics.ts";
+import { customMetricDefs } from "./customMetrics.ts";
 
 export type ForecastType = "waiting" | "estimating" | null;
 
@@ -125,7 +125,7 @@ export function computeTargetProgress(
     uploads: trackerStats?.current.uploads ?? null,
     bonusPoints: trackerStats?.current.bonus_points ?? null,
     customMetrics,
-    customMetricTypes: customMetricTypes(tracker?.definition),
+    customMetricDefs: customMetricDefs(tracker?.definition),
   };
 
   // The group (or milestone) whose requirements this target is measured

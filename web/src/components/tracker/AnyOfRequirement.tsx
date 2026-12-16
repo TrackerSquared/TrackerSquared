@@ -15,7 +15,7 @@ function RouteItem({ item, isClosest }: { item: FormattedRequirement; isClosest:
         {item.isMet ? (
           <span className="w-3.5 text-center text-xs font-bold text-success-fg shrink-0">✓</span>
         ) : (
-          <MetricIcon metricKey={item.key} className="w-3.5 h-3.5 text-fg-muted shrink-0" />
+          <MetricIcon metricKey={item.key} icon={item.icon} className="w-3.5 h-3.5 text-fg-muted shrink-0" />
         )}
         <span className={`text-xs sm:text-sm font-semibold truncate ${item.isMet ? "text-success-strong" : "text-fg"}`}>
           {item.label}

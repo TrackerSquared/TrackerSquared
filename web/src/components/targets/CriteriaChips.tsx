@@ -12,7 +12,7 @@ function CriteriaChip({ r }: { r: FormattedRequirement }) {
           : "bg-muted text-fg-muted border border-line-strong"
       }`}
     >
-      <MetricIcon metricKey={r.key} className="w-3 h-3 shrink-0 opacity-75" />
+      <MetricIcon metricKey={r.key} icon={r.icon} className="w-3 h-3 shrink-0 opacity-75" />
       <span>{r.valueText || r.requiredText.replace(/^(Ratio\s*)/i, "")}</span>
       {r.isMet && <span className="text-success-fg font-bold ml-0.5">✓</span>}
     </span>
@@ -44,7 +44,7 @@ function AnyOfChip({ anyOf }: { anyOf: AnyOfProgress }) {
           {alt.items.map((r, j) => (
             <span key={r.key} className="inline-flex items-center gap-1">
               {j > 0 && <span className="opacity-60">+</span>}
-              <MetricIcon metricKey={r.key} className="w-3 h-3 shrink-0 opacity-75" />
+              <MetricIcon metricKey={r.key} icon={r.icon} className="w-3 h-3 shrink-0 opacity-75" />
               <span>{r.valueText || r.requiredText.replace(/^(Ratio\s*)/i, "")}</span>
             </span>
           ))}

@@ -6,6 +6,7 @@ import type {
     BonusConversion,
     BonusTier,
     CustomField,
+    CustomMetricDef,
 } from "../../../types/tracker";
 import { trackerEventsToForm, type TrackerEventsForm } from "../../../utils/definitions";
 
@@ -578,10 +579,10 @@ export function formStateToBonusConversion(bc: BonusConversionFormState): BonusC
 }
 
 export function formStateToCustomMetrics(steps: StepFormState[]): {
-    customMetricsMap?: Record<string, string>;
+    customMetricsMap?: Record<string, CustomMetricDef>;
     customResponseFields: CustomField[];
 } {
-    const map: Record<string, string> = {};
+    const map: Record<string, CustomMetricDef> = {};
     const fields: CustomField[] = [];
 
     steps.forEach((s) => {
@@ -589,7 +590,7 @@ export function formStateToCustomMetrics(steps: StepFormState[]): {
             const cleanKey = c.key.trim();
             const cleanPath = c.path.trim();
             if (cleanKey && cleanPath) {
-                map[cleanKey] = c.type;
+                map[cleanKey] = { type: c.type };
 
                 let pathVal: string | string[] = cleanPath;
                 if (cleanPath.includes(",")) {

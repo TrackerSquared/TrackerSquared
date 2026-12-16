@@ -244,6 +244,15 @@ export interface StepDef {
     exports?: Record<string, string>;
 }
 
+// A custom metric the definition declares. Name and icon are optional for now:
+// without them the key is turned into a label and the sparkles icon is used.
+export interface CustomMetricDef {
+    type: string;
+    name?: string;
+    // A Heroicons outline icon name, see utils/metricIcons.
+    icon?: string;
+}
+
 export interface Definition {
     slug: string;
     name: string;
@@ -252,7 +261,7 @@ export interface Definition {
     platform?: string;
     default_urls?: string[];
     metrics?: string[];
-    custom_metrics?: Record<string, string>;
+    custom_metrics?: Record<string, CustomMetricDef>;
     bonus_conversion?: BonusConversion;
     // The ratio the site works buffer out against: upload / buffer_ratio - download.
     // Missing means buffer is worked out at 1.0.

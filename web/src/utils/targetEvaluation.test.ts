@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { computeTargetProgress } from "./targetEvaluation.ts";
-import type { GroupProgression, TargetProgression, Tracker, TrackerStats } from "../types/tracker.ts";
+import type { CustomMetricDef, GroupProgression, TargetProgression, Tracker, TrackerStats } from "../types/tracker.ts";
 
 const group = (name: string, tier: number, track: string, upload: number): GroupProgression => ({
     name,
@@ -89,7 +89,7 @@ describe("computeTargetProgress with custom metric requirements", () => {
         remaining: { custom: remaining },
         is_met: false,
     });
-    const tracker = (types: Record<string, string>) => ({ definition: { slug: "t", name: "T", custom_metrics: types } }) as unknown as Tracker;
+    const tracker = (defs: Record<string, CustomMetricDef>) => ({ definition: { slug: "t", name: "T", custom_metrics: defs } }) as unknown as Tracker;
 
     it("counts a custom requirement the tracker already meets as met", () => {
         const progress = computeTargetProgress(unlockTarget([customGroup({ adoptions: 50 })]), undefined, stats(0), "binary", { adoptions: 60 });
@@ -117,7 +117,7 @@ describe("computeTargetProgress with custom metric requirements", () => {
     it("formats a bytes custom metric as a size", () => {
         const progress = computeTargetProgress(
             unlockTarget([customGroup({ seedVolume: 2048 }, { seedVolume: 1024 })]),
-            tracker({ seedVolume: "bytes" }),
+            tracker({ seedVolume: { type: "bytes" } }),
             stats(0),
             "binary",
             { seedVolume: 1024 },
@@ -126,6 +126,38 @@ describe("computeTargetProgress with custom metric requirements", () => {
         assert.equal(item?.label, "Seed Volume");
         assert.equal(item?.requiredText, "2.00 KiB");
         assert.equal(item?.currentText, "1.00 KiB");
+    });
+
+    it("labels a custom requirement with the name the definition gives it", () => {
+        const progress = computeTargetProgress(
+            unlockTarget([customGroup({ adoptions: 50 }, { adoptions: 40 })]),
+            tracker({ adoptions: { type: "int", name: "Adopted Torrents", icon: "heart" } }),
+            stats(0),
+            "binary",
+            { adoptions: 10 },
+        );
+        const item = progress.criteriaItems.find((i) => i.key === "custom_adoptions");
+        assert.equal(item?.label, "Adopted Torrents");
+    });
+
+    it("carries a custom requirement's icon from the definition", () => {
+        const withIcon = computeTargetProgress(
+            unlockTarget([customGroup({ adoptions: 50 }, { adoptions: 40 })]),
+            tracker({ adoptions: { type: "int", icon: "heart" } }),
+            stats(0),
+            "binary",
+            { adoptions: 10 },
+        );
+        assert.equal(withIcon.criteriaItems.find((i) => i.key === "custom_adoptions")?.icon, "heart");
+
+        const withoutIcon = computeTargetProgress(
+            unlockTarget([customGroup({ adoptions: 50 }, { adoptions: 40 })]),
+            tracker({ adoptions: { type: "int" } }),
+            stats(0),
+            "binary",
+            { adoptions: 10 },
+        );
+        assert.equal(withoutIcon.criteriaItems.find((i) => i.key === "custom_adoptions")?.icon, undefined);
     });
 
     it("gives no forecast while a custom requirement is unmet, even when upload has an estimate", () => {

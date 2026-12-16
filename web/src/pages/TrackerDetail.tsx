@@ -19,7 +19,8 @@ import { CountBadge } from "../components/ui/SectionCard"
 import { StatSectionHeading } from "../components/tracker/StatSectionHeading"
 import { MetricCard, MetricChip } from "../components/tracker/MetricCard"
 import { metricColor } from "../utils/metricColors"
-import { customMetricTypes, formatCustomMetricLabel, formatCustomMetricValue } from "../utils/customMetrics"
+import { customMetricDefs, customMetricLabel, formatCustomMetricValue } from "../utils/customMetrics"
+import { HeroIcon } from "../components/common/HeroIcon"
 import { balancedRowSizes } from "../components/tracker/metricRows"
 
 import { TrackerHistoryChart } from "../components/charts/TrackerHistoryChart"
@@ -647,19 +648,15 @@ function TrackerDetailView({ slug }: { slug: string }) {
         })
     }
 
-    // 3. Custom Metrics (from tracker definition & scraped stats)
-    const customMetricDefs = customMetricTypes(tracker?.definition)
-
-    // Unique keys from both definition and scraped stats
-    const allCustomKeys = Array.from(new Set([...Object.keys(customMetricDefs), ...Object.keys(customMetrics)]))
-
-    for (const key of allCustomKeys) {
+    // 3. Custom Metrics: one card for each the definition declares. A stored value
+    // for a key the definition no longer declares isn't shown.
+    for (const [key, def] of Object.entries(customMetricDefs(tracker?.definition))) {
         addCard(`custom_${key}`, {
-            label: formatCustomMetricLabel(key),
+            label: customMetricLabel(key, def),
             labelTitle: key,
-            icon: ICON_SPARKLES,
+            icon: def.icon ? <HeroIcon name={def.icon} className="size-3.5" strokeWidth={2.2} /> : ICON_SPARKLES,
             color: metricColor("custom"),
-            value: formatCustomMetricValue(customMetrics[key], customMetricDefs[key], settings.unitSystem),
+            value: formatCustomMetricValue(customMetrics[key], def.type, settings.unitSystem),
         })
     }
 

@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import { useState, useMemo, useEffect, useRef, Fragment } from "react";
-import type { GroupProgression, Milestone, Target } from "../../types/tracker";
+import type { CustomMetricDef, GroupProgression, Milestone, Target } from "../../types/tracker";
 import { useSettings } from "../../context/SettingsContext";
 import { formatRequirementsList, getUnlockInfo, type FormattedRequirement } from "../../utils/benefitRegistry";
 import { activeGroupTarget, getGroupTypeInfo } from "../../utils/groupUtils";
@@ -25,7 +25,7 @@ interface ProgressionRoadmapDrawerProps {
     uploads?: number | null;
     bonusPoints?: number | null;
     customMetrics?: Record<string, unknown>;
-    customMetricTypes?: Record<string, string>;
+    customMetricDefs?: Record<string, CustomMetricDef>;
   };
   targets?: Target[];
   onSetTarget?: (targetRef: string) => void;
@@ -513,7 +513,7 @@ export function ProgressionRoadmapDrawer({
                       : "bg-muted text-fg-muted"
                   }`}
                 >
-                  <MetricIcon metricKey={r.key} className="w-3 h-3 shrink-0 opacity-75" />
+                  <MetricIcon metricKey={r.key} icon={r.icon} className="w-3 h-3 shrink-0 opacity-75" />
                   <span className="truncate">{r.valueText || r.requiredText.replace(/^(Ratio\s*)/i, "")}</span>
                 </span>
               ))}
@@ -620,7 +620,7 @@ export function ProgressionRoadmapDrawer({
                     : "bg-muted text-fg-muted border border-line-strong"
                 }`}
               >
-                <MetricIcon metricKey={r.key} className="w-3 h-3 shrink-0 opacity-75" />
+                <MetricIcon metricKey={r.key} icon={r.icon} className="w-3 h-3 shrink-0 opacity-75" />
                 <span>{r.valueText || r.requiredText.replace(/^(Ratio\s*)/i, "")}</span>
               </span>
             ))}
@@ -792,7 +792,7 @@ export function ProgressionRoadmapDrawer({
                             : "bg-muted text-fg-muted border border-line-strong"
                         }`}
                       >
-                        {isRowMet ? "✓" : <MetricIcon metricKey={item.key} className="w-3.5 h-3.5" />}
+                        {isRowMet ? "✓" : <MetricIcon metricKey={item.key} icon={item.icon} className="w-3.5 h-3.5" />}
                       </span>
                       <div className="min-w-0">
                         <div className="font-bold text-fg text-xs sm:text-sm truncate">
