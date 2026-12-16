@@ -95,7 +95,7 @@ func TestListStatsWithoutData(t *testing.T) {
 	a := newTestApp(t)
 	tr := a.seedTracker("sta", true)
 	a.seedSource(tr.Slug, domain.APISource, 3600)
-	defs := map[string]domain.MetricType{"karma": domain.FloatMT}
+	defs := map[string]domain.CustomMetricDef{"karma": {Type: domain.FloatMT}}
 	if err := a.custom.Upsert(a.ctx, tr.Slug, "karma", 1.5, defs); err != nil {
 		t.Fatalf("Upsert: %v", err)
 	}
@@ -159,7 +159,7 @@ func progressionFixture(t *testing.T, groups ...domain.UserGroup) (*testApp, *do
 	a.seedPoint(&domain.DataPoint{TrackerSlug: tr.Slug, Timestamp: baseTime, DataSource: domain.APISource, BonusPoints: new(10.0)})
 	a.seedPoint(&domain.DataPoint{TrackerSlug: tr.Slug, Timestamp: baseTime.Add(time.Hour), DataSource: domain.APISource, Upload: new(int64(2000)), Download: new(int64(1000))})
 
-	defs := map[string]domain.MetricType{"unique_uploads": domain.IntMT, "karma": domain.FloatMT, "freeleech": domain.ByteMT}
+	defs := map[string]domain.CustomMetricDef{"unique_uploads": {Type: domain.IntMT}, "karma": {Type: domain.FloatMT}, "freeleech": {Type: domain.ByteMT}}
 	for k, v := range map[string]any{"unique_uploads": 15, "karma": 7.5, "freeleech": int64(2048)} {
 		if err := a.custom.Upsert(a.ctx, tr.Slug, k, v, defs); err != nil {
 			t.Fatalf("Upsert %s: %v", k, err)

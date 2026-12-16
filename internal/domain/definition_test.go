@@ -17,9 +17,16 @@ func TestDefinitionValidateCustomMetrics(t *testing.T) {
 		return CustomField{Key: key, Type: typ, FieldExtractor: FieldExtractor{Path: []string{key}}}
 	}
 	def := func(declared map[string]MetricType, read ...CustomField) *Definition {
+		var metrics map[string]CustomMetricDef
+		if declared != nil {
+			metrics = map[string]CustomMetricDef{}
+			for k, v := range declared {
+				metrics[k] = CustomMetricDef{Type: v}
+			}
+		}
 		return &Definition{
 			Slug:          "t",
-			CustomMetrics: declared,
+			CustomMetrics: metrics,
 			Steps: []StepsDef{
 				{Request: RequestDef{Path: "/api/user"}},
 				{Request: RequestDef{Path: "/api/stats"}, Response: ResponseDef{CustomMetrics: read}},
@@ -210,6 +217,149 @@ trackerEvents:
 		}
 		if bytes.Contains(raw, []byte("tracker_events")) {
 			t.Errorf("empty response def marshals tracker_events: %s", raw)
+		}
+	})
+}
+
+// A custom metric's display name and icon are optional, but when given they must be
+// usable: a name with some text and an icon from the bundled set.
+func TestDefinitionValidateCustomMetricDisplay(t *testing.T) {
+	tests := []struct {
+		name    string
+		metric  CustomMetricDef
+		wantErr bool
+	}{
+		{"type only", CustomMetricDef{Type: IntMT}, false},
+		{"name and icon", CustomMetricDef{Type: IntMT, Name: "Adoptions", Icon: "heart"}, false},
+		{"name only", CustomMetricDef{Type: IntMT, Name: "Adoptions"}, false},
+		{"icon only", CustomMetricDef{Type: IntMT, Icon: "sparkles"}, false},
+		{"blank name", CustomMetricDef{Type: IntMT, Name: "   "}, true},
+		{"unknown icon", CustomMetricDef{Type: IntMT, Icon: "not-an-icon"}, true},
+		{"icon with extension", CustomMetricDef{Type: IntMT, Icon: "heart.svg"}, true},
+		{"icon escaping the icon folder", CustomMetricDef{Type: IntMT, Icon: "../metric-icons/heart"}, true},
+		{"icon in a sub folder", CustomMetricDef{Type: IntMT, Icon: "x/heart"}, true},
+		{"licence file as icon", CustomMetricDef{Type: IntMT, Icon: "LICENSE"}, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			def := &Definition{Slug: "t", CustomMetrics: map[string]CustomMetricDef{"m": tt.metric}}
+			err := def.Validate()
+			if !tt.wantErr {
+				if err != nil {
+					t.Errorf("Validate() = %v, want nil", err)
+				}
+				return
+			}
+			if !errors.Is(err, ErrBadDefinition) {
+				t.Errorf("Validate() = %v, want ErrBadDefinition", err)
+			}
+		})
+	}
+}
+
+// Custom metrics can be written as just a type or as an object with a name and icon,
+// in definition files (strict YAML) and through the definitions API (strict JSON).
+// Either way they are saved back as objects.
+func TestCustomMetricDefDecodes(t *testing.T) {
+	want := map[string]CustomMetricDef{
+		"adoptions": {Type: IntMT},
+		"karma":     {Type: FloatMT, Name: "Karma Points", Icon: "sparkles"},
+	}
+
+	decodeYAML := func(src string) (map[string]CustomMetricDef, error) {
+		var def Definition
+		dec := yaml.NewDecoder(bytes.NewReader([]byte(src)))
+		dec.KnownFields(true)
+		err := dec.Decode(&def)
+		return def.CustomMetrics, err
+	}
+	decodeJSON := func(src string) (map[string]CustomMetricDef, error) {
+		var def Definition
+		dec := json.NewDecoder(bytes.NewReader([]byte(src)))
+		dec.DisallowUnknownFields()
+		err := dec.Decode(&def)
+		return def.CustomMetrics, err
+	}
+
+	t.Run("yaml", func(t *testing.T) {
+		got, err := decodeYAML(`
+customMetrics:
+  adoptions: int
+  karma:
+    type: float
+    name: Karma Points
+    icon: sparkles
+`)
+		if err != nil {
+			t.Fatalf("decode: %v", err)
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("custom metrics:\nGOT:  %#v\nWANT: %#v", got, want)
+		}
+	})
+
+	t.Run("json", func(t *testing.T) {
+		got, err := decodeJSON(`{"custom_metrics": {
+			"adoptions": "int",
+			"karma": {"type": "float", "name": "Karma Points", "icon": "sparkles"}
+		}}`)
+		if err != nil {
+			t.Fatalf("decode: %v", err)
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("custom metrics:\nGOT:  %#v\nWANT: %#v", got, want)
+		}
+	})
+
+	t.Run("yaml unknown field", func(t *testing.T) {
+		if _, err := decodeYAML("customMetrics:\n  karma:\n    type: float\n    colour: red\n"); err == nil {
+			t.Error("decode succeeded, want an error for the unknown field")
+		}
+	})
+
+	t.Run("json unknown field", func(t *testing.T) {
+		if _, err := decodeJSON(`{"custom_metrics": {"karma": {"type": "float", "colour": "red"}}}`); err == nil {
+			t.Error("decode succeeded, want an error for the unknown field")
+		}
+	})
+
+	t.Run("yaml list is rejected", func(t *testing.T) {
+		if _, err := decodeYAML("customMetrics:\n  karma: [float]\n"); err == nil {
+			t.Error("decode succeeded, want an error")
+		}
+	})
+
+	t.Run("yaml round trip writes objects", func(t *testing.T) {
+		raw, err := yaml.Marshal(Definition{Slug: "t", CustomMetrics: want})
+		if err != nil {
+			t.Fatalf("marshal: %v", err)
+		}
+		if bytes.Contains(raw, []byte("adoptions: int")) {
+			t.Errorf("marshalled the shorthand form:\n%s", raw)
+		}
+		got, err := decodeYAML(string(raw))
+		if err != nil {
+			t.Fatalf("decode %s: %v", raw, err)
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("custom metrics after round trip of\n%s\nGOT:  %#v\nWANT: %#v", raw, got, want)
+		}
+	})
+
+	t.Run("json round trip writes objects", func(t *testing.T) {
+		raw, err := json.Marshal(Definition{Slug: "t", CustomMetrics: want})
+		if err != nil {
+			t.Fatalf("marshal: %v", err)
+		}
+		if bytes.Contains(raw, []byte(`"adoptions":"int"`)) {
+			t.Errorf("marshalled the shorthand form: %s", raw)
+		}
+		got, err := decodeJSON(string(raw))
+		if err != nil {
+			t.Fatalf("decode %s: %v", raw, err)
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("custom metrics after round trip of %s:\nGOT:  %#v\nWANT: %#v", raw, got, want)
 		}
 	})
 }

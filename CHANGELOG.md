@@ -11,6 +11,7 @@
 - Docker images for linux/arm64
 - Add tracking of where you got invite to a tracker from, display it on the front end on the trackers page and on Analytics/Timeline
 - Targets page now shows any of and custom metrics where it was previously missing for each target
+- Custom metrics in definitions can have a display name and an icon. The `metric: type` shorthand still works
 
 ### Changed
 

@@ -8,10 +8,10 @@ import (
 	"github.com/TrackerSquared/TrackerSquared/internal/platform/units"
 )
 
-var customDefs = map[string]domain.MetricType{
-	"adoptions":   domain.IntMT,
-	"karma":       domain.FloatMT,
-	"bonusUpload": domain.ByteMT,
+var customDefs = map[string]domain.CustomMetricDef{
+	"adoptions":   {Type: domain.IntMT},
+	"karma":       {Type: domain.FloatMT},
+	"bonusUpload": {Type: domain.ByteMT},
 }
 
 // Values arrive either from the tracker client (int, float64, units.ByteSize) or from
@@ -74,7 +74,7 @@ func TestCustomMetricUpsertRejects(t *testing.T) {
 		name    string
 		key     string
 		in      any
-		defs    map[string]domain.MetricType
+		defs    map[string]domain.CustomMetricDef
 		wantErr error // nil means any error
 	}{
 		{"string for int", "adoptions", "7", customDefs, domain.ErrNonMatchingMetric},

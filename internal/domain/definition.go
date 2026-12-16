@@ -2,9 +2,12 @@ package domain
 
 import (
 	"fmt"
+	"io/fs"
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/TrackerSquared/TrackerSquared/web"
 )
 
 type DefinitionRegistry interface {
@@ -87,16 +90,16 @@ type ActionDef struct {
 }
 
 type Definition struct {
-	Name            string                `json:"name" yaml:"name"`
-	Slug            string                `json:"slug" yaml:"slug"`
-	Abbr            string                `json:"abbr" yaml:"abbr"`
-	DefaultURLs     []string              `json:"default_urls" yaml:"defaultUrls"`
-	Metrics         DataMetrics           `json:"metrics" yaml:"metrics"`
-	CustomMetrics   map[string]MetricType `json:"custom_metrics,omitempty" yaml:"customMetrics,omitempty"`
-	BonusConversion *BonusConversion      `json:"bonus_conversion,omitempty" yaml:"bonusConversion,omitempty"`
-	BufferRatio     *float64              `json:"buffer_ratio,omitempty" yaml:"bufferRatio,omitempty"`
-	UserGroups      []UserGroup           `json:"user_groups,omitempty" yaml:"userGroups,omitempty"`
-	Milestones      []Milestone           `json:"milestones,omitempty" yaml:"milestones,omitempty"`
+	Name            string                     `json:"name" yaml:"name"`
+	Slug            string                     `json:"slug" yaml:"slug"`
+	Abbr            string                     `json:"abbr" yaml:"abbr"`
+	DefaultURLs     []string                   `json:"default_urls" yaml:"defaultUrls"`
+	Metrics         DataMetrics                `json:"metrics" yaml:"metrics"`
+	CustomMetrics   map[string]CustomMetricDef `json:"custom_metrics,omitempty" yaml:"customMetrics,omitempty"`
+	BonusConversion *BonusConversion           `json:"bonus_conversion,omitempty" yaml:"bonusConversion,omitempty"`
+	BufferRatio     *float64                   `json:"buffer_ratio,omitempty" yaml:"bufferRatio,omitempty"`
+	UserGroups      []UserGroup                `json:"user_groups,omitempty" yaml:"userGroups,omitempty"`
+	Milestones      []Milestone                `json:"milestones,omitempty" yaml:"milestones,omitempty"`
 
 	Steps []StepsDef `json:"steps,omitempty" yaml:"steps,omitempty"`
 
@@ -166,6 +169,16 @@ func (d *Definition) Validate() error {
 	if !ValidSlugRegex.MatchString(d.Slug) {
 		return fmt.Errorf("slug in definition is malformed: %w", ErrBadDefinition)
 	}
+	for k, m := range d.CustomMetrics {
+		if m.Name != "" && strings.TrimSpace(m.Name) == "" {
+			return fmt.Errorf("custom metric (%s) name must not be blank: %w", k, ErrBadDefinition)
+		}
+		if m.Icon != "" {
+			if _, err := fs.Stat(web.MetricIcons, "src/assets/metric-icons/"+m.Icon+".svg"); err != nil {
+				return fmt.Errorf("custom metric (%s) icon (%s) is not a known icon: %w", k, m.Icon, ErrBadDefinition)
+			}
+		}
+	}
 	for _, s := range d.Steps {
 		if err := s.Request.Validate(); err != nil {
 			return err
@@ -175,8 +188,8 @@ func (d *Definition) Validate() error {
 			if !ok {
 				return fmt.Errorf("custom metric (%s) listed in steps but not definition: %w", c.Key, ErrBadDefinition)
 			}
-			if v != c.Type {
-				return fmt.Errorf("custom metric (%s) type (%s) different to definition type (%s): %w", c.Key, c.Type, v, ErrBadDefinition)
+			if v.Type != c.Type {
+				return fmt.Errorf("custom metric (%s) type (%s) different to definition type (%s): %w", c.Key, c.Type, v.Type, ErrBadDefinition)
 			}
 
 		}

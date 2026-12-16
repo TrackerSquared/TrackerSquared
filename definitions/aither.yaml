@@ -12,7 +12,10 @@ metrics:
   - average_seedtime
   - uploads
 customMetrics:
-  monthlyUploads: int
+  monthlyUploads:
+    type: int
+    name: Monthly Uploads
+    icon: calendar-days
 bufferRatio: 0.4
 bonusConversion:
   upload:

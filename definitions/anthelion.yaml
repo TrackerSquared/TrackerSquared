@@ -14,7 +14,10 @@ metrics:
   - tokens
 bufferRatio: 0.6
 customMetrics:
-  adoptions: int
+  adoptions:
+    type: int
+    name: Adoptions
+    icon: user-plus
 bonusConversion:
   upload:
     tiers:

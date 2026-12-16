@@ -22,17 +22,17 @@ func NewCustomMetricService(
 	}
 }
 
-func (s *CustomMetricService) Upsert(ctx context.Context, trackerSlug string, key string, val any, metrics map[string]domain.MetricType) error {
+func (s *CustomMetricService) Upsert(ctx context.Context, trackerSlug string, key string, val any, metrics map[string]domain.CustomMetricDef) error {
 	if metrics == nil {
 		return fmt.Errorf("%s has no custom metrics", trackerSlug)
 	}
 
-	metricType, isOk := metrics[key]
+	def, isOk := metrics[key]
 	if !isOk {
 		return fmt.Errorf("metric %s does not exist in %s definition: %w", key, trackerSlug, domain.ErrMetricNotSupported)
 	}
 
-	str, err := s.toString(val, metricType)
+	str, err := s.toString(val, def.Type)
 	if err != nil {
 		return fmt.Errorf("convert metric %s: %w", key, err)
 	}
@@ -40,7 +40,7 @@ func (s *CustomMetricService) Upsert(ctx context.Context, trackerSlug string, ke
 		TrackerSlug: trackerSlug,
 		Key:         key,
 		Value:       str,
-		Type:        metricType,
+		Type:        def.Type,
 		UpdatedAt:   time.Now().UTC(),
 	}
 	_, err = s.customRepo.Upsert(ctx, &metric)

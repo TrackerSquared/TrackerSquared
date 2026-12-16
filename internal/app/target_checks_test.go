@@ -178,7 +178,7 @@ func (e *ingestEnv) addIngestTargetDefinition() {
 		Slug:          e.tracker.Slug,
 		Name:          "ingest test",
 		DefaultURLs:   []string{e.tracker.URL},
-		CustomMetrics: map[string]domain.MetricType{"unique_uploads": domain.IntMT},
+		CustomMetrics: map[string]domain.CustomMetricDef{"unique_uploads": {Type: domain.IntMT}},
 		UserGroups: []domain.UserGroup{
 			{Name: "User", Tier: 0},
 			{Name: "Power", Tier: 1, Requirements: domain.Requirements{Upload: &upload}},

@@ -243,10 +243,10 @@ func (e *ingestEnv) addCustomMetricDefinition() {
 		Slug:        e.tracker.Slug,
 		Name:        "ingest test",
 		DefaultURLs: []string{e.tracker.URL},
-		CustomMetrics: map[string]domain.MetricType{
-			"unique_uploads": domain.IntMT,
-			"karma":          domain.FloatMT,
-			"freeleech":      domain.ByteMT,
+		CustomMetrics: map[string]domain.CustomMetricDef{
+			"unique_uploads": {Type: domain.IntMT},
+			"karma":          {Type: domain.FloatMT},
+			"freeleech":      {Type: domain.ByteMT},
 		},
 	})
 }

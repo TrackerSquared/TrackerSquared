@@ -21,9 +21,9 @@ func (a *testApp) seedAPITracker(slug, body string, custom []domain.CustomField)
 	srv := httptest.NewServer(mux)
 	a.t.Cleanup(srv.Close)
 
-	defs := make(map[string]domain.MetricType, len(custom))
+	defs := make(map[string]domain.CustomMetricDef, len(custom))
 	for _, c := range custom {
-		defs[c.Key] = c.Type
+		defs[c.Key] = domain.CustomMetricDef{Type: c.Type}
 	}
 	a.addDefinition(&domain.Definition{
 		Slug:          slug,
