@@ -226,3 +226,103 @@ func TestCheckTargetsSkipsBrokenTarget(t *testing.T) {
 		t.Errorf("milestone target not completed alongside a broken target")
 	}
 }
+
+// metTargetFixture: targetFixture with upload raised to 6000, so the Power group is met and
+// Elite is not.
+func metTargetFixture(t *testing.T) (*testApp, *domain.Tracker) {
+	a, tr, _ := targetFixture(t)
+	a.seedPoint(&domain.DataPoint{TrackerSlug: tr.Slug, Timestamp: baseTime.Add(time.Hour), DataSource: domain.APISource, Upload: new(int64(6000))})
+	return a, tr
+}
+
+// A target that is already met when it is created is completed straight away, with one
+// TargetMet notification.
+func TestCreatingMetTargetCompletesIt(t *testing.T) {
+	a, tr := metTargetFixture(t)
+	met := func() int { return a.rowCount("notifications", "type = ?", domain.TargetMet) }
+	lost := func() int { return a.rowCount("notifications", "type = ?", domain.TargetLost) }
+
+	before := time.Now().UTC().Truncate(time.Second)
+	target := &domain.Target{TrackerSlug: tr.Slug, TargetType: domain.UserGroupTarget, TargetRef: "Power"}
+	if err := a.targets.Create(a.ctx, target); err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	if !target.IsCompleted {
+		t.Errorf("returned target completed = false, want true")
+	}
+	s := a.storedTarget(target.ID)
+	if !s.IsCompleted || s.AchievedAt == nil || s.AchievedAt.Before(before) {
+		t.Errorf("stored target: completed %v, achieved_at %v; want completed now", s.IsCompleted, s.AchievedAt)
+	}
+	if met() != 1 || lost() != 0 {
+		t.Errorf("%d met / %d lost notifications, want 1 / 0", met(), lost())
+	}
+}
+
+func TestCreatingUnmetTargetSendsNothing(t *testing.T) {
+	a, tr := metTargetFixture(t)
+
+	target := &domain.Target{TrackerSlug: tr.Slug, TargetType: domain.UserGroupTarget, TargetRef: "Elite"}
+	if err := a.targets.Create(a.ctx, target); err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	if target.IsCompleted {
+		t.Errorf("returned target completed = true, want false")
+	}
+	if s := a.storedTarget(target.ID); s.IsCompleted || s.AchievedAt != nil {
+		t.Errorf("stored target: completed %v, achieved_at %v; want not completed", s.IsCompleted, s.AchievedAt)
+	}
+	if n := a.rowCount("notifications", ""); n != 0 {
+		t.Errorf("notifications = %d, want 0", n)
+	}
+}
+
+// An update is checked against the stored completion, not the request body: an unchanged
+// met target stays quiet, and only real flips notify.
+func TestUpdatingTargetChecksStoredCompletion(t *testing.T) {
+	a, tr := metTargetFixture(t)
+	met := func() int { return a.rowCount("notifications", "type = ?", domain.TargetMet) }
+	lost := func() int { return a.rowCount("notifications", "type = ?", domain.TargetLost) }
+
+	target := &domain.Target{TrackerSlug: tr.Slug, TargetType: domain.UserGroupTarget, TargetRef: "Power"}
+	if err := a.targets.Create(a.ctx, target); err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	achieved := a.storedTarget(target.ID).AchievedAt
+	if met() != 1 || achieved == nil {
+		t.Fatalf("after create: %d met notifications, achieved_at %v; want 1 and set", met(), achieved)
+	}
+
+	update := func(ref string) {
+		t.Helper()
+		body := &domain.Target{ID: target.ID, TargetType: domain.UserGroupTarget, TargetRef: ref}
+		if err := a.targets.Update(a.ctx, body); err != nil {
+			t.Fatalf("Update to %s: %v", ref, err)
+		}
+	}
+
+	update("Power")
+	s := a.storedTarget(target.ID)
+	if met() != 1 || lost() != 0 {
+		t.Errorf("unchanged update: %d met / %d lost notifications, want 1 / 0", met(), lost())
+	}
+	if !s.IsCompleted || s.AchievedAt == nil || !s.AchievedAt.Equal(*achieved) {
+		t.Errorf("unchanged update: completed %v, achieved_at %v; want completed at %v", s.IsCompleted, s.AchievedAt, *achieved)
+	}
+
+	update("Elite")
+	if s := a.storedTarget(target.ID); s.IsCompleted || s.AchievedAt != nil {
+		t.Errorf("updated to Elite: completed %v, achieved_at %v; want not completed", s.IsCompleted, s.AchievedAt)
+	}
+	if met() != 1 || lost() != 1 {
+		t.Errorf("updated to Elite: %d met / %d lost notifications, want 1 / 1", met(), lost())
+	}
+
+	update("Power")
+	if s := a.storedTarget(target.ID); !s.IsCompleted {
+		t.Errorf("updated back to Power: completed = false, want true")
+	}
+	if met() != 2 || lost() != 1 {
+		t.Errorf("updated back to Power: %d met / %d lost notifications, want 2 / 1", met(), lost())
+	}
+}
