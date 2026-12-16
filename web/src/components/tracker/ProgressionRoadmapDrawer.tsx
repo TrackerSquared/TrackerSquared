@@ -7,6 +7,8 @@ import { activeGroupTarget, getGroupTypeInfo } from "../../utils/groupUtils";
 import { MilestoneRibbon } from "./MilestoneRibbon";
 import { MetricIcon, UnlockIcon } from "./ProgressionIcons";
 import { UnlockPill } from "./UnlockPill";
+import { AnyOfRequirement } from "./AnyOfRequirement";
+import { evaluateAnyOf } from "../../utils/targetEvaluation";
 import { RANK_COLOR, toneStyle } from "../../utils/theme";
 import { ChevronDownIcon, ChevronUpIcon, XIcon } from "../ui/icons";
 
@@ -650,6 +652,11 @@ export function ProgressionRoadmapDrawer({
     const isSelectedCurrent = group.name === currentGroupName;
     const isSelectedMet = isGroupUnlocked(group);
     const reqItems = nodeReqsMap.get(group.name) || [];
+    const anyOf = evaluateAnyOf(group.requirements || {}, group.remaining, currentStats, settings.unitSystem);
+    const criteriaCount = reqItems.length + (anyOf ? 1 : 0);
+    const criteriaMetCount = isSelectedMet
+      ? criteriaCount
+      : reqItems.filter((i) => i.isMet).length + (anyOf?.isMet ? 1 : 0);
     const typeInfo = getGroupTypeInfo(group);
     const pinnedTarget = targets?.find(
       (t) => t.target_type === "user_group" && t.target_ref === group.name
@@ -748,9 +755,9 @@ export function ProgressionRoadmapDrawer({
             <span className="text-2xs font-bold uppercase tracking-wider text-fg-subtle">
               Required Criteria
             </span>
-            {reqItems.length > 0 && (
+            {criteriaCount > 0 && (
               <span className="text-xs text-fg-subtle font-medium">
-                {(isSelectedMet ? reqItems.length : reqItems.filter((i) => i.isMet).length)} of {reqItems.length} criteria satisfied
+                {criteriaMetCount} of {criteriaCount} criteria satisfied
               </span>
             )}
           </div>
@@ -761,7 +768,7 @@ export function ProgressionRoadmapDrawer({
             </p>
           )}
 
-          {reqItems.length > 0 ? (
+          {criteriaCount > 0 ? (
             <div className="space-y-2">
               {reqItems.map((item) => {
                 const isRowMet = isSelectedMet || item.isMet;
@@ -829,6 +836,7 @@ export function ProgressionRoadmapDrawer({
                   </div>
                 );
               })}
+              {anyOf && <AnyOfRequirement anyOf={anyOf} forceMet={isSelectedMet} />}
             </div>
           ) : !typeInfo ? (
             group.tier > 0 ? (
@@ -855,44 +863,6 @@ export function ProgressionRoadmapDrawer({
             )
           ) : null}
 
-          {/* anyOf alternatives */}
-          {group.requirements?.any_of &&
-            group.requirements.any_of.length > 0 && (
-              <div className="pt-3 border-t border-dashed border-line text-xs text-fg-muted space-y-2">
-                <span className="text-2xs font-bold uppercase text-fg-subtle">
-                  Alternative Criteria (Any Of):
-                </span>
-                <div className="space-y-1.5 pl-2.5 border-l-2 border-line-strong">
-                  {group.requirements.any_of.map((anyReq, idx) => {
-                    const anyItems = formatRequirementsList(
-                      anyReq,
-                      undefined,
-                      currentStats,
-                      settings.unitSystem
-                    );
-                    return (
-                      <div key={idx} className="flex items-center gap-2 flex-wrap">
-                        {idx > 0 && (
-                          <span className="font-bold text-warning text-3xs">OR</span>
-                        )}
-                        {anyItems.map((ai) => (
-                          <span
-                            key={ai.key}
-                            className={`font-medium px-2 py-0.5 rounded text-xs ${
-                              ai.isMet
-                                ? "bg-success-soft text-success-fg"
-                                : "bg-muted text-fg-secondary"
-                            }`}
-                          >
-                            {ai.label} &gt;= {ai.requiredText} {ai.isMet ? "✓" : `(${ai.currentText})`}
-                          </span>
-                        ))}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
         </div>
 
         {/* Perks & Privileges (Compact pills without subtext) */}

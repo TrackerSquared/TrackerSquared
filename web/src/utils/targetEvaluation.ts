@@ -55,6 +55,26 @@ function overallPct(items: { isMet: boolean; progressPct: number }[], isMet = fa
 
 type CurrentStats = Parameters<typeof formatRequirementsList>[2];
 
+export function evaluateAnyOf(
+  requirements: Requirements,
+  remaining: Requirements | undefined,
+  currentStats: CurrentStats,
+  unitSystem: UnitSystemOption
+): AnyOfProgress | null {
+  if (!requirements.any_of || requirements.any_of.length === 0) return null;
+  const alternatives = requirements.any_of.map((alt, i) => {
+    const altItems = formatRequirementsList(alt, remaining?.any_of?.[i], currentStats, unitSystem);
+    const pct = overallPct(altItems);
+    return { items: altItems, isMet: pct === 100, progressPct: pct };
+  });
+  let bestIndex = 0;
+  alternatives.forEach((alt, i) => {
+    if (alt.progressPct > alternatives[bestIndex].progressPct) bestIndex = i;
+  });
+  const best = alternatives[bestIndex];
+  return { alternatives, bestIndex, isMet: best.isMet, progressPct: best.progressPct };
+}
+
 function evaluateRequirements(
   requirements: Requirements,
   remaining: Requirements | undefined,
@@ -62,20 +82,7 @@ function evaluateRequirements(
   unitSystem: UnitSystemOption
 ): { items: FormattedRequirement[]; anyOf: AnyOfProgress | null; criteria: { isMet: boolean; progressPct: number }[] } {
   const items = formatRequirementsList(requirements, remaining, currentStats, unitSystem);
-  let anyOf: AnyOfProgress | null = null;
-  if (requirements.any_of && requirements.any_of.length > 0) {
-    const alternatives = requirements.any_of.map((alt, i) => {
-      const altItems = formatRequirementsList(alt, remaining?.any_of?.[i], currentStats, unitSystem);
-      const pct = overallPct(altItems);
-      return { items: altItems, isMet: pct === 100, progressPct: pct };
-    });
-    let bestIndex = 0;
-    alternatives.forEach((alt, i) => {
-      if (alt.progressPct > alternatives[bestIndex].progressPct) bestIndex = i;
-    });
-    const best = alternatives[bestIndex];
-    anyOf = { alternatives, bestIndex, isMet: best.isMet, progressPct: best.progressPct };
-  }
+  const anyOf = evaluateAnyOf(requirements, remaining, currentStats, unitSystem);
   return { items, anyOf, criteria: anyOf ? [...items, anyOf] : items };
 }
 
