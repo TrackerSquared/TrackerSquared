@@ -11,12 +11,13 @@ import { useInstalledScripts } from "../../../hooks/useInstalledScripts";
 import { useNow } from "../../../hooks/useNow";
 import type { ApiKey } from "../../../types/apiKeys";
 import type { Tracker } from "../../../types/tracker";
-import { classifyApiKeys, groupApiKeys, keyFlagLabel, type KeyStatus } from "../../../utils/apiKeys";
+import { classifyApiKeys, groupApiKeys, keyFlagLabel, revokedInstalls, type KeyStatus } from "../../../utils/apiKeys";
 import { describeUserAgent } from "../../../utils/userAgent";
 import { trackerPath } from "../../../utils/trackers";
 import { ConfirmDialog } from "../../common/ConfirmDialog";
 import { Alert } from "../../ui/Alert";
 import { Button } from "../../ui/Button";
+import { buttonClass } from "../../ui/buttonStyles";
 import { PlusIcon } from "../../ui/icons";
 import { CountBadge, SectionCard, SectionEmpty, SectionSkeleton } from "../../ui/SectionCard";
 import { TrackerAvatar } from "../../ui/TrackerAvatar";
@@ -51,6 +52,12 @@ export function ApiKeysCard() {
     const statuses = useMemo(
         () => classifyApiKeys(keysQuery.data ?? [], installedPrefixes, navigator.userAgent, now),
         [keysQuery.data, installedPrefixes, now],
+    );
+    // Scripts in this browser whose key is gone, so everything they send is
+    // rejected. Only once the keys have loaded, or every script would match.
+    const revokedNames = useMemo(
+        () => (keysQuery.isSuccess ? revokedInstalls(keysQuery.data, installedPrefixes) : []).map((slug) => trackerBySlug.get(slug)?.name ?? slug),
+        [keysQuery.isSuccess, keysQuery.data, installedPrefixes, trackerBySlug],
     );
     const flaggedKeys = useMemo(() => (keysQuery.data ?? []).filter((k) => statuses.get(k.id)?.flag), [keysQuery.data, statuses]);
     const statusOf = (key: ApiKey): KeyStatus => statuses.get(key.id) ?? { flag: null, thisBrowser: false };
@@ -131,6 +138,23 @@ export function ApiKeysCard() {
                         </motion.div>
                     )}
                 </AnimatePresence>
+
+                {/* Outside the key lists, so it still shows when every key is gone. */}
+                {revokedNames.length > 0 && (
+                    <Alert
+                        tone="warning"
+                        className="mb-4"
+                        action={
+                            <Link to="/settings?tab=userscripts" className={buttonClass("secondary", "sm")}>
+                                Userscripts
+                            </Link>
+                        }
+                    >
+                        The {new Intl.ListFormat("en", { type: "conjunction" }).format(revokedNames)}{" "}
+                        {revokedNames.length === 1 ? "script in this browser uses a revoked key, so its" : "scripts in this browser use revoked keys, so their"}{" "}
+                        stats are rejected. Reinstall {revokedNames.length === 1 ? "it" : "them"} from Userscripts.
+                    </Alert>
+                )}
 
                 {keysQuery.isPending ? (
                     <SectionSkeleton />

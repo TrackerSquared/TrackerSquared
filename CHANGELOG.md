@@ -5,6 +5,7 @@
 ### Added
 
 - Userscripts report key prefix to help figure out stale keys
+- Userscript page check key exists
 - Check for updates endpoint and button
 - Run now button to jobs page
 - Docker images for linux/arm64
