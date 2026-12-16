@@ -58,11 +58,20 @@ func (s *SystemService) CheckForUpdate(ctx context.Context) error {
 	if !s.willUpdateVersion.Load() {
 		return nil
 	}
-	return s.UpdateLatestVersion(ctx)
+	return s.updateLatestVersion(ctx, false)
 }
 
 func (s *SystemService) UpdateLatestVersion(ctx context.Context) error {
-	_, err := s.versionCache.Fetch(ctx)
+	return s.updateLatestVersion(ctx, true)
+}
+
+func (s *SystemService) updateLatestVersion(ctx context.Context, forced bool) error {
+	var err error
+	if forced {
+		_, err = s.versionCache.ForceFetch(ctx)
+	} else {
+		_, err = s.versionCache.Fetch(ctx)
+	}
 	if err != nil {
 		return fmt.Errorf("fetch latest release: %w", err)
 	}

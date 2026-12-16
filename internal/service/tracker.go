@@ -74,6 +74,9 @@ func (s *TrackerService) AddTracker(ctx context.Context, tracker *domain.Tracker
 }
 
 func (s *TrackerService) UpdateTracker(ctx context.Context, tracker *domain.Tracker) error {
+	if err := tracker.Validate(); err != nil {
+		return fmt.Errorf("%w: %w", domain.ErrBadRequest, err)
+	}
 	oldTracker, err := s.repo.GetBySlug(ctx, tracker.Slug)
 	if err != nil {
 		return err
