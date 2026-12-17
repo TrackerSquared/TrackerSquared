@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"mime"
 	"net/http"
@@ -33,6 +34,7 @@ func (h *definitionsHandler) RegisterRoutes(mux *MuxWithScope) {
 	mux.HandleFunc("GET /api/definitions/{slug}", domain.DefinitionsReadScope, h.getDefinition)
 	mux.HandleFunc("POST /api/definitions/preview/fetch", domain.DefinitionsExecuteScope, h.previewFetch)
 	mux.HandleFunc("POST /api/definitions/preview/process", domain.DefinitionsReadScope, h.previewProcess)
+	mux.HandleFunc("POST /api/definitions/convert", domain.DefinitionsReadScope, h.convertDefinition)
 }
 
 func (h *definitionsHandler) getDefinitions(w http.ResponseWriter, r *http.Request) {
@@ -40,7 +42,7 @@ func (h *definitionsHandler) getDefinitions(w http.ResponseWriter, r *http.Reque
 	sendJSON(w, http.StatusOK, definitions)
 }
 
-func (h *definitionsHandler) decodeBody(r *http.Request) (*domain.Definition, int, error) {
+func decodeDefinition(r *http.Request) (*domain.Definition, int, error) {
 	var definition domain.Definition
 	mediaType, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	switch mediaType {
@@ -48,25 +50,35 @@ func (h *definitionsHandler) decodeBody(r *http.Request) (*domain.Definition, in
 		dec := json.NewDecoder(r.Body)
 		dec.DisallowUnknownFields()
 		if err := dec.Decode(&definition); err != nil {
-			slog.Debug("invalid request body", "error", err)
-			return nil, http.StatusBadRequest, fmt.Errorf("invalid request body")
+			return nil, http.StatusBadRequest, err
 		}
 	case "application/yaml", "application/x-yaml", "text/yaml", "text/x-yaml":
 		dec := yaml.NewDecoder(r.Body)
 		dec.KnownFields(true)
 		if err := dec.Decode(&definition); err != nil {
-			slog.Debug("invalid request body", "error", err)
-			return nil, http.StatusBadRequest, fmt.Errorf("invalid request body")
+			return nil, http.StatusBadRequest, err
 		}
 	default:
 		return nil, http.StatusUnsupportedMediaType, fmt.Errorf("unsupported content-type")
+	}
+	return &definition, 0, nil
+}
+
+func (h *definitionsHandler) decodeBody(r *http.Request) (*domain.Definition, int, error) {
+	definition, statusCode, err := decodeDefinition(r)
+	if err != nil {
+		if statusCode == http.StatusBadRequest {
+			slog.Debug("invalid request body", "error", err)
+			return nil, statusCode, fmt.Errorf("invalid request body")
+		}
+		return nil, statusCode, err
 	}
 
 	if err := definition.Validate(); err != nil {
 		return nil, http.StatusBadRequest, err
 	}
 
-	return &definition, 0, nil
+	return definition, 0, nil
 }
 
 func (h *definitionsHandler) addDefinition(w http.ResponseWriter, r *http.Request) {
@@ -206,4 +218,35 @@ func (h *definitionsHandler) previewProcess(w http.ResponseWriter, r *http.Reque
 	}
 
 	sendJSON(w, http.StatusOK, toPreviewProcessResponse(processed))
+}
+
+func (h *definitionsHandler) convertDefinition(w http.ResponseWriter, r *http.Request) {
+	format := r.URL.Query().Get("format")
+	if format != "json" && format != "yaml" {
+		http.Error(w, "format must be json or yaml", http.StatusBadRequest)
+		return
+	}
+
+	definition, statusCode, err := decodeDefinition(r)
+	if err != nil {
+		if errors.Is(err, io.EOF) {
+			http.Error(w, "empty definition", http.StatusBadRequest)
+			return
+		}
+		http.Error(w, err.Error(), statusCode)
+		return
+	}
+
+	if format == "yaml" {
+		data, err := yaml.Marshal(definition)
+		if err != nil {
+			serverError(w, r, "failed to marshal yaml", err)
+			return
+		}
+		w.Header().Set("Content-Type", "application/yaml; charset=utf-8")
+		w.WriteHeader(http.StatusOK)
+		w.Write(data)
+		return
+	}
+	sendJSON(w, http.StatusOK, definition)
 }

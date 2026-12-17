@@ -79,7 +79,7 @@ type StepsDef struct {
 	Name     string            `json:"name" yaml:"name"`
 	Request  RequestDef        `json:"request" yaml:"request"`
 	Response ResponseDef       `json:"response" yaml:"response"`
-	Exports  map[string]string `json:"exports" yaml:"exports"`
+	Exports  map[string]string `json:"exports,omitempty" yaml:"exports,omitempty"`
 }
 
 type ActionDef struct {
