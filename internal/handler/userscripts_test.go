@@ -101,7 +101,7 @@ func newUserscriptEnv(t *testing.T, scripts map[string]string, slugs ...string) 
 	mux := http.NewServeMux()
 	cop := http.NewCrossOriginProtection()
 	scoped := &MuxWithScope{mux, RequireAuth(auth, cop), cop}
-	NewUserscriptsHandler(service.NewUserscriptService(storage, auth, service.NewDefinitionService(registry), userscriptBaseURL)).RegisterRoutes(scoped)
+	NewUserscriptsHandler(service.NewUserscriptService(storage, auth, service.NewDefinitionService(registry, nil, nil, nil), userscriptBaseURL)).RegisterRoutes(scoped)
 	NewAuthHandler(auth, true).RegisterRoutes(scoped)
 	return &userscriptEnv{t: t, auth: auth, db: db, server: mux, session: &http.Cookie{Name: "session", Value: token}, slugs: slugs}
 }

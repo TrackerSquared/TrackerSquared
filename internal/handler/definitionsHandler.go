@@ -8,6 +8,7 @@ import (
 	"mime"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 	"github.com/TrackerSquared/TrackerSquared/internal/service"
@@ -30,6 +31,7 @@ func (h *definitionsHandler) RegisterRoutes(mux *MuxWithScope) {
 	mux.HandleFunc("POST /api/definitions", domain.DefinitionsWriteScope, h.addDefinition)
 	mux.HandleFunc("PUT /api/definitions/{slug}", domain.DefinitionsWriteScope, h.putDefinition)
 	mux.HandleFunc("GET /api/definitions/{slug}", domain.DefinitionsReadScope, h.getDefinition)
+	mux.HandleFunc("POST /api/definitions/preview/fetch", domain.DefinitionsExecuteScope, h.previewFetch)
 }
 
 func (h *definitionsHandler) getDefinitions(w http.ResponseWriter, r *http.Request) {
@@ -144,4 +146,37 @@ func (h *definitionsHandler) getDefinition(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	sendJSON(w, http.StatusOK, def)
+}
+
+func (h *definitionsHandler) previewFetch(w http.ResponseWriter, r *http.Request) {
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Time{})
+
+	var req previewFetchRequest
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
+		http.Error(w, "invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	fetched, err := h.definitionsService.PreviewFetch(r.Context(), req.toTarget(), req.Steps)
+	if err != nil {
+		slog.Debug("failed to preview definition", "error", err)
+		if errors.Is(err, domain.ErrBadRequest) {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		if errors.Is(err, domain.ErrNotFound) {
+			http.Error(w, "tracker not found", http.StatusNotFound)
+			return
+		}
+		if errors.Is(err, domain.ErrNotConfigured) {
+			http.Error(w, "tracker has no saved credentials", http.StatusBadRequest)
+			return
+		}
+		serverError(w, r, "failed to preview definition", err)
+		return
+	}
+
+	sendJSON(w, http.StatusOK, toPreviewFetchResponse(fetched))
 }

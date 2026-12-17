@@ -1,5 +1,11 @@
 package domain
 
+type PreviewTarget struct {
+	TrackerSlug string
+	BaseURL     string
+	Credentials *Credentials
+}
+
 type StepFetch struct {
 	Name        string
 	Status      int

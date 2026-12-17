@@ -216,7 +216,7 @@ func newTestApp(t *testing.T, opts ...appOption) *testApp {
 	a.factory = NewClientFactory(registry, time.Millisecond, a.qui)
 	a.creds = NewCredentialService(a.credRepo, a.trackers, a.factory)
 	a.progression = NewProgressionService(a.trackers, a.dataPointRepo, a.custom)
-	a.definitions = NewDefinitionService(registry)
+	a.definitions = NewDefinitionService(registry, a.trackers, a.credRepo, a.factory)
 	a.actions = NewTrackerActionService(a.trackers, a.credRepo, a.factory, registry)
 	a.prowlarr = NewProwlarrService(a.prowlarrRepo, prowlarr.NewProwlarr(cfg.prowlarrURL, cfg.prowlarrKey), a.trackers, a.creds, registry, transactor)
 	a.dispatcher = NewActionDispatcher(a.prowlarr, a.actions, a.notif)
