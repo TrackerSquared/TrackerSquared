@@ -60,8 +60,11 @@ export function toCreateInput(value: TrackerDetailsValue, isActive: boolean): Cr
 
 // is_active is left out unless asked for: the wizard keeps the tracker
 // inactive until Finish, whatever the toggle says.
-export function toUpdateInput(value: TrackerDetailsValue, includeActive: boolean): UpdateTrackerInput {
-    const joinDate = joinDateOf(value);
+// The form only holds the join date as a day, so resending an untouched one
+// would reset its time to midnight. Given the details the form was loaded
+// from, the join date is only sent when the user changed it.
+export function toUpdateInput(value: TrackerDetailsValue, includeActive: boolean, loaded?: TrackerDetailsValue): UpdateTrackerInput {
+    const joinDate = loaded && loaded.joinDate === value.joinDate ? null : joinDateOf(value);
     return {
         name: value.name.trim(),
         url: value.url.trim(),

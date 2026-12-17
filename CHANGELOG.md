@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Only send the join date on tracker edit when its changed
+
 ## [0.3.7] - 2026-12-16
 
 ### Added

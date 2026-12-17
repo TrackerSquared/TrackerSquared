@@ -33,7 +33,7 @@ export function TrackerDetailsSection({ tracker, disabled = false, ref }: Tracke
             return false;
         }
         try {
-            await updateTracker(tracker.slug, toUpdateInput(value, true));
+            await updateTracker(tracker.slug, toUpdateInput(value, true, detailsFromTracker(tracker)));
             return true;
         } catch (err) {
             setError(getApiErrorMessage(err, "Failed to update tracker. Please verify your inputs."));

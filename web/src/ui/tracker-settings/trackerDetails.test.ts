@@ -90,4 +90,23 @@ describe("tracker details", () => {
         assert.ok(!("slug" in input), `update input has a slug: ${JSON.stringify(input)}`);
         assert.equal(input.is_active, true);
     });
+
+    it("keeps an untouched join date's time by not sending it on update", () => {
+        const tracker = { name: "RED", url: "https://redacted.sh", slug: "redacted", join_date: new Date("2026-05-01T16:50:54Z"), is_active: true, last_sync: new Date() } as Tracker;
+        const loaded = detailsFromTracker(tracker);
+        const input = toUpdateInput({ ...loaded, name: "Redacted" }, true, loaded);
+        assert.equal(input.join_date, undefined);
+    });
+
+    it("sends a join date the user changed on update", () => {
+        const tracker = { name: "RED", url: "https://redacted.sh", slug: "redacted", join_date: new Date("2026-05-01T16:50:54Z"), is_active: true, last_sync: new Date() } as Tracker;
+        const loaded = detailsFromTracker(tracker);
+        const input = toUpdateInput({ ...loaded, joinDate: "2026-05-02" }, true, loaded);
+        assert.equal(input.join_date, "2026-05-02T00:00:00.000Z");
+    });
+
+    it("sends the join date on update when there is nothing to compare against", () => {
+        const input = toUpdateInput({ ...details, autoJoinDate: false, joinDate: "2026-05-01" }, false);
+        assert.equal(input.join_date, "2026-05-01T00:00:00.000Z");
+    });
 });
