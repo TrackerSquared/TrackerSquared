@@ -4,6 +4,7 @@ import { deleteTracker } from "../api/tracker"
 import type { CredentialTestResult, Tracker } from "../types/tracker"
 import { ConfirmIconButton } from "../components/common/ConfirmIconButton"
 import { StatusButton } from "../components/common/StatusButton"
+import { StepWaitButton } from "../components/common/StepWaitButton"
 import { TrackerDetailsSection, type TrackerDetailsSectionHandle } from "./tracker-settings/TrackerDetailsSection"
 import { TrackerJoinSection, type TrackerJoinSectionHandle } from "./tracker-settings/TrackerJoinSection"
 import { successMessage } from "./tracker-settings/credentialWarnings"
@@ -57,6 +58,8 @@ export function TrackerEditDrawer({ tracker, initialTab, onClose, onSaved, onDel
     // The last save and test, each shown on its own button as a tick or cross.
     const [saveResult, setSaveResult] = useState<{ ok: boolean; message?: string } | null>(null)
     const [testResult, setTestResult] = useState<CredentialTestResult | null>(null)
+    // When the credentials form started talking to the tracker, for the wait button.
+    const [credentialsRunningSince, setCredentialsRunningSince] = useState<number | null>(null)
 
     // Keep the last tracker so the exit animation still has something to show.
     const [cachedTracker, setCachedTracker] = useState<Tracker | null>(tracker)
@@ -166,6 +169,7 @@ export function TrackerEditDrawer({ tracker, initialTab, onClose, onSaved, onDel
                                 tracker={current}
                                 onSaved={() => onSaved?.()}
                                 hideActions
+                                onRunningSinceChange={setCredentialsRunningSince}
                             />
                         </DrawerSection>
                         <DrawerSection id="edit-sources" title="Sources" description="Where this tracker's data comes from.">
@@ -183,6 +187,7 @@ export function TrackerEditDrawer({ tracker, initialTab, onClose, onSaved, onDel
                             disabled={busy !== null}
                         />
                         <div className="flex items-center gap-2.5">
+                            <StepWaitButton steps={current.definition?.steps?.length ?? 0} runningSince={credentialsRunningSince} />
                             <StatusButton
                                 label="Test Connection"
                                 onClick={handleTest}

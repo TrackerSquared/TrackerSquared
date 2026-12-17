@@ -1,3 +1,13 @@
+// GET /api/system/info: settings the server was started with.
+export interface SystemInfo {
+    // The gap the server keeps between requests to one tracker host, so a
+    // definition with several steps takes about (steps - 1) times this.
+    host_rate_limit_ms: number;
+    // API and qui sources never sync more often than this, whatever their
+    // own frequency says.
+    minimum_sync_frequency_seconds: number;
+}
+
 // GET /api/system/version.
 export interface SystemVersion {
     version: string;

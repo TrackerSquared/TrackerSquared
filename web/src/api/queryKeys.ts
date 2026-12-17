@@ -142,6 +142,7 @@ export const queryKeys = {
     system: {
         version: () => ["system", "version"] as const,
         changelog: () => ["system", "changelog"] as const,
+        info: () => ["system", "info"] as const,
     },
 
     // Never persisted (see cacheStorage.ts), so the username and key details

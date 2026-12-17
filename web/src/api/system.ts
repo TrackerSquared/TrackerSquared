@@ -1,6 +1,11 @@
 import apiClient from "./client.ts";
-import type { ChangelogEntry, SystemVersion } from "../types/system.ts";
+import type { ChangelogEntry, SystemInfo, SystemVersion } from "../types/system.ts";
 import { parseChangelog } from "../utils/changelog.ts";
+
+export async function getInfo(): Promise<SystemInfo> {
+    const { data } = await apiClient.get<SystemInfo>("/system/info");
+    return data;
+}
 
 export async function getVersion(): Promise<SystemVersion> {
     const { data } = await apiClient.get<SystemVersion>("/system/version");

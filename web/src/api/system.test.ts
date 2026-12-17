@@ -1,7 +1,7 @@
 import { describe, it, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import apiClient from "./client.ts";
-import { checkVersion, getChangelog, getVersion } from "./system.ts";
+import { checkVersion, getChangelog, getInfo, getVersion } from "./system.ts";
 
 describe("system API client", () => {
     const originalGet = apiClient.get;
@@ -20,6 +20,16 @@ describe("system API client", () => {
         };
 
         assert.deepEqual(await getVersion(), { version: "v1.2.3", commit: "abc1234", latest_version: "v1.3.0", update_available: true });
+    });
+
+    it("fetches server settings from /system/info", async () => {
+        // @ts-expect-error mocking for test
+        apiClient.get = async (url: string) => {
+            assert.equal(url, "/system/info");
+            return { data: { host_rate_limit_ms: 5000, minimum_sync_frequency_seconds: 3600 } };
+        };
+
+        assert.deepEqual(await getInfo(), { host_rate_limit_ms: 5000, minimum_sync_frequency_seconds: 3600 });
     });
 
     // Caching belongs to useQuery, so every call asks the server.

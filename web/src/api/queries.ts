@@ -17,7 +17,7 @@ import { fetchAllDataPoints, fetchSourceDataPointCounts } from "./analytics";
 import { getGeneralSettingDefaults, getGeneralSettings, getWebhooks } from "./settings";
 import { getJobs } from "./jobs";
 import { getUserscripts } from "./userscripts";
-import { getChangelog, getVersion } from "./system";
+import { getChangelog, getInfo, getVersion } from "./system";
 import { getAuthStatus, getMe } from "./auth";
 import { listApiKeys, listKeyScopes } from "./apiKeys";
 import { getJoinable, getPathwaysStatus, getPathwayTracker, getPathwayTrackers, getRoutesTo } from "./pathways";
@@ -173,6 +173,8 @@ export const queries = {
     system: {
         version: () => queryOptions({ queryKey: queryKeys.system.version(), queryFn: () => getVersion() }),
         changelog: () => queryOptions({ queryKey: queryKeys.system.changelog(), queryFn: () => getChangelog() }),
+        // Fixed when the server starts.
+        info: () => queryOptions({ queryKey: queryKeys.system.info(), queryFn: () => getInfo(), staleTime: Infinity }),
     },
 
     auth: {

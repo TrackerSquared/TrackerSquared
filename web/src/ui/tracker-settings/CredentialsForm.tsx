@@ -8,6 +8,7 @@ import { Button } from "../../components/ui/Button";
 import { SecretInput } from "./SecretInput";
 import { Alert } from "../../components/ui/Alert";
 import { successMessage, summariseWarnings } from "./credentialWarnings";
+import { StepWaitButton } from "../../components/common/StepWaitButton";
 
 // Lets a parent (the edit drawer's footer) test and save the form.
 export interface CredentialsFormHandle {
@@ -27,6 +28,9 @@ interface CredentialsFormProps {
     onSavedSecretChange?: (hasSavedSecret: boolean) => void;
     // The drawer puts Test and Save in its own footer instead.
     hideActions?: boolean;
+    // Called with when a test or save started (Date.now()), and null when it
+    // ends, so a parent showing its own buttons can show the wait too.
+    onRunningSinceChange?: (since: number | null) => void;
     // Beside the API key's label and under its input, e.g. where the wizard
     // says the key came from Prowlarr.
     apiKeyTag?: ReactNode;
@@ -57,7 +61,7 @@ function ConfiguredBadge({ masked }: { masked?: string }) {
 }
 
 // Test and save a tracker's credentials. Used by the add wizard and the edit drawer.
-export function CredentialsForm({ tracker, onSaved, onSavedSecretChange, hideActions = false, apiKeyTag, apiKeyHelp, ref }: CredentialsFormProps) {
+export function CredentialsForm({ tracker, onSaved, onSavedSecretChange, hideActions = false, onRunningSinceChange, apiKeyTag, apiKeyHelp, ref }: CredentialsFormProps) {
     // Only masked values come back; null when nothing has been saved yet.
     const credentialsQuery = useQuery(queries.tracker.credentials(tracker.slug));
     const existing = credentialsQuery.data ?? null;
@@ -66,6 +70,12 @@ export function CredentialsForm({ tracker, onSaved, onSavedSecretChange, hideAct
     const [isTesting, setIsTesting] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [feedback, setFeedback] = useState<Feedback | null>(null);
+    // When the running test or save started, for the wait button. Set here
+    // rather than by the buttons, since the edit drawer calls test and save itself.
+    const [runningSince, setRunningSince] = useState<number | null>(null);
+    useEffect(() => {
+        onRunningSinceChange?.(runningSince);
+    }, [runningSince, onRunningSinceChange]);
     // Mapped fields the last test couldn't read. Kept until the form changes.
     const [warnings, setWarnings] = useState<ResponseWarning[]>([]);
     const warningSummary = summariseWarnings(warnings);
@@ -107,7 +117,9 @@ export function CredentialsForm({ tracker, onSaved, onSavedSecretChange, hideAct
 
     const test = async (): Promise<CredentialTestResult> => {
         setWarnings([]);
+        setRunningSince(Date.now());
         const result = await testCredentials(tracker.slug, buildPayload());
+        setRunningSince(null);
         if (result.ok) setWarnings(result.warnings);
         return result;
     };
@@ -128,7 +140,9 @@ export function CredentialsForm({ tracker, onSaved, onSavedSecretChange, hideAct
         if (Object.keys(payload).length === 0) return true;
 
         setIsSaving(true);
+        setRunningSince(Date.now());
         const result = await updateCredentials(tracker.slug, payload);
+        setRunningSince(null);
         setIsSaving(false);
         showResult(result, "Credentials tested and saved.");
         if (!result.ok) return false;
@@ -212,6 +226,7 @@ export function CredentialsForm({ tracker, onSaved, onSavedSecretChange, hideAct
 
             {!hideActions && (
                 <div className="flex items-center justify-end gap-2 pt-1">
+                    <StepWaitButton steps={tracker.definition?.steps?.length ?? 0} runningSince={runningSince} />
                     <Button
                         onClick={handleTest}
                         disabled={isTesting || isSaving || (!hasSavedSecret && !Object.keys(buildPayload()).some((k) => k !== "username"))}

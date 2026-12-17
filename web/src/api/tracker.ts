@@ -231,7 +231,9 @@ function credentialFailure(error: unknown): CredentialTestResult {
 // still carry warnings for mapped fields the tracker didn't provide.
 export async function testCredentials(slug: string, credentials: UpdateCredentialsInput = {}): Promise<CredentialTestResult> {
     try {
-        const { data } = await api.post<{ warnings?: ResponseWarning[] | null }>(`/trackers/${slug}/credentials/test`, credentials)
+        // No client timeout: a definition with several steps waits between
+        // requests on the server, which bounds each request itself.
+        const { data } = await api.post<{ warnings?: ResponseWarning[] | null }>(`/trackers/${slug}/credentials/test`, credentials, { timeout: 0 })
         const warnings = Array.isArray(data?.warnings) ? data.warnings : []
         return { ok: true, warnings }
     } catch (error) {
@@ -255,7 +257,8 @@ export async function getCredentials(slug: string): Promise<Credentials | null> 
 // testCredentials does and returns the same result shape.
 export async function updateCredentials(slug: string, credentialsRequest: UpdateCredentialsInput): Promise<CredentialTestResult> {
     try {
-        await api.patch(`/trackers/${slug}/credentials`, credentialsRequest)
+        // No client timeout, as for testCredentials.
+        await api.patch(`/trackers/${slug}/credentials`, credentialsRequest, { timeout: 0 })
         credentialsChanged(slug);
         // Saving doesn't report field warnings; Test does.
         return { ok: true, warnings: [] }
