@@ -325,7 +325,7 @@ export function DefinitionsSettingsPanel() {
         setActiveTab("general");
         const newParams = new URLSearchParams(searchParams);
         newParams.delete("def");
-        setSearchParams(newParams);
+        setSearchParams(newParams, { preventScrollReset: true });
     };
 
     const handleIconFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {

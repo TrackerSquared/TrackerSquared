@@ -42,7 +42,7 @@ export function RouteSearch() {
             // `from` picked a route to the old destination.
             next.delete("from");
             return next;
-        });
+        }, { preventScrollReset: true });
 
     const activeFilters = describeRouteFilters(filters);
     const isBadFilter = errorStatus === 400;

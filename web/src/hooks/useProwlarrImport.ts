@@ -69,7 +69,7 @@ export function useProwlarrImport({ definitions, trackers, setDetails }: UseProw
                 prev.delete("prowlarr")
                 return prev
             },
-            { replace: true },
+            { replace: true, preventScrollReset: true },
         )
     }, [paramDone, searchParams, setSearchParams])
 

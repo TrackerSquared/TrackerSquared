@@ -114,7 +114,7 @@ export function JoinableList() {
                 else next.delete(key);
                 return next;
             },
-            { replace: true }
+            { replace: true, preventScrollReset: true }
         );
 
     const types = useMemo(() => collectTypes(trackers), [trackers]);

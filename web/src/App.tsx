@@ -1,5 +1,5 @@
 import { Suspense } from "react"
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom"
+import { createBrowserRouter, RouterProvider, ScrollRestoration, Routes, Route, Navigate, useLocation } from "react-router-dom"
 import { MotionConfig, motion } from "motion/react"
 import { Navbar } from "./components/layout/Navbar"
 import { NavigationPrefetcher } from "./components/layout/NavigationPrefetcher"
@@ -40,6 +40,25 @@ function AnimatedRoutes() {
   )
 }
 
+// A new page opens at the top; Back and Forward return to where that page was
+// left, once it has rendered. A change to only the query string (tabs,
+// filters, ?edit=) must pass preventScrollReset, or it jumps to the top too.
+// The pages are matched by AnimatedRoutes' own <Routes> under one catch-all
+// route, so the router is only here for its scroll handling.
+function AppShell() {
+  return (
+    <>
+      <ScrollRestoration />
+      <NavigationTracker />
+      <NavigationPrefetcher />
+      <Navbar />
+      <AnimatedRoutes />
+    </>
+  )
+}
+
+const router = createBrowserRouter([{ path: "*", element: <AppShell /> }])
+
 // The sign-in gate sits inside the theme and motion settings, so the sign-in
 // screen looks like the app, and outside everything that talks to the server
 // (notifications, the router's pages and prefetching), so none of it runs
@@ -54,12 +73,7 @@ function App() {
             <AuthGate>
               <LiveEvents />
               <NotificationProvider>
-                <BrowserRouter>
-                  <NavigationTracker />
-                  <NavigationPrefetcher />
-                  <Navbar />
-                  <AnimatedRoutes />
-                </BrowserRouter>
+                <RouterProvider router={router} />
               </NotificationProvider>
             </AuthGate>
           </MotionConfig>

@@ -49,7 +49,7 @@ export function useUpdateSearch() {
             mutate(params);
             const search = params.toString() ? `?${params}` : "";
             if (search === current) return;
-            navigate({ search, hash: window.location.hash }, { replace: history === "replace" });
+            navigate({ search, hash: window.location.hash }, { replace: history === "replace", preventScrollReset: true });
         },
         [navigate]
     );

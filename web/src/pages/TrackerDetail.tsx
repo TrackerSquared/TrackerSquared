@@ -367,7 +367,7 @@ function TrackerDetailView({ slug }: { slug: string }) {
                 const next = new URLSearchParams(prev)
                 next.delete("edit")
                 return next
-            }, { replace: true })
+            }, { replace: true, preventScrollReset: true })
         }
     }
     const userscript = useUserscriptInstall()

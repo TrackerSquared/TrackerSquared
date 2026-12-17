@@ -40,14 +40,14 @@ export function usePathwayFilters() {
         if (urlHasFilters) return;
         const saved = loadSavedFilters();
         if (!saved) return;
-        setSearchParams((prev) => applyRouteFiltersToParams(prev, saved), { replace: true });
+        setSearchParams((prev) => applyRouteFiltersToParams(prev, saved), { replace: true, preventScrollReset: true });
     }, [urlHasFilters, setSearchParams]);
 
     const setFilters = useCallback(
         (update: RouteFilters | ((prev: RouteFilters) => RouteFilters)) => {
             const next = typeof update === "function" ? update(filters) : update;
             saveFilters(next);
-            setSearchParams((prev) => applyRouteFiltersToParams(prev, next), { replace: true });
+            setSearchParams((prev) => applyRouteFiltersToParams(prev, next), { replace: true, preventScrollReset: true });
         },
         [filters, setSearchParams]
     );

@@ -26,7 +26,7 @@ export function TrackerDirectory() {
 
     const filters = useMemo(() => directoryFiltersFromParams(searchParams), [searchParams]);
     const setFilters = (patch: Partial<DirectoryFilters>) =>
-        setSearchParams((prev) => applyDirectoryFiltersToParams(prev, { ...directoryFiltersFromParams(prev), ...patch }), { replace: true });
+        setSearchParams((prev) => applyDirectoryFiltersToParams(prev, { ...directoryFiltersFromParams(prev), ...patch }), { replace: true, preventScrollReset: true });
 
     const types = useMemo(() => collectTypes(trackers), [trackers]);
     const countries = useMemo(() => collectCountries(trackers), [trackers]);
@@ -107,7 +107,7 @@ export function TrackerDirectory() {
                 {isFiltered && (
                     <button
                         type="button"
-                        onClick={() => setSearchParams((prev) => applyDirectoryFiltersToParams(prev, DEFAULT_DIRECTORY_FILTERS), { replace: true })}
+                        onClick={() => setSearchParams((prev) => applyDirectoryFiltersToParams(prev, DEFAULT_DIRECTORY_FILTERS), { replace: true, preventScrollReset: true })}
                         className="text-xs font-semibold text-fg-muted hover:text-fg cursor-pointer px-2"
                     >
                         Clear filters
