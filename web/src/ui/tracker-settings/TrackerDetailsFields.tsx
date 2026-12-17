@@ -170,7 +170,8 @@ export function TrackerDetailsFields({
                     </div>
                     <input
                         id="tracker-join-date"
-                        type="date"
+                        type="datetime-local"
+                        step="1"
                         value={value.joinDate}
                         onChange={(e) => set({ joinDate: e.target.value })}
                         disabled={disabled || (canAutoJoinDate && value.autoJoinDate)}

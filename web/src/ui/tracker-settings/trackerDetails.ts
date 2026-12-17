@@ -1,5 +1,6 @@
 import type { CreateTrackerInput, Definition, Tracker, UpdateTrackerInput } from "../../types/tracker";
 import { apiReadsJoinDate } from "../../utils/definitions.ts";
+import { instantToZonedWallTime, localTimeZone, zonedWallTimeToInstant } from "../../utils/timezone.ts";
 
 // The editable identity of a tracker, as held by the details form.
 export interface TrackerDetailsValue {
@@ -7,7 +8,9 @@ export interface TrackerDetailsValue {
     definitionSlug: string;
     name: string;
     url: string;
-    joinDate: string; // yyyy-mm-dd, or "" for none
+    // Wall-clock time in the browser's zone, as a datetime-local input holds
+    // it ("YYYY-MM-DDTHH:mm" with optional ":ss"), or "" for none.
+    joinDate: string;
     // Leave the join date blank for the server to fill in from the first API
     // sync. Only offered when the definition's API reads it.
     autoJoinDate: boolean;
@@ -15,7 +18,7 @@ export interface TrackerDetailsValue {
 }
 
 export function detailsFromTracker(tracker: Tracker): TrackerDetailsValue {
-    const joinDate = tracker.join_date ? new Date(tracker.join_date).toISOString().split("T")[0] : "";
+    const joinDate = tracker.join_date ? instantToZonedWallTime(new Date(tracker.join_date), localTimeZone()) : "";
     return {
         definitionSlug: tracker.slug,
         name: tracker.name,
@@ -41,11 +44,14 @@ export function detailsForDefinition(def: Definition | undefined): TrackerDetail
 export function validateDetails(value: TrackerDetailsValue): string | null {
     if (!value.definitionSlug) return "Choose a tracker.";
     if (!value.name.trim() || !value.url.trim()) return "Tracker name and URL are required.";
+    if (!value.autoJoinDate && value.joinDate && !zonedWallTimeToInstant(value.joinDate, localTimeZone())) {
+        return "That join date doesn't exist in your time zone.";
+    }
     return null;
 }
 
 function joinDateOf(value: TrackerDetailsValue): Date | null {
-    return value.autoJoinDate || !value.joinDate ? null : new Date(value.joinDate);
+    return value.autoJoinDate || !value.joinDate ? null : zonedWallTimeToInstant(value.joinDate, localTimeZone());
 }
 
 export function toCreateInput(value: TrackerDetailsValue, isActive: boolean): CreateTrackerInput {
@@ -60,9 +66,8 @@ export function toCreateInput(value: TrackerDetailsValue, isActive: boolean): Cr
 
 // is_active is left out unless asked for: the wizard keeps the tracker
 // inactive until Finish, whatever the toggle says.
-// The form only holds the join date as a day, so resending an untouched one
-// would reset its time to midnight. Given the details the form was loaded
-// from, the join date is only sent when the user changed it.
+// Given the details the form was loaded from, the join date is only sent when
+// the user changed it, so an untouched one is never rewritten.
 export function toUpdateInput(value: TrackerDetailsValue, includeActive: boolean, loaded?: TrackerDetailsValue): UpdateTrackerInput {
     const joinDate = loaded && loaded.joinDate === value.joinDate ? null : joinDateOf(value);
     return {

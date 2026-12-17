@@ -10,6 +10,7 @@ import {
     type TrackerDetailsValue,
 } from "./trackerDetails.ts";
 import type { Definition, Tracker } from "../../types/tracker.ts";
+import { localTimeZone, zonedWallTimeToInstant } from "../../utils/timezone.ts";
 
 const details: TrackerDetailsValue = {
     definitionSlug: "hd-torrents",
@@ -91,22 +92,51 @@ describe("tracker details", () => {
         assert.equal(input.is_active, true);
     });
 
-    it("keeps an untouched join date's time by not sending it on update", () => {
+    it("loads the join date as the local wall-clock time, seconds included", () => {
+        const joined = new Date("2026-05-01T16:50:54Z");
+        const tracker = { name: "RED", url: "https://redacted.sh", slug: "redacted", join_date: joined, is_active: true, last_sync: new Date() } as Tracker;
+        const wall = detailsFromTracker(tracker).joinDate;
+        assert.match(wall, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:54$/);
+        assert.equal(zonedWallTimeToInstant(wall, localTimeZone())?.toISOString(), joined.toISOString());
+    });
+
+    it("sends back the same instant it loaded when the join date is saved unchanged", () => {
+        const joined = new Date("2026-05-01T16:50:54Z");
+        const tracker = { name: "RED", url: "https://redacted.sh", slug: "redacted", join_date: joined, is_active: true, last_sync: new Date() } as Tracker;
+        const input = toUpdateInput(detailsFromTracker(tracker), true);
+        assert.equal(input.join_date, joined.toISOString());
+    });
+
+    it("keeps an untouched join date by not sending it on update", () => {
         const tracker = { name: "RED", url: "https://redacted.sh", slug: "redacted", join_date: new Date("2026-05-01T16:50:54Z"), is_active: true, last_sync: new Date() } as Tracker;
         const loaded = detailsFromTracker(tracker);
         const input = toUpdateInput({ ...loaded, name: "Redacted" }, true, loaded);
         assert.equal(input.join_date, undefined);
     });
 
-    it("sends a join date the user changed on update", () => {
+    it("sends a join date the user changed, read in their time zone", () => {
         const tracker = { name: "RED", url: "https://redacted.sh", slug: "redacted", join_date: new Date("2026-05-01T16:50:54Z"), is_active: true, last_sync: new Date() } as Tracker;
         const loaded = detailsFromTracker(tracker);
-        const input = toUpdateInput({ ...loaded, joinDate: "2026-05-02" }, true, loaded);
-        assert.equal(input.join_date, "2026-05-02T00:00:00.000Z");
+        const input = toUpdateInput({ ...loaded, joinDate: "2026-05-02T10:20:30" }, true, loaded);
+        assert.equal(input.join_date, zonedWallTimeToInstant("2026-05-02T10:20:30", localTimeZone())?.toISOString());
     });
 
     it("sends the join date on update when there is nothing to compare against", () => {
-        const input = toUpdateInput({ ...details, autoJoinDate: false, joinDate: "2026-05-01" }, false);
-        assert.equal(input.join_date, "2026-05-01T00:00:00.000Z");
+        const input = toUpdateInput({ ...details, autoJoinDate: false, joinDate: "2026-05-01T16:50" }, false);
+        assert.equal(input.join_date, zonedWallTimeToInstant("2026-05-01T16:50", localTimeZone())?.toISOString());
+    });
+
+    it("creates the tracker with the join date read in the user's time zone", () => {
+        const input = toCreateInput({ ...details, autoJoinDate: false, joinDate: "2026-05-01T16:50:54" }, false);
+        assert.equal(input.join_date?.toISOString(), zonedWallTimeToInstant("2026-05-01T16:50:54", localTimeZone())?.toISOString());
+    });
+
+    it("rejects a join date that isn't a valid time", () => {
+        assert.equal(validateDetails({ ...details, autoJoinDate: false, joinDate: "2026-05-01" }), "That join date doesn't exist in your time zone.");
+        assert.equal(validateDetails({ ...details, autoJoinDate: false, joinDate: "2026-05-01T16:50:54" }), null);
+    });
+
+    it("ignores the typed join date while it's filled in automatically", () => {
+        assert.equal(validateDetails({ ...details, autoJoinDate: true, joinDate: "nonsense" }), null);
     });
 });

@@ -5,6 +5,7 @@ import type { Definition, Source, Tracker, TrackerJoin } from "../../types/track
 import { useJoinSourceName } from "../../hooks/useJoinSourceName";
 import { joinSummary } from "../../utils/join";
 import { formatCooldown } from "../../utils/binaryUnits";
+import { formatDate } from "../../utils/format";
 import { TrackerAvatar } from "../../components/ui/TrackerAvatar";
 import type { TrackerDetailsValue } from "../tracker-settings/trackerDetails";
 import type { AddTrackerStep } from "./steps";
@@ -61,7 +62,7 @@ export function SummaryStep({ tracker, details, join, definition, sources, hasCr
                             <span>{definition?.name ?? details.definitionSlug}</span>
                             <span aria-hidden>·</span>
                             <span>
-                                Joined {details.autoJoinDate ? "— filled in on first sync" : details.joinDate || "— not set"}
+                                Joined {details.autoJoinDate ? "— filled in on first sync" : (details.joinDate ? formatDate(details.joinDate, true) : "— not set")}
                             </span>
                             <span aria-hidden>·</span>
                             <span title={join.note ?? undefined}>{joinedHow ?? "How you joined — not set"}</span>
