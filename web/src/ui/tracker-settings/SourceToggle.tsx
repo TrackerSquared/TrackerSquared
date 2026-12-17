@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useImperativeHandle, useState, type Ref } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { queries } from "../../api/queries";
 import {
     describeSyncError,
     disableSource,
@@ -9,6 +11,7 @@ import {
 } from "../../api/sources";
 import { getApiErrorMessage } from "../../api/client";
 import { DurationInput } from "../../components/common/DurationInput";
+import { formatLength } from "../../utils/duration";
 import { SourceStatusBadge } from "../../components/tracker/SourceStatusBadge";
 import type { DataSource, Source } from "../../types/tracker";
 import { SOURCE_LABELS } from "../../utils/sources";
@@ -16,7 +19,8 @@ import { Button } from "../../components/ui/Button";
 import { IntegrationLogo } from "../../components/ui/IntegrationLogo";
 import { Alert } from "../../components/ui/Alert";
 
-// New sources start syncing hourly; the frequency can be changed straight after.
+// New sources start syncing hourly, or at the server's minimum if that's
+// longer; the frequency can be changed straight after.
 const DEFAULT_FREQUENCY_SECONDS = 3600;
 
 const SOURCE_DESCRIPTIONS: Record<DataSource, string> = {
@@ -47,6 +51,14 @@ function SourceIcon({ name, enabled }: { name: DataSource; enabled: boolean }) {
     );
 }
 
+// Lets the page around the toggle save a frequency edit with its own Save
+// (the edit drawer) or when moving on (the add wizard). Enabling, disabling and
+// Sync now still happen straight away.
+export interface SourceToggleHandle {
+    // Resolves true when saved or there was nothing to save; shows its own error otherwise.
+    save: () => Promise<boolean>;
+}
+
 interface SourceToggleProps {
     trackerSlug: string;
     name: DataSource;
@@ -57,9 +69,11 @@ interface SourceToggleProps {
     // along with the status details that only matter once it's running.
     canSyncNow?: boolean;
     description?: string;
+    ref?: Ref<SourceToggleHandle>;
 }
 
-// One source: enable switch, then its frequency when enabled.
+// One source: enable switch, then its frequency when enabled. The frequency is
+// saved through the handle, by the page's own Save or Next.
 export function SourceToggle({
     trackerSlug,
     name,
@@ -67,6 +81,7 @@ export function SourceToggle({
     onChanged,
     canSyncNow = true,
     description,
+    ref,
 }: SourceToggleProps) {
     const [busy, setBusy] = useState<"toggle" | "frequency" | "sync" | null>(null);
     const [message, setMessage] = useState<{ kind: "success" | "error"; text: string } | null>(null);
@@ -79,6 +94,14 @@ export function SourceToggle({
     const isPolled = SERVER_SYNCED_SOURCES.includes(name);
     const draftFrequency = enabled && draft?.base === source.frequency ? draft.value : undefined;
     const frequencyChanged = draftFrequency != null && draftFrequency !== source?.frequency;
+
+    // The server never syncs a polled source more often than this, whatever
+    // its frequency says. Unknown until the system info loads.
+    const { data: info } = useQuery({ ...queries.system.info(), enabled: isPolled });
+    const minimumSeconds = isPolled ? info?.minimum_sync_frequency_seconds : undefined;
+    const draftTooShort = minimumSeconds !== undefined && draftFrequency != null && draftFrequency < minimumSeconds;
+    // Saved before the minimum was known, or before it was raised.
+    const savedTooShort = minimumSeconds !== undefined && source !== null && source.frequency < minimumSeconds;
 
     const run = async (kind: "toggle" | "frequency" | "sync", action: () => Promise<void>, success?: string) => {
         setBusy(kind);
@@ -97,13 +120,36 @@ export function SourceToggle({
 
     const handleToggle = () =>
         run("toggle", () =>
-            enabled ? disableSource(trackerSlug, name) : enableSource(trackerSlug, name, DEFAULT_FREQUENCY_SECONDS)
+            enabled
+                ? disableSource(trackerSlug, name)
+                : enableSource(trackerSlug, name, Math.max(DEFAULT_FREQUENCY_SECONDS, minimumSeconds ?? 0))
         );
 
-    const handleSaveFrequency = () => {
-        if (draftFrequency == null) return;
-        return run("frequency", () => updateSourceFrequency(trackerSlug, name, draftFrequency), "Frequency saved.");
+    const save = async (): Promise<boolean> => {
+        // Nothing typed since the last save or reload.
+        if (draftFrequency === undefined) return true;
+        if (draftFrequency === null) {
+            setMessage({ kind: "error", text: `Enter how often ${SOURCE_LABELS[name]} should sync.` });
+            return false;
+        }
+        // The reason is already shown beside the input.
+        if (draftTooShort) return false;
+        if (!frequencyChanged) return true;
+        setBusy("frequency");
+        setMessage(null);
+        try {
+            await updateSourceFrequency(trackerSlug, name, draftFrequency);
+            return true;
+        } catch (err) {
+            setMessage({ kind: "error", text: getApiErrorMessage(err, "Couldn't save the frequency.") });
+            return false;
+        } finally {
+            setBusy(null);
+            await onChanged();
+        }
     };
+
+    useImperativeHandle(ref, () => ({ save }));
 
     return (
         <div
@@ -145,7 +191,7 @@ export function SourceToggle({
                             <label htmlFor={`freq-${name}`} className="text-3xs font-bold uppercase tracking-wider text-fg-muted block">
                                 {isPolled ? "Sync every" : "Cooldown between scrapes"}
                             </label>
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                                 <DurationInput
                                     // Remount with the saved value after a reload from the server.
                                     key={source.frequency}
@@ -154,18 +200,32 @@ export function SourceToggle({
                                     onChange={(value) => setDraft({ base: source.frequency, value })}
                                     disabled={busy !== null}
                                 />
-                                {frequencyChanged && (
-                                    <Button onClick={handleSaveFrequency} disabled={busy !== null}>
-                                        {busy === "frequency" ? "Saving..." : "Save"}
-                                    </Button>
+                                {draftTooShort && (
+                                    <span
+                                        className="text-2xs font-semibold text-danger-fg"
+                                        role="alert"
+                                        title={`This server won't sync more often than every ${formatLength(minimumSeconds)}.`}
+                                    >
+                                        Minimum is {formatLength(minimumSeconds)}
+                                    </span>
+                                )}
+                                {!draftTooShort && savedTooShort && !frequencyChanged && (
+                                    <span
+                                        className="text-2xs font-semibold text-warning-fg"
+                                        title={`Saved as ${formatLength(source.frequency)}, but this server syncs at most every ${formatLength(minimumSeconds)}.`}
+                                    >
+                                        Syncs every {formatLength(minimumSeconds)}, the server minimum
+                                    </span>
                                 )}
                             </div>
                             {isPolled && (
                                 <p className="text-3xs text-fg-subtle max-w-xs">
                                     Each sync waits a little longer than this, so requests aren't perfectly regular.
                                     It never syncs more often.
+                                    {minimumSeconds !== undefined && <> This server syncs at most every {formatLength(minimumSeconds)}.</>}
                                 </p>
                             )}
+
                             {name === "userscript" && (
                                 <p className="text-3xs text-fg-subtle max-w-xs">
                                     The minimum time between data points. The userscript doesn't read this yet; it

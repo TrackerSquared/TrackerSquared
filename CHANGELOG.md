@@ -7,6 +7,11 @@
 - Add endpoint to preview definition, a fetch endpoint to run the definitions steps and return the response, and a process which shows how the server would process it
 - Add system info endpoint to get spacing between requests and min sync frequency
 - Show how long a credentials test or save should take for trackers that need several requests
+- Show the server's minimum sync frequency on API and qui sources, and stop a shorter one being saved
+
+### Changed
+
+- A source's sync frequency is saved by the edit drawer Save button or by moving on from the sources step when adding a tracker
 
 ### Fixed
 

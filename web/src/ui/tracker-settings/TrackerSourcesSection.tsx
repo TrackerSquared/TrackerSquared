@@ -1,3 +1,4 @@
+import { useImperativeHandle, useRef, type Ref } from "react";
 import { useTrackerSources } from "../../hooks/useTrackerSources";
 import { getApiErrorMessage } from "../../api/client";
 import type { DataSource, Tracker } from "../../types/tracker";
@@ -5,16 +6,34 @@ import { DATA_SOURCES } from "../../utils/sources";
 import { supportsApiSync } from "../../utils/definitions";
 import { useUserscripts } from "../../hooks/useUserscripts";
 import { useIntegrations } from "../../hooks/useIntegrations";
-import { SourceToggle } from "./SourceToggle";
+import { SourceToggle, type SourceToggleHandle } from "./SourceToggle";
 import { Alert } from "../../components/ui/Alert";
+
+// Lets the edit drawer's footer save frequency edits.
+export interface TrackerSourcesSectionHandle {
+    // Resolves true when every source saved (or had nothing to save), stopping
+    // at the first that fails; each shows its own error.
+    save: () => Promise<boolean>;
+}
 
 interface TrackerSourcesSectionProps {
     tracker: Tracker;
     onSaved: () => void;
+    ref?: Ref<TrackerSourcesSectionHandle>;
 }
 
 // Enable and frequency controls for each source, for the edit drawer.
-export function TrackerSourcesSection({ tracker, onSaved }: TrackerSourcesSectionProps) {
+export function TrackerSourcesSection({ tracker, onSaved, ref }: TrackerSourcesSectionProps) {
+    const toggles = useRef<Partial<Record<DataSource, SourceToggleHandle | null>>>({});
+    useImperativeHandle(ref, () => ({
+        save: async () => {
+            for (const toggle of Object.values(toggles.current)) {
+                if (toggle && !(await toggle.save())) return false;
+            }
+            return true;
+        },
+    }));
+
     const sourcesQuery = useTrackerSources(tracker.slug);
     const sources = sourcesQuery.data;
     const loadError = sourcesQuery.error ? getApiErrorMessage(sourcesQuery.error, "Failed to load sources.") : null;
@@ -55,6 +74,9 @@ export function TrackerSourcesSection({ tracker, onSaved }: TrackerSourcesSectio
                 return (
                     <SourceToggle
                         key={name}
+                        ref={(handle) => {
+                            toggles.current[name] = handle;
+                        }}
                         trackerSlug={tracker.slug}
                         name={name}
                         source={source}

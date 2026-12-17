@@ -16,7 +16,7 @@ import { TrackerDetailsFields } from "../ui/tracker-settings/TrackerDetailsField
 import { TrackerJoinFields } from "../ui/tracker-settings/TrackerJoinFields"
 import { EMPTY_JOIN, joinToInput, validateJoin, type JoinFormValue } from "../ui/tracker-settings/trackerJoin"
 import { CredentialsForm } from "../ui/tracker-settings/CredentialsForm"
-import { SourceToggle } from "../ui/tracker-settings/SourceToggle"
+import { SourceToggle, type SourceToggleHandle } from "../ui/tracker-settings/SourceToggle"
 import { SourceSwitch } from "../ui/tracker-settings/SourceSwitch"
 import {
     detailsForDefinition,
@@ -121,6 +121,8 @@ export function AddTracker() {
     // Refs rather than state so the unmount cleanup sees the latest values.
     const createdSlugRef = useRef<string | null>(null)
     const finishedRef = useRef(false)
+    // The sources step's toggles, whose frequency edits save on leaving the step.
+    const sourceToggles = useRef<Partial<Record<DataSource, SourceToggleHandle | null>>>({})
 
     // Start from the first definition once they've loaded.
     // Each tracker type can only be added once, so ones you already have are left
@@ -199,6 +201,26 @@ export function AddTracker() {
         window.scrollTo({ top: 0 })
     }
 
+    // Leaving the sources step, by Next, Back or the step list, saves any
+    // frequency edits first, and stays put if one fails. Each toggle shows its own error.
+    const saveSources = async (): Promise<boolean> => {
+        if (step !== "sources") return true
+        for (const toggle of Object.values(sourceToggles.current)) {
+            if (toggle && !(await toggle.save())) return false
+        }
+        return true
+    }
+
+    const leaveTo = async (next: AddTrackerStep) => {
+        if (next === step) return
+        setBusy(true)
+        try {
+            if (await saveSources()) goTo(next)
+        } finally {
+            setBusy(false)
+        }
+    }
+
     // Details: create the tracker the first time, update it on later passes.
     const saveDetails = async (): Promise<boolean> => {
         const invalid = validateDetails(details) ?? validateJoin(join, details.definitionSlug)
@@ -243,6 +265,7 @@ export function AddTracker() {
         setBusy(true)
         try {
             if (step === "details" && !(await saveDetails())) return
+            if (!(await saveSources())) return
             goTo(steps[stepIndex + 1].id)
         } catch (err) {
             setError(getApiErrorMessage(err, "Couldn't save the tracker."))
@@ -298,7 +321,7 @@ export function AddTracker() {
         <PageShell>
             <div className="space-y-4">
                 <PageHeader title="Add Tracker" subtitle="Leaving this page before finishing discards the tracker." />
-                <StepIndicator steps={steps} current={step} onSelect={goTo} />
+                <StepIndicator steps={steps} current={step} onSelect={leaveTo} />
             </div>
 
             <Card className="p-5 space-y-4">
@@ -473,6 +496,9 @@ export function AddTracker() {
                                 .map((name) => (
                                     <SourceToggle
                                         key={name}
+                                        ref={(handle) => {
+                                            sourceToggles.current[name] = handle
+                                        }}
                                         trackerSlug={tracker.slug}
                                         name={name}
                                         source={sourceOf(name)}
@@ -530,7 +556,7 @@ export function AddTracker() {
                 }
             >
                 {stepIndex > 0 && (
-                    <Button onClick={() => goTo(steps[stepIndex - 1].id)} disabled={busy}>
+                    <Button onClick={() => leaveTo(steps[stepIndex - 1].id)} disabled={busy}>
                         Back
                     </Button>
                 )}

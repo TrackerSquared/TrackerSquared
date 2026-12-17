@@ -9,7 +9,7 @@ import { TrackerDetailsSection, type TrackerDetailsSectionHandle } from "./track
 import { TrackerJoinSection, type TrackerJoinSectionHandle } from "./tracker-settings/TrackerJoinSection"
 import { successMessage } from "./tracker-settings/credentialWarnings"
 import { CredentialsForm, type CredentialsFormHandle } from "./tracker-settings/CredentialsForm"
-import { TrackerSourcesSection } from "./tracker-settings/TrackerSourcesSection"
+import { TrackerSourcesSection, type TrackerSourcesSectionHandle } from "./tracker-settings/TrackerSourcesSection"
 import type { TrackerEditTab } from "./tracker-settings/editTabs"
 import { PencilIcon, TrashIcon } from "../components/ui/icons"
 
@@ -54,6 +54,7 @@ export function TrackerEditDrawer({ tracker, initialTab, onClose, onSaved, onDel
     const detailsRef = useRef<TrackerDetailsSectionHandle>(null)
     const joinRef = useRef<TrackerJoinSectionHandle>(null)
     const credentialsRef = useRef<CredentialsFormHandle>(null)
+    const sourcesRef = useRef<TrackerSourcesSectionHandle>(null)
     const [busy, setBusy] = useState<"save" | "test" | null>(null)
     // The last save and test, each shown on its own button as a tick or cross.
     const [saveResult, setSaveResult] = useState<{ ok: boolean; message?: string } | null>(null)
@@ -91,9 +92,9 @@ export function TrackerEditDrawer({ tracker, initialTab, onClose, onSaved, onDel
         return () => clearTimeout(timer)
     }, [saveResult])
 
-    // Saves the details, how the tracker was joined, then the credentials if
-    // they were changed, stopping at the first that fails. Each section shows
-    // its own error.
+    // Saves the details, how the tracker was joined, source frequencies, then the
+    // credentials if they were changed, stopping at the first that fails. Each
+    // section shows its own error.
     const handleSave = async () => {
         if (busy) return
         setBusy("save")
@@ -102,6 +103,7 @@ export function TrackerEditDrawer({ tracker, initialTab, onClose, onSaved, onDel
             const parts = [
                 { name: "the details", save: detailsRef },
                 { name: "how you joined", save: joinRef },
+                { name: "the sources", save: sourcesRef },
                 { name: "the credentials", save: credentialsRef },
             ] as const
             let failed: string | null = null
@@ -173,7 +175,7 @@ export function TrackerEditDrawer({ tracker, initialTab, onClose, onSaved, onDel
                             />
                         </DrawerSection>
                         <DrawerSection id="edit-sources" title="Sources" description="Where this tracker's data comes from.">
-                            <TrackerSourcesSection key={current.slug} tracker={current} onSaved={() => onSaved?.()} />
+                            <TrackerSourcesSection key={current.slug} ref={sourcesRef} tracker={current} onSaved={() => onSaved?.()} />
                         </DrawerSection>
                     </div>
 
