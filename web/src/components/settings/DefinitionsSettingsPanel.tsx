@@ -879,6 +879,8 @@ export function DefinitionsSettingsPanel() {
 
                                 {activeTab === "scraping" && (
                                     <ScrapingPipelineSection
+                                        // A fresh section per definition, so a test of one isn't shown against another.
+                                        key={isCreatingNew ? "new" : (selectedDefSlug ?? "none")}
                                         steps={steps}
                                         setSteps={setSteps}
                                         activeStepIndex={activeStepIndex}

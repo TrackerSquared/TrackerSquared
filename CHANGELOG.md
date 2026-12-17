@@ -8,7 +8,7 @@
 - Add system info endpoint to get spacing between requests and min sync frequency
 - Show how long a credentials test or save should take for trackers that need several requests
 - Show the server's minimum sync frequency on API and qui sources, and stop a shorter one being saved
-- View API Response button in the definition editor, runs the steps up to the current one against a tracker and shows each raw response
+- Added testing of a definition steps in the definition editor, can see each steps response and how the fields are read, allows picking of json fields for usage in definition
 
 ### Changed
 

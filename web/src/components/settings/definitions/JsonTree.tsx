@@ -1,25 +1,36 @@
-import { useState } from "react";
-import { ChevronRightIcon } from "../../ui/icons";
+import { createContext, useContext, type ReactNode } from "react";
+import { XIcon } from "../../ui/icons";
+import { toGjsonPath } from "../../../lib/gjsonPath";
 
 // Where a value sits in the document: object keys and array indexes.
 export type JsonPath = (string | number)[];
 
-// Objects and arrays this deep or shallower start open.
-const OPEN_DEPTH = 2;
-// Longer arrays and objects show this many children until asked for the rest.
-const CHILD_LIMIT = 100;
+// Lets values be picked to fill a field. Without it the tree is read-only.
+export interface JsonTreeMapping {
+    // What already reads each gjson path, e.g. "response.id" → Export userId,
+    // each with a way to stop it reading that path.
+    readBy: Map<string, { label: string; unlink: () => void }[]>;
+    // The control a value opens to choose what it fills, given its gjson path.
+    renderPicker: (path: string, value: unknown) => ReactNode;
+}
+
+const MappingContext = createContext<JsonTreeMapping | null>(null);
 
 interface JsonTreeProps {
     value: unknown;
+    mapping?: JsonTreeMapping;
 }
 
-// A tracker's JSON response as a tree that opens and closes, as the server
+// A tracker's JSON response as an indented tree, all of it shown, as the server
 // received it. Keys are shown as they are, so dots and spaces stay visible.
-export function JsonTree({ value }: JsonTreeProps) {
+// With mapping, values already read are marked and each one can be picked.
+export function JsonTree({ value, mapping }: JsonTreeProps) {
     return (
-        <div className="font-mono text-xs leading-5">
-            <JsonNode name={null} value={value} path={[]} />
-        </div>
+        <MappingContext.Provider value={mapping ?? null}>
+            <div className="font-mono text-xs leading-5">
+                <JsonNode name={null} value={value} path={[]} />
+            </div>
+        </MappingContext.Provider>
     );
 }
 
@@ -31,17 +42,33 @@ interface JsonNodeProps {
 }
 
 function JsonNode({ name, value, path }: JsonNodeProps) {
+    const mapping = useContext(MappingContext);
     const isArray = Array.isArray(value);
     const isObject = value !== null && typeof value === "object";
-    const [open, setOpen] = useState(path.length < OPEN_DEPTH);
-    const [showAll, setShowAll] = useState(false);
 
     const label = name === null ? null : <KeyLabel name={name} />;
     if (!isObject) {
+        const gjsonPath = toGjsonPath(path);
+        const readAs = mapping?.readBy.get(gjsonPath) ?? [];
         return (
-            <div className="flex gap-1.5 pl-5 min-w-0">
+            <div className={`group/leaf flex flex-wrap items-center gap-x-1.5 px-1 min-w-0 rounded hover:bg-muted ${readAs.length > 0 ? "bg-accent-soft" : ""}`}>
                 {label}
                 <Leaf value={value} />
+                {readAs.map(({ label: readLabel, unlink }) => (
+                    <span key={readLabel} className="inline-flex items-center gap-0.5 font-sans text-3xs font-bold pl-1.5 pr-0.5 rounded bg-accent text-on-solid">
+                        {readLabel}
+                        <button
+                            type="button"
+                            onClick={unlink}
+                            aria-label={`Stop ${readLabel} reading this value`}
+                            title={`Stop ${readLabel} reading this value`}
+                            className="px-0.5 rounded hover:bg-on-solid/20 cursor-pointer"
+                        >
+                            <XIcon className="w-3 h-3" />
+                        </button>
+                    </span>
+                ))}
+                {mapping && path.length > 0 && mapping.renderPicker(gjsonPath, value)}
             </div>
         );
     }
@@ -49,37 +76,21 @@ function JsonNode({ name, value, path }: JsonNodeProps) {
     const entries: [string | number, unknown][] = isArray
         ? (value as unknown[]).map((v, i) => [i, v])
         : Object.entries(value as Record<string, unknown>);
-    const shown = showAll ? entries : entries.slice(0, CHILD_LIMIT);
-    const summary = isArray
-        ? `[${entries.length} ${entries.length === 1 ? "item" : "items"}]`
-        : `{${entries.length} ${entries.length === 1 ? "key" : "keys"}}`;
+    const empty = isArray ? "[]" : "{}";
 
     return (
         <div className="min-w-0">
-            <button
-                type="button"
-                onClick={() => setOpen((o) => !o)}
-                aria-expanded={open}
-                className="flex items-center gap-1.5 w-full text-left rounded hover:bg-muted cursor-pointer"
-            >
-                <ChevronRightIcon className={`w-3.5 h-3.5 shrink-0 text-fg-subtle transition-transform ${open ? "rotate-90" : ""}`} />
-                {label}
-                <span className="text-fg-subtle">{summary}</span>
-            </button>
-            {open && entries.length > 0 && (
-                <div className="ml-[7px] pl-2 border-l border-line">
-                    {shown.map(([key, child]) => (
+            {(label || entries.length === 0) && (
+                <div className="flex items-center gap-1.5">
+                    {label}
+                    {entries.length === 0 && <span className="text-fg-subtle">{empty}</span>}
+                </div>
+            )}
+            {entries.length > 0 && (
+                <div className={label ? "ml-1 pl-3 border-l border-line" : ""}>
+                    {entries.map(([key, child]) => (
                         <JsonNode key={key} name={key} value={child} path={[...path, key]} />
                     ))}
-                    {shown.length < entries.length && (
-                        <button
-                            type="button"
-                            onClick={() => setShowAll(true)}
-                            className="pl-5 text-accent-fg hover:text-accent-strong font-semibold cursor-pointer"
-                        >
-                            Show {entries.length - shown.length} more
-                        </button>
-                    )}
                 </div>
             )}
         </div>

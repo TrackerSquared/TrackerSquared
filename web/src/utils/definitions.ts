@@ -90,6 +90,11 @@ export interface CustomMetricFormItem {
     path: string;
 }
 
+// An id for a new row reading a custom metric in a step.
+export function newCustomMetricRowId(): string {
+    return `cm-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
 export function newCustomMetricDef(): CustomMetricDefFormItem {
     return { id: `cmd-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, key: "", name: "", type: "int", icon: "" };
 }

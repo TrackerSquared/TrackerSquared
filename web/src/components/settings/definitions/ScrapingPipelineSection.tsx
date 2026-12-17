@@ -9,12 +9,13 @@ import {
 import type { FieldExtractor } from "../../../types/tracker";
 import { CustomSelect } from "../../common/CustomSelect";
 import { Button, IconButton } from "../../ui/Button";
-import { ChevronRightIcon, CodeBracketIcon, PlusIcon, TrashIcon } from "../../ui/icons";
+import { ChevronRightIcon, PlusIcon, TrashIcon } from "../../ui/icons";
 import { inputClass } from "../../ui/formStyles";
 import { Switch } from "../../common/Switch";
 import {
     TRACKER_EVENT_KINDS,
     newCustomMetricDef,
+    newCustomMetricRowId,
     type CustomMetricDefFormItem,
     type CustomMetricFormItem,
     type TrackerEventFormItem,
@@ -23,7 +24,13 @@ import {
 import { TRACKER_EVENT_KIND_LABELS, type TrackerEventKind } from "../../../types/trackerEvents";
 import { timeZoneOptions } from "../../../ui/tracker-events/trackerEventsUi";
 import { CustomMetricDefFields } from "./CustomMetricDefFields";
-import { ApiResponsePanel } from "./ApiResponsePanel";
+import { Alert } from "../../ui/Alert";
+import { useApiPreview } from "./useApiPreview";
+import { ApiTestButton, StatusChip } from "./ApiTestButton";
+import { ApiResponseJson } from "./ApiResponseJson";
+import { MapValueButton } from "./MapValueButton";
+import type { JsonTreeMapping } from "./JsonTree";
+import { applyMapping, optionsByPath, readResult, removeMapping, targetOptions, type MapTarget, type ReadResult } from "./responseMapping";
 
 const METHOD_OPTIONS = [
     { value: "GET", label: "GET" },
@@ -94,11 +101,39 @@ export function ScrapingPipelineSection({
     definitionSlug,
     defaultUrls,
 }: ScrapingPipelineSectionProps) {
-    // The API response panel. Once opened it stays mounted while hidden, so
-    // closing it keeps the last fetch.
-    const [previewOpen, setPreviewOpen] = useState(false);
-    const [previewMounted, setPreviewMounted] = useState(false);
     const currentStep = steps[activeStepIndex] || steps[0];
+    // Testing the steps against a tracker, shared by the Test section and both
+    // views of the step's response.
+    const preview = useApiPreview({ steps, activeStepIndex, customMetrics, definitionSlug, defaultUrls });
+    // The step's response as the fields that read it, or as the JSON it came in.
+    const [responseView, setResponseView] = useState<"fields" | "json">("fields");
+    // What the server reads for one of the current step's fields from its
+    // fetched response, shown under the field.
+    const activeProcessed = preview.processed?.[activeStepIndex];
+    const stepOptions = currentStep ? targetOptions(currentStep, customMetrics) : [];
+    const readFor = (matches: (target: MapTarget) => boolean): ReadResult | null => {
+        if (!activeProcessed) return null;
+        const option = stepOptions.find((o) => matches(o.target));
+        return option ? readResult(option, activeProcessed, customMetrics) : null;
+    };
+    const mapping: JsonTreeMapping | undefined = currentStep && {
+        readBy: new Map(
+            [...optionsByPath(currentStep, customMetrics)].map(([path, options]) => [
+                path,
+                options.map((o) => ({ label: o.label, unlink: () => updateCurrentStep(removeMapping(currentStep, o.target, path)) })),
+            ]),
+        ),
+        renderPicker: (path) => (
+            <MapValueButton
+                path={path}
+                options={stepOptions}
+                onPick={(target, mode) => updateCurrentStep(applyMapping(currentStep, target, path, mode))}
+                onUnlink={(target) => updateCurrentStep(removeMapping(currentStep, target, path))}
+            />
+        ),
+    };
+    const fetchedStep = preview.result?.steps[activeStepIndex];
+    const stale = fetchedStep ? preview.staleReason(activeStepIndex) : null;
     // Step rows declaring a new metric, by row id, to the id of the declaration
     // they're filling in. Only open while the fields are shown; the declaration
     // itself is in customMetrics from the start.
@@ -106,7 +141,7 @@ export function ScrapingPipelineSection({
 
     const handleAddCustomMetric = () => {
         const newMetric: CustomMetricFormItem = {
-            id: `cm-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            id: newCustomMetricRowId(),
             key: "",
             path: "",
         };
@@ -195,20 +230,6 @@ export function ScrapingPipelineSection({
                     {steps.length > 0 && (
                         <Button
                             size="sm"
-                            icon={<CodeBracketIcon />}
-                            onClick={() => {
-                                setPreviewMounted(true);
-                                setPreviewOpen((open) => !open);
-                            }}
-                            aria-expanded={previewOpen}
-                            title="Run these steps against a tracker and see what it sends back"
-                        >
-                            {previewOpen ? "Hide API Response" : "View API Response"}
-                        </Button>
-                    )}
-                    {steps.length > 0 && (
-                        <Button
-                            size="sm"
                             onClick={() => {
                                 setSteps([]);
                                 setActiveStepIndex(0);
@@ -285,21 +306,6 @@ export function ScrapingPipelineSection({
                             );
                         })}
                     </div>
-
-                    {previewMounted && (
-                        <div hidden={!previewOpen}>
-                            <ApiResponsePanel
-                                key={definitionSlug ?? "new"}
-                                steps={steps}
-                                activeStepIndex={activeStepIndex}
-                                setActiveStepIndex={setActiveStepIndex}
-                                customMetrics={customMetrics}
-                                definitionSlug={definitionSlug}
-                                defaultUrls={defaultUrls}
-                                onClose={() => setPreviewOpen(false)}
-                            />
-                        </div>
-                    )}
 
                     {/* Active Step Content */}
                     {currentStep && (
@@ -473,221 +479,278 @@ export function ScrapingPipelineSection({
                                 </div>
                             </div>
 
-                            {/* Chained Step Exports */}
+                            {/* Response: the same thing two ways, the fields that read it or the JSON itself */}
                             <div className="pt-4 border-t border-line space-y-3">
-                                <div className="flex items-center justify-between">
-                                    <h5 className="text-xs font-bold text-fg uppercase tracking-wider">
-                                        Exported Variables (Chained Steps)
-                                    </h5>
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            updateCurrentStep({
-                                                exports: [...(currentStep.exports || []), { key: "", value: "" }],
-                                            })
-                                        }
-                                        className="text-accent-fg hover:text-accent-strong text-xs font-semibold cursor-pointer shrink-0"
-                                    >
-                                        + Add Export
-                                    </button>
-                                </div>
-
-                                {(currentStep.exports || []).length === 0 ? (
-                                    <div className="p-3 rounded-xl border border-dashed border-line-strong text-center text-xs text-fg-subtle">
-                                        No variables exported from this step.
+                                <div className="flex flex-wrap items-center justify-between gap-3">
+                                    <div className="flex items-center gap-2 min-w-0">
+                                        <h5 className="text-xs font-bold text-fg uppercase tracking-wider">Response</h5>
+                                        {fetchedStep && <StatusChip step={fetchedStep} />}
+                                        {fetchedStep?.content_type && (
+                                            <span className="font-mono text-2xs text-fg-muted truncate">{fetchedStep.content_type}</span>
+                                        )}
                                     </div>
-                                ) : (
-                                    <div className="space-y-2">
-                                        {(currentStep.exports || []).map((exp, idx) => (
-                                            <div key={idx} className="flex items-center gap-2">
-                                                <input
-                                                    type="text"
-                                                    value={exp.key}
-                                                    onChange={(e) => {
-                                                        const copy = [...(currentStep.exports || [])];
-                                                        copy[idx] = { ...copy[idx], key: e.target.value };
-                                                        updateCurrentStep({ exports: copy });
-                                                    }}
-                                                    placeholder="Variable Name (e.g. userId)"
-                                                    className={`${inputClass("sm")} flex-1 font-mono`}
-                                                />
-                                                <span className="text-xs text-fg-subtle">=</span>
-                                                <input
-                                                    type="text"
-                                                    value={exp.value}
-                                                    onChange={(e) => {
-                                                        const copy = [...(currentStep.exports || [])];
-                                                        copy[idx] = { ...copy[idx], value: e.target.value };
-                                                        updateCurrentStep({ exports: copy });
-                                                    }}
-                                                    placeholder="JSON Path (e.g. response.id)"
-                                                    className={`${inputClass("sm")} flex-1 font-mono`}
-                                                />
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        updateCurrentStep({
-                                                            exports: (currentStep.exports || []).filter((_, i) => i !== idx),
-                                                        })
-                                                    }
-                                                    className="text-fg-subtle hover:text-danger-fg p-1 cursor-pointer"
-                                                    title="Remove export"
-                                                >
-                                                    ✕
-                                                </button>
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* Step Response Extractor Section */}
-                            <div className="pt-4 border-t border-line space-y-4">
-                                <h5 className="text-xs font-bold text-fg uppercase tracking-wider">
-                                    Standard Field Extractors for '{currentStep.name}'
-                                </h5>
-
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                                    {RESPONSE_FIELDS.map((field) => {
-                                        const fieldState = currentStep.response[field.key] || { path: "" };
-                                        const isConfigured = Boolean(fieldState.path && String(fieldState.path).trim());
-                                        return (
-                                            <div
-                                                key={field.key}
-                                                className={`p-3 rounded-xl border transition-all ${
-                                                    isConfigured
-                                                        ? "border-accent-line bg-surface shadow-xs ring-1 ring-accent-soft"
-                                                        : "border-line-strong bg-raised/70"
-                                                } space-y-2`}
-                                            >
-                                                <div className="flex items-center justify-between">
-                                                    <span className="text-xs font-semibold text-fg">{field.label}</span>
-                                                    {isConfigured && (
-                                                        <span className="px-1.5 py-0.2 rounded text-3xs font-bold bg-accent-soft text-accent-strong">
-                                                            Mapped
-                                                        </span>
-                                                    )}
-                                                </div>
-                                                <input
-                                                    type="text"
-                                                    value={String(fieldState.path || "")}
-                                                    onChange={(e) => updateStepResponseField(field.key, { path: e.target.value })}
-                                                    placeholder="JSON path (e.g. response.userstats.uploaded)"
-                                                    className={`${inputClass("sm")} w-full font-mono`}
-                                                />
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-
-                            {/* Freeleech Events: keyed by step so each step opens on its own content */}
-                            <FreeleechEventsBlock
-                                key={currentStep.id}
-                                events={currentStep.response.tracker_events}
-                                onChange={handleUpdateTrackerEvent}
-                            />
-
-                            {/* Custom Metrics Extractions Builder */}
-                            <div className="pt-4 border-t border-line space-y-4">
-                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                     <div className="flex items-center gap-2">
-                                        <h5 className="text-xs font-bold text-fg uppercase tracking-wider">
-                                            Custom Metrics Extractions
-                                        </h5>
-                                        <span className={`${CHIP_CLASS} ${NEUTRAL_CHIP_COLORS}`}>
-                                            {(currentStep.response.custom || []).length} custom
-                                        </span>
+                                        <ApiTestButton preview={preview} activeStepIndex={activeStepIndex} setActiveStepIndex={setActiveStepIndex} />
+                                        <div className="inline-flex p-0.5 rounded-lg bg-muted border border-line" role="tablist" aria-label="Show the response as">
+                                            {(
+                                                [
+                                                    ["fields", "Fields"],
+                                                    ["json", "JSON"],
+                                                ] as const
+                                            ).map(([value, label]) => (
+                                                <button
+                                                    key={value}
+                                                    type="button"
+                                                    role="tab"
+                                                    aria-selected={responseView === value}
+                                                    onClick={() => setResponseView(value)}
+                                                    className={`px-3 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
+                                                        responseView === value ? "bg-surface text-fg shadow-xs" : "text-fg-muted hover:text-fg"
+                                                    }`}
+                                                >
+                                                    {label}
+                                                </button>
+                                            ))}
+                                        </div>
                                     </div>
-                                    <Button
-                                        className="self-start sm:self-auto"
-                                        size="sm"
-                                        icon={<PlusIcon />}
-                                        onClick={handleAddCustomMetric}
-                                    >
-                                        Read Custom Metric
-                                    </Button>
                                 </div>
+                                {stale && (
+                                    <Alert tone="warning">
+                                        This response is out of date: {stale}. Fetch again to see what the tracker sends now.
+                                    </Alert>
+                                )}
+                                {fetchedStep?.error && <Alert tone="error">{fetchedStep.error}</Alert>}
+                                {preview.result && preview.processProblem && <p className="text-2xs text-danger-fg">{preview.processProblem}</p>}
+                                {activeProcessed?.error && <Alert tone="error">{activeProcessed.error}</Alert>}
+                            </div>
 
-                                {(currentStep.response.custom || []).length === 0 ? (
-                                    <div className="p-4 rounded-xl border border-dashed border-line-strong text-center text-xs text-fg-subtle">
-                                        This step doesn't read any custom metrics.
-                                    </div>
-                                ) : (
-                                    <div className="space-y-2">
-                                        <div className="hidden sm:grid sm:grid-cols-12 gap-2 text-2xs font-semibold text-fg-muted px-3 py-1">
-                                            <div className="sm:col-span-5">Metric</div>
-                                            <div className="sm:col-span-6">JSON Path</div>
-                                            <div className="sm:col-span-1 text-right">Action</div>
+                            {responseView === "json" ? (
+                                <ApiResponseJson preview={preview} activeStepIndex={activeStepIndex} mapping={mapping} />
+                            ) : (
+                                <>
+                                    {/* Chained Step Exports */}
+                                    <div className="pt-4 border-t border-line space-y-3">
+                                        <div className="flex items-center justify-between">
+                                            <h5 className="text-xs font-bold text-fg uppercase tracking-wider">
+                                                Exported Variables (Chained Steps)
+                                            </h5>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    updateCurrentStep({
+                                                        exports: [...(currentStep.exports || []), { key: "", value: "" }],
+                                                    })
+                                                }
+                                                className="text-accent-fg hover:text-accent-strong text-xs font-semibold cursor-pointer shrink-0"
+                                            >
+                                                + Add Export
+                                            </button>
                                         </div>
 
-                                        {(currentStep.response.custom || []).map((cm) => {
-                                            const declaringDef = customMetrics.find((m) => m.id === declaring[cm.id]);
-                                            return (
-                                                <div
-                                                    key={cm.id}
-                                                    className="p-3 sm:p-2 rounded-xl border border-line-strong bg-surface space-y-2"
-                                                >
-                                                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-                                                        <div className="sm:col-span-5">
-                                                            {declaringDef ? (
-                                                                <div className="px-2.5 py-1.5 text-xs font-semibold text-accent-fg truncate">
-                                                                    New metric{declaringDef.name.trim() || declaringDef.key.trim() ? `: ${declaringDef.name.trim() || declaringDef.key.trim()}` : ""}
-                                                                </div>
-                                                            ) : (
-                                                                <CustomSelect
-                                                                    value={cm.key}
-                                                                    onChange={(val) => handleChooseCustomMetric(cm.id, val)}
-                                                                    options={customMetricOptions(customMetrics, cm.key)}
-                                                                    placeholder="Choose a metric"
-                                                                    aria-label="Custom metric"
-                                                                    className="w-full"
-                                                                />
-                                                            )}
-                                                        </div>
-                                                        <div className="sm:col-span-6">
+                                        {(currentStep.exports || []).length === 0 ? (
+                                            <div className="p-3 rounded-xl border border-dashed border-line-strong text-center text-xs text-fg-subtle">
+                                                No variables exported from this step.
+                                            </div>
+                                        ) : (
+                                            <div className="space-y-2">
+                                                {(currentStep.exports || []).map((exp, idx) => (
+                                                    <div key={idx}>
+                                                        <div className="flex items-center gap-2">
                                                             <input
                                                                 type="text"
-                                                                value={cm.path}
-                                                                onChange={(e) => handleUpdateCustomMetric(cm.id, { path: e.target.value })}
-                                                                placeholder="e.g. response.hnr_count"
-                                                                aria-label="JSON path"
-                                                                className={`${inputClass("sm")} w-full font-mono`}
+                                                                value={exp.key}
+                                                                onChange={(e) => {
+                                                                    const copy = [...(currentStep.exports || [])];
+                                                                    copy[idx] = { ...copy[idx], key: e.target.value };
+                                                                    updateCurrentStep({ exports: copy });
+                                                                }}
+                                                                placeholder="Variable Name (e.g. userId)"
+                                                                className={`${inputClass("sm")} flex-1 font-mono`}
                                                             />
-                                                        </div>
-                                                        <div className="sm:col-span-1 flex justify-end">
-                                                            <IconButton
-                                                                variant="danger-ghost"
-                                                                size="sm"
-                                                                aria-label="Delete custom metric"
-                                                                icon={<TrashIcon />}
-                                                                onClick={() => handleDeleteCustomMetric(cm.id)}
-                                                                title="Delete custom metric"
+                                                            <span className="text-xs text-fg-subtle">=</span>
+                                                            <input
+                                                                type="text"
+                                                                value={exp.value}
+                                                                onChange={(e) => {
+                                                                    const copy = [...(currentStep.exports || [])];
+                                                                    copy[idx] = { ...copy[idx], value: e.target.value };
+                                                                    updateCurrentStep({ exports: copy });
+                                                                }}
+                                                                placeholder="JSON Path (e.g. response.id)"
+                                                                className={`${inputClass("sm")} flex-1 font-mono`}
                                                             />
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    updateCurrentStep({
+                                                                        exports: (currentStep.exports || []).filter((_, i) => i !== idx),
+                                                                    })
+                                                                }
+                                                                className="text-fg-subtle hover:text-danger-fg p-1 cursor-pointer"
+                                                                title="Remove export"
+                                                            >
+                                                                ✕
+                                                            </button>
                                                         </div>
+                                                        <ReadLine read={readFor((t) => t.kind === "export" && t.name === exp.key.trim())} />
                                                     </div>
-                                                    {declaringDef && (
-                                                        <div className="p-2 rounded-lg bg-well border border-line-subtle space-y-2">
-                                                            <CustomMetricDefFields
-                                                                metric={declaringDef}
-                                                                onChange={(patch) => handleUpdateDeclaring(cm.id, declaringDef.id, patch)}
-                                                            />
-                                                            <div className="flex items-center justify-between gap-2">
-                                                                <p className="text-3xs text-fg-subtle">
-                                                                    Declared for the whole definition, so other steps can read it too. Edit it later on the Metrics tab.
-                                                                </p>
-                                                                <Button size="sm" onClick={() => stopDeclaring(cm.id)}>
-                                                                    Done
-                                                                </Button>
-                                                            </div>
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            );
-                                        })}
+                                                ))}
+                                            </div>
+                                        )}
                                     </div>
-                                )}
-                            </div>
+
+                                    {/* Step Response Extractor Section */}
+                                    <div className="pt-4 border-t border-line space-y-4">
+                                        <h5 className="text-xs font-bold text-fg uppercase tracking-wider">
+                                            Standard Field Extractors for '{currentStep.name}'
+                                        </h5>
+
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                                            {RESPONSE_FIELDS.map((field) => {
+                                                const fieldState = currentStep.response[field.key] || { path: "" };
+                                                const isConfigured = Boolean(fieldState.path && String(fieldState.path).trim());
+                                                return (
+                                                    <div
+                                                        key={field.key}
+                                                        className={`p-3 rounded-xl border transition-all ${
+                                                            isConfigured
+                                                                ? "border-accent-line bg-surface shadow-xs ring-1 ring-accent-soft"
+                                                                : "border-line-strong bg-raised/70"
+                                                        } space-y-2`}
+                                                    >
+                                                        <div className="flex items-center justify-between">
+                                                            <span className="text-xs font-semibold text-fg">{field.label}</span>
+                                                            {isConfigured && (
+                                                                <span className="px-1.5 py-0.2 rounded text-3xs font-bold bg-accent-soft text-accent-strong">
+                                                                    Mapped
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <input
+                                                            type="text"
+                                                            value={String(fieldState.path || "")}
+                                                            onChange={(e) => updateStepResponseField(field.key, { path: e.target.value })}
+                                                            placeholder="JSON path (e.g. response.userstats.uploaded)"
+                                                            className={`${inputClass("sm")} w-full font-mono`}
+                                                        />
+                                                        <ReadLine read={readFor((t) => t.kind === "field" && t.key === field.key)} />
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+
+                                    {/* Freeleech Events: keyed by step so each step opens on its own content */}
+                                    <FreeleechEventsBlock
+                                        key={currentStep.id}
+                                        events={currentStep.response.tracker_events}
+                                        onChange={handleUpdateTrackerEvent}
+                                        read={(kind) => readFor((t) => t.kind === "event" && t.eventKind === kind && t.part === "endsAt")}
+                                    />
+
+                                    {/* Custom Metrics Extractions Builder */}
+                                    <div className="pt-4 border-t border-line space-y-4">
+                                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                            <div className="flex items-center gap-2">
+                                                <h5 className="text-xs font-bold text-fg uppercase tracking-wider">
+                                                    Custom Metrics Extractions
+                                                </h5>
+                                                <span className={`${CHIP_CLASS} ${NEUTRAL_CHIP_COLORS}`}>
+                                                    {(currentStep.response.custom || []).length} custom
+                                                </span>
+                                            </div>
+                                            <Button
+                                                className="self-start sm:self-auto"
+                                                size="sm"
+                                                icon={<PlusIcon />}
+                                                onClick={handleAddCustomMetric}
+                                            >
+                                                Read Custom Metric
+                                            </Button>
+                                        </div>
+
+                                        {(currentStep.response.custom || []).length === 0 ? (
+                                            <div className="p-4 rounded-xl border border-dashed border-line-strong text-center text-xs text-fg-subtle">
+                                                This step doesn't read any custom metrics.
+                                            </div>
+                                        ) : (
+                                            <div className="space-y-2">
+                                                <div className="hidden sm:grid sm:grid-cols-12 gap-2 text-2xs font-semibold text-fg-muted px-3 py-1">
+                                                    <div className="sm:col-span-5">Metric</div>
+                                                    <div className="sm:col-span-6">JSON Path</div>
+                                                    <div className="sm:col-span-1 text-right">Action</div>
+                                                </div>
+
+                                                {(currentStep.response.custom || []).map((cm) => {
+                                                    const declaringDef = customMetrics.find((m) => m.id === declaring[cm.id]);
+                                                    return (
+                                                        <div
+                                                            key={cm.id}
+                                                            className="p-3 sm:p-2 rounded-xl border border-line-strong bg-surface space-y-2"
+                                                        >
+                                                            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                                                                <div className="sm:col-span-5">
+                                                                    {declaringDef ? (
+                                                                        <div className="px-2.5 py-1.5 text-xs font-semibold text-accent-fg truncate">
+                                                                            New metric{declaringDef.name.trim() || declaringDef.key.trim() ? `: ${declaringDef.name.trim() || declaringDef.key.trim()}` : ""}
+                                                                        </div>
+                                                                    ) : (
+                                                                        <CustomSelect
+                                                                            value={cm.key}
+                                                                            onChange={(val) => handleChooseCustomMetric(cm.id, val)}
+                                                                            options={customMetricOptions(customMetrics, cm.key)}
+                                                                            placeholder="Choose a metric"
+                                                                            aria-label="Custom metric"
+                                                                            className="w-full"
+                                                                        />
+                                                                    )}
+                                                                </div>
+                                                                <div className="sm:col-span-6">
+                                                                    <input
+                                                                        type="text"
+                                                                        value={cm.path}
+                                                                        onChange={(e) => handleUpdateCustomMetric(cm.id, { path: e.target.value })}
+                                                                        placeholder="e.g. response.hnr_count"
+                                                                        aria-label="JSON path"
+                                                                        className={`${inputClass("sm")} w-full font-mono`}
+                                                                    />
+                                                                    <ReadLine read={readFor((t) => t.kind === "custom" && t.metricKey === cm.key)} />
+                                                                </div>
+                                                                <div className="sm:col-span-1 flex justify-end">
+                                                                    <IconButton
+                                                                        variant="danger-ghost"
+                                                                        size="sm"
+                                                                        aria-label="Delete custom metric"
+                                                                        icon={<TrashIcon />}
+                                                                        onClick={() => handleDeleteCustomMetric(cm.id)}
+                                                                        title="Delete custom metric"
+                                                                    />
+                                                                </div>
+                                                            </div>
+                                                            {declaringDef && (
+                                                                <div className="p-2 rounded-lg bg-well border border-line-subtle space-y-2">
+                                                                    <CustomMetricDefFields
+                                                                        metric={declaringDef}
+                                                                        onChange={(patch) => handleUpdateDeclaring(cm.id, declaringDef.id, patch)}
+                                                                    />
+                                                                    <div className="flex items-center justify-between gap-2">
+                                                                        <p className="text-3xs text-fg-subtle">
+                                                                            Declared for the whole definition, so other steps can read it too. Edit it later on the Metrics tab.
+                                                                        </p>
+                                                                        <Button size="sm" onClick={() => stopDeclaring(cm.id)}>
+                                                                            Done
+                                                                        </Button>
+                                                                    </div>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        )}
+                                    </div>
+                                </>
+                            )}
                         </div>
                     )}
                 </>
@@ -696,14 +759,27 @@ export function ScrapingPipelineSection({
     );
 }
 
+// What the server read for a field from the fetched response, under its input.
+function ReadLine({ read }: { read: ReadResult | null }) {
+    if (!read) return null;
+    return (
+        <p className={`text-3xs mt-1 ${read.ok ? "text-success-fg" : "text-danger-fg"}`}>
+            {read.ok ? "Reads " : ""}
+            <span className="font-semibold">{read.text}</span>
+        </p>
+    );
+}
+
 interface FreeleechEventsBlockProps {
     events: TrackerEventsForm;
     onChange: (kind: TrackerEventKind, patch: Partial<TrackerEventFormItem>) => void;
+    // What the server reads for each kind from the fetched response.
+    read: (kind: TrackerEventKind) => ReadResult | null;
 }
 
 // Where a step reads site and personal freeleech. Collapsed unless the step
 // already reads one. Each kind is switched on, then needs only its end time path.
-function FreeleechEventsBlock({ events, onChange }: FreeleechEventsBlockProps) {
+function FreeleechEventsBlock({ events, onChange, read }: FreeleechEventsBlockProps) {
     const enabled = TRACKER_EVENT_KINDS.filter((kind) => events[kind].enabled);
     const [open, setOpen] = useState(enabled.length > 0);
 
@@ -804,6 +880,7 @@ function FreeleechEventsBlock({ events, onChange }: FreeleechEventsBlockProps) {
                                                     This format reads a zone name, so pick a time zone: on its own, EST would be read as UTC.
                                                 </p>
                                             )}
+                                            <ReadLine read={read(kind)} />
                                         </div>
                                     </Reveal>
                                 </div>
