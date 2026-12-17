@@ -22,6 +22,7 @@
 - Scrolling was a little janky, scroll is now reset on page navigation and restored on back
 - Testing or saving credentials no longer fails for trackers whose definition takes three or more requests
 - Definition editor form and yaml stay in sync when editing
+- Null values from an API response would make the entire field fail, now it just adds the other values
 
 ## [0.3.7] - 2026-12-16
 

@@ -167,7 +167,7 @@ func extractBytes(jsonBody []byte, extractor *domain.FieldExtractor) (*units.Byt
 	}
 
 	var bytes *units.ByteSize
-	var err error
+	var err, nullErr error
 
 	for _, path := range extractor.Path {
 		val := gjson.GetBytes(jsonBody, path)
@@ -177,7 +177,7 @@ func extractBytes(jsonBody []byte, extractor *domain.FieldExtractor) (*units.Byt
 		}
 
 		if val.Type == gjson.Null {
-			err = errors.Join(err, fmt.Errorf("null field at %s: %w", path, domain.ErrNilResponseField))
+			nullErr = errors.Join(nullErr, fmt.Errorf("null field at %s: %w", path, domain.ErrNilResponseField))
 			continue
 		}
 
@@ -195,6 +195,9 @@ func extractBytes(jsonBody []byte, extractor *domain.FieldExtractor) (*units.Byt
 	if err != nil {
 		return nil, err
 	}
+	if bytes == nil {
+		return nil, nullErr
+	}
 	return bytes, nil
 }
 
@@ -204,7 +207,7 @@ func extractFloat(jsonBody []byte, extractor *domain.FieldExtractor) (*float64, 
 	}
 
 	var float *float64
-	var err error
+	var err, nullErr error
 
 	for _, path := range extractor.Path {
 		val := gjson.GetBytes(jsonBody, path)
@@ -214,7 +217,7 @@ func extractFloat(jsonBody []byte, extractor *domain.FieldExtractor) (*float64, 
 		}
 
 		if val.Type == gjson.Null {
-			err = errors.Join(err, fmt.Errorf("null field at %s: %w", path, domain.ErrNilResponseField))
+			nullErr = errors.Join(nullErr, fmt.Errorf("null field at %s: %w", path, domain.ErrNilResponseField))
 			continue
 		}
 
@@ -238,6 +241,9 @@ func extractFloat(jsonBody []byte, extractor *domain.FieldExtractor) (*float64, 
 	if err != nil {
 		return nil, err
 	}
+	if float == nil {
+		return nil, nullErr
+	}
 	return float, nil
 }
 
@@ -246,7 +252,7 @@ func extractInt(jsonBody []byte, extractor *domain.FieldExtractor) (*int, error)
 		return nil, nil
 	}
 	var intVal *int
-	var err error
+	var err, nullErr error
 
 	for _, path := range extractor.Path {
 		val := gjson.GetBytes(jsonBody, path)
@@ -256,7 +262,7 @@ func extractInt(jsonBody []byte, extractor *domain.FieldExtractor) (*int, error)
 		}
 
 		if val.Type == gjson.Null {
-			err = errors.Join(err, fmt.Errorf("null field at %s: %w", path, domain.ErrNilResponseField))
+			nullErr = errors.Join(nullErr, fmt.Errorf("null field at %s: %w", path, domain.ErrNilResponseField))
 			continue
 		}
 
@@ -279,6 +285,9 @@ func extractInt(jsonBody []byte, extractor *domain.FieldExtractor) (*int, error)
 	}
 	if err != nil {
 		return nil, err
+	}
+	if intVal == nil {
+		return nil, nullErr
 	}
 	return intVal, nil
 }
