@@ -169,6 +169,51 @@ func (c *Client) FetchStats(ctx context.Context) (*domain.TrackerData, []domain.
 	return &data, warnings, nil
 }
 
+func (c *Client) FetchSteps(ctx context.Context) []domain.StepFetch {
+	var fetched []domain.StepFetch
+	templateData := &domain.TemplateData{
+		Credentials: *c.creds,
+		Vars:        make(map[string]string),
+	}
+	for _, step := range c.def.GetSteps() {
+		f := domain.StepFetch{Name: step.Name}
+		req, err := c.newRequest(ctx, step.Request, templateData)
+		if err != nil {
+			f.Err = err
+			return append(fetched, f)
+		}
+		resp, rawBody, err := c.doRequest(req)
+		if err != nil {
+			f.Err = err
+			return append(fetched, f)
+		}
+		f.Status = resp.StatusCode
+		f.ContentType = resp.Header.Get("Content-Type")
+		f.Body = rawBody
+		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+			f.Err = fmt.Errorf("tracker answered with status %d", resp.StatusCode)
+			return append(fetched, f)
+		}
+
+		f.Exports, f.Err = readExports(rawBody, step)
+		fetched = append(fetched, f)
+		if f.Err != nil {
+			return fetched
+		}
+		maps.Copy(templateData.Vars, f.Exports)
+	}
+	return fetched
+}
+
+func ProcessStep(body []byte, step domain.StepsDef) domain.StepProcess {
+	data, warnings, err := readResponse(body, step)
+	if err != nil {
+		return domain.StepProcess{Err: err}
+	}
+	exports, err := readExports(body, step)
+	return domain.StepProcess{Data: data, Exports: exports, Warnings: warnings, Err: err}
+}
+
 func warningsErr(warnings []domain.ResponseWarning) error {
 	errs := make([]error, len(warnings))
 	for i, w := range warnings {

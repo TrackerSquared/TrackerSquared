@@ -51,6 +51,10 @@ func (f *ClientFactory) GetTrackerClient(t *domain.Tracker, creds *domain.Creden
 	return nil, domain.ErrTrackerNotDefined
 }
 
+func (f *ClientFactory) NewPreviewClient(baseURL string, def *domain.Definition, creds *domain.Credentials) *tracker.Client {
+	return tracker.NewClient(f.httpClient, baseURL, def, creds)
+}
+
 func (f *ClientFactory) GetQuiClient(ctx context.Context, trackerSlug string) (domain.StatsFetcher, error) {
 	quiTracker, err := f.quiService.GetTrackerQui(ctx, trackerSlug)
 	if err != nil {
