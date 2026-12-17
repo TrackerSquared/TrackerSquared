@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.3.8] - 2026-12-17
+
 ### Added
 
 - Add endpoint to preview definition, a fetch endpoint to run the definitions steps and return the response, and a process which shows how the server would process it
@@ -264,7 +266,8 @@ A big focus on the Prowlarr integration: adding new features, improving existing
 
 Moved repository to new clean repository.
 
-[Unreleased]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.7...HEAD
+[Unreleased]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.8...HEAD
+[0.3.8]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.7...v0.3.8
 [0.3.7]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.6...v0.3.7
 [0.3.6]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.4...v0.3.5
