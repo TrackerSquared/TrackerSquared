@@ -69,6 +69,10 @@ export function WarningIcon(p: IconProps) {
 export function PlayIcon(p: IconProps) {
     return <Outline {...p} d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 0 1 0 1.972l-11.54 6.347a1.125 1.125 0 0 1-1.667-.986V5.653Z" />;
 }
+// Angle brackets: code, and a tracker's raw API response.
+export function CodeBracketIcon(p: IconProps) {
+    return <Outline {...p} d="M17.25 6.75 22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3-4.5 16.5" />;
+}
 export function ClockIcon(p: IconProps) {
     return <Outline {...p} d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />;
 }

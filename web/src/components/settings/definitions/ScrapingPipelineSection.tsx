@@ -9,7 +9,7 @@ import {
 import type { FieldExtractor } from "../../../types/tracker";
 import { CustomSelect } from "../../common/CustomSelect";
 import { Button, IconButton } from "../../ui/Button";
-import { ChevronRightIcon, PlusIcon, TrashIcon } from "../../ui/icons";
+import { ChevronRightIcon, CodeBracketIcon, PlusIcon, TrashIcon } from "../../ui/icons";
 import { inputClass } from "../../ui/formStyles";
 import { Switch } from "../../common/Switch";
 import {
@@ -23,6 +23,7 @@ import {
 import { TRACKER_EVENT_KIND_LABELS, type TrackerEventKind } from "../../../types/trackerEvents";
 import { timeZoneOptions } from "../../../ui/tracker-events/trackerEventsUi";
 import { CustomMetricDefFields } from "./CustomMetricDefFields";
+import { ApiResponsePanel } from "./ApiResponsePanel";
 
 const METHOD_OPTIONS = [
     { value: "GET", label: "GET" },
@@ -73,6 +74,10 @@ interface ScrapingPipelineSectionProps {
     // row can also declare a new one.
     customMetrics: CustomMetricDefFormItem[];
     setCustomMetrics: React.Dispatch<React.SetStateAction<CustomMetricDefFormItem[]>>;
+    // For the API response panel: the definition being edited (null when new),
+    // and its default URLs.
+    definitionSlug: string | null;
+    defaultUrls: string[];
 }
 
 export function ScrapingPipelineSection({
@@ -86,7 +91,13 @@ export function ScrapingPipelineSection({
     updateStepResponseField,
     customMetrics,
     setCustomMetrics,
+    definitionSlug,
+    defaultUrls,
 }: ScrapingPipelineSectionProps) {
+    // The API response panel. Once opened it stays mounted while hidden, so
+    // closing it keeps the last fetch.
+    const [previewOpen, setPreviewOpen] = useState(false);
+    const [previewMounted, setPreviewMounted] = useState(false);
     const currentStep = steps[activeStepIndex] || steps[0];
     // Step rows declaring a new metric, by row id, to the id of the declaration
     // they're filling in. Only open while the fields are shown; the declaration
@@ -184,6 +195,20 @@ export function ScrapingPipelineSection({
                     {steps.length > 0 && (
                         <Button
                             size="sm"
+                            icon={<CodeBracketIcon />}
+                            onClick={() => {
+                                setPreviewMounted(true);
+                                setPreviewOpen((open) => !open);
+                            }}
+                            aria-expanded={previewOpen}
+                            title="Run these steps against a tracker and see what it sends back"
+                        >
+                            {previewOpen ? "Hide API Response" : "View API Response"}
+                        </Button>
+                    )}
+                    {steps.length > 0 && (
+                        <Button
+                            size="sm"
                             onClick={() => {
                                 setSteps([]);
                                 setActiveStepIndex(0);
@@ -260,6 +285,21 @@ export function ScrapingPipelineSection({
                             );
                         })}
                     </div>
+
+                    {previewMounted && (
+                        <div hidden={!previewOpen}>
+                            <ApiResponsePanel
+                                key={definitionSlug ?? "new"}
+                                steps={steps}
+                                activeStepIndex={activeStepIndex}
+                                setActiveStepIndex={setActiveStepIndex}
+                                customMetrics={customMetrics}
+                                definitionSlug={definitionSlug}
+                                defaultUrls={defaultUrls}
+                                onClose={() => setPreviewOpen(false)}
+                            />
+                        </div>
+                    )}
 
                     {/* Active Step Content */}
                     {currentStep && (

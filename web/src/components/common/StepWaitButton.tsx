@@ -63,8 +63,8 @@ export function StepWaitButton({ steps, runningSince }: StepWaitButtonProps) {
                             className="rounded-xl bg-surface border border-line shadow-xl p-3 space-y-1.5 text-xs text-fg-secondary"
                         >
                             <p>
-                                This tracker takes {steps} requests, and the server spaces requests to one tracker{" "}
-                                {formatLength(spacingSeconds)} apart, so testing or saving takes about {formatLength(estimateSeconds)}.
+                                This takes {steps} requests to the tracker, and the server spaces requests to one tracker{" "}
+                                {formatLength(spacingSeconds)} apart, so it takes about {formatLength(estimateSeconds)}.
                             </p>
                             {running && <Elapsed since={runningSince} />}
                         </motion.div>

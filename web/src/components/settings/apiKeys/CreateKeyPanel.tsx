@@ -24,7 +24,7 @@ const AREA_HELP: Record<string, string> = {
     automations: "Rules that act on trackers automatically, and which trackers they cover.",
     credentials: "Saved logins and tokens for trackers, Prowlarr and qui.",
     data: "The stats recorded for each tracker, including bulk edits and deletes.",
-    definitions: "How each tracker site is read, and its icon.",
+    definitions: "How each tracker site is read, and its icon. Execute runs a draft definition against a tracker to show its raw responses.",
     groups: "Each tracker's rank history and progression.",
     ingest: "Sending stats in from a browser, as userscripts do.",
     integrations: "Links between trackers and Prowlarr indexers or qui.",

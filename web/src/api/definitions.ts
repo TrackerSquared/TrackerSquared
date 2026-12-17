@@ -1,6 +1,7 @@
 import apiClient from "./client";
 import { definitionsChanged } from "./invalidation";
-import type { DefinitionDTO } from "../types/tracker";
+import type { DefinitionDTO, StepDef } from "../types/tracker";
+import type { PreviewFetchStep, PreviewProcessStep, PreviewSource } from "../types/definitionPreview";
 
 const api = apiClient;
 
@@ -99,4 +100,21 @@ export async function deleteDefinitionIcon(slug: string): Promise<void> {
         console.error(`Failed to delete icon for definition ${slug}`, error);
         throw error;
     }
+}
+
+// Runs draft steps against a tracker and returns each step's raw response,
+// stopping at the first that fails. No client timeout: the server spaces
+// requests to one tracker apart, so several steps take a while, and it bounds
+// each request itself. Bad input (400), an unknown tracker (404) or a tracker
+// without saved credentials (400) throw.
+export async function previewFetch(source: PreviewSource, steps: StepDef[]): Promise<PreviewFetchStep[]> {
+    const { data } = await api.post<{ steps: PreviewFetchStep[] }>("/definitions/preview/fetch", { ...source, steps }, { timeout: 0 });
+    return data.steps;
+}
+
+// Reads the fields out of bodies already fetched, one per step, without
+// asking the tracker again. A body that wasn't JSON is sent as null.
+export async function previewProcess(steps: StepDef[], bodies: unknown[]): Promise<PreviewProcessStep[]> {
+    const { data } = await api.post<{ steps: PreviewProcessStep[] }>("/definitions/preview/process", { steps, bodies });
+    return data.steps;
 }

@@ -889,6 +889,8 @@ export function DefinitionsSettingsPanel() {
                                         updateStepResponseField={updateStepResponseField}
                                         customMetrics={customMetrics}
                                         setCustomMetrics={setCustomMetrics}
+                                        definitionSlug={isCreatingNew ? null : selectedDefSlug}
+                                        defaultUrls={formUrls}
                                     />
                                 )}
 
