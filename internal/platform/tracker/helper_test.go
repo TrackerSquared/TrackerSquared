@@ -1,9 +1,11 @@
 package tracker
 
 import (
+	"errors"
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 	"github.com/TrackerSquared/TrackerSquared/internal/platform/units"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 )
@@ -209,6 +211,18 @@ func Test_readExports(t *testing.T) {
 				t.Errorf("readExports() = %v, want %v", got, tt.want)
 			}
 		})
+	}
+}
+
+// A missing export says which export and path it was, and is still a missing field.
+func Test_readExportsNamesMissingExport(t *testing.T) {
+	def := domain.StepsDef{Exports: map[string]string{"userID": "response.id"}}
+	_, err := readExports([]byte(`{"response":{}}`), def)
+	if !errors.Is(err, domain.ErrMissingResponseField) {
+		t.Fatalf("err = %v, want ErrMissingResponseField", err)
+	}
+	if msg := err.Error(); !strings.Contains(msg, "userID") || !strings.Contains(msg, "response.id") {
+		t.Errorf("err = %q, want it to name the export userID and path response.id", msg)
 	}
 }
 

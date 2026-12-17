@@ -97,7 +97,7 @@ func readExports(jsonBody []byte, def domain.StepsDef) (map[string]string, error
 	for export, path := range def.Exports {
 		val := gjson.GetBytes(jsonBody, path)
 		if !val.Exists() {
-			return nil, domain.ErrMissingResponseField
+			return nil, fmt.Errorf("export %s: path not found: %s: %w", export, path, domain.ErrMissingResponseField)
 		}
 
 		exports[export] = val.String()

@@ -93,10 +93,24 @@ func (c *Client) newRequest(ctx context.Context, request domain.RequestDef, temp
 	return req, nil
 }
 
-func (c *Client) makeRequest(req *http.Request) ([]byte, error) {
+func (c *Client) doRequest(req *http.Request) (*http.Response, []byte, error) {
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %s", domain.ErrUpstreamUnreachable, redact.URLs(err))
+		return nil, nil, fmt.Errorf("%w: %s", domain.ErrUpstreamUnreachable, redact.URLs(err))
+	}
+
+	rawBody, err := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if err != nil {
+		return nil, nil, err
+	}
+	return resp, rawBody, nil
+}
+
+func (c *Client) makeRequest(req *http.Request) ([]byte, error) {
+	resp, rawBody, err := c.doRequest(req)
+	if err != nil {
+		return nil, err
 	}
 
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
@@ -104,12 +118,6 @@ func (c *Client) makeRequest(req *http.Request) ([]byte, error) {
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return nil, fmt.Errorf("%w: status %d", domain.ErrUpstreamUnreachable, resp.StatusCode)
-	}
-
-	rawBody, err := io.ReadAll(resp.Body)
-	resp.Body.Close()
-	if err != nil {
-		return nil, err
 	}
 	return rawBody, nil
 }
