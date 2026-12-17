@@ -2,7 +2,7 @@ name: Anthelion
 slug: anthelion
 abbr: ANT
 defaultUrls:
-  - "https://anthelion.me"
+    - https://anthelion.me
 metrics:
   - upload
   - download
@@ -135,6 +135,8 @@ steps:
         path: "response.Uploads"
       snatched:
         path: "response.Snatched"
+      tokens:
+        path: "response.FLTokens"
       joinDate:
         path: "response.JoinDate"
       custom:

@@ -10,6 +10,7 @@ metrics:
   - bonus_points
   - seeding
   - seedsize
+  - uploads
 bufferRatio: 1.0
 bonusConversion:
   upload:
@@ -70,6 +71,10 @@ steps:
         path:
           - "snatch_summary.sSat.size"
           - "snatch_summary.seedUnsat.size"
+      uploads:
+        path:
+          - snatch_summary.upAct.count
+          - snatch_summary.upInact.count
       tokens:
         path: "wedges"
 actions:
