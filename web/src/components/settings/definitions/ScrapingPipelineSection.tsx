@@ -704,6 +704,7 @@ export function ScrapingPipelineSection({
 
                                                 {(currentStep.response.custom || []).map((cm) => {
                                                     const declaringDef = customMetrics.find((m) => m.id === declaring[cm.id]);
+                                            const customRead = readFor((t) => t.kind === "custom" && t.metricKey === cm.key);
                                                     return (
                                                         <div
                                                             key={cm.id}
@@ -735,7 +736,6 @@ export function ScrapingPipelineSection({
                                                                         aria-label="JSON path"
                                                                         className={`${inputClass("sm")} w-full font-mono`}
                                                                     />
-                                                                    <ReadLine read={readFor((t) => t.kind === "custom" && t.metricKey === cm.key)} />
                                                                 </div>
                                                                 <div className="sm:col-span-1 flex justify-end">
                                                                     <IconButton
@@ -747,6 +747,12 @@ export function ScrapingPipelineSection({
                                                                         title="Delete custom metric"
                                                                     />
                                                                 </div>
+                                                                {/* Its own row under the path, so the metric, path and delete stay level */}
+                                                                {customRead && (
+                                                                    <div className="sm:col-start-6 sm:col-span-6 -mt-2">
+                                                                        <ReadLine read={customRead} />
+                                                                    </div>
+                                                                )}
                                                             </div>
                                                             {declaringDef && (
                                                                 <div className="p-2 rounded-lg bg-well border border-line-subtle space-y-2">
