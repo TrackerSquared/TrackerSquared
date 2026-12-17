@@ -118,3 +118,23 @@ export async function previewProcess(steps: StepDef[], bodies: unknown[]): Promi
     const { data } = await api.post<{ steps: PreviewProcessStep[] }>("/definitions/preview/process", { steps, bodies });
     return data.steps;
 }
+
+// Turns a definition from YAML into the JSON the form uses, or the other way,
+// without saving it. A draft converts even when it isn't complete enough to
+// save; YAML that doesn't read as a definition throws, saying where.
+export async function convertDefinitionToJson(yaml: string): Promise<DefinitionDTO> {
+    const { data } = await api.post<DefinitionDTO>("/definitions/convert", yaml, {
+        params: { format: "json" },
+        headers: { "Content-Type": "application/yaml" },
+    });
+    return data;
+}
+
+export async function convertDefinitionToYaml(definition: DefinitionDTO): Promise<string> {
+    const { data } = await api.post<string>("/definitions/convert", definition, {
+        params: { format: "yaml" },
+        headers: { "Content-Type": "application/json", Accept: "application/yaml" },
+        responseType: "text",
+    });
+    return data;
+}

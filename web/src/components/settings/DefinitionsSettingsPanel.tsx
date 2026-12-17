@@ -8,6 +8,8 @@ import { DefinitionList, type DefinitionFilter } from "./definitions/DefinitionL
 import { useSearchParams } from "react-router-dom";
 import {
     getDefinitionYaml,
+    convertDefinitionToJson,
+    convertDefinitionToYaml,
     createDefinition,
     updateDefinition,
     uploadDefinitionIcon,
@@ -22,8 +24,6 @@ import type {
     FieldExtractor,
     TrackerAction,
     StandardMetricKey,
-    UserGroup,
-    Milestone,
 } from "../../types/tracker";
 
 import {
@@ -131,6 +131,19 @@ export function DefinitionsSettingsPanel() {
     // YAML Editor state
     const [yamlCode, setYamlCode] = useState("");
     const [loadingYaml, setLoadingYaml] = useState(false);
+    // Switching between Form and YAML converts the view being left into the
+    // other, through the server, when it has changed since the two last
+    // matched. These hold each side as it was then; null when they've never
+    // matched, so the next switch always converts.
+    const syncedYamlRef = useRef<string | null>(null);
+    const syncedFormRef = useRef<string | null>(null);
+    // Set when the form has just been filled to match: the next render records
+    // the form as it now is.
+    const formJustSyncedRef = useRef(false);
+    const [switching, setSwitching] = useState(false);
+    const [switchError, setSwitchError] = useState<string | null>(null);
+    // Shown when the YAML is rebuilt from the form over YAML that had comments.
+    const [rebuiltNote, setRebuiltNote] = useState(false);
 
     // UI Form State: General
     const [formSlug, setFormSlug] = useState("");
@@ -181,6 +194,29 @@ export function DefinitionsSettingsPanel() {
     const userscript = useUserscriptInstall();
     const handleOpenUserscript = (slug: string, name: string) => userscript.install(slug, name);
 
+    // Fills the form from a definition, when opening one or switching from
+    // YAML. Steps keep the ids of the steps already in their places, so a test
+    // of a step survives the switch.
+    const fillForm = useCallback((def: DefinitionDTO) => {
+        setFormSlug(def.slug ?? "");
+        setFormAbbr(def.abbr ?? "");
+        setFormBufferRatio(def.buffer_ratio != null ? String(def.buffer_ratio) : "");
+        setFormName(def.name || "");
+        const rawUrls = def.default_urls || [];
+        setFormUrls(rawUrls.length > 0 ? [...rawUrls] : [""]);
+        setActions(def.actions);
+        const rawMetrics = def.metrics || [];
+        setFormMetrics(Array.from(new Set([...REQUIRED_METRICS, ...rawMetrics])) as StandardMetricKey[]);
+        setCustomMetrics(customMetricsToForm(def.custom_metrics));
+        // No steps means the definition is entered by hand.
+        const nextSteps = (def.steps || []).map(stepDefToFormState);
+        setSteps((prev) => nextSteps.map((step, i) => (prev[i] ? { ...step, id: prev[i].id } : step)));
+        setActiveStepIndex((idx) => (idx < nextSteps.length ? idx : 0));
+        setUserGroups((def.user_groups || []).map(userGroupToFormState));
+        setMilestones((def.milestones || []).map(milestoneToFormState));
+        setBonusConversion(bonusConversionToFormState(def.bonus_conversion));
+    }, []);
+
     const openEditDefinition = useCallback(async (def: DefinitionDTO) => {
         setIsCreatingNew(false);
         setSelectedDefSlug(def.slug);
@@ -194,41 +230,32 @@ export function DefinitionsSettingsPanel() {
 
         setActiveTab("general");
 
-        // Populate Top-Level details
-        setFormSlug(def.slug);
-        setFormAbbr(def.abbr ?? "");
-        setFormBufferRatio(def.buffer_ratio != null ? String(def.buffer_ratio) : "");
-        setFormName(def.name || "");
-        const rawUrls = def.default_urls || [];
-        setFormUrls(rawUrls.length > 0 ? [...rawUrls] : [""]);
-        setActions(def.actions);
-        const rawMetrics = def.metrics || [];
-        const initialMetrics = Array.from(new Set([...REQUIRED_METRICS, ...rawMetrics])) as StandardMetricKey[];
-        setFormMetrics(initialMetrics);
-        setCustomMetrics(customMetricsToForm(def.custom_metrics));
-
-        // No steps means the definition is entered by hand.
-        setSteps((def.steps || []).map(stepDefToFormState));
+        setSteps([]);
         setActiveStepIndex(0);
-
-        // Populate User Groups & Milestones
-        setUserGroups((def.user_groups || []).map(userGroupToFormState));
-        setMilestones((def.milestones || []).map(milestoneToFormState));
-
-        // Populate Bonus Conversions
-        setBonusConversion(bonusConversionToFormState(def.bonus_conversion));
+        fillForm(def);
+        syncedFormRef.current = null;
+        formJustSyncedRef.current = true;
+        setSwitchError(null);
+        setRebuiltNote(false);
 
         // Load YAML in parallel
         setLoadingYaml(true);
         try {
             const yamlStr = await getDefinitionYaml(def.slug);
             setYamlCode(yamlStr);
+            // The saved YAML and the saved definition match.
+            syncedYamlRef.current = yamlStr;
         } catch {
-            setYamlCode(`# Failed to load YAML for ${def.slug}`);
+            // The form is right; the YAML view is rebuilt from it on the next switch.
+            const failed = `# Failed to load YAML for ${def.slug}`;
+            setYamlCode(failed);
+            syncedYamlRef.current = failed;
+            syncedFormRef.current = null;
+            formJustSyncedRef.current = false;
         } finally {
             setLoadingYaml(false);
         }
-    }, []);
+    }, [fillForm]);
 
     // Deep link: ?def=<slug> opens that definition once the list is in. Each
     // link opens once, so a background reload doesn't reset an open form.
@@ -302,7 +329,12 @@ export function DefinitionsSettingsPanel() {
             tokens: { enabled: false, note: "", limits: { ratio_above: "", upload_above: "", max_buffer: "" }, tiers: [] },
         });
 
+        // The starter form and the starter YAML differ, so the first switch converts.
         setYamlCode(STARTER_YAML_TEMPLATE);
+        syncedYamlRef.current = null;
+        syncedFormRef.current = null;
+        setSwitchError(null);
+        setRebuiltNote(false);
         setIconError(null);
         setIconSuccess(null);
         setStagedIconFile(null);
@@ -392,18 +424,46 @@ export function DefinitionsSettingsPanel() {
         }
     };
 
-    const switchMode = async (mode: "ui" | "yaml") => {
-        setEditorMode(mode);
-        if (mode === "yaml" && selectedDefSlug && !yamlCode) {
-            setLoadingYaml(true);
-            try {
-                const yamlStr = await getDefinitionYaml(selectedDefSlug);
-                setYamlCode(yamlStr);
-            } catch (err) {
-                console.error("Failed to load YAML", err);
-            } finally {
-                setLoadingYaml(false);
+    // The form's state as one string, for telling whether it changed since it
+    // last matched the YAML.
+    const formSnapshot = JSON.stringify({
+        formSlug, formAbbr, formBufferRatio, formName, formUrls, formMetrics, actions,
+        customMetrics, steps, userGroups, milestones, bonusConversion,
+    });
+    useEffect(() => {
+        if (!formJustSyncedRef.current) return;
+        formJustSyncedRef.current = false;
+        syncedFormRef.current = formSnapshot;
+    }, [formSnapshot]);
+
+    // Moves to the other view, converting the one being left when it has
+    // changed since the two last matched. Stays put, saying why, when it can't
+    // be converted.
+    const switchMode = async (mode: EditorMode) => {
+        if (mode === editorMode || switching) return;
+        setSwitchError(null);
+        setSwitching(true);
+        try {
+            if (mode === "yaml" && formSnapshot !== syncedFormRef.current) {
+                const yaml = await convertDefinitionToYaml(formDefinition(false));
+                // The starter's comments are only hints, so losing those needs no note.
+                setRebuiltNote(yamlCode !== STARTER_YAML_TEMPLATE && /^\s*#/m.test(yamlCode));
+                setYamlCode(yaml);
+                syncedYamlRef.current = yaml;
+                syncedFormRef.current = formSnapshot;
+            } else if (mode === "ui" && yamlCode !== syncedYamlRef.current) {
+                const def = await convertDefinitionToJson(yamlCode);
+                fillForm(def);
+                formJustSyncedRef.current = true;
+                syncedYamlRef.current = yamlCode;
+                setRebuiltNote(false);
             }
+            setEditorMode(mode);
+        } catch (err) {
+            const from = editorMode === "yaml" ? "The YAML" : "The form";
+            setSwitchError(`${from} can't be turned into ${mode === "yaml" ? "YAML" : "the form"} yet: ${getApiErrorMessage(err, "it couldn't be converted")}`);
+        } finally {
+            setSwitching(false);
         }
     };
 
@@ -476,6 +536,45 @@ export function DefinitionsSettingsPanel() {
     };
 
     // Save handler
+    // The form as a definition, for saving or for showing as YAML. Saving
+    // needs a slug and a name; a draft being converted doesn't. Throws, saying
+    // what to fix, when a part of the form can't be written as a definition.
+    const formDefinition = (forSave: boolean): DefinitionDTO => {
+        const cleanSlug = formSlug.trim();
+        if (forSave) {
+            if (!cleanSlug) throw new Error("Slug is required");
+            if (!SLUG_PATTERN.test(cleanSlug)) {
+                throw new Error("Slug can only use lowercase letters, numbers, - and _ (up to 64 characters)");
+            }
+            if (!formName.trim()) throw new Error("Tracker Name is required");
+        }
+
+        // Empty means not set; anything else has to be a ratio buffer can be worked out against.
+        const bufferRatioText = formBufferRatio.trim();
+        const bufferRatio = bufferRatioText === "" ? undefined : Number(bufferRatioText);
+        if (bufferRatio !== undefined && !(Number.isFinite(bufferRatio) && bufferRatio > 0)) {
+            throw new Error("Buffer ratio must be a number above 0, or left empty for 1.0");
+        }
+
+        const customMetricsMap = formToCustomMetrics(customMetrics);
+        const convertedSteps = formStepsToDefs(steps, customMetricsMap);
+
+        return {
+            slug: cleanSlug,
+            name: formName.trim(),
+            abbr: formAbbr.trim() || undefined,
+            buffer_ratio: bufferRatio,
+            default_urls: formUrls.map((u) => u.trim()).filter((u) => u.length > 0),
+            metrics: Array.from(new Set([...REQUIRED_METRICS, ...formMetrics])) as StandardMetricKey[],
+            custom_metrics: customMetricsMap,
+            bonus_conversion: formStateToBonusConversion(bonusConversion),
+            user_groups: formStateToUserGroups(userGroups),
+            milestones: formStateToMilestones(milestones),
+            steps: convertedSteps.length > 0 ? convertedSteps : undefined,
+            actions: actions,
+        };
+    };
+
     const handleSave = async () => {
         setSaving(true);
         setSaveError(null);
@@ -495,45 +594,8 @@ export function DefinitionsSettingsPanel() {
                 }
             } else {
                 // UI Mode Save
-                const cleanSlug = formSlug.trim();
-                if (!cleanSlug) throw new Error("Slug is required");
-                if (!SLUG_PATTERN.test(cleanSlug)) {
-                    throw new Error("Slug can only use lowercase letters, numbers, - and _ (up to 64 characters)");
-                }
-                if (!formName.trim()) throw new Error("Tracker Name is required");
-
-                // Empty means not set; anything else has to be a ratio buffer can be worked out against.
-                const bufferRatioText = formBufferRatio.trim();
-                const bufferRatio = bufferRatioText === "" ? undefined : Number(bufferRatioText);
-                if (bufferRatio !== undefined && !(Number.isFinite(bufferRatio) && bufferRatio > 0)) {
-                    throw new Error("Buffer ratio must be a number above 0, or left empty for 1.0");
-                }
-
-                const validUrls = formUrls.map((u) => u.trim()).filter((u) => u.length > 0);
-
-                const customMetricsMap = formToCustomMetrics(customMetrics);
-
-                const convertedSteps = formStepsToDefs(steps, customMetricsMap);
-
-                const finalMetrics = Array.from(new Set([...REQUIRED_METRICS, ...formMetrics])) as StandardMetricKey[];
-                const finalUserGroups: UserGroup[] | undefined = formStateToUserGroups(userGroups);
-                const finalMilestones: Milestone[] | undefined = formStateToMilestones(milestones);
-                const finalBonusConversion = formStateToBonusConversion(bonusConversion);
-
-                const defPayload: DefinitionDTO = {
-                    slug: cleanSlug,
-                    name: formName.trim(),
-                    abbr: formAbbr.trim() || undefined,
-                    buffer_ratio: bufferRatio,
-                    default_urls: validUrls,
-                    metrics: finalMetrics,
-                    custom_metrics: customMetricsMap,
-                    bonus_conversion: finalBonusConversion,
-                    user_groups: finalUserGroups,
-                    milestones: finalMilestones,
-                    steps: convertedSteps.length > 0 ? convertedSteps : undefined,
-                    actions: actions,
-                };
+                const defPayload = formDefinition(true);
+                const cleanSlug = defPayload.slug;
 
                 if (isCreatingNew) {
                     await createDefinition(defPayload, false);
@@ -743,6 +805,7 @@ export function DefinitionsSettingsPanel() {
                             <button
                                 type="button"
                                 onClick={() => switchMode("ui")}
+                                disabled={switching || loadingYaml}
                                 className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
                                     editorMode === "ui"
                                         ? "bg-surface text-fg shadow-xs"
@@ -754,6 +817,7 @@ export function DefinitionsSettingsPanel() {
                             <button
                                 type="button"
                                 onClick={() => switchMode("yaml")}
+                                disabled={switching || loadingYaml}
                                 className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
                                     editorMode === "yaml"
                                         ? "bg-surface text-fg shadow-xs"
@@ -766,6 +830,16 @@ export function DefinitionsSettingsPanel() {
                     </div>
 
                     {/* Alerts */}
+                    {switchError && (
+                        <Alert tone="error" onDismiss={() => setSwitchError(null)}>
+                            {switchError}
+                        </Alert>
+                    )}
+                    {editorMode === "yaml" && rebuiltNote && (
+                        <Alert tone="info" onDismiss={() => setRebuiltNote(false)}>
+                            Rebuilt from the form: comments and formatting from the YAML before aren't kept.
+                        </Alert>
+                    )}
                     {saveError && (
                         <Alert tone="error" onDismiss={() => setSaveError(null)}>
                             {saveError}
