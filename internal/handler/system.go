@@ -25,6 +25,11 @@ func (h *SystemHandler) RegisterRoutes(mux *MuxWithScope) {
 	mux.HandleFunc("GET /api/system/version", domain.SystemReadScope, h.getVersion)
 	mux.HandleFunc("POST /api/system/version", domain.SystemWriteScope, h.checkVersion)
 	mux.HandleFunc("GET /api/system/changelog", domain.SystemReadScope, h.getChangelog)
+	mux.HandleFunc("GET /api/system/info", domain.SystemReadScope, h.getInfo)
+}
+
+func (h *SystemHandler) getInfo(w http.ResponseWriter, r *http.Request) {
+	sendJSON(w, http.StatusOK, h.system.GetInfo())
 }
 
 func (h *SystemHandler) getVersion(w http.ResponseWriter, r *http.Request) {

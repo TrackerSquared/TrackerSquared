@@ -216,6 +216,8 @@ func build(ctx context.Context, cfg Config, db *sql.DB, sender domain.Shoutrrr) 
 		generalSettings.CheckForUpdates,
 		cfg.ReleasesURL,
 		cfg.ChangelogBaseURL,
+		cfg.HostRateLimit,
+		cfg.MinimumSyncFrequency,
 	)
 	settingService.AddListener(systemService)
 	schedulerService := service.NewSchedulerService(jobsService, syncService, evaluator, targetService, automationService, systemService, trackerEventService)

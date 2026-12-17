@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -36,6 +37,18 @@ func TestSystemVersion(t *testing.T) {
 	}
 }
 
+// The info endpoint reports the spacing between requests to one tracker host and
+// the shortest sync frequency, as the app was configured (1ms and 1h in the test env).
+func TestSystemInfo(t *testing.T) {
+	e := newTestEnv(t)
+	rec := e.do(http.MethodGet, "/api/system/info", nil)
+	assertStatus(t, rec, http.StatusOK)
+	want := map[string]any{"host_rate_limit_ms": float64(1), "minimum_sync_frequency_seconds": float64(3600)}
+	if got := decodeJSON[map[string]any](t, rec); !maps.Equal(got, want) {
+		t.Errorf("info = %v, want %v", got, want)
+	}
+}
+
 func TestSystemChangelog(t *testing.T) {
 	e := newTestEnv(t)
 	rec := e.do(http.MethodGet, "/api/system/changelog", nil)
@@ -50,7 +63,7 @@ func TestSystemChangelog(t *testing.T) {
 
 func TestSystemRoutesNeedAuth(t *testing.T) {
 	e := newTestEnv(t)
-	for _, path := range []string{"/api/system/version", "/api/version", "/api/system/changelog"} {
+	for _, path := range []string{"/api/system/version", "/api/version", "/api/system/changelog", "/api/system/info"} {
 		t.Run(path, func(t *testing.T) {
 			rec := httptest.NewRecorder()
 			e.server.ServeHTTP(rec, e.newRequest(http.MethodGet, path, nil))
@@ -70,7 +83,7 @@ func TestSystemRoutesNeedSystemReadScope(t *testing.T) {
 		t.Fatalf("CreateKey(trackers:read): %v", err)
 	}
 
-	for _, path := range []string{"/api/system/version", "/api/version", "/api/system/changelog"} {
+	for _, path := range []string{"/api/system/version", "/api/version", "/api/system/changelog", "/api/system/info"} {
 		t.Run(path, func(t *testing.T) {
 			assertStatus(t, e.doWithKey(allowed, http.MethodGet, path, nil), http.StatusOK)
 			assertStatus(t, e.doWithKey(other, http.MethodGet, path, nil), http.StatusForbidden)

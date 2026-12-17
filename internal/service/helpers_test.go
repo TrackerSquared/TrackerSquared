@@ -236,7 +236,7 @@ func newTestApp(t *testing.T, opts ...appOption) *testApp {
 	a.ingestion = NewIngestionService(a.trackers, a.dataPoints, a.evaluator, a.groups, a.trackerEvents, a.custom, a.targets, a.notif, a.sourcesRepo, a.transactor, a.events)
 	a.sync = NewSyncService(a.trackers, a.dataPoints, a.factory, a.ingestion, a.sourcesRepo, a.creds)
 	// Update checks off: no test should reach GitHub. Tests that need them build their own.
-	a.system = NewSystemService(false, "", "")
+	a.system = NewSystemService(false, "", "", time.Second, time.Hour)
 	a.scheduler = NewSchedulerService(a.jobs, a.sync, a.evaluator, a.targets, a.automations, a.system, a.trackerEvents)
 	return a
 }

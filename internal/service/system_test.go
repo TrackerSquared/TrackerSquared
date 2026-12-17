@@ -73,14 +73,14 @@ func newFakeGitHub(t *testing.T, tag, changelog string) *fakeGitHub {
 }
 
 func (g *fakeGitHub) service() *SystemService {
-	return NewSystemService(true, g.srv.URL+"/releases/latest", g.srv.URL+"/tags")
+	return NewSystemService(true, g.srv.URL+"/releases/latest", g.srv.URL+"/tags", time.Second, time.Hour)
 }
 
 func TestSystemGetVersionReportsBuildInfo(t *testing.T) {
 	setBuildInfo(t, "1.2.3", "abc1234")
 	gh := newFakeGitHub(t, "v9.9.9", "")
 
-	got, err := NewSystemService(false, gh.srv.URL+"/releases/latest", gh.srv.URL+"/tags").GetVersion(context.Background())
+	got, err := NewSystemService(false, gh.srv.URL+"/releases/latest", gh.srv.URL+"/tags", time.Second, time.Hour).GetVersion(context.Background())
 	if err != nil {
 		t.Fatalf("GetVersion: %v", err)
 	}
@@ -94,7 +94,7 @@ func TestSystemGetVersionReportsBuildInfo(t *testing.T) {
 }
 
 func TestSystemGetChangelogIsTheEmbeddedChangelog(t *testing.T) {
-	got := NewSystemService(false, "", "").GetChangelog(context.Background())
+	got := NewSystemService(false, "", "", time.Second, time.Hour).GetChangelog(context.Background())
 	if len(got) == 0 {
 		t.Fatal("GetChangelog returned an empty changelog")
 	}
@@ -105,7 +105,7 @@ func TestSystemGetChangelogIsTheEmbeddedChangelog(t *testing.T) {
 
 func TestSystemCheckForUpdateDisabledMakesNoRequests(t *testing.T) {
 	gh := newFakeGitHub(t, "v9.9.9", "remote")
-	s := NewSystemService(false, gh.srv.URL+"/releases/latest", gh.srv.URL+"/tags")
+	s := NewSystemService(false, gh.srv.URL+"/releases/latest", gh.srv.URL+"/tags", time.Second, time.Hour)
 
 	if err := s.CheckForUpdate(context.Background()); err != nil {
 		t.Fatalf("CheckForUpdate: %v", err)
@@ -138,7 +138,7 @@ func TestSystemCheckForUpdateUsesCache(t *testing.T) {
 func TestSystemUpdateLatestVersionIgnoresSetting(t *testing.T) {
 	setBuildInfo(t, "v1.2.3", "abc1234")
 	gh := newFakeGitHub(t, "v1.3.0", "# remote changelog")
-	s := NewSystemService(false, gh.srv.URL+"/releases/latest", gh.srv.URL+"/tags")
+	s := NewSystemService(false, gh.srv.URL+"/releases/latest", gh.srv.URL+"/tags", time.Second, time.Hour)
 
 	if err := s.UpdateLatestVersion(context.Background()); err != nil {
 		t.Fatalf("UpdateLatestVersion: %v", err)
@@ -196,7 +196,7 @@ func TestSystemUpdateLatestVersionUpstreamFailures(t *testing.T) {
 			return s
 		}},
 		{"changelog missing", func(gh *fakeGitHub) *SystemService {
-			return NewSystemService(true, gh.srv.URL+"/releases/latest", gh.srv.URL+"/missing")
+			return NewSystemService(true, gh.srv.URL+"/releases/latest", gh.srv.URL+"/missing", time.Second, time.Hour)
 		}},
 		{"changelog server error", func(gh *fakeGitHub) *SystemService {
 			gh.changelogStatus.Store(http.StatusBadGateway)
@@ -343,7 +343,7 @@ func TestSystemChangelogStaysEmbeddedWhenUpToDate(t *testing.T) {
 func TestSystemChangelogMissingKeepsEmbedded(t *testing.T) {
 	setBuildInfo(t, "v1.2.3", "abc1234")
 	gh := newFakeGitHub(t, "v1.3.0", "# remote changelog")
-	s := NewSystemService(true, gh.srv.URL+"/releases/latest", gh.srv.URL+"/missing")
+	s := NewSystemService(true, gh.srv.URL+"/releases/latest", gh.srv.URL+"/missing", time.Second, time.Hour)
 	if err := s.CheckForUpdate(context.Background()); err == nil {
 		t.Error("CheckForUpdate: expected an error for the missing changelog")
 	}

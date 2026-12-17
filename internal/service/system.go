@@ -23,9 +23,11 @@ type SystemService struct {
 	changelogMu       sync.RWMutex
 	changelogURL      string
 	willUpdateVersion *atomic.Bool
+	hostRateLimit     time.Duration
+	minSyncFrequency  time.Duration
 }
 
-func NewSystemService(willUpdateVersion bool, releasesURL, changelogURL string) *SystemService {
+func NewSystemService(willUpdateVersion bool, releasesURL, changelogURL string, hostRateLimit, minSyncFrequency time.Duration) *SystemService {
 	version := domain.Version{
 		Version: config.Version,
 		Commit:  config.Commit,
@@ -43,6 +45,15 @@ func NewSystemService(willUpdateVersion bool, releasesURL, changelogURL string) 
 		changelog:         trackersquared.Changelog,
 		changelogVer:      config.Version,
 		willUpdateVersion: &willUpdate,
+		hostRateLimit:     hostRateLimit,
+		minSyncFrequency:  minSyncFrequency,
+	}
+}
+
+func (s *SystemService) GetInfo() domain.SystemInfo {
+	return domain.SystemInfo{
+		HostRateLimitMS:             s.hostRateLimit.Milliseconds(),
+		MinimumSyncFrequencySeconds: int64(s.minSyncFrequency.Seconds()),
 	}
 }
 
