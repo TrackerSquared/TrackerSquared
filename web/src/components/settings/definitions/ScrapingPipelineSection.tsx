@@ -25,7 +25,7 @@ import { TRACKER_EVENT_KIND_LABELS, type TrackerEventKind } from "../../../types
 import { timeZoneOptions } from "../../../ui/tracker-events/trackerEventsUi";
 import { CustomMetricDefFields } from "./CustomMetricDefFields";
 import { Alert } from "../../ui/Alert";
-import { useApiPreview } from "./useApiPreview";
+import type { ApiPreview } from "./useApiPreview";
 import { ApiTestButton, StatusChip } from "./ApiTestButton";
 import { ApiResponseJson } from "./ApiResponseJson";
 import { MapValueButton } from "./MapValueButton";
@@ -81,10 +81,9 @@ interface ScrapingPipelineSectionProps {
     // row can also declare a new one.
     customMetrics: CustomMetricDefFormItem[];
     setCustomMetrics: React.Dispatch<React.SetStateAction<CustomMetricDefFormItem[]>>;
-    // For the API response panel: the definition being edited (null when new),
-    // and its default URLs.
-    definitionSlug: string | null;
-    defaultUrls: string[];
+    // Testing the steps against a tracker, kept by the editor while the
+    // definition is open.
+    preview: ApiPreview;
 }
 
 export function ScrapingPipelineSection({
@@ -98,13 +97,9 @@ export function ScrapingPipelineSection({
     updateStepResponseField,
     customMetrics,
     setCustomMetrics,
-    definitionSlug,
-    defaultUrls,
+    preview,
 }: ScrapingPipelineSectionProps) {
     const currentStep = steps[activeStepIndex] || steps[0];
-    // Testing the steps against a tracker, shared by the Test section and both
-    // views of the step's response.
-    const preview = useApiPreview({ steps, activeStepIndex, customMetrics, definitionSlug, defaultUrls });
     // The step's response as the fields that read it, or as the JSON it came in.
     const [responseView, setResponseView] = useState<"fields" | "json">("fields");
     // What the server reads for one of the current step's fields from its

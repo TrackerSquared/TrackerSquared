@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { queries } from "../../../api/queries";
 import { previewFetch, previewProcess } from "../../../api/definitions";
@@ -49,7 +49,8 @@ function draftSteps(steps: StepFormState[], customMetrics: CustomMetricDefFormIt
 
 // Testing a draft definition's steps against a tracker: where to fetch from,
 // the last fetch of each step, and what the server reads from them with the
-// steps as they are now. Shared by the Test popup and the response views.
+// steps as they are now. Held by the definition editor, so it lasts while the
+// definition is open, across its tabs and views, until reset.
 // Fetching a step runs only the earlier steps whose exports it uses.
 export function useApiPreview({ steps, activeStepIndex, customMetrics, definitionSlug, defaultUrls }: UseApiPreviewArgs) {
     const { data: trackers } = useQuery(queries.trackers.list());
@@ -64,7 +65,9 @@ export function useApiPreview({ steps, activeStepIndex, customMetrics, definitio
     const mode: SourceMode = chosenMode ?? (ownTracker ? "tracker" : "url");
     const [chosenTracker, setTrackerSlug] = useState<string | null>(null);
     const trackerSlug = chosenTracker ?? ownTracker?.slug ?? "";
-    const [baseUrl, setBaseUrl] = useState(defaultUrls.find((u) => u.trim()) ?? "");
+    // Until typed, the definition's first default URL.
+    const [chosenBaseUrl, setBaseUrl] = useState<string | null>(null);
+    const baseUrl = chosenBaseUrl ?? defaultUrls.find((u) => u.trim()) ?? "";
     const [username, setUsername] = useState("");
     const [apiKey, setApiKey] = useState("");
 
@@ -73,13 +76,18 @@ export function useApiPreview({ steps, activeStepIndex, customMetrics, definitio
     const [runs, setRuns] = useState<Record<string, StepRun>>({});
     const [error, setError] = useState<string | null>(null);
     const [runningSince, setRunningSince] = useState<number | null>(null);
+    // Bumped by reset, so a fetch still running for the definition that was
+    // left doesn't land in the next one.
+    const generationRef = useRef(0);
 
     // The draft as it is now, for processing and for spotting stale responses.
     const draft = useMemo(() => draftSteps(steps, customMetrics), [steps, customMetrics]);
     const draftDefs = "defs" in draft ? draft.defs : null;
 
     // The steps fetching the current one would run, or why it can't be fetched.
-    const plan = draftDefs ? stepsNeeded(draftDefs, activeStepIndex) : null;
+    // None while there's no current step: the editor holds this hook before a
+    // definition's steps are in, and for one with no steps.
+    const plan = draftDefs?.[activeStepIndex] ? stepsNeeded(draftDefs, activeStepIndex) : null;
 
     // Every fetched step with a JSON body, with the step as it is now, for
     // processing. The key changes only when what would be processed changes.
@@ -179,9 +187,11 @@ export function useApiPreview({ steps, activeStepIndex, customMetrics, definitio
 
         const indices = plan.indices;
         const sent = indices.map((i) => draftDefs[i]);
+        const generation = generationRef.current;
         setRunningSince(Date.now());
         try {
             const fetched = await previewFetch(source, sent);
+            if (generation !== generationRef.current) return false;
             // Each step in the run records the steps before it that it needed,
             // and the variables they exported, as this run had them.
             const next: Record<string, StepRun> = {};
@@ -200,12 +210,28 @@ export function useApiPreview({ steps, activeStepIndex, customMetrics, definitio
             setRuns((prev) => ({ ...prev, ...next }));
             return true;
         } catch (err) {
-            setError(getApiErrorMessage(err, "Couldn't fetch the responses."));
+            if (generation === generationRef.current) setError(getApiErrorMessage(err, "Couldn't fetch the responses."));
             return false;
         } finally {
-            setRunningSince(null);
+            if (generation === generationRef.current) setRunningSince(null);
         }
     };
+
+    // Forgets everything: the fetches, what was read from them, and where to
+    // fetch from, including a typed API key. For leaving a definition.
+    const reset = useCallback(() => {
+        generationRef.current++;
+        setMode(null);
+        setTrackerSlug(null);
+        setBaseUrl(null);
+        setUsername("");
+        setApiKey("");
+        setRuns({});
+        setProcessed({});
+        setProcessError(null);
+        setError(null);
+        setRunningSince(null);
+    }, []);
 
     return {
         trackerItems,
@@ -231,6 +257,7 @@ export function useApiPreview({ steps, activeStepIndex, customMetrics, definitio
         processProblem: "error" in draft ? `Can't check yet: ${draft.error}` : processError,
         processedFor: (i: number): PreviewProcessStep | undefined => processed[steps[i]?.id],
         staleReason,
+        reset,
     };
 }
 

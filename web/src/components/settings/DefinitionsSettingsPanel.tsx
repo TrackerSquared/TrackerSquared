@@ -52,6 +52,7 @@ import { MetricsSection } from "./definitions/MetricsSection";
 import { CustomMetricsSection } from "./definitions/CustomMetricsSection";
 import { ScrapingPipelineSection } from "./definitions/ScrapingPipelineSection";
 import { YamlActions } from "./definitions/YamlActions";
+import { useApiPreview } from "./definitions/useApiPreview";
 import { YamlHighlight } from "./definitions/YamlHighlight";
 import { UserGroupsSection } from "./definitions/UserGroupsSection";
 import { MilestonesSection } from "./definitions/MilestonesSection";
@@ -161,6 +162,17 @@ export function DefinitionsSettingsPanel() {
     const [steps, setSteps] = useState<StepFormState[]>([]);
     const [activeStepIndex, setActiveStepIndex] = useState(0);
 
+    // Testing the API steps against a tracker. Kept here rather than in the API
+    // tab, so a test lasts across tabs and views until the definition is left.
+    const preview = useApiPreview({
+        steps,
+        activeStepIndex,
+        customMetrics,
+        definitionSlug: isCreatingNew ? null : selectedDefSlug,
+        defaultUrls: formUrls,
+    });
+    const resetPreview = preview.reset;
+
     // UI Form State: User Groups & Milestones
     const [userGroups, setUserGroups] = useState<UserGroupFormState[]>([]);
     const [milestones, setMilestones] = useState<MilestoneFormState[]>([]);
@@ -230,6 +242,7 @@ export function DefinitionsSettingsPanel() {
 
         setActiveTab("general");
 
+        resetPreview();
         setSteps([]);
         setActiveStepIndex(0);
         fillForm(def);
@@ -255,7 +268,7 @@ export function DefinitionsSettingsPanel() {
         } finally {
             setLoadingYaml(false);
         }
-    }, [fillForm]);
+    }, [fillForm, resetPreview]);
 
     // Deep link: ?def=<slug> opens that definition once the list is in. Each
     // link opens once, so a background reload doesn't reset an open form.
@@ -276,6 +289,7 @@ export function DefinitionsSettingsPanel() {
     }, [defParam, definitionsQuery.data, openEditDefinition]);
 
     const openCreateNew = () => {
+        resetPreview();
         setIsCreatingNew(true);
         setSelectedDefSlug(null);
         setSaveError(null);
@@ -343,6 +357,7 @@ export function DefinitionsSettingsPanel() {
     };
 
     const handleBackToList = () => {
+        resetPreview();
         setSelectedDefSlug(null);
         setIsCreatingNew(false);
         setSaveError(null);
@@ -969,8 +984,7 @@ export function DefinitionsSettingsPanel() {
                                         updateStepResponseField={updateStepResponseField}
                                         customMetrics={customMetrics}
                                         setCustomMetrics={setCustomMetrics}
-                                        definitionSlug={isCreatingNew ? null : selectedDefSlug}
-                                        defaultUrls={formUrls}
+                                        preview={preview}
                                     />
                                 )}
 
