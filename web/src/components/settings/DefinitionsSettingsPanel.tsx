@@ -58,11 +58,13 @@ import { UserGroupsSection } from "./definitions/UserGroupsSection";
 import { MilestonesSection } from "./definitions/MilestonesSection";
 import { BonusConversionSection } from "./definitions/BonusConversionSection";
 import { Button, IconButton } from "../ui/Button";
-import { CheckIcon, PlusIcon, SpinnerIcon } from "../ui/icons";
+import { PlusIcon, SpinnerIcon } from "../ui/icons";
 import { Alert } from "../ui/Alert";
 import { Card } from "../ui/Card";
 import { SettingsPanelHeader } from "./SettingsPanelHeader";
 import { Tabs } from "../common/Tabs";
+import { StatusButton } from "../common/StatusButton";
+import { Collapse, FadeSwap, Segmented, SlideSwap } from "../common/Transitions";
 
 const FILTER_PARAM = oneOfParam<DefinitionFilter>(["in_use", "all"]);
 
@@ -186,7 +188,17 @@ export function DefinitionsSettingsPanel() {
     // Submission state
     const [saving, setSaving] = useState(false);
     const [saveError, setSaveError] = useState<string | null>(null);
-    const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
+    // The last save, shown on the Save button as a tick or a cross for a moment.
+    // A failure's reason also shows as an alert.
+    const [saveResult, setSaveResult] = useState<{ ok: boolean; message?: string } | null>(null);
+    useEffect(() => {
+        if (!saveResult) return;
+        const timer = setTimeout(() => setSaveResult(null), 4000);
+        return () => clearTimeout(timer);
+    }, [saveResult]);
+    // Which way the list and the editor slide: +1 going into a definition, -1
+    // coming back to the list.
+    const [navDirection, setNavDirection] = useState(1);
 
     // Icon Management state
     const [iconKey, setIconKey] = useState(() => Date.now());
@@ -230,10 +242,11 @@ export function DefinitionsSettingsPanel() {
     }, []);
 
     const openEditDefinition = useCallback(async (def: DefinitionDTO) => {
+        setNavDirection(1);
         setIsCreatingNew(false);
         setSelectedDefSlug(def.slug);
         setSaveError(null);
-        setSaveSuccess(null);
+        setSaveResult(null);
         setIconError(null);
         setIconSuccess(null);
         setStagedIconFile(null);
@@ -289,11 +302,12 @@ export function DefinitionsSettingsPanel() {
     }, [defParam, definitionsQuery.data, openEditDefinition]);
 
     const openCreateNew = () => {
+        setNavDirection(1);
         resetPreview();
         setIsCreatingNew(true);
         setSelectedDefSlug(null);
         setSaveError(null);
-        setSaveSuccess(null);
+        setSaveResult(null);
 
         setActiveTab("general");
 
@@ -357,11 +371,12 @@ export function DefinitionsSettingsPanel() {
     };
 
     const handleBackToList = () => {
+        setNavDirection(-1);
         resetPreview();
         setSelectedDefSlug(null);
         setIsCreatingNew(false);
         setSaveError(null);
-        setSaveSuccess(null);
+        setSaveResult(null);
         setIconError(null);
         setIconSuccess(null);
         setStagedIconFile(null);
@@ -593,7 +608,7 @@ export function DefinitionsSettingsPanel() {
     const handleSave = async () => {
         setSaving(true);
         setSaveError(null);
-        setSaveSuccess(null);
+        setSaveResult(null);
 
         try {
             if (editorMode === "yaml") {
@@ -602,10 +617,10 @@ export function DefinitionsSettingsPanel() {
                 }
                 if (isCreatingNew) {
                     await createDefinition(yamlCode, true);
-                    setSaveSuccess("Definition created successfully from YAML!");
+                    setSaveResult({ ok: true, message: "Created" });
                 } else if (selectedDefSlug) {
                     await updateDefinition(selectedDefSlug, yamlCode, true);
-                    setSaveSuccess(`Definition '${selectedDefSlug}' updated successfully!`);
+                    setSaveResult({ ok: true, message: "Saved" });
                 }
             } else {
                 // UI Mode Save
@@ -621,7 +636,7 @@ export function DefinitionsSettingsPanel() {
                             console.error("Failed to upload staged icon", iconErr);
                         }
                     }
-                    setSaveSuccess(`Created definition '${cleanSlug}' successfully!`);
+                    setSaveResult({ ok: true, message: "Created" });
                     setSelectedDefSlug(cleanSlug);
                     setIsCreatingNew(false);
                     setStagedIconFile(null);
@@ -629,12 +644,13 @@ export function DefinitionsSettingsPanel() {
                     setIconKey(Date.now());
                 } else if (selectedDefSlug) {
                     await updateDefinition(selectedDefSlug, defPayload, false);
-                    setSaveSuccess(`Updated definition '${selectedDefSlug}' successfully!`);
+                    setSaveResult({ ok: true, message: "Saved" });
                 }
             }
 
         } catch (err: unknown) {
             setSaveError(getApiErrorMessage(err, "Failed to save definition"));
+            setSaveResult({ ok: false, message: "Couldn't save: see the error above" });
         } finally {
             setSaving(false);
         }
@@ -768,9 +784,11 @@ export function DefinitionsSettingsPanel() {
                 }
             />
 
+            {/* The list and the editor slide between each other */}
+            <SlideSwap swapKey={isEditorOpen ? "editor" : "list"} direction={navDirection}>
             {/* EDITOR VIEW */}
             {isEditorOpen ? (
-                <Card className="overflow-hidden space-y-6 p-6 animate-in fade-in duration-150">
+                <Card className="overflow-hidden space-y-6 p-6">
                     {/* Editor Navigation Bar */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-line-subtle">
                         <div className="flex items-center gap-3">
@@ -816,56 +834,40 @@ export function DefinitionsSettingsPanel() {
                         </div>
 
                         {/* View Switcher Pill: Form vs YAML */}
-                        <div className="flex items-center p-1 rounded-xl bg-muted border border-line-strong text-xs font-semibold">
-                            <button
-                                type="button"
-                                onClick={() => switchMode("ui")}
-                                disabled={switching || loadingYaml}
-                                className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                                    editorMode === "ui"
-                                        ? "bg-surface text-fg shadow-xs"
-                                        : "text-fg-muted hover:text-fg"
-                                }`}
-                            >
-                                Form
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => switchMode("yaml")}
-                                disabled={switching || loadingYaml}
-                                className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                                    editorMode === "yaml"
-                                        ? "bg-surface text-fg shadow-xs"
-                                        : "text-fg-muted hover:text-fg"
-                                }`}
-                            >
-                                YAML
-                            </button>
-                        </div>
+                        <Segmented
+                            value={editorMode}
+                            options={[
+                                ["ui", "Form"],
+                                ["yaml", "YAML"],
+                            ]}
+                            onChange={switchMode}
+                            disabled={switching || loadingYaml}
+                            aria-label="Edit as"
+                        />
                     </div>
 
                     {/* Alerts */}
-                    {switchError && (
-                        <Alert tone="error" onDismiss={() => setSwitchError(null)}>
-                            {switchError}
-                        </Alert>
-                    )}
-                    {editorMode === "yaml" && rebuiltNote && (
-                        <Alert tone="info" onDismiss={() => setRebuiltNote(false)}>
-                            Rebuilt from the form: comments and formatting from the YAML before aren't kept.
-                        </Alert>
-                    )}
-                    {saveError && (
-                        <Alert tone="error" onDismiss={() => setSaveError(null)}>
-                            {saveError}
-                        </Alert>
-                    )}
-                    {saveSuccess && (
-                        <Alert tone="success" icon={<CheckIcon />} onDismiss={() => setSaveSuccess(null)}>
-                            {saveSuccess}
-                        </Alert>
-                    )}
+                    {/* Each opens and closes smoothly. The card's spacing would leave a gap
+                        while closed, so they share one wrapper with spacing inside. */}
+                    <div className="-mt-6">
+                        <Collapse show={switchError !== null} pad="pt-6">
+                            <Alert tone="error" onDismiss={() => setSwitchError(null)}>
+                                {switchError}
+                            </Alert>
+                        </Collapse>
+                        <Collapse show={editorMode === "yaml" && rebuiltNote} pad="pt-6">
+                            <Alert tone="info" onDismiss={() => setRebuiltNote(false)}>
+                                Rebuilt from the form: comments and formatting from the YAML before aren't kept.
+                            </Alert>
+                        </Collapse>
+                        <Collapse show={saveError !== null} pad="pt-6">
+                            <Alert tone="error" onDismiss={() => setSaveError(null)}>
+                                {saveError}
+                            </Alert>
+                        </Collapse>
+                    </div>
 
+                    <FadeSwap swapKey={editorMode}>
                     {/* PLAIN YAML EDITOR */}
                     {editorMode === "yaml" ? (
                         <div className="space-y-4">
@@ -945,8 +947,8 @@ export function DefinitionsSettingsPanel() {
                                 className="-mx-6 px-6"
                             />
 
-                            {/* Active Tab Content Panel */}
-                            <div>
+                            {/* Active Tab Content Panel: fades between tabs */}
+                            <FadeSwap swapKey={activeTab}>
                                 {activeTab === "general" && (
                                     <GeneralInfoSection
                                         formSlug={formSlug}
@@ -1021,9 +1023,10 @@ export function DefinitionsSettingsPanel() {
                                         setBonusConversion={setBonusConversion}
                                     />
                                 )}
-                            </div>
+                            </FadeSwap>
                         </div>
                     )}
+                    </FadeSwap>
 
                     {/* Bottom Save / Actions Bar */}
                     <div className="pt-4 border-t border-line-subtle flex items-center justify-between">
@@ -1032,14 +1035,14 @@ export function DefinitionsSettingsPanel() {
                         >
                             Cancel
                         </Button>
-                        <Button
+                        <StatusButton
+                            label={isCreatingNew ? "Create Definition" : "Save Changes"}
                             variant="primary"
                             busy={saving}
                             onClick={handleSave}
                             disabled={saving}
-                        >
-                            {isCreatingNew ? "Create Definition" : "Save Changes"}
-                        </Button>
+                            result={saveResult}
+                        />
                     </div>
                 </Card>
             ) : (
@@ -1059,6 +1062,7 @@ export function DefinitionsSettingsPanel() {
                     />
                 </div>
             )}
+            </SlideSwap>
 
             <UserscriptDrawer {...userscript.drawerProps} />
         </div>

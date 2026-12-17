@@ -25,6 +25,8 @@ import { TRACKER_EVENT_KIND_LABELS, type TrackerEventKind } from "../../../types
 import { timeZoneOptions } from "../../../ui/tracker-events/trackerEventsUi";
 import { CustomMetricDefFields } from "./CustomMetricDefFields";
 import { Alert } from "../../ui/Alert";
+import { AnimatedHeight } from "../../common/AnimatedHeight";
+import { FadeSwap, Segmented } from "../../common/Transitions";
 import type { ApiPreview } from "./useApiPreview";
 import { ApiTestButton, StatusChip } from "./ApiTestButton";
 import { ApiResponseJson } from "./ApiResponseJson";
@@ -509,27 +511,16 @@ export function ScrapingPipelineSection({
                                             activeStepIndex={activeStepIndex}
                                             setActiveStepIndex={setActiveStepIndex}
                                         />
-                                        <div className="inline-flex p-0.5 rounded-lg bg-muted border border-line" role="tablist" aria-label="Show the response as">
-                                            {(
-                                                [
-                                                    ["fields", "Fields"],
-                                                    ["json", "JSON"],
-                                                ] as const
-                                            ).map(([value, label]) => (
-                                                <button
-                                                    key={value}
-                                                    type="button"
-                                                    role="tab"
-                                                    aria-selected={responseView === value}
-                                                    onClick={() => setResponseView(value)}
-                                                    className={`px-3 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
-                                                        responseView === value ? "bg-surface text-fg shadow-xs" : "text-fg-muted hover:text-fg"
-                                                    }`}
-                                                >
-                                                    {label}
-                                                </button>
-                                            ))}
-                                        </div>
+                                        <Segmented
+                                            size="sm"
+                                            value={responseView}
+                                            options={[
+                                                ["fields", "Fields"],
+                                                ["json", "JSON"],
+                                            ]}
+                                            onChange={setResponseView}
+                                            aria-label="Show the response as"
+                                        />
                                     </div>
                                 </div>
                                 {stale && (
@@ -542,6 +533,9 @@ export function ScrapingPipelineSection({
                                 {activeProcessed?.error && <Alert tone="error">{activeProcessed.error}</Alert>}
                             </div>
 
+                            {/* Fields and JSON fade into each other, the height easing between them */}
+                            <AnimatedHeight>
+                            <FadeSwap swapKey={responseView} className="space-y-6">
                             {responseView === "json" ? (
                                 <ApiResponseJson
                                     preview={preview}
@@ -778,6 +772,8 @@ export function ScrapingPipelineSection({
                                     </div>
                                 </>
                             )}
+                            </FadeSwap>
+                            </AnimatedHeight>
                         </div>
                     )}
                 </>
