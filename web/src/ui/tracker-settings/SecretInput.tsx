@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent } from "react";
-import { INPUT_CLASS } from "../../components/ui/formStyles";
+import { inputClass } from "../../components/ui/formStyles";
 
 interface SecretInputProps {
     id: string;
@@ -12,10 +12,12 @@ interface SecretInputProps {
     // forms pass "current-password" or "new-password" so password managers work.
     autoComplete?: string;
     autoFocus?: boolean;
+    // Smaller in tight spots, such as a popup.
+    size?: "sm" | "md";
 }
 
 // A password-style input with an eye button to show what's been typed.
-export function SecretInput({ id, name, value, onChange, placeholder, mono = false, autoComplete = "off", autoFocus }: SecretInputProps) {
+export function SecretInput({ id, name, value, onChange, placeholder, mono = false, autoComplete = "off", autoFocus, size = "md" }: SecretInputProps) {
     const [visible, setVisible] = useState(false);
 
     return (
@@ -29,7 +31,7 @@ export function SecretInput({ id, name, value, onChange, placeholder, mono = fal
                 placeholder={placeholder}
                 autoComplete={autoComplete}
                 autoFocus={autoFocus}
-                className={`${INPUT_CLASS} pr-10 ${mono ? "font-mono" : ""}`}
+                className={`w-full ${inputClass(size)} pr-10 ${mono ? "font-mono" : ""}`}
             />
             <button
                 type="button"

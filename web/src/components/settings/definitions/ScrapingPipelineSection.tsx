@@ -102,6 +102,21 @@ export function ScrapingPipelineSection({
     const currentStep = steps[activeStepIndex] || steps[0];
     // The step's response as the fields that read it, or as the JSON it came in.
     const [responseView, setResponseView] = useState<"fields" | "json">("fields");
+    // The Test popup, opened from its arrow, from Test before there's anywhere
+    // to fetch from, or from the JSON view's empty state.
+    const [testOpen, setTestOpen] = useState(false);
+    const stepNames = steps.map((s, i) => s.name.trim() || `step_${i + 1}`);
+    // Test: fetch this step straight away once there's somewhere to fetch
+    // from, opening the popup to show why when it fails; otherwise open the
+    // popup to choose where.
+    const test = async () => {
+        if (!preview.sourceLabel) {
+            setTestOpen(true);
+            return;
+        }
+        if (await preview.runFetch()) setTestOpen(false);
+        else setTestOpen(true);
+    };
     // What the server reads for one of the current step's fields from its
     // fetched response, shown under the field.
     const activeProcessed = preview.processedFor(activeStepIndex);
@@ -486,8 +501,11 @@ export function ScrapingPipelineSection({
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <ApiTestButton
+                                            open={testOpen}
+                                            setOpen={setTestOpen}
+                                            onTest={test}
                                             preview={preview}
-                                            stepNames={steps.map((s, i) => s.name.trim() || `step_${i + 1}`)}
+                                            stepNames={stepNames}
                                             activeStepIndex={activeStepIndex}
                                             setActiveStepIndex={setActiveStepIndex}
                                         />
@@ -525,7 +543,16 @@ export function ScrapingPipelineSection({
                             </div>
 
                             {responseView === "json" ? (
-                                <ApiResponseJson preview={preview} activeStepIndex={activeStepIndex} mapping={mapping} />
+                                <ApiResponseJson
+                                    preview={preview}
+                                    activeStepIndex={activeStepIndex}
+                                    stepIds={steps.map((s) => s.id)}
+                                    stepNames={stepNames}
+                                    setActiveStepIndex={setActiveStepIndex}
+                                    mapping={mapping}
+                                    onTest={test}
+                                    onChooseSource={() => setTestOpen(true)}
+                                />
                             ) : (
                                 <>
                                     {/* Chained Step Exports */}

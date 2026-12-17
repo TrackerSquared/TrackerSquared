@@ -231,9 +231,20 @@ export function useApiPreview({ steps, activeStepIndex, customMetrics, definitio
         setProcessError(null);
         setError(null);
         setRunningSince(null);
-    }, []);
+        // The setters never change; listed for the React compiler's lint.
+    }, [setMode, setTrackerSlug, setBaseUrl, setUsername, setApiKey]);
+
+    // What fetching would use, for saying so, or null while it isn't set up
+    // yet: no tracker chosen, or no URL or API key typed.
+    const sourceLabel =
+        mode === "tracker"
+            ? (trackerItems.find((t) => t.value === trackerSlug)?.name ?? null)
+            : baseUrl.trim() && apiKey.trim()
+              ? baseUrl.trim().replace(/^https?:\/\//, "")
+              : null;
 
     return {
+        sourceLabel,
         trackerItems,
         mode,
         setMode,

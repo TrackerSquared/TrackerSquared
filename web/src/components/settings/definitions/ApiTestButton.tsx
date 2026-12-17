@@ -24,34 +24,44 @@ interface ApiTestProps {
     setActiveStepIndex: (idx: number) => void;
 }
 
-// The Test button in a step's Response section. It opens a panel for running
-// the draft's steps, up to this one, against a tracker; the responses then show
-// in the Response section. The panel closes once a fetch works, and on a click
-// elsewhere on the page or Escape, but not on clicks in its own dropdowns,
-// which are portalled outside it.
-export function ApiTestButton(props: ApiTestProps) {
-    const { preview } = props;
+interface ApiTestButtonProps extends ApiTestProps {
+    // Whether the panel is open, held by the Response section so the JSON
+    // view's empty state can open it too.
+    open: boolean;
+    setOpen: (open: boolean) => void;
+    // Test's click: fetch, or open the panel when there's nowhere set to fetch
+    // from. Shared with the JSON view's empty state.
+    onTest: () => void;
+}
+
+// The Test button in a step's Response section: a split button. Once there's
+// somewhere to fetch from, Test fetches this step straight away; the arrow
+// beside it opens a panel for choosing the tracker (or URL and API key), which
+// is also where a failed fetch says why. Before then, Test opens that panel.
+// The panel sits on the page below the buttons, at its full height. It
+// closes once a fetch works, and on a click elsewhere on the page or Escape,
+// but not on clicks in its own dropdowns, which are portalled outside it.
+export function ApiTestButton({ open, setOpen, onTest, ...props }: ApiTestButtonProps) {
+    const { preview, stepNames, activeStepIndex } = props;
     const running = preview.runningSince !== null;
-    const [open, setOpen] = useState(false);
+    // On the page rather than the screen, so it scrolls with it.
     const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
-    const buttonRef = useRef<HTMLButtonElement>(null);
+    const groupRef = useRef<HTMLDivElement>(null);
     const panelRef = useRef<HTMLDivElement>(null);
 
-    // Follows the button when the page scrolls, rather than closing.
     useLayoutEffect(() => {
         if (!open) return;
         const place = () => {
-            const rect = buttonRef.current?.getBoundingClientRect();
+            const rect = groupRef.current?.getBoundingClientRect();
             if (!rect) return;
             const left = Math.max(8, Math.min(rect.right - PANEL_WIDTH, window.innerWidth - PANEL_WIDTH - 8));
-            setPosition({ top: rect.bottom + 6, left });
+            setPosition({ top: rect.bottom + 6 + window.scrollY, left: left + window.scrollX });
         };
         place();
-        window.addEventListener("scroll", place, true);
         window.addEventListener("resize", place);
         return () => {
-            window.removeEventListener("scroll", place, true);
             window.removeEventListener("resize", place);
+            setPosition(null);
         };
     }, [open]);
 
@@ -59,7 +69,7 @@ export function ApiTestButton(props: ApiTestProps) {
         if (!open) return;
         const onPointerDown = (e: PointerEvent) => {
             const target = e.target as Node;
-            if (panelRef.current?.contains(target) || buttonRef.current?.contains(target)) return;
+            if (panelRef.current?.contains(target) || groupRef.current?.contains(target)) return;
             // Dropdowns and popovers opened from inside the panel are portalled
             // to <body>, outside the app's root: clicking those keeps it open.
             if (!document.getElementById("root")?.contains(target)) return;
@@ -74,44 +84,74 @@ export function ApiTestButton(props: ApiTestProps) {
             document.removeEventListener("pointerdown", onPointerDown);
             document.removeEventListener("keydown", onKeyDown);
         };
-    }, [open]);
+    }, [open, setOpen]);
 
-    const fetchAndClose = async () => {
+    // The panel's own Fetch: closes it once the fetch works.
+    const fetchFromPanel = async () => {
         if (await preview.runFetch()) setOpen(false);
     };
 
+    const plan = preview.plan;
+    const stepCount = plan && "indices" in plan ? plan.indices.length : 1;
+    const testTitle = preview.sourceLabel
+        ? `Fetch '${stepNames[activeStepIndex]}' from ${preview.sourceLabel}`
+        : "Choose where to fetch this step from";
+
     return (
         <>
-            <button
-                ref={buttonRef}
-                type="button"
-                onClick={() => setOpen((o) => !o)}
-                aria-expanded={open}
-                aria-haspopup="dialog"
-                title="Fetch this step's response from a tracker"
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold border cursor-pointer transition-colors ${
-                    open ? "bg-accent-soft border-accent-line text-accent-strong" : "bg-surface border-line-strong text-fg-secondary hover:text-fg"
-                }`}
-            >
-                {running && <SpinnerIcon className="w-3.5 h-3.5" />}
-                Test
-                <ChevronDownIcon className={`w-3.5 h-3.5 transition-transform ${open ? "rotate-180" : ""}`} />
-            </button>
-            {open &&
-                position &&
-                createPortal(
-                    <motion.div
-                        ref={panelRef}
-                        role="dialog"
-                        aria-label="Test the steps"
-                        initial={{ opacity: 0, y: -4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.12 }}
-                        style={{ position: "fixed", top: position.top, left: position.left, width: PANEL_WIDTH }}
-                        className="z-[60] rounded-xl bg-surface border border-line shadow-xl p-4 max-h-[80vh] overflow-y-auto"
+            <div ref={groupRef} className="inline-flex items-center gap-1.5">
+                <StepWaitButton steps={stepCount} runningSince={preview.runningSince} />
+                <div className="inline-flex rounded-lg border border-line-strong bg-surface overflow-hidden">
+                    <button
+                        type="button"
+                        onClick={onTest}
+                        disabled={running}
+                        title={testTitle}
+                        className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-fg-secondary hover:text-fg hover:bg-muted cursor-pointer disabled:cursor-wait transition-colors"
                     >
-                        <ApiTestPanel {...props} onFetch={fetchAndClose} />
-                    </motion.div>,
+                        {running && <SpinnerIcon className="w-3.5 h-3.5" />}
+                        Test
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setOpen(!open)}
+                        aria-expanded={open}
+                        aria-haspopup="dialog"
+                        aria-label="Where to fetch from"
+                        title={preview.sourceLabel ? `Fetching from ${preview.sourceLabel}: click to change` : "Choose where to fetch from"}
+                        className={`inline-flex items-center px-1.5 border-l border-line-strong cursor-pointer transition-colors ${
+                            open ? "bg-accent-soft text-accent-strong" : "text-fg-muted hover:text-fg hover:bg-muted"
+                        }`}
+                    >
+                        <ChevronDownIcon className={`w-3.5 h-3.5 transition-transform ${open ? "rotate-180" : ""}`} />
+                    </button>
+                </div>
+            </div>
+            {open &&
+                createPortal(
+                    // Drawn hidden until placed.
+                    <div
+                        style={{
+                            position: "absolute",
+                            top: position?.top ?? 0,
+                            left: position?.left ?? 0,
+                            width: PANEL_WIDTH,
+                            visibility: position ? "visible" : "hidden",
+                        }}
+                        className="z-[60]"
+                    >
+                        <motion.div
+                            ref={panelRef}
+                            role="dialog"
+                            aria-label="Where to fetch from"
+                            initial={{ opacity: 0, y: -4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.12 }}
+                            className="rounded-xl bg-surface border border-line shadow-xl p-3"
+                        >
+                            <ApiTestPanel {...props} onFetch={fetchFromPanel} />
+                        </motion.div>
+                    </div>,
                     document.body,
                 )}
         </>
@@ -126,10 +166,7 @@ function ApiTestPanel({ preview, stepNames, activeStepIndex, setActiveStepIndex,
     const fetchedIndices = stepNames.map((_, i) => i).filter((i) => preview.runFor(i));
 
     return (
-        <div className="space-y-3">
-            <p className="text-2xs text-fg-muted">
-                Sends this step to a tracker and shows what it sends back. Nothing is saved.
-            </p>
+        <div className="space-y-2.5">
 
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Fetch from">
                 {(
@@ -158,7 +195,6 @@ function ApiTestPanel({ preview, stepNames, activeStepIndex, setActiveStepIndex,
 
             {preview.mode === "tracker" ? (
                 <div>
-                    <label className={FIELD_LABEL}>Tracker</label>
                     <TrackerSelect
                         value={preview.trackerSlug}
                         onChange={preview.setTrackerSlug}
@@ -168,11 +204,11 @@ function ApiTestPanel({ preview, stepNames, activeStepIndex, setActiveStepIndex,
                         disabled={running}
                         aria-label="Tracker to fetch from"
                     />
-                    <p className="text-3xs text-fg-subtle mt-1">Uses its URL and saved credentials.</p>
+                    <p className="text-3xs text-fg-subtle mt-1">Uses its URL and saved credentials. Nothing is saved.</p>
                 </div>
             ) : (
-                <div className="grid grid-cols-1 gap-3">
-                    <div>
+                <div className="grid grid-cols-2 gap-x-2 gap-y-2">
+                    <div className="col-span-2">
                         <label htmlFor="preview-url" className={FIELD_LABEL}>Tracker URL</label>
                         <input
                             id="preview-url"
@@ -199,19 +235,23 @@ function ApiTestPanel({ preview, stepNames, activeStepIndex, setActiveStepIndex,
                     </div>
                     <div>
                         <label htmlFor="preview-key" className={FIELD_LABEL}>API key</label>
-                        <SecretInput id="preview-key" name="preview-key" value={preview.apiKey} onChange={(e) => preview.setApiKey(e.target.value)} mono />
+                        <SecretInput
+                            id="preview-key"
+                            name="preview-key"
+                            value={preview.apiKey}
+                            onChange={(e) => preview.setApiKey(e.target.value)}
+                            size="sm"
+                            mono
+                        />
                     </div>
-                    <p className="text-3xs text-fg-subtle -mt-1">Sent for this fetch only, never saved.</p>
+                    <p className="col-span-2 text-3xs text-fg-subtle">Sent for this fetch only. Nothing is saved.</p>
                 </div>
             )}
 
             <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2">
-                    <Button variant="primary" size="sm" onClick={onFetch} busy={running}>
-                        {running ? "Fetching..." : `Fetch '${stepNames[activeStepIndex]}'`}
-                    </Button>
-                    <StepWaitButton steps={before.length + 1} runningSince={preview.runningSince} />
-                </div>
+                <Button variant="primary" size="sm" onClick={onFetch} busy={running}>
+                    {running ? "Fetching..." : `Fetch '${stepNames[activeStepIndex]}'`}
+                </Button>
                 {plan && "error" in plan ? (
                     <p className="text-2xs text-danger-fg">{plan.error}</p>
                 ) : (
