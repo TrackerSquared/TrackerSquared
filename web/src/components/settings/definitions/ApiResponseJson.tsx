@@ -11,20 +11,13 @@ interface ApiResponseJsonProps {
 // The step's fetched response as the tracker sent it, with each value ready to
 // fill one of the step's fields.
 export function ApiResponseJson({ preview, activeStepIndex, mapping }: ApiResponseJsonProps) {
-    const { result } = preview;
-    if (!result) {
+    const run = preview.runFor(activeStepIndex);
+    if (!run) {
         return <Empty>Use Test above to fetch what the tracker sends for this step.</Empty>;
     }
-    const step = result.steps[activeStepIndex];
+    const step = run.fetched;
     if (!step) {
-        const stoppedAt = result.steps.length < result.sent.length ? result.steps[result.steps.length - 1] : undefined;
-        return (
-            <Empty>
-                {activeStepIndex >= result.sent.length
-                    ? "This step wasn't in the last fetch. Fetch again to include it."
-                    : `The run stopped at step '${stoppedAt?.name}', so this step wasn't sent.`}
-            </Empty>
-        );
+        return <Empty>A step this one needs failed first, so it wasn't sent. That step's response says why.</Empty>;
     }
 
     if (step.json !== undefined) {

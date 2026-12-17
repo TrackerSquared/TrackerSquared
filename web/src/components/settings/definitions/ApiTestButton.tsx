@@ -18,6 +18,8 @@ const PANEL_WIDTH = 440;
 
 interface ApiTestProps {
     preview: ApiPreview;
+    // Every step's name, in order, for saying which steps a fetch runs.
+    stepNames: string[];
     activeStepIndex: number;
     setActiveStepIndex: (idx: number) => void;
 }
@@ -116,14 +118,17 @@ export function ApiTestButton(props: ApiTestProps) {
     );
 }
 
-function ApiTestPanel({ preview, activeStepIndex, setActiveStepIndex, onFetch }: ApiTestProps & { onFetch: () => void }) {
+function ApiTestPanel({ preview, stepNames, activeStepIndex, setActiveStepIndex, onFetch }: ApiTestProps & { onFetch: () => void }) {
     const running = preview.runningSince !== null;
-    const { result } = preview;
+    const { plan } = preview;
+    // The steps run before this one for the variables it uses.
+    const before = plan && "indices" in plan ? plan.indices.filter((i) => i !== activeStepIndex) : [];
+    const fetchedIndices = stepNames.map((_, i) => i).filter((i) => preview.runFor(i));
 
     return (
         <div className="space-y-3">
             <p className="text-2xs text-fg-muted">
-                Runs the steps up to this one against a tracker and shows what it sends back. Nothing is saved.
+                Sends this step to a tracker and shows what it sends back. Nothing is saved.
             </p>
 
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Fetch from">
@@ -200,16 +205,27 @@ function ApiTestPanel({ preview, activeStepIndex, setActiveStepIndex, onFetch }:
                 </div>
             )}
 
-            <div className="flex flex-wrap items-center gap-2">
-                <Button variant="primary" size="sm" onClick={onFetch} busy={running}>
-                    {running ? "Fetching..." : preview.fetchCount === 1 ? "Fetch step 1" : `Fetch steps 1–${preview.fetchCount}`}
-                </Button>
-                <StepWaitButton steps={preview.fetchCount} runningSince={preview.runningSince} />
+            <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                    <Button variant="primary" size="sm" onClick={onFetch} busy={running}>
+                        {running ? "Fetching..." : `Fetch '${stepNames[activeStepIndex]}'`}
+                    </Button>
+                    <StepWaitButton steps={before.length + 1} runningSince={preview.runningSince} />
+                </div>
+                {plan && "error" in plan ? (
+                    <p className="text-2xs text-danger-fg">{plan.error}</p>
+                ) : (
+                    before.length > 0 && (
+                        <p className="text-2xs text-fg-muted">
+                            Runs {before.map((i) => `'${stepNames[i]}'`).join(", then ")} first, for the variables this step uses.
+                        </p>
+                    )
+                )}
             </div>
-            {result && (
+            {fetchedIndices.length > 0 && (
                 <div className="flex flex-wrap gap-1.5" aria-label="Fetched steps">
-                    {result.sent.map((step, idx) => {
-                        const fetched = result.steps[idx];
+                    {fetchedIndices.map((idx) => {
+                        const fetched = preview.runFor(idx)?.fetched;
                         return (
                             <button
                                 key={idx}
@@ -220,7 +236,7 @@ function ApiTestPanel({ preview, activeStepIndex, setActiveStepIndex, onFetch }:
                                     idx === activeStepIndex ? "border-accent-line bg-accent-soft text-accent-strong" : "border-line text-fg-muted hover:text-fg"
                                 }`}
                             >
-                                <span className="font-mono">{step.name}</span>
+                                <span className="font-mono">{stepNames[idx]}</span>
                                 <StatusChip step={fetched} />
                                 {fetched && preview.staleReason(idx) && (
                                     <span className={`${CHIP_CLASS} bg-warning-soft text-warning-strong ring-warning-line`}>stale</span>

@@ -109,7 +109,7 @@ export function ScrapingPipelineSection({
     const [responseView, setResponseView] = useState<"fields" | "json">("fields");
     // What the server reads for one of the current step's fields from its
     // fetched response, shown under the field.
-    const activeProcessed = preview.processed?.[activeStepIndex];
+    const activeProcessed = preview.processedFor(activeStepIndex);
     const stepOptions = currentStep ? targetOptions(currentStep, customMetrics) : [];
     const readFor = (matches: (target: MapTarget) => boolean): ReadResult | null => {
         if (!activeProcessed) return null;
@@ -132,7 +132,7 @@ export function ScrapingPipelineSection({
             />
         ),
     };
-    const fetchedStep = preview.result?.steps[activeStepIndex];
+    const fetchedStep = preview.runFor(activeStepIndex)?.fetched;
     const stale = fetchedStep ? preview.staleReason(activeStepIndex) : null;
     // Step rows declaring a new metric, by row id, to the id of the declaration
     // they're filling in. Only open while the fields are shown; the declaration
@@ -490,7 +490,12 @@ export function ScrapingPipelineSection({
                                         )}
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        <ApiTestButton preview={preview} activeStepIndex={activeStepIndex} setActiveStepIndex={setActiveStepIndex} />
+                                        <ApiTestButton
+                                            preview={preview}
+                                            stepNames={steps.map((s, i) => s.name.trim() || `step_${i + 1}`)}
+                                            activeStepIndex={activeStepIndex}
+                                            setActiveStepIndex={setActiveStepIndex}
+                                        />
                                         <div className="inline-flex p-0.5 rounded-lg bg-muted border border-line" role="tablist" aria-label="Show the response as">
                                             {(
                                                 [
@@ -520,7 +525,7 @@ export function ScrapingPipelineSection({
                                     </Alert>
                                 )}
                                 {fetchedStep?.error && <Alert tone="error">{fetchedStep.error}</Alert>}
-                                {preview.result && preview.processProblem && <p className="text-2xs text-danger-fg">{preview.processProblem}</p>}
+                                {preview.hasRuns && preview.processProblem && <p className="text-2xs text-danger-fg">{preview.processProblem}</p>}
                                 {activeProcessed?.error && <Alert tone="error">{activeProcessed.error}</Alert>}
                             </div>
 

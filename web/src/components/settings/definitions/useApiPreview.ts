@@ -7,14 +7,22 @@ import type { StepDef } from "../../../types/tracker";
 import type { PreviewFetchStep, PreviewProcessStep, PreviewSource } from "../../../types/definitionPreview";
 import { formToCustomMetrics, type CustomMetricDefFormItem } from "../../../utils/definitions";
 import { formStepsToDefs, type StepFormState } from "./definitionTypes";
+import { stepsNeeded, varsUsed } from "./stepDependencies";
 
 export type SourceMode = "tracker" | "url";
 
-// The last fetch: the steps as sent, and what came back for each until the
-// run stopped.
-export interface FetchResult {
-    sent: StepDef[];
-    steps: PreviewFetchStep[];
+// The last fetch of one step.
+export interface StepRun {
+    // The step as it was sent.
+    sent: StepDef;
+    // What the tracker sent back. Missing when a step it needed failed first,
+    // so it was never sent.
+    fetched?: PreviewFetchStep;
+    // The steps run before it for the variables it uses, by step id, with
+    // their requests as sent.
+    deps: { id: string; request: string }[];
+    // The variables those steps exported, which filled in its request.
+    vars: Record<string, string>;
 }
 
 interface UseApiPreviewArgs {
@@ -39,12 +47,10 @@ function draftSteps(steps: StepFormState[], customMetrics: CustomMetricDefFormIt
     }
 }
 
-const sameExports = (a: Record<string, string> | undefined, b: Record<string, string> | undefined) =>
-    JSON.stringify(Object.entries(a ?? {}).sort()) === JSON.stringify(Object.entries(b ?? {}).sort());
-
 // Testing a draft definition's steps against a tracker: where to fetch from,
-// the last fetch, and what the server reads from it with the steps as they are
-// now. Shared by the Test section and the response views.
+// the last fetch of each step, and what the server reads from them with the
+// steps as they are now. Shared by the Test popup and the response views.
+// Fetching a step runs only the earlier steps whose exports it uses.
 export function useApiPreview({ steps, activeStepIndex, customMetrics, definitionSlug, defaultUrls }: UseApiPreviewArgs) {
     const { data: trackers } = useQuery(queries.trackers.list());
     const ownTracker = trackers?.find((t) => t.slug === definitionSlug);
@@ -62,30 +68,44 @@ export function useApiPreview({ steps, activeStepIndex, customMetrics, definitio
     const [username, setUsername] = useState("");
     const [apiKey, setApiKey] = useState("");
 
-    const [result, setResult] = useState<FetchResult | null>(null);
+    // The last fetch of each step, by step id, so they survive steps being
+    // added, removed or switched between.
+    const [runs, setRuns] = useState<Record<string, StepRun>>({});
     const [error, setError] = useState<string | null>(null);
     const [runningSince, setRunningSince] = useState<number | null>(null);
 
     // The draft as it is now, for processing and for spotting stale responses.
     const draft = useMemo(() => draftSteps(steps, customMetrics), [steps, customMetrics]);
     const draftDefs = "defs" in draft ? draft.defs : null;
-    // Only the fetched steps are processed, one body each. The key changes only
-    // when what would be sent changes.
-    const processKey = result && draftDefs ? JSON.stringify(draftDefs.slice(0, result.steps.length)) : null;
-    const [processed, setProcessed] = useState<PreviewProcessStep[] | null>(null);
+
+    // The steps fetching the current one would run, or why it can't be fetched.
+    const plan = draftDefs ? stepsNeeded(draftDefs, activeStepIndex) : null;
+
+    // Every fetched step with a JSON body, with the step as it is now, for
+    // processing. The key changes only when what would be processed changes.
+    const processKey = useMemo(() => {
+        if (!draftDefs) return null;
+        const items = steps.flatMap((s, i) => {
+            const body = runs[s.id]?.fetched?.json;
+            return body === undefined ? [] : [{ id: s.id, def: draftDefs[i], body }];
+        });
+        return items.length > 0 ? JSON.stringify(items) : null;
+    }, [steps, draftDefs, runs]);
+    const [processed, setProcessed] = useState<Record<string, PreviewProcessStep>>({});
     const [processError, setProcessError] = useState<string | null>(null);
 
     useEffect(() => {
-        if (!result || processKey === null) return;
-        const defs = JSON.parse(processKey) as StepDef[];
-        // A step that didn't send JSON has nothing to read: send null for it.
-        const bodies = result.steps.map((s) => (s.json === undefined ? null : s.json));
+        if (processKey === null) return;
+        const items = JSON.parse(processKey) as { id: string; def: StepDef; body: unknown }[];
         let cancelled = false;
         const timer = setTimeout(async () => {
             try {
-                const read = await previewProcess(defs, bodies);
+                const read = await previewProcess(
+                    items.map((item) => item.def),
+                    items.map((item) => item.body),
+                );
                 if (cancelled) return;
-                setProcessed(read);
+                setProcessed(Object.fromEntries(items.map((item, i) => [item.id, read[i]])));
                 setProcessError(null);
             } catch (err) {
                 if (!cancelled) setProcessError(getApiErrorMessage(err, "Couldn't read the fields from the responses."));
@@ -95,36 +115,51 @@ export function useApiPreview({ steps, activeStepIndex, customMetrics, definitio
             cancelled = true;
             clearTimeout(timer);
         };
-    }, [result, processKey]);
+    }, [processKey]);
 
-    // Why the response for step i no longer matches the draft: its request or
-    // an earlier one changed, or an earlier step now exports something else, so
-    // this step would be sent differently.
+    // Why the response for step i no longer matches the draft: its request
+    // changed, it now needs different steps, one of those changed, or one now
+    // exports a different value for a variable it uses. Any of these means it
+    // would be sent differently now.
     const staleReason = (i: number): string | null => {
-        if (!result || !draftDefs) return null;
-        for (let j = 0; j <= i && j < result.sent.length; j++) {
-            const now = draftDefs[j];
-            if (!now) return "the step has been removed";
-            if (JSON.stringify(now.request) !== JSON.stringify(result.sent[j].request)) {
-                return j === i ? "its request has changed" : `step '${now.name}' has changed`;
-            }
-            if (j < i && processed?.[j] && !sameExports(processed[j].exports, result.steps[j]?.exports)) {
-                return `step '${now.name}' now exports different values`;
-            }
+        const run = runs[steps[i]?.id];
+        if (!run?.fetched || !draftDefs) return null;
+        if (JSON.stringify(draftDefs[i].request) !== JSON.stringify(run.sent.request)) return "its request has changed";
+
+        const needed = stepsNeeded(draftDefs, i);
+        if ("error" in needed) return needed.error;
+        const neededIds = needed.indices.filter((j) => j !== i).map((j) => steps[j].id);
+        if (neededIds.join() !== run.deps.map((d) => d.id).join()) return "the steps it needs have changed";
+
+        // The variables its needed steps export with the steps as they are now,
+        // merged in order as the server does, so the nearest one wins.
+        const varsNow: Record<string, string> = {};
+        for (const dep of run.deps) {
+            const j = steps.findIndex((s) => s.id === dep.id);
+            if (JSON.stringify(draftDefs[j].request) !== dep.request) return `step '${draftDefs[j].name}' has changed`;
+            Object.assign(varsNow, processed[dep.id]?.exports ?? {});
+        }
+        // Only known once those steps are processed.
+        if (run.deps.every((dep) => processed[dep.id])) {
+            const changed = varsUsed(draftDefs[i]).find((v) => varsNow[v] !== run.vars[v]);
+            if (changed) return `.Vars.${changed} would now be different`;
         }
         return null;
     };
 
-    // Fetches every step up to the one being edited. Resolves true when the
-    // tracker was asked; false when the input or the request failed.
-    const fetchCount = activeStepIndex + 1;
+    // Fetches the current step, running first only the steps it needs.
+    // Resolves true when the tracker was asked; false when the input or the
+    // request failed.
     const runFetch = async (): Promise<boolean> => {
         setError(null);
         if (!draftDefs) {
             setError("error" in draft ? draft.error : "The steps aren't complete.");
             return false;
         }
-        const sent = draftDefs.slice(0, fetchCount);
+        if (!plan || "error" in plan) {
+            setError(plan && "error" in plan ? plan.error : "The steps aren't complete.");
+            return false;
+        }
         let source: PreviewSource;
         if (mode === "tracker") {
             if (!trackerSlug) {
@@ -142,10 +177,27 @@ export function useApiPreview({ steps, activeStepIndex, customMetrics, definitio
             source = { base_url: baseUrl.trim(), credentials };
         }
 
+        const indices = plan.indices;
+        const sent = indices.map((i) => draftDefs[i]);
         setRunningSince(Date.now());
         try {
-            setResult({ sent, steps: await previewFetch(source, sent) });
-            setProcessed(null);
+            const fetched = await previewFetch(source, sent);
+            // Each step in the run records the steps before it that it needed,
+            // and the variables they exported, as this run had them.
+            const next: Record<string, StepRun> = {};
+            indices.forEach((i, k) => {
+                const needed = stepsNeeded(draftDefs, i);
+                const depIndices = "indices" in needed ? needed.indices.filter((j) => j !== i) : [];
+                const vars: Record<string, string> = {};
+                for (const j of depIndices) Object.assign(vars, fetched[indices.indexOf(j)]?.exports ?? {});
+                next[steps[i].id] = {
+                    sent: sent[k],
+                    fetched: fetched[k],
+                    deps: depIndices.map((j) => ({ id: steps[j].id, request: JSON.stringify(draftDefs[j].request) })),
+                    vars,
+                };
+            });
+            setRuns((prev) => ({ ...prev, ...next }));
             return true;
         } catch (err) {
             setError(getApiErrorMessage(err, "Couldn't fetch the responses."));
@@ -167,14 +219,17 @@ export function useApiPreview({ steps, activeStepIndex, customMetrics, definitio
         setUsername,
         apiKey,
         setApiKey,
-        fetchCount,
+        // The step indices fetching the current step runs, in order, or why it can't.
+        plan,
         runFetch,
         runningSince,
         error,
-        result,
+        // The last fetch of a step, by its index now.
+        runFor: (i: number): StepRun | undefined => runs[steps[i]?.id],
+        hasRuns: Object.keys(runs).length > 0,
         // Why what the server reads can't be shown: the draft is incomplete, or processing failed.
         processProblem: "error" in draft ? `Can't check yet: ${draft.error}` : processError,
-        processed,
+        processedFor: (i: number): PreviewProcessStep | undefined => processed[steps[i]?.id],
         staleReason,
     };
 }
