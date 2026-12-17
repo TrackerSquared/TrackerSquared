@@ -12,6 +12,7 @@
 
 ### Changed
 
+- Definition editor yaml view shows the whole definition instead of a fixed size box, now has syntax highlighting, can be downloaded as a file
 - A source's sync frequency is saved by the edit drawer Save button or by moving on from the sources step when adding a tracker
 
 ### Fixed

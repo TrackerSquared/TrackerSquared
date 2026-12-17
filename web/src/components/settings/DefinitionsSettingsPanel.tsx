@@ -51,6 +51,8 @@ import { GeneralInfoSection } from "./definitions/GeneralInfoSection";
 import { MetricsSection } from "./definitions/MetricsSection";
 import { CustomMetricsSection } from "./definitions/CustomMetricsSection";
 import { ScrapingPipelineSection } from "./definitions/ScrapingPipelineSection";
+import { YamlActions } from "./definitions/YamlActions";
+import { YamlHighlight } from "./definitions/YamlHighlight";
 import { UserGroupsSection } from "./definitions/UserGroupsSection";
 import { MilestonesSection } from "./definitions/MilestonesSection";
 import { BonusConversionSection } from "./definitions/BonusConversionSection";
@@ -736,7 +738,7 @@ export function DefinitionsSettingsPanel() {
                             </div>
                         </div>
 
-                        {/* View Switcher Pill: UI Form vs Plain YAML */}
+                        {/* View Switcher Pill: Form vs YAML */}
                         <div className="flex items-center p-1 rounded-xl bg-muted border border-line-strong text-xs font-semibold">
                             <button
                                 type="button"
@@ -747,7 +749,7 @@ export function DefinitionsSettingsPanel() {
                                         : "text-fg-muted hover:text-fg"
                                 }`}
                             >
-                                UI Form View
+                                Form
                             </button>
                             <button
                                 type="button"
@@ -758,7 +760,7 @@ export function DefinitionsSettingsPanel() {
                                         : "text-fg-muted hover:text-fg"
                                 }`}
                             >
-                                Plain YAML Editor
+                                YAML
                             </button>
                         </div>
                     </div>
@@ -794,20 +796,9 @@ export function DefinitionsSettingsPanel() {
                                         )
                                     </span>
                                 </div>
-                                <Button
-                                    size="sm"
-                                    className="self-start sm:self-auto"
-                                    onClick={() => {
-                                        navigator.clipboard.writeText(yamlCode);
-                                        setSaveSuccess("YAML copied to clipboard!");
-                                        setTimeout(() => setSaveSuccess(null), 2000);
-                                    }}
-                                >
-                                    <svg className="w-3.5 h-3.5 text-fg-muted" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
-                                    </svg>
-                                    Copy YAML
-                                </Button>
+                                <div className="self-start sm:self-auto">
+                                    <YamlActions yaml={yamlCode} slug={isCreatingNew ? null : selectedDefSlug} />
+                                </div>
                             </div>
 
                             {loadingYaml ? (
@@ -816,7 +807,18 @@ export function DefinitionsSettingsPanel() {
                                     Loading YAML source...
                                 </div>
                             ) : (
-                                <div className="relative rounded-xl overflow-hidden border border-line-strong bg-surface shadow-xs focus-within:ring-2 focus-within:ring-focus">
+                                // A coloured copy of the text sits under the editor in the same grid
+                                // cell, with the editor's own text transparent so only its cursor and
+                                // selection show. The copy also sets the height, so the box grows to
+                                // fit the whole definition without measuring, and the page doesn't
+                                // jump while typing. 22 rows is the least it shows.
+                                <div className="grid rounded-xl overflow-hidden border border-line-strong bg-well shadow-xs focus-within:ring-2 focus-within:ring-focus focus-within:bg-surface">
+                                    <div
+                                        aria-hidden
+                                        className="[grid-area:1/1] p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap break-words pointer-events-none"
+                                    >
+                                        <YamlHighlight text={yamlCode} />
+                                    </div>
                                     <textarea
                                         rows={22}
                                         value={yamlCode}
@@ -824,17 +826,19 @@ export function DefinitionsSettingsPanel() {
                                         onKeyDown={(e) => {
                                             if (e.key === "Tab") {
                                                 e.preventDefault();
-                                                const start = e.currentTarget.selectionStart;
-                                                const end = e.currentTarget.selectionEnd;
-                                                const val = e.currentTarget.value;
+                                                // Kept, since React clears currentTarget once the handler returns.
+                                                const el = e.currentTarget;
+                                                const start = el.selectionStart;
+                                                const end = el.selectionEnd;
+                                                const val = el.value;
                                                 setYamlCode(val.substring(0, start) + "  " + val.substring(end));
                                                 setTimeout(() => {
-                                                    e.currentTarget.selectionStart = e.currentTarget.selectionEnd = start + 2;
+                                                    el.selectionStart = el.selectionEnd = start + 2;
                                                 }, 0);
                                             }
                                         }}
                                         spellCheck={false}
-                                        className="w-full p-4 font-mono text-xs leading-relaxed text-fg bg-well resize-y focus:outline-none focus:bg-surface placeholder:text-fg-subtle"
+                                        className="[grid-area:1/1] block w-full p-4 font-mono text-xs leading-relaxed text-transparent caret-fg bg-transparent resize-none overflow-hidden focus:outline-none placeholder:text-fg-subtle"
                                         placeholder="# Paste or type YAML definition here..."
                                     />
                                 </div>
