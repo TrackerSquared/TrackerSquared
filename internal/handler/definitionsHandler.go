@@ -32,6 +32,7 @@ func (h *definitionsHandler) RegisterRoutes(mux *MuxWithScope) {
 	mux.HandleFunc("PUT /api/definitions/{slug}", domain.DefinitionsWriteScope, h.putDefinition)
 	mux.HandleFunc("GET /api/definitions/{slug}", domain.DefinitionsReadScope, h.getDefinition)
 	mux.HandleFunc("POST /api/definitions/preview/fetch", domain.DefinitionsExecuteScope, h.previewFetch)
+	mux.HandleFunc("POST /api/definitions/preview/process", domain.DefinitionsReadScope, h.previewProcess)
 }
 
 func (h *definitionsHandler) getDefinitions(w http.ResponseWriter, r *http.Request) {
@@ -179,4 +180,30 @@ func (h *definitionsHandler) previewFetch(w http.ResponseWriter, r *http.Request
 	}
 
 	sendJSON(w, http.StatusOK, toPreviewFetchResponse(fetched))
+}
+
+func (h *definitionsHandler) previewProcess(w http.ResponseWriter, r *http.Request) {
+	var req previewProcessRequest
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
+		http.Error(w, "invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	bodies := make([][]byte, len(req.Bodies))
+	for i, b := range req.Bodies {
+		bodies[i] = b
+	}
+	processed, err := h.definitionsService.PreviewProcess(req.Steps, bodies)
+	if err != nil {
+		if errors.Is(err, domain.ErrBadRequest) {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		serverError(w, r, "failed to process definition preview", err)
+		return
+	}
+
+	sendJSON(w, http.StatusOK, toPreviewProcessResponse(processed))
 }

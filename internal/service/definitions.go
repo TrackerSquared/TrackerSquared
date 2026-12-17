@@ -7,6 +7,7 @@ import (
 	"net/url"
 
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
+	"github.com/TrackerSquared/TrackerSquared/internal/platform/tracker"
 )
 
 type DefinitionsService struct {
@@ -93,4 +94,19 @@ func (s *DefinitionsService) PreviewFetch(ctx context.Context, target domain.Pre
 
 	client := s.factory.NewPreviewClient(baseURL, &domain.Definition{Steps: steps}, creds)
 	return client.FetchSteps(ctx), nil
+}
+
+func (s *DefinitionsService) PreviewProcess(steps []domain.StepsDef, bodies [][]byte) ([]domain.StepProcess, error) {
+	if len(steps) == 0 {
+		return nil, fmt.Errorf("no steps to process: %w", domain.ErrBadRequest)
+	}
+	if len(steps) != len(bodies) {
+		return nil, fmt.Errorf("got %d steps but %d bodies: %w", len(steps), len(bodies), domain.ErrBadRequest)
+	}
+
+	processed := make([]domain.StepProcess, len(steps))
+	for i, step := range steps {
+		processed[i] = tracker.ProcessStep(bodies[i], step)
+	}
+	return processed, nil
 }

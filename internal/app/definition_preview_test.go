@@ -261,3 +261,133 @@ func TestPreviewFetchNeedsExecuteScope(t *testing.T) {
 		})
 	}
 }
+
+const previewProcessURL = "/api/definitions/preview/process"
+
+type previewProcessStep struct {
+	Extracted map[string]any    `json:"extracted"`
+	Exports   map[string]string `json:"exports"`
+	Warnings  []struct {
+		Step  string `json:"step"`
+		Field string `json:"field"`
+		Kind  string `json:"kind"`
+	} `json:"warnings"`
+	Error string `json:"error"`
+}
+
+type previewProcessBody struct {
+	Steps []previewProcessStep `json:"steps"`
+}
+
+// Processing runs the real extractors on bodies the client already has: paths are
+// summed, unreadable fields are warnings, exports are read, and the tracker is never asked.
+func TestPreviewProcessExtracts(t *testing.T) {
+	e := newTestEnv(t)
+	site, paths := e.previewSite("pro", nil)
+	step := statsStep()
+	step.Response.Uploaded.Path = domain.StringList{"user.uploaded", "user.extra"}
+	step.Response.Tokens = &domain.FieldExtractor{Path: domain.StringList{"user.tokens"}}
+	step.Exports = map[string]string{"userId": "user.id"}
+	body := `{"user":{"id":7,"uploaded":1000,"extra":24,"downloaded":"lots","seedbonus":12.5,"seeding":null}}`
+
+	rec := e.do(http.MethodPost, previewProcessURL, map[string]any{
+		"steps":  []domain.StepsDef{step},
+		"bodies": []json.RawMessage{json.RawMessage(body)},
+	})
+	assertStatus(t, rec, http.StatusOK)
+	got := decodeJSON[previewProcessBody](t, rec)
+
+	if len(got.Steps) != 1 {
+		t.Fatalf("steps = %+v, want 1", got.Steps)
+	}
+	s := got.Steps[0]
+	if s.Error != "" {
+		t.Errorf("error = %q, want none", s.Error)
+	}
+	wantExtracted := map[string]any{"uploaded": float64(1024), "bonus_points": 12.5}
+	if fmt.Sprint(s.Extracted) != fmt.Sprint(wantExtracted) {
+		t.Errorf("extracted = %v, want %v", s.Extracted, wantExtracted)
+	}
+	if s.Exports["userId"] != "7" {
+		t.Errorf("exports = %v, want userId 7", s.Exports)
+	}
+	kinds := map[string]string{}
+	for _, w := range s.Warnings {
+		if w.Step != "stats" {
+			t.Errorf("warning %+v, want step stats", w)
+		}
+		kinds[w.Field] = w.Kind
+	}
+	wantKinds := map[string]string{"downloaded": "invalid", "seeding": "null", "tokens": "missing"}
+	if fmt.Sprint(kinds) != fmt.Sprint(wantKinds) {
+		t.Errorf("warning kinds = %v, want %v", kinds, wantKinds)
+	}
+	if len(*paths) != 0 || site.requests.Load() != 0 {
+		t.Errorf("tracker requests = %v, want none", *paths)
+	}
+}
+
+// A step the definition can't read at all reports its own error; the other steps
+// are still processed.
+func TestPreviewProcessHardErrorIsPerStep(t *testing.T) {
+	e := newTestEnv(t)
+	odd := domain.StepsDef{Name: "odd", Response: domain.ResponseDef{
+		CustomMetrics: []domain.CustomField{{Key: "odd", Type: domain.MetricType("text"), FieldExtractor: domain.FieldExtractor{Path: domain.StringList{"x"}}}},
+	}}
+
+	rec := e.do(http.MethodPost, previewProcessURL, map[string]any{
+		"steps":  []domain.StepsDef{statsStep(), odd},
+		"bodies": []json.RawMessage{json.RawMessage(fakeStatsBody), json.RawMessage(`{"x":"y"}`)},
+	})
+	assertStatus(t, rec, http.StatusOK)
+	got := decodeJSON[previewProcessBody](t, rec)
+
+	if len(got.Steps) != 2 {
+		t.Fatalf("steps = %+v, want 2", got.Steps)
+	}
+	if got.Steps[0].Error != "" || got.Steps[0].Extracted["uploaded"] != float64(1000) {
+		t.Errorf("first step = %+v, want uploaded 1000 and no error", got.Steps[0])
+	}
+	if got.Steps[1].Error == "" || got.Steps[1].Extracted != nil {
+		t.Errorf("second step = %+v, want an error and nothing extracted", got.Steps[1])
+	}
+}
+
+func TestPreviewProcessBadRequests(t *testing.T) {
+	e := newTestEnv(t)
+	steps := []domain.StepsDef{statsStep()}
+	for _, c := range []struct {
+		name string
+		body any
+	}{
+		{"more steps than bodies", map[string]any{"steps": steps, "bodies": []json.RawMessage{}}},
+		{"more bodies than steps", map[string]any{"steps": steps, "bodies": []json.RawMessage{json.RawMessage(`{}`), json.RawMessage(`{}`)}}},
+		{"no steps", map[string]any{"steps": []domain.StepsDef{}, "bodies": []json.RawMessage{}}},
+		{"unknown field", map[string]any{"steps": steps, "bodies": []json.RawMessage{json.RawMessage(`{}`)}, "extra": true}},
+		{"malformed json", `{"steps":`},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			assertStatus(t, e.do(http.MethodPost, previewProcessURL, c.body), http.StatusBadRequest)
+		})
+	}
+}
+
+func TestPreviewProcessNeedsReadScope(t *testing.T) {
+	e := newTestEnv(t)
+	body := map[string]any{"steps": []domain.StepsDef{statsStep()}, "bodies": []json.RawMessage{json.RawMessage(fakeStatsBody)}}
+	for _, c := range []struct {
+		scope domain.KeyScope
+		want  int
+	}{
+		{domain.DefinitionsReadScope, http.StatusOK},
+		{domain.TrackersReadScope, http.StatusForbidden},
+	} {
+		t.Run(string(c.scope), func(t *testing.T) {
+			_, key, err := e.auth.CreateKey(e.ctx, string(c.scope), []string{string(c.scope)})
+			if err != nil {
+				t.Fatalf("CreateKey: %v", err)
+			}
+			assertStatus(t, e.doWithKey(key, http.MethodPost, previewProcessURL, body), c.want)
+		})
+	}
+}

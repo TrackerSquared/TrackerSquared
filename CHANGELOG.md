@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- Add endpoint to preview definition, a fetch endpoint to run the definitions steps and return the response, and a process which shows how the server would process it
+- Add system info endpoint to get spacing between requests and min sync frequency
+
 ### Fixed
 
 - Only send the join date on tracker edit when its changed

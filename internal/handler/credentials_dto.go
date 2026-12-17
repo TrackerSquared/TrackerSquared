@@ -62,7 +62,11 @@ type responseWarningDTO struct {
 }
 
 func toCredentialsTestResponse(warnings []domain.ResponseWarning) credentialsTestResponse {
-	resp := credentialsTestResponse{Warnings: make([]responseWarningDTO, 0, len(warnings))}
+	return credentialsTestResponse{Warnings: toResponseWarnings(warnings)}
+}
+
+func toResponseWarnings(warnings []domain.ResponseWarning) []responseWarningDTO {
+	dtos := make([]responseWarningDTO, 0, len(warnings))
 	for _, w := range warnings {
 		kind := "invalid"
 		switch {
@@ -71,12 +75,12 @@ func toCredentialsTestResponse(warnings []domain.ResponseWarning) credentialsTes
 		case errors.Is(w, domain.ErrNilResponseField):
 			kind = "null"
 		}
-		resp.Warnings = append(resp.Warnings, responseWarningDTO{
+		dtos = append(dtos, responseWarningDTO{
 			Step:    w.Step,
 			Field:   w.Field,
 			Kind:    kind,
 			Message: w.Err.Error(),
 		})
 	}
-	return resp
+	return dtos
 }
