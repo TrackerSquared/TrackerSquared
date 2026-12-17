@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 	"github.com/TrackerSquared/TrackerSquared/internal/service"
@@ -156,6 +157,8 @@ func (h *SourcesHandler) disableSource(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *SourcesHandler) syncSource(w http.ResponseWriter, r *http.Request) {
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Time{})
+
 	trackerSlug, err := existingSlug(r.Context(), h.trackers, r.PathValue("slug"))
 	if err != nil {
 		http.Error(w, "tracker not found", http.StatusNotFound)

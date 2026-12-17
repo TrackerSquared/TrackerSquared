@@ -6,6 +6,7 @@
 
 - Only send the join date on tracker edit when its changed
 - Scrolling was a little janky, scroll is now reset on page navigation and restored on back
+- Testing or saving credentials no longer fails for trackers whose definition takes three or more requests
 
 ## [0.3.7] - 2026-12-16
 

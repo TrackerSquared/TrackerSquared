@@ -7,6 +7,7 @@ import (
 	"github.com/TrackerSquared/TrackerSquared/internal/service"
 	"log/slog"
 	"net/http"
+	"time"
 )
 
 type CredentialsHandler struct {
@@ -49,6 +50,8 @@ func (h *CredentialsHandler) getCredentials(w http.ResponseWriter, r *http.Reque
 }
 
 func (h *CredentialsHandler) updateCredentials(w http.ResponseWriter, r *http.Request) {
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Time{})
+
 	slug := r.PathValue("slug")
 	tracker, err := h.trackerFinder.GetTracker(r.Context(), slug)
 	if err != nil {
@@ -103,6 +106,8 @@ func (h *CredentialsHandler) updateCredentials(w http.ResponseWriter, r *http.Re
 }
 
 func (h *CredentialsHandler) testCredentials(w http.ResponseWriter, r *http.Request) {
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Time{})
+
 	slug := r.PathValue("slug")
 	tracker, err := h.trackerFinder.GetTracker(r.Context(), slug)
 	if err != nil {

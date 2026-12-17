@@ -7,6 +7,7 @@ import (
 	"github.com/TrackerSquared/TrackerSquared/internal/service"
 	"log/slog"
 	"net/http"
+	"time"
 )
 
 type prowlarrHandler struct {
@@ -203,6 +204,8 @@ func (h *prowlarrHandler) getImportCandidates(w http.ResponseWriter, r *http.Req
 }
 
 func (h *prowlarrHandler) importIndexer(w http.ResponseWriter, r *http.Request) {
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Time{})
+
 	var importRequest struct {
 		Slug        string  `json:"tracker_slug"`
 		ProwlarrIDs []int64 `json:"prowlarr_ids"`
