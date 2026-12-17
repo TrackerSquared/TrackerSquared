@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.3.7] - 2026-12-16
+
 ### Added
 
 - Userscripts report key prefix to help figure out stale keys
@@ -19,7 +21,7 @@
 - More clear display of trackers with the freeleech perk, shown on the tracker badge, widget, freeleech header section on tracker detail page.
 - Nicer looked any of section in group requirements drawer
 - Automations are evaluated on add against the latest data rather than the next data that comes in
-- Userscripts include namespace using the instance URL to help prevent collisions
+- Userscripts include namespace using the instance URL to help prevent collisions - *userscripts require a reinstall*
 
 ### Fixed
 
@@ -240,7 +242,8 @@ A big focus on the Prowlarr integration: adding new features, improving existing
 
 Moved repository to new clean repository.
 
-[Unreleased]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.6...HEAD
+[Unreleased]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.7...HEAD
+[0.3.7]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.6...v0.3.7
 [0.3.6]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.3...v0.3.4
