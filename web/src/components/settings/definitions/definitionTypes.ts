@@ -1,12 +1,21 @@
 import type {
+    Definition,
     FieldExtractor,
+    ResponseDef,
     StepDef,
     UserGroup,
     Milestone,
     BonusConversion,
     BonusTier,
 } from "../../../types/tracker";
-import { stepCustomFieldsToForm, trackerEventsToForm, type CustomMetricFormItem, type TrackerEventsForm } from "../../../utils/definitions";
+import {
+    formToStepCustomFields,
+    formToTrackerEvents,
+    stepCustomFieldsToForm,
+    trackerEventsToForm,
+    type CustomMetricFormItem,
+    type TrackerEventsForm,
+} from "../../../utils/definitions.ts";
 
 export interface KeyValueItem {
     key: string;
@@ -329,6 +338,46 @@ export function stepDefToFormState(step: StepDef, index: number): StepFormState 
             tracker_events: trackerEventsToForm(resp.tracker_events),
         },
     };
+}
+
+// The editor's steps as the server takes them, the reverse of stepDefToFormState.
+// Blank rows are dropped and an unnamed step is called step_N. Throws, naming the
+// step, when a custom metric or tracker event row is incomplete. Saving and the
+// API response preview both send this.
+export function formStepsToDefs(steps: StepFormState[], customMetrics: Definition["custom_metrics"]): StepDef[] {
+    const keyValues = (items: KeyValueItem[]): Record<string, string> | undefined => {
+        const obj: Record<string, string> = {};
+        for (const item of items) {
+            if (item.key.trim()) obj[item.key.trim()] = item.value;
+        }
+        return Object.keys(obj).length > 0 ? obj : undefined;
+    };
+
+    return steps.map((s, idx) => {
+        const name = s.name.trim() || `step_${idx + 1}`;
+        const response: ResponseDef = {};
+        for (const { key } of RESPONSE_FIELDS) {
+            const field = serializeField(s.response[key]);
+            if (field) response[key] = field;
+        }
+        const custom = formToStepCustomFields(s.response.custom, customMetrics, name);
+        if (custom) response.custom = custom;
+        const trackerEvents = formToTrackerEvents(s.response.tracker_events, name);
+        if (trackerEvents) response.tracker_events = trackerEvents;
+
+        return {
+            name,
+            request: {
+                path: s.reqPath.trim(),
+                method: s.reqMethod,
+                headers: keyValues(s.reqHeaders),
+                query_params: keyValues(s.reqQueryParams),
+                body: s.reqBody.trim() || undefined,
+            },
+            exports: keyValues(s.exports),
+            response,
+        };
+    });
 }
 
 export function userGroupToFormState(ug: UserGroup, index: number): UserGroupFormState {

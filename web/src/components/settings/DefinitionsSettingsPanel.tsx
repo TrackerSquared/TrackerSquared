@@ -20,8 +20,6 @@ import { getApiErrorMessage } from "../../api/client";
 import type {
     DefinitionDTO,
     FieldExtractor,
-    ResponseDef,
-    StepDef,
     TrackerAction,
     StandardMetricKey,
     UserGroup,
@@ -34,7 +32,7 @@ import {
     type UserGroupFormState,
     type MilestoneFormState,
     type BonusConversionFormState,
-    serializeField,
+    formStepsToDefs,
     stepDefToFormState,
     userGroupToFormState,
     milestoneToFormState,
@@ -46,8 +44,6 @@ import {
 import {
     customMetricsToForm,
     formToCustomMetrics,
-    formToStepCustomFields,
-    formToTrackerEvents,
     trackerEventsToForm,
     type CustomMetricDefFormItem,
 } from "../../utils/definitions";
@@ -515,68 +511,7 @@ export function DefinitionsSettingsPanel() {
 
                 const customMetricsMap = formToCustomMetrics(customMetrics);
 
-                const convertedSteps: StepDef[] = steps.map((s, idx) => {
-                    const headersObj: Record<string, string> = {};
-                    s.reqHeaders.forEach((h) => {
-                        if (h.key.trim()) headersObj[h.key.trim()] = h.value;
-                    });
-
-                    const queryObj: Record<string, string> = {};
-                    s.reqQueryParams.forEach((q) => {
-                        if (q.key.trim()) queryObj[q.key.trim()] = q.value;
-                    });
-
-                    const exportsObj: Record<string, string> = {};
-                    s.exports.forEach((e) => {
-                        if (e.key.trim()) exportsObj[e.key.trim()] = e.value;
-                    });
-
-                    const respObj: ResponseDef = {};
-                    const up = serializeField(s.response.uploaded);
-                    if (up) respObj.uploaded = up;
-                    const down = serializeField(s.response.downloaded);
-                    if (down) respObj.downloaded = down;
-                    const bp = serializeField(s.response.bonus_points);
-                    if (bp) respObj.bonus_points = bp;
-                    const ug = serializeField(s.response.user_group);
-                    if (ug) respObj.user_group = ug;
-                    const seed = serializeField(s.response.seeding);
-                    if (seed) respObj.seeding = seed;
-                    const sz = serializeField(s.response.seedsize);
-                    if (sz) respObj.seedsize = sz;
-                    const upl = serializeField(s.response.uploads);
-                    if (upl) respObj.uploads = upl;
-                    const snat = serializeField(s.response.snatched);
-                    if (snat) respObj.snatched = snat;
-                    const tok = serializeField(s.response.tokens);
-                    if (tok) respObj.tokens = tok;
-                    const conn = serializeField(s.response.connectable);
-                    if (conn) respObj.connectable = conn;
-                    const reqR = serializeField(s.response.required_ratio);
-                    if (reqR) respObj.required_ratio = reqR;
-                    const avgSt = serializeField(s.response.average_seedtime);
-                    if (avgSt) respObj.average_seedtime = avgSt;
-                    const jd = serializeField(s.response.join_date);
-                    if (jd) respObj.join_date = jd;
-
-                    const stepCustomFields = formToStepCustomFields(s.response.custom, customMetricsMap, s.name.trim() || `step_${idx + 1}`);
-                    if (stepCustomFields) respObj.custom = stepCustomFields;
-                    const trackerEvents = formToTrackerEvents(s.response.tracker_events, s.name.trim() || `step_${idx + 1}`);
-                    if (trackerEvents) respObj.tracker_events = trackerEvents;
-
-                    return {
-                        name: s.name.trim() || `step_${idx + 1}`,
-                        request: {
-                            path: s.reqPath.trim(),
-                            method: s.reqMethod,
-                            headers: Object.keys(headersObj).length > 0 ? headersObj : undefined,
-                            query_params: Object.keys(queryObj).length > 0 ? queryObj : undefined,
-                            body: s.reqBody.trim() || undefined,
-                        },
-                        exports: Object.keys(exportsObj).length > 0 ? exportsObj : undefined,
-                        response: respObj,
-                    };
-                });
+                const convertedSteps = formStepsToDefs(steps, customMetricsMap);
 
                 const finalMetrics = Array.from(new Set([...REQUIRED_METRICS, ...formMetrics])) as StandardMetricKey[];
                 const finalUserGroups: UserGroup[] | undefined = formStateToUserGroups(userGroups);
