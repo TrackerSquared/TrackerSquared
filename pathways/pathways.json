@@ -1,6 +1,6 @@
 {
   "version": 0,
-  "generated_at": "2026-12-03T12:09:41.921229313Z",
+  "generated_at": "2026-12-18T15:03:22.571199085Z",
   "trackers": {
     "1PTBA": {
       "info": {
@@ -2955,6 +2955,17 @@
           "updated": "Oct 2026",
           "text": "6 months"
         },
+        "BeyondHD": {
+          "metric_requirements": {
+            "user_group": "Legendary Gamer",
+            "custom": {
+              "manual:Legendary Invites forum": true
+            }
+          },
+          "active": "yes",
+          "updated": "Dec 2026",
+          "text": "Legendary Gamer, Legendary Invites forum"
+        },
         "Canal Street": {
           "metric_requirements": {
             "account_age": 31536000
@@ -3023,6 +3034,28 @@
           "updated": "Oct 2026",
           "text": "Invite forum access"
         },
+        "HDBits": {
+          "metric_requirements": {
+            "seedsize": 2000000000000,
+            "account_age": 63072000,
+            "user_group": "Master Gamer",
+            "custom": {
+              "manual:Legendary Invites forum": true,
+              "seeded uploads": "250"
+            },
+            "any_of": [
+              {
+                "average_seedtime": 5184000
+              },
+              {
+                "average_seedtime": 12960000
+              }
+            ]
+          },
+          "active": "yes",
+          "updated": "Dec 2026",
+          "text": "Master Gamer, 2 years, 250 seeded uploads, seedsize \u003e 2TB AND avg. seedtime \u003e 2 months OR avg. seedtime \u003e 5 months, Legendary Invites forum"
+        },
         "LzTr": {
           "metric_requirements": {
             "account_age": 15552000
@@ -3068,6 +3101,19 @@
           "active": "yes",
           "updated": "Oct 2026",
           "text": "Invite forum access"
+        },
+        "PassThePopcorn": {
+          "metric_requirements": {
+            "account_age": 63072000,
+            "uploads": 250,
+            "user_group": "Master Gamer",
+            "custom": {
+              "manual:Legendary Invites forum": true
+            }
+          },
+          "active": "yes",
+          "updated": "Dec 2026",
+          "text": "Master Gamer, 2 years, 250 uploads, Legendary Invites forum"
         },
         "PixelCove": {
           "metric_requirements": {},
@@ -3951,6 +3997,17 @@
         "description": "HaiDan is a Chinese Private Torrent Tracker for HD MOVIES / TV",
         "type": "Movie, TV",
         "country": "CN",
+        "birthdate": ""
+      },
+      "invite_groups": null,
+      "invites": null
+    },
+    "Happy Fappy": {
+      "info": {
+        "abbr": "",
+        "description": "",
+        "type": "",
+        "country": "",
         "birthdate": ""
       },
       "invite_groups": null,
@@ -5541,14 +5598,14 @@
             "account_age": 15552000
           },
           "active": "yes",
-          "updated": "Feb 2026",
+          "updated": "Dec 2026",
           "text": "6 months"
         },
         "Anthelion": {
           "metric_requirements": {},
           "invite_forums": true,
           "active": "yes",
-          "updated": "Feb 2026",
+          "updated": "Dec 2026",
           "text": "Invite forum access"
         },
         "BeyondHD": {
@@ -5557,7 +5614,7 @@
             "uploads": 250
           },
           "active": "yes",
-          "updated": "Feb 2026",
+          "updated": "Dec 2026",
           "text": "250 uploads, 1 year"
         },
         "Cathode-Ray.Tube": {
@@ -5565,14 +5622,14 @@
             "ratio": 1
           },
           "active": "yes",
-          "updated": "Feb 2026",
+          "updated": "Dec 2026",
           "text": "ratio \u003e 1.0"
         },
         "Concertos": {
           "metric_requirements": {},
           "invite_forums": true,
           "active": "yes",
-          "updated": "Feb 2026",
+          "updated": "Dec 2026",
           "text": "Invite forum access"
         },
         "ExtremeBits": {
@@ -5580,7 +5637,7 @@
             "account_age": 31536000
           },
           "active": "yes",
-          "updated": "Feb 2026",
+          "updated": "Dec 2026",
           "text": "1 year"
         },
         "GazelleGames": {
@@ -5588,7 +5645,7 @@
             "account_age": 7776000
           },
           "active": "yes",
-          "updated": "Feb 2026",
+          "updated": "Dec 2026",
           "text": "3 months"
         },
         "HDBits": {
@@ -5601,15 +5658,29 @@
             }
           },
           "active": "yes",
-          "updated": "Feb 2026",
+          "updated": "Dec 2026",
           "text": "TM+, 2 years, \u003e=50% of uploads are music and fulfill at least 2 of the 4 following requirements: 1. Be seeding 500 GiB of MUSIC (neutral leech is excluded). 2. Be seeding 100% of your snatches. 3. Have 500 perfect FLACs. 4. Three years."
+        },
+        "Happy Fappy": {
+          "metric_requirements": {},
+          "invite_forums": true,
+          "active": "yes",
+          "updated": "Dec 2026",
+          "text": "Invite forum access"
+        },
+        "LST": {
+          "metric_requirements": {},
+          "invite_forums": true,
+          "active": "yes",
+          "updated": "Dec 2026",
+          "text": "Invite forum access"
         },
         "Luminarr": {
           "metric_requirements": {
             "account_age": 7776000
           },
           "active": "yes",
-          "updated": "Feb 2026",
+          "updated": "Dec 2026",
           "text": "3 months"
         },
         "LzTr": {
@@ -5617,29 +5688,14 @@
             "account_age": 15552000
           },
           "active": "yes",
-          "updated": "Feb 2026",
+          "updated": "Dec 2026",
           "text": "6 months"
-        },
-        "Nebulance": {
-          "metric_requirements": {},
-          "invite_forums": true,
-          "active": "yes",
-          "updated": "Feb 2026",
-          "text": "Invite forum access"
-        },
-        "OldToonsWorld": {
-          "metric_requirements": {
-            "account_age": 7776000
-          },
-          "active": "yes",
-          "updated": "Feb 2026",
-          "text": "3 months"
         },
         "OpenCD": {
           "metric_requirements": {},
           "invite_forums": true,
           "active": "yes",
-          "updated": "Feb 2026",
+          "updated": "Dec 2026",
           "text": "Invite forum access"
         },
         "PassThePopcorn": {
@@ -5648,7 +5704,7 @@
             "user_group": "Torrent Master"
           },
           "active": "yes",
-          "updated": "Feb 2026",
+          "updated": "Dec 2026",
           "text": "TM+, 2 years"
         },
         "Phoenix Project": {
@@ -5657,35 +5713,35 @@
             "account_age": 31536000
           },
           "active": "yes",
-          "updated": "Feb 2026",
+          "updated": "Dec 2026",
           "text": "1 year, ratio\u003e=1.1"
         },
         "ReelFliX": {
           "metric_requirements": {},
           "invite_forums": true,
           "active": "yes",
-          "updated": "Feb 2026",
+          "updated": "Dec 2026",
           "text": "Invite forum access"
         },
         "Retroflix": {
           "metric_requirements": {},
           "invite_forums": true,
           "active": "yes",
-          "updated": "Feb 2026",
+          "updated": "Dec 2026",
           "text": "Invite forum access"
         },
         "Seedpool": {
           "metric_requirements": {},
           "invite_forums": true,
           "active": "yes",
-          "updated": "Feb 2026",
+          "updated": "Dec 2026",
           "text": "Invite forum access"
         },
         "Unwalled": {
           "metric_requirements": {},
           "invite_forums": true,
           "active": "yes",
-          "updated": "Feb 2026",
+          "updated": "Dec 2026",
           "text": "Invite forum access"
         }
       }
@@ -6352,7 +6408,7 @@
             "account_age": 15552000
           },
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
           "text": "6 months"
         },
         "AlphaRatio": {
@@ -6361,7 +6417,7 @@
             "account_age": 15552000
           },
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
           "text": "ratio\u003e1.0, 6 months"
         },
         "AnimeBytes": {
@@ -6377,14 +6433,14 @@
             ]
           },
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
           "text": "12 months or Elite+, 6 months"
         },
         "Anthelion": {
           "metric_requirements": {},
           "invite_forums": true,
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
           "text": "Invite forum access"
         },
         "BakaBT": {
@@ -6392,7 +6448,7 @@
             "account_age": 15552000
           },
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
           "text": "6 months"
         },
         "BeyondHD": {
@@ -6401,7 +6457,7 @@
             "user_group": "Torrent Master"
           },
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
           "text": "TM+, 18 months"
         },
         "Blutopia": {
@@ -6411,14 +6467,22 @@
             }
           },
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
           "text": "1 personal \"perfect FLAC\" physical media rip"
+        },
+        "CGPeers": {
+          "metric_requirements": {
+            "account_age": 15552000
+          },
+          "active": "yes",
+          "updated": "Dec 2026",
+          "text": "6 months"
         },
         "Concertos": {
           "metric_requirements": {},
           "invite_forums": true,
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
           "text": "Invite forum access"
         },
         "Cryptichaven Comedy Club": {
@@ -6428,7 +6492,7 @@
             }
           },
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
           "text": "Additional profile links (one or two other reputable trackers)"
         },
         "D3Si": {
@@ -6441,14 +6505,14 @@
             }
           },
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
           "text": "Elite+, 12 months, ratio \u003e 1.5, 100 untrumpable perfect physical media torrents"
         },
         "DigitalCore.Club": {
           "metric_requirements": {},
           "invite_forums": true,
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
           "text": "Invite forum access"
         },
         "Dolphin Is Coming": {
@@ -6459,7 +6523,7 @@
             }
           },
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
           "text": "1 year, 10 music torrents"
         },
         "ExtremeBits": {
@@ -6467,7 +6531,7 @@
             "account_age": 31536000
           },
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
           "text": "1 year"
         },
         "F1Carreras": {
@@ -6475,7 +6539,7 @@
             "account_age": 7776000
           },
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
           "text": "3 months"
         },
         "GazelleGames": {
@@ -6483,7 +6547,7 @@
             "account_age": 7776000
           },
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
           "text": "3 months"
         },
         "Great Poster Wall": {
@@ -6491,7 +6555,7 @@
             "account_age": 2419200
           },
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
           "text": "4 weeks"
         },
         "HDBits": {
@@ -6504,8 +6568,8 @@
             }
           },
           "active": "yes",
-          "updated": "Sep 2026",
-          "text": "TM, 2 years, \u003e=50% of uploads are music. Additionally, fulfill 2 of the following 4 criteria: 1) Be seeding 500GiB of MUSIC (neutral leech is excluded), 2) Be seeding 100% of your snatches, 3) Have 500 perfect FLACs, 4) 3 years"
+          "updated": "Dec 2026",
+          "text": "TM, 2 years, \u003e=50% of uploads are music. Additionally, fulfill 2 of the following 4 criteria: 1) Be seeding 500GiB of MUSIC (neutral leech is excluded), 2) Be seeding 100% of your snatches, 3) Have 500 perfect FLACs, 4) 3 years on top of that be not from one of these countries: China, Egypt, Latvia, Russia, Turkey, India, Poland, Ukraine and Vietnam"
         },
         "Immortal-s": {
           "metric_requirements": {
@@ -6514,25 +6578,15 @@
             }
           },
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
           "text": "3x 1 year old additional profile links"
-        },
-        "LearnBits": {
-          "metric_requirements": {
-            "custom": {
-              "proofs": "1"
-            }
-          },
-          "active": "no",
-          "updated": "Sep 2026",
-          "text": "1 additional profile link or ratio proof"
         },
         "Luminarr": {
           "metric_requirements": {
             "account_age": 7776000
           },
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
           "text": "3 months"
         },
         "LzTr": {
@@ -6540,7 +6594,7 @@
             "account_age": 15552000
           },
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
           "text": "6 months"
         },
         "Materialize": {
@@ -6552,40 +6606,23 @@
             }
           },
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
           "text": "Elite+, 1 year, 10 perfect flacs"
+        },
+        "MidnightScene": {
+          "metric_requirements": {
+            "account_age": 15552000
+          },
+          "active": "yes",
+          "updated": "Dec 2026",
+          "text": "6 months"
         },
         "MyAnonaMouse": {
           "metric_requirements": {},
           "invite_forums": true,
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
           "text": "Invite forum access"
-        },
-        "Nebulance": {
-          "metric_requirements": {},
-          "invite_forums": true,
-          "active": "yes",
-          "updated": "Sep 2026",
-          "text": "Invite forum access"
-        },
-        "OldToonsWorld": {
-          "metric_requirements": {
-            "account_age": 7776000,
-            "any_of": [
-              {
-                "custom": {
-                  "%+ seeding percentage": "90"
-                }
-              },
-              {
-                "seedsize": 100000000000
-              }
-            ]
-          },
-          "active": "yes",
-          "updated": "Sep 2026",
-          "text": "3 months, 90%+ seeding percentage OR 100GB seedsize"
         },
         "Orpheus": {
           "metric_requirements": {},
@@ -6603,7 +6640,7 @@
             }
           },
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
           "text": "TM, 2 years, \u003e=50% of uploads are music"
         },
         "Phoenix Project": {
@@ -6612,7 +6649,7 @@
             "account_age": 31536000
           },
           "active": "yes",
-          "updated": "Feb 2026",
+          "updated": "Dec 2026",
           "text": "1 year,  ratio\u003e=1.1"
         },
         "PixelCove": {
@@ -6620,7 +6657,7 @@
             "account_age": 4838400
           },
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
           "text": "8 weeks"
         },
         "PixelHD": {
@@ -6640,21 +6677,21 @@
             ]
           },
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
           "text": "Elite or high-level PU, 3x 6 months old profile links (including RED)"
         },
         "ReelFliX": {
           "metric_requirements": {},
           "invite_forums": true,
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
           "text": "Invite forum access"
         },
         "RocketHD": {
           "metric_requirements": {},
           "invite_forums": true,
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
           "text": "Invite forum access"
         },
         "SceneHD": {
@@ -6662,29 +6699,28 @@
             "account_age": 15552000
           },
           "active": "yes",
-          "updated": "Sep 2026",
-          "text": "6 months"
-        },
-        "Secret Cinema": {
-          "metric_requirements": {
-            "account_age": 15552000
-          },
-          "active": "no",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
           "text": "6 months"
         },
         "Seedpool": {
           "metric_requirements": {},
           "invite_forums": true,
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
           "text": "Invite forum access"
         },
         "Simurg": {
           "metric_requirements": {},
           "invite_forums": true,
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
+          "text": "Invite forum access"
+        },
+        "SugoiMusic": {
+          "metric_requirements": {},
+          "invite_forums": true,
+          "active": "yes",
+          "updated": "Dec 2026",
           "text": "Invite forum access"
         },
         "TLFBits": {
@@ -6692,7 +6728,7 @@
             "account_age": 7862400
           },
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
           "text": "3 months (13 weeks)"
         },
         "TheGeeks": {
@@ -6705,21 +6741,21 @@
             }
           },
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
           "text": "2-3 full tracker profile screenshots (including RED) that meet the following criteria: 180 days, 60GB real upload, real ratio\u003e=1.05"
         },
         "Unwalled": {
           "metric_requirements": {},
           "invite_forums": true,
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
           "text": "Invite forum access"
         },
         "Upload.cx": {
           "metric_requirements": {},
           "invite_forums": true,
           "active": "yes",
-          "updated": "Sep 2026",
+          "updated": "Dec 2026",
           "text": "Invite forum access"
         }
       }
@@ -7029,30 +7065,39 @@
           "metric_requirements": {
             "upload": 5497558138880
           },
-          "active": "yes",
-          "updated": "Aug 2026",
+          "active": "no",
+          "updated": "Dec 2026",
           "text": "5 TiB upload"
         },
         "BrokenStones": {
           "metric_requirements": {},
           "invite_forums": true,
           "active": "yes",
-          "updated": "Aug 2026",
+          "updated": "Dec 2026",
           "text": "Invite forum access"
         },
         "CapybaraBR": {
           "metric_requirements": {},
           "invite_forums": true,
           "active": "yes",
-          "updated": "Aug 2026",
+          "updated": "Dec 2026",
           "text": "Invite forum access"
         },
         "DarkPeers": {
           "metric_requirements": {},
           "invite_forums": true,
           "active": "yes",
-          "updated": "Aug 2026",
+          "updated": "Dec 2026",
           "text": "Invite forum access"
+        },
+        "DesiGaane": {
+          "metric_requirements": {
+            "account_age": 15552000,
+            "user_group": "UberPool"
+          },
+          "active": "yes",
+          "updated": "Dec 2026",
+          "text": "6 months, Uberpool+"
         },
         "DesiTorrents": {
           "metric_requirements": {
@@ -7060,53 +7105,57 @@
             "user_group": "UberPool"
           },
           "active": "yes",
-          "updated": "Sep 2026",
-          "text": "6 months,Uberpool+"
+          "updated": "Dec 2026",
+          "text": "6 months, Uberpool+"
         },
         "DigitalCore.Club": {
           "metric_requirements": {},
           "invite_forums": true,
           "active": "yes",
-          "updated": "Aug 2026",
+          "updated": "Dec 2026",
           "text": "Invite forum access"
         },
         "HomieHelpDesk": {
           "metric_requirements": {
-            "upload": 3000000000000,
-            "custom": {
-              "proofs": "2"
-            }
+            "account_age": 15552000
           },
           "active": "yes",
-          "updated": "Aug 2026",
-          "text": "3 TB upload, 2 more proofs"
+          "updated": "Dec 2026",
+          "text": "6 months"
         },
         "Luminarr": {
           "metric_requirements": {},
           "invite_forums": true,
           "active": "yes",
-          "updated": "Aug 2026",
+          "updated": "Dec 2026",
+          "text": "Invite forum access"
+        },
+        "PixelCove": {
+          "metric_requirements": {},
+          "invite_forums": true,
+          "active": "yes",
+          "updated": "Dec 2026",
           "text": "Invite forum access"
         },
         "ReelFliX": {
           "metric_requirements": {},
           "invite_forums": true,
           "active": "yes",
-          "updated": "Aug 2026",
+          "updated": "Dec 2026",
           "text": "Invite forum access"
         },
         "Retroflix": {
           "metric_requirements": {},
           "invite_forums": true,
           "active": "yes",
-          "updated": "Aug 2026",
+          "updated": "Dec 2026",
           "text": "Invite forum access"
         },
         "RocketHD": {
           "metric_requirements": {},
           "invite_forums": true,
-          "active": "yes",
-          "updated": "Aug 2026",
+          "active": "no",
+          "updated": "Dec 2026",
           "text": "Invite forum access"
         },
         "SkipTheCommercials": {
@@ -7114,21 +7163,21 @@
             "account_age": 15552000
           },
           "active": "yes",
-          "updated": "Aug 2026",
+          "updated": "Dec 2026",
           "text": "6 months"
         },
         "Upload.cx": {
           "metric_requirements": {},
           "invite_forums": true,
           "active": "yes",
-          "updated": "Aug 2026",
+          "updated": "Dec 2026",
           "text": "Invite forum access"
         },
         "YuScene": {
           "metric_requirements": {},
           "invite_forums": true,
           "active": "yes",
-          "updated": "Aug 2026",
+          "updated": "Dec 2026",
           "text": "Invite forum access"
         }
       }
@@ -7185,7 +7234,31 @@
         "country": "",
         "birthdate": "2025"
       },
-      "invite_groups": null,
+      "invite_groups": [
+        {
+          "name": "Finale",
+          "tier": 0,
+          "requirements": {
+            "seedsize": 10995116277760,
+            "ratio": 1,
+            "account_age": 15552000,
+            "average_seedtime": 5184000
+          },
+          "demotion": {}
+        },
+        {
+          "name": "Prestige",
+          "tier": 0,
+          "requirements": {
+            "upload": 27487790694400,
+            "ratio": 1,
+            "account_age": 15552000,
+            "average_seedtime": 2592000,
+            "uploads": 50
+          },
+          "demotion": {}
+        }
+      ],
       "invites": null
     },
     "SocietyGlitch": {
@@ -7250,6 +7323,17 @@
         "type": "Sports",
         "country": "",
         "birthdate": "2014"
+      },
+      "invite_groups": null,
+      "invites": null
+    },
+    "SugoiMusic": {
+      "info": {
+        "abbr": "",
+        "description": "",
+        "type": "",
+        "country": "",
+        "birthdate": ""
       },
       "invite_groups": null,
       "invites": null

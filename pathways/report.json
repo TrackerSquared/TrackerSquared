@@ -1,13 +1,13 @@
 {
   "counts": {
-    "trackers": 198,
-    "routes": 377,
-    "issues": 18,
+    "trackers": 200,
+    "routes": 379,
+    "issues": 21,
     "manual_reqs": 112,
-    "manual_known_reqs": 98,
-    "invite_forum_access": 196,
+    "manual_known_reqs": 96,
+    "invite_forum_access": 198,
     "no_reqs_for_forum_specified": 7,
-    "inactive_skipped": 18,
+    "inactive_skipped": 22,
     "preprocessing_rewrites": {
       " and fulfill at least 2 of the 4 following requirements: 1\\..*$": 1,
       "\"": 8,
@@ -24,7 +24,7 @@
       "2 years and be either TM or Elite with at least 40 personal uploads \\(subject to approval\\)": 1,
       "500GB download on MAM or 6 month account age, 1 TB Upload, and 500 GB Download on another approved tracker": 1,
       "6 months and 10\\+ uploads": 0,
-      ";\\s*or,\\s*": 2,
+      ";\\s*or,\\s*": 3,
       "\u003e=(\\d+)% of uploads are music": 3,
       "Additional profile links \\(one or two other reputable trackers\\)": 1,
       "BluArchivist\\+, 20 TiB seeding size, 3 months average seedtime, ratio \\\u003e= 0\\.40;": 0,
@@ -34,7 +34,7 @@
       "No warning PU": 1,
       "Pro\\+ ratio": 1,
       "\\.? Additionally, fulfill 2 of the following 4 criteria: 1\\).*$": 1,
-      "\\bAND\\b": 0,
+      "\\bAND\\b": 1,
       "\\s*2x additional tracker profile screenshots \\([^)]*\\)\\s*": 3,
       "\\s*or higher": 5,
       "\\s*that meet the following criteria:": 1,
@@ -60,11 +60,11 @@
       "\\s*Registered for \u003e= (.*?)\\s*$": 1,
       "^\\s*(.*?)\\s*(?:Average|average|avg\\.?)?\\s*[sS]eed\\s*time\\s*\\s*$": 3,
       "^\\s*(.*?)\\s*account age\\s*$": 1,
-      "^\\s*(?:Average|average|avg\\.?)\\s*[sS]eed\\s*time\\s*(?:\u003e=?)?\\s*(.*?)$": 12,
+      "^\\s*(?:Average|average|avg\\.?)\\s*[sS]eed\\s*time\\s*(?:\u003e=?)?\\s*(.*?)$": 16,
       "^\\s*([uU]pload)\\s*?(?:\u003e=)?\\s*(\\d+(?:\\.\\d+)?[\\s\\p{Z}]*[KMGTP]?i?B)\\s*$": 4,
       "^\\s*(\\d+) completed downloads\\s*$": 2,
       "^\\s*(\\d+) uploaded torrents\\s*$": 1,
-      "^\\s*(\\d+)(?:-\\d+)?x?\\s*.*(?:profile|proofs).*$": 33,
+      "^\\s*(\\d+)(?:-\\d+)?x?\\s*.*(?:profile|proofs).*$": 31,
       "^\\s*(\\d+)\\+\\s+": 5,
       "^\\s*(\\d+)\\s*other torrents\\s*$": 2,
       "^\\s*(\\d+)\\s+torrent upload\\s*$": 1,
@@ -75,7 +75,7 @@
       "^\\s*completed seeds (\\d+)\\s*$": 1,
       "^\\s*downloaded\\s*\u003e=?\\s*(\\d+(?:\\.\\d+)?[\\s\\p{Z}]*[KMGTP]?i?B)": 1,
       "^\\s*last email/password change must have been more than a month ago\\s*$": 1,
-      "^\\s*seedsize\\s*(?:\\\u003e\\s*=?)?(\\d+(?:\\.\\d+)?[\\s\\p{Z}]*[KMGTP]?i?B)\\s*$": 3,
+      "^\\s*seedsize\\s*(?:\\\u003e\\s*=?)?(\\d+(?:\\.\\d+)?[\\s\\p{Z}]*[KMGTP]?i?B)\\s*$": 4,
       "^\\s*top (\\d+)%\\s*$": 1,
       "^upload\\s*\u003e=\\s*(\\d+)\\s*torrents$": 1,
       "actively seeding at least (\\d+(?:\\.\\d+)?[\\s\\p{Z}]*[KMGTP]?i?B) total": 1,
@@ -84,7 +84,7 @@
       "music torrents": 3,
       "of upload": 1,
       "tb\\+": 1,
-      "upload(?:ed| volume| size)": 22
+      "upload(?:ed| volume| size)": 23
     }
   },
   "issues": [
@@ -135,6 +135,24 @@
       "message": "Backstory",
       "tracker": "Empornium",
       "route": "Immortal-s"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "Legendary Invites forum",
+      "tracker": "GazelleGames",
+      "route": "BeyondHD"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "Legendary Invites forum",
+      "tracker": "GazelleGames",
+      "route": "HDBits"
+    },
+    {
+      "kind": "metric must be manually checked",
+      "message": "Legendary Invites forum",
+      "tracker": "GazelleGames",
+      "route": "PassThePopcorn"
     },
     {
       "kind": "metric must be manually checked",
