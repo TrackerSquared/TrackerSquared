@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import type { Tracker, TrackerStats } from "../../types/tracker";
 import { useSettings } from "../../context/SettingsContext";
 import { bytesToString } from "../../utils/format";
@@ -15,6 +15,10 @@ import { BonusTierDrawerCard, StoreStatePill } from "./BonusTierDrawerCard";
 import { StatSectionHeading } from "./StatSectionHeading";
 import { selectableClass, selectableProps, type ChartSelection } from "./selectable";
 import { TONE_CHIP, TONE_ICON } from "./tones";
+
+const UPLOAD_ICON = "M4.5 10.5L12 3m0 0l7.5 7.5M12 3v18";
+const TOKENS_ICON =
+  "M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 0 1 0 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 0 1 0-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375Z";
 
 export interface BonusPointsSectionProps {
   tracker: Tracker;
@@ -136,8 +140,95 @@ export function BonusPointsSection({
         }
       />
 
+      {/* Both rewards: they spend the same points, so the balance shows once */}
+      {uploadConversion && uploadData && tokensConversion && tokensData && (
+        <div className="space-y-3">
+          <div className={`grid grid-cols-1 md:grid-cols-3 gap-2.5 ${dimClass}`}>
+            <BonusPointsCard
+              chart={bonusChart}
+              currentBonus={currentBonus}
+              prevBonus={prevBonus}
+              bonusDelta={bonusDelta}
+            />
+
+            <RewardCard
+              title="Upload"
+              toneClass="tone-upload"
+              iconPath={UPLOAD_ICON}
+              pill={<StoreStatePill state={uploadData.status.state} />}
+              note={uploadConversion.note}
+            >
+              <RewardFigure
+                label="Now"
+                chartLabel="Redeemable Upload"
+                chart={redeemableChart}
+                toneClass="tone-redeemable"
+                hint="Upload you can buy right now with your current points, within the store's limits"
+                value={uploadData.plan != null ? bytesToString(uploadData.plan.upload, settings.unitSystem) : "—"}
+                caption={uploadData.status.state === "locked" ? "store locked" : "buyable today"}
+              />
+              <RewardFigure
+                label="Potential"
+                chartLabel="Potential Upload"
+                chart={potentialUploadChart}
+                toneClass="tone-potential-upload"
+                hint={`Upload if all points are converted at the best tier rate, worth ${bytesToString(
+                  uploadAsBuffer(uploadData.reserveBuffer, bufferRatio),
+                  settings.unitSystem
+                )} of buffer at a ${bufferRatio.toFixed(2)} buffer ratio`}
+                value={bytesToString(uploadData.reserveBuffer, settings.unitSystem)}
+                caption={
+                  dailyEarning && bestUploadRate > 0
+                    ? `~+${bytesToString(Math.round(dailyEarning.dailyBonus * bestUploadRate), settings.unitSystem)}/day`
+                    : "at the best rate"
+                }
+              />
+            </RewardCard>
+
+            <RewardCard title="Tokens" toneClass="tone-tokens" iconPath={TOKENS_ICON} note={tokensConversion.note}>
+              <RewardFigure
+                label="Now"
+                chartLabel="Redeemable Tokens"
+                chart={redeemableTokensChart}
+                toneClass="tone-redeemable-tokens"
+                hint="Tokens you can buy right now with your current points"
+                value={tokensData.tokenCalc.currentTokens.toLocaleString()}
+                caption="buyable today"
+              />
+              <RewardFigure
+                label="Potential"
+                chartLabel="Potential Tokens"
+                chart={potentialTokensChart}
+                toneClass="tone-potential-tokens"
+                hint="Tokens if all points are converted at the best tier rate"
+                value={tokensData.tokenCalc.totalTokens.toLocaleString()}
+                caption={
+                  dailyEarning && bestTokenRate > 0
+                    ? `~+${(dailyEarning.dailyBonus * bestTokenRate).toFixed(1)}/day`
+                    : "at the best rate"
+                }
+              />
+            </RewardCard>
+          </div>
+
+          <BonusTierDrawerCard
+            currentBonus={currentBonus}
+            target={uploadConversion}
+            targetType="upload"
+            dailyBonus={dailyEarning?.dailyBonus}
+            store={uploadData.store}
+          />
+          <BonusTierDrawerCard
+            currentBonus={currentBonus}
+            target={tokensConversion}
+            targetType="tokens"
+            dailyBonus={dailyEarning?.dailyBonus}
+          />
+        </div>
+      )}
+
       {/* Upload Conversion Grid */}
-      {uploadConversion && uploadData && (
+      {uploadConversion && uploadData && !tokensConversion && (
         <div className="space-y-3">
           <div className={`grid grid-cols-1 sm:grid-cols-3 gap-2.5 ${dimClass}`}>
             {/* 1. Current Bonus Points, which also toggles its line on the history chart */}
@@ -187,7 +278,7 @@ export function BonusPointsSection({
                 <div className="flex items-center gap-2 min-w-0">
                   <div className={`w-6 h-6 rounded-lg border ${TONE_ICON} flex items-center justify-center shrink-0 shadow-2xs`}>
                     <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 10.5L12 3m0 0l7.5 7.5M12 3v18" />
+                      <path strokeLinecap="round" strokeLinejoin="round" d={UPLOAD_ICON} />
                     </svg>
                   </div>
                   <span
@@ -234,7 +325,7 @@ export function BonusPointsSection({
       )}
 
       {/* Tokens Conversion Grid (e.g. OPS) */}
-      {tokensConversion && tokensData && (
+      {tokensConversion && tokensData && !uploadConversion && (
         <div className="space-y-3">
           <div className={`grid grid-cols-1 sm:grid-cols-3 gap-2.5 ${dimClass}`}>
             {/* 1. Current Bonus Points, which also toggles its line on the history chart */}
@@ -255,7 +346,7 @@ export function BonusPointsSection({
                 <div className="flex items-center gap-2 min-w-0">
                   <div className={`w-6 h-6 rounded-lg border ${TONE_ICON} flex items-center justify-center shrink-0 shadow-2xs`}>
                     <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 0 1 0 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 0 1 0-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375Z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" d={TOKENS_ICON} />
                     </svg>
                   </div>
                   <span className="text-xs font-bold text-fg-muted uppercase tracking-wider truncate">
@@ -281,7 +372,7 @@ export function BonusPointsSection({
                 <div className="flex items-center gap-2 min-w-0">
                   <div className={`w-6 h-6 rounded-lg border ${TONE_ICON} flex items-center justify-center shrink-0 shadow-2xs`}>
                     <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 0 1 0 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 0 1 0-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375Z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" d={TOKENS_ICON} />
                     </svg>
                   </div>
                   <span className="text-xs font-bold text-fg-muted uppercase tracking-wider truncate">
@@ -387,6 +478,80 @@ function BonusPointsCard({
           </p>
         )}
       </div>
+    </div>
+  );
+}
+
+// One thing the points can buy, when the store sells more than one. Its
+// figures are the chart toggles, not the card.
+function RewardCard({
+  title,
+  toneClass,
+  iconPath,
+  pill,
+  note,
+  children,
+}: {
+  title: string;
+  toneClass: string;
+  iconPath: string;
+  pill?: ReactNode;
+  note?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="min-w-0 bg-surface border border-line rounded-xl p-3 shadow-xs flex flex-col gap-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className={`${toneClass} w-6 h-6 rounded-lg border ${TONE_ICON} flex items-center justify-center shrink-0 shadow-2xs`}>
+            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" aria-hidden>
+              <path strokeLinecap="round" strokeLinejoin="round" d={iconPath} />
+            </svg>
+          </div>
+          <span className="text-xs font-bold text-fg-muted uppercase tracking-wider truncate">{title}</span>
+        </div>
+        {pill}
+      </div>
+      <div className="grid grid-cols-2 gap-1.5">{children}</div>
+      {note && (
+        <p className="text-2xs text-fg-muted pl-0.5 leading-normal flex items-start gap-1">
+          <span className="text-fg-subtle shrink-0 mt-0.5">ℹ</span>
+          <span className="break-words min-w-0">{note}</span>
+        </p>
+      )}
+    </div>
+  );
+}
+
+// A figure in a RewardCard, with a dot in the colour of its chart line.
+function RewardFigure({
+  label,
+  chartLabel,
+  chart,
+  toneClass,
+  hint,
+  value,
+  caption,
+}: {
+  label: string;
+  chartLabel: string;
+  chart?: ChartSelection;
+  toneClass: string;
+  hint: string;
+  value: string;
+  caption: string;
+}) {
+  return (
+    <div
+      {...selectableProps(chart, chartLabel)}
+      className={`${toneClass} min-w-0 rounded-lg border border-transparent px-2 py-1.5 transition-all flex flex-col gap-1 ${chart ? "hover:bg-raised" : ""} ${selectableClass(chart)}`}
+    >
+      <span className="flex items-center gap-1.5 text-2xs font-medium text-fg-muted" title={hint}>
+        <span className="w-1.5 h-1.5 rounded-full bg-tone shrink-0" aria-hidden />
+        {label}
+      </span>
+      <span className="text-base sm:text-lg font-black text-fg tracking-tight leading-none whitespace-nowrap">{value}</span>
+      <span className="text-2xs text-fg-subtle font-medium truncate">{caption}</span>
     </div>
   );
 }
