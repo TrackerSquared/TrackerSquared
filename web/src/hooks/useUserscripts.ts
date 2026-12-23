@@ -22,6 +22,9 @@ export function useUserscripts() {
     return {
         scripts,
         hasUserscript,
+        // False while loading and when the list couldn't be loaded, so a missing
+        // script isn't mistaken for one the server no longer has.
+        isLoaded: data !== undefined,
         isLoading,
         refresh,
     };

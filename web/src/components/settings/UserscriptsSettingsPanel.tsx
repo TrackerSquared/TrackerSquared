@@ -16,6 +16,7 @@ import { useUrlState } from "../../hooks/useUrlState";
 import {
     effectiveUserscriptParams,
     loadUserscriptOverrides,
+    retiredInstalls,
     saveUserscriptOverrides,
     userscriptKey,
     type UserscriptValues,
@@ -43,7 +44,7 @@ type FilterMode = "configured" | "needs_attention" | "all";
 const FILTER_PARAM = oneOfParam<FilterMode>(["configured", "needs_attention", "all"]);
 
 export function UserscriptsSettingsPanel() {
-    const { scripts, isLoading: isScriptsLoading } = useUserscripts();
+    const { scripts, isLoading: isScriptsLoading, isLoaded: areScriptsLoaded } = useUserscripts();
     const { settings, updateSetting } = useSettings();
 
     const { data: trackersData, isLoading: isTrackersLoading } = useQuery(queries.trackers.list());
@@ -138,6 +139,18 @@ export function UserscriptsSettingsPanel() {
         return scripts.filter((s) => trackerMap.has(s.slug));
     }, [scripts, trackerMap]);
 
+    // Scripts in this browser the server no longer has.
+    const retiredScripts = useMemo(
+        () =>
+            (areScriptsLoaded ? retiredInstalls(scripts, Object.keys(installedScripts)) : []).map((slug) => ({
+                slug,
+                name: trackerMap.get(slug)?.name ?? installedScripts[slug].name ?? slug,
+                version: installedScripts[slug].version,
+            })),
+        [areScriptsLoaded, scripts, installedScripts, trackerMap]
+    );
+    const configuredRetired = retiredScripts.filter((s) => trackerMap.has(s.slug));
+
     // Configured trackers with userscript that isn't installed, isn't up to date, or uses a revoked key
     const needsAttentionScripts = useMemo(() => {
         return configuredScripts.filter((s) => {
@@ -173,6 +186,11 @@ export function UserscriptsSettingsPanel() {
         );
     }, [filterMode, configuredScripts, needsAttentionScripts, scripts, searchQuery]);
 
+    const displayedRetired = (filterMode === "configured" ? configuredRetired : retiredScripts).filter((s) => {
+        const q = searchQuery.toLowerCase().trim();
+        return s.name.toLowerCase().includes(q) || s.slug.includes(q);
+    });
+
     const handleCopyUrl = async (slug: string) => {
         if (!(await userscript.copyUrl(slug))) return;
         setCopiedSlug(slug);
@@ -182,9 +200,9 @@ export function UserscriptsSettingsPanel() {
     const isLoading = isScriptsLoading || isTrackersLoading;
 
     const filters: RangePillOption<FilterMode>[] = [
-        { value: "configured", label: `Your trackers (${configuredScripts.length})`, title: "Userscripts for trackers you've added" },
-        { value: "needs_attention", label: `Needs attention (${needsAttentionScripts.length})`, title: "Not installed in this browser, out of date, or using a revoked key" },
-        { value: "all", label: `All (${scripts.length})`, title: "Every userscript on the server" },
+        { value: "configured", label: `Your trackers (${configuredScripts.length + configuredRetired.length})`, title: "Userscripts for trackers you've added" },
+        { value: "needs_attention", label: `Needs attention (${needsAttentionScripts.length + retiredScripts.length})`, title: "Not installed in this browser, out of date, using a revoked key, or retired" },
+        { value: "all", label: `All (${scripts.length + retiredScripts.length})`, title: "Every userscript on the server, and retired ones in this browser" },
     ];
 
     const defaultsSummary = USERSCRIPT_FIELDS.map((f) => `${settings[f.defaultKey]}${f.suffix} ${f.summary}`).join(" · ");
@@ -280,7 +298,7 @@ export function UserscriptsSettingsPanel() {
 
                 {isLoading ? (
                     <SectionSkeleton />
-                ) : displayedScripts.length === 0 ? (
+                ) : displayedScripts.length + displayedRetired.length === 0 ? (
                     <SectionEmpty
                         message={
                             searchQuery
@@ -301,6 +319,31 @@ export function UserscriptsSettingsPanel() {
                     />
                 ) : (
                     <ul className="-mx-2 divide-y divide-line-subtle">
+                        {displayedRetired.map((script) => {
+                            const tracker = trackerMap.get(script.slug);
+                            return (
+                                <li key={script.slug} className="flex items-center gap-2.5 px-2 py-2.5">
+                                    <TrackerAvatar slug={script.slug} label={tracker?.definition?.abbr} name={script.name} size="xs" />
+                                    <div className="flex-1 min-w-0">
+                                        <div className="flex items-center gap-2">
+                                            {tracker ? (
+                                                <Link
+                                                    to={trackerPath(tracker)}
+                                                    className="text-sm font-semibold text-fg hover:text-accent-fg truncate"
+                                                >
+                                                    {script.name}
+                                                </Link>
+                                            ) : (
+                                                <span className="text-sm font-semibold text-fg truncate">{script.name}</span>
+                                            )}
+                                            <span className="text-2xs text-fg-subtle shrink-0">v{script.version}</span>
+                                        </div>
+                                        <p className="text-xs font-medium text-stale-fg">Uninstall this script from your userscript manager</p>
+                                    </div>
+                                    <StatusChip tone="warn">Retired</StatusChip>
+                                </li>
+                            );
+                        })}
                         {displayedScripts.map((script) => {
                             const slugKey = script.slug;
                             const installed = installedScripts[slugKey];

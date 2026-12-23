@@ -60,6 +60,14 @@ export function userscriptKey(slug: string): string {
     return slug.toLowerCase().trim();
 }
 
+// The scripts in this browser the server no longer has, by tracker slug, so
+// they can be uninstalled. `available` must be the full, loaded list: an empty
+// one flags every script.
+export function retiredInstalls(available: { slug: string }[], installedSlugs: string[]): string[] {
+    const served = new Set(available.map((s) => userscriptKey(s.slug)));
+    return installedSlugs.filter((slug) => !served.has(userscriptKey(slug))).sort();
+}
+
 export function loadUserscriptOverrides(): Record<string, UserscriptValues> {
     try {
         const raw = localStorage.getItem(USERSCRIPT_OVERRIDES_KEY);

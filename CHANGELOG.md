@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Userscript settings mark a script in this browser as retired when it's no longer needed and can be uninstalled
+
 ### Changed
 
 - Updated Retroflix definition to match site overhaul

@@ -8,12 +8,14 @@ import { apiKeysChanged } from "../../../api/invalidation";
 import { queries } from "../../../api/queries";
 import { useNotification } from "../../../context/NotificationContext";
 import { useInstalledScripts } from "../../../hooks/useInstalledScripts";
+import { useUserscripts } from "../../../hooks/useUserscripts";
 import { useNow } from "../../../hooks/useNow";
 import type { ApiKey } from "../../../types/apiKeys";
 import type { Tracker } from "../../../types/tracker";
 import { classifyApiKeys, groupApiKeys, keyFlagLabel, revokedInstalls, type KeyStatus } from "../../../utils/apiKeys";
 import { describeUserAgent } from "../../../utils/userAgent";
 import { trackerPath } from "../../../utils/trackers";
+import { retiredInstalls } from "../../../utils/userscriptParams";
 import { ConfirmDialog } from "../../common/ConfirmDialog";
 import { Alert } from "../../ui/Alert";
 import { Button } from "../../ui/Button";
@@ -54,11 +56,17 @@ export function ApiKeysCard() {
         [keysQuery.data, installedPrefixes, now],
     );
     // Scripts in this browser whose key is gone, so everything they send is
-    // rejected. Only once the keys have loaded, or every script would match.
-    const revokedNames = useMemo(
-        () => (keysQuery.isSuccess ? revokedInstalls(keysQuery.data, installedPrefixes) : []).map((slug) => trackerBySlug.get(slug)?.name ?? slug),
-        [keysQuery.isSuccess, keysQuery.data, installedPrefixes, trackerBySlug],
-    );
+    // rejected. Only once the keys and scripts have loaded, or every script
+    // would match. Scripts the server no longer has can't be reinstalled, so
+    // they're left out.
+    const { scripts, isLoaded: areScriptsLoaded } = useUserscripts();
+    const revokedNames = useMemo(() => {
+        if (!keysQuery.isSuccess || !areScriptsLoaded) return [];
+        const retired = new Set(retiredInstalls(scripts, Object.keys(installedPrefixes)));
+        return revokedInstalls(keysQuery.data, installedPrefixes)
+            .filter((slug) => !retired.has(slug))
+            .map((slug) => trackerBySlug.get(slug)?.name ?? slug);
+    }, [keysQuery.isSuccess, keysQuery.data, areScriptsLoaded, scripts, installedPrefixes, trackerBySlug]);
     const flaggedKeys = useMemo(() => (keysQuery.data ?? []).filter((k) => statuses.get(k.id)?.flag), [keysQuery.data, statuses]);
     const statusOf = (key: ApiKey): KeyStatus => statuses.get(key.id) ?? { flag: null, thisBrowser: false };
     const openClearDialog = () =>

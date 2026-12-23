@@ -4,6 +4,7 @@ import { SOURCE_LABELS, type SourceProblem } from "../../utils/sources";
 import { trackerPath } from "../../utils/trackers";
 import { PROBLEM_ACCENT } from "../ui/chipStyles";
 import { ExternalLinkIcon } from "../ui/icons";
+import { useUserscripts } from "../../hooks/useUserscripts";
 
 export interface TrackerWarningEntry {
   tracker: Tracker;
@@ -26,6 +27,7 @@ interface TrackerWarningsListProps {
 // Each affected tracker and what's wrong with its sources, one row per
 // tracker. Shared by the warnings popover and the dashboard's attention tile.
 export function TrackerWarningsList({ entries, linkTrackers, onNavigate, showNames, detail }: TrackerWarningsListProps) {
+  const { hasUserscript, isLoaded: areScriptsLoaded } = useUserscripts();
   return (
     <ul className="divide-y divide-line-subtle text-xs">
       {entries.map(({ tracker, problems }) => {
@@ -42,9 +44,11 @@ export function TrackerWarningsList({ entries, linkTrackers, onNavigate, showNam
           </span>
         );
         // The userscript only sends data while you browse the tracker, so a
-        // stale one is usually fixed by visiting the site.
-        const showVisitSite =
-          Boolean(tracker.url) && problems.some((p) => p.source === "userscript" && p.status === "stale");
+        // stale one is usually fixed by visiting the site. When the server no
+        // longer has a script for the tracker, the source can only be turned off.
+        const staleUserscript = problems.some((p) => p.source === "userscript" && p.status === "stale");
+        const scriptRetired = areScriptsLoaded && !hasUserscript(tracker.slug);
+        const showVisitSite = Boolean(tracker.url) && staleUserscript && !scriptRetired;
         return (
           <li
             key={tracker.slug}
@@ -70,6 +74,16 @@ export function TrackerWarningsList({ entries, linkTrackers, onNavigate, showNam
               >
                 Visit site <ExternalLinkIcon className="w-3 h-3" />
               </a>
+            )}
+            {linkTrackers && staleUserscript && scriptRetired && (
+              <Link
+                to={`${trackerPath(tracker)}?edit=sources`}
+                onClick={onNavigate}
+                title={`${tracker.name} no longer has a userscript, so this source won't get new data`}
+                className="shrink-0 px-2 py-0.5 rounded-lg font-semibold text-accent-fg hover:bg-accent-soft transition-colors"
+              >
+                Turn off source
+              </Link>
             )}
           </li>
         );

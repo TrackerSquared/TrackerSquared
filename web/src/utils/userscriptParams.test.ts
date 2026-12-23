@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { effectiveUserscriptParams, type UserscriptDefaults } from "./userscriptParams.ts";
+import { effectiveUserscriptParams, retiredInstalls, type UserscriptDefaults } from "./userscriptParams.ts";
 
 const defaults: UserscriptDefaults = {
     defaultUserscriptCooldownMinutes: 30,
@@ -30,5 +30,21 @@ describe("effectiveUserscriptParams", () => {
 
     it("treats an explicit 0 as a value, not as missing", () => {
         assert.equal(effectiveUserscriptParams(defaults, { retryCount: 0 }).retries, 0);
+    });
+});
+
+describe("retiredInstalls", () => {
+    const available = [{ slug: "lst" }, { slug: "blutopia" }];
+
+    it("lists installed scripts the server no longer has, in order", () => {
+        assert.deepEqual(retiredInstalls(available, ["retroflix", "lst", "aither"]), ["aither", "retroflix"]);
+    });
+
+    it("is empty when every installed script is still on the server", () => {
+        assert.deepEqual(retiredInstalls(available, ["blutopia", "lst"]), []);
+    });
+
+    it("ignores the case of slugs", () => {
+        assert.deepEqual(retiredInstalls([{ slug: "LST" }], ["lst"]), []);
     });
 });

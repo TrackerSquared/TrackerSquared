@@ -372,7 +372,7 @@ function TrackerDetailView({ slug }: { slug: string }) {
     }
     const userscript = useUserscriptInstall()
 
-    const { hasUserscript } = useUserscripts()
+    const { hasUserscript, isLoaded: areScriptsLoaded } = useUserscripts()
 
     const handleOpenUserscript = () => {
         if (tracker) userscript.install(tracker.slug, tracker.name)
@@ -781,6 +781,8 @@ function TrackerDetailView({ slug }: { slug: string }) {
                         ? "No data yet. This tracker has no data sources enabled, so nothing is being collected."
                         : canSync
                         ? "No data yet. Sync now to fetch the first data point, or wait for the next scheduled sync."
+                        : areScriptsLoaded && !hasUserscript(tracker.slug) && sources.some((s) => s.source === "userscript")
+                        ? "No data yet. This tracker no longer has a userscript, so turn on another source to collect data."
                         : "No data yet. Data will appear once the userscript sends it while you browse the tracker."}
                     {sourceSyncFeedback && sourceSyncFeedback !== "Synced" && (
                         <span className="block mt-1 text-danger-strong font-semibold">{sourceSyncFeedback}</span>
