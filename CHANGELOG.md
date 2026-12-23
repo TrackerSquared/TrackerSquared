@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.3.9] - 2026-12-23
+
 ### Added
 
 - Userscript settings mark a script in this browser as retired when it's no longer needed and can be uninstalled
@@ -286,7 +288,8 @@ A big focus on the Prowlarr integration: adding new features, improving existing
 
 Moved repository to new clean repository.
 
-[Unreleased]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.8...HEAD
+[Unreleased]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.9...HEAD
+[0.3.9]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.8...v0.3.9
 [0.3.8]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.7...v0.3.8
 [0.3.7]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.6...v0.3.7
 [0.3.6]: https://github.com/TrackerSquared/TrackerSquared/compare/v0.3.5...v0.3.6
