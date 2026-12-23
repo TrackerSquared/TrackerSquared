@@ -92,6 +92,7 @@ func (s *TrackerEventService) Update(ctx context.Context, event *domain.TrackerE
 			return fmt.Errorf("tracker slug does not match, got: %q, want %q: %w", event.TrackerSlug, existing.TrackerSlug, domain.ErrBadRequest)
 		}
 		event.TrackerSlug = existing.TrackerSlug
+		event.EndsAtEstimated = false
 		from = existing.State
 		event.State = event.StateAt(time.Now())
 		if err := event.Validate(); err != nil {

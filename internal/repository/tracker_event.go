@@ -20,6 +20,7 @@ var (
 		state,
 		starts_at,
 		ends_at,
+		ends_at_estimated,
 		created_at,
 		updated_at
 	`
@@ -33,6 +34,7 @@ func scanTrackerEventRow(row rowScanner, event *domain.TrackerEvent) error {
 		&event.State,
 		&event.StartsAt,
 		&event.EndsAt,
+		&event.EndsAtEstimated,
 		&event.CreatedAt,
 		&event.UpdatedAt,
 	)
@@ -233,8 +235,8 @@ func (r *TrackerEventRepository) ListDueToEnd(ctx context.Context, now time.Time
 
 func (r *TrackerEventRepository) Create(ctx context.Context, event *domain.TrackerEvent) error {
 	query := `
-	INSERT INTO tracker_events(tracker_slug, kind, state, starts_at, ends_at, created_at, updated_at)
-	VALUES (?, ?, ?, ?, ?, ?, ?)
+	INSERT INTO tracker_events(tracker_slug, kind, state, starts_at, ends_at, ends_at_estimated, created_at, updated_at)
+	VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 	`
 	now := time.Now().UTC()
 	db := conn(ctx, r.db)
@@ -244,6 +246,7 @@ func (r *TrackerEventRepository) Create(ctx context.Context, event *domain.Track
 		event.State,
 		event.StartsAt.UTC().Format(time.DateTime),
 		event.EndsAt.UTC().Format(time.DateTime),
+		event.EndsAtEstimated,
 		now.Format(time.DateTime),
 		now.Format(time.DateTime),
 	)
@@ -268,7 +271,7 @@ func (r *TrackerEventRepository) Create(ctx context.Context, event *domain.Track
 func (r *TrackerEventRepository) Update(ctx context.Context, event *domain.TrackerEvent) error {
 	query := `
 	UPDATE tracker_events
-	SET kind = ?, starts_at = ?, ends_at = ?, updated_at = ?
+	SET kind = ?, starts_at = ?, ends_at = ?, ends_at_estimated = ?, updated_at = ?
 	WHERE id = ?
 	`
 
@@ -278,6 +281,7 @@ func (r *TrackerEventRepository) Update(ctx context.Context, event *domain.Track
 		event.Kind,
 		event.StartsAt.UTC().Format(time.DateTime),
 		event.EndsAt.UTC().Format(time.DateTime),
+		event.EndsAtEstimated,
 		now.Format(time.DateTime),
 		event.ID,
 	)

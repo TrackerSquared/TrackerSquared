@@ -31,14 +31,15 @@ func (s TrackerEventState) Validate() bool {
 }
 
 type TrackerEvent struct {
-	ID          int64             `json:"id"`
-	TrackerSlug string            `json:"tracker_slug"`
-	Kind        TrackerEventKind  `json:"kind"`
-	State       TrackerEventState `json:"state"`
-	StartsAt    time.Time         `json:"starts_at"`
-	EndsAt      time.Time         `json:"ends_at"`
-	CreatedAt   time.Time         `json:"created_at"`
-	UpdatedAt   time.Time         `json:"updated_at"`
+	ID              int64             `json:"id"`
+	TrackerSlug     string            `json:"tracker_slug"`
+	Kind            TrackerEventKind  `json:"kind"`
+	State           TrackerEventState `json:"state"`
+	StartsAt        time.Time         `json:"starts_at"`
+	EndsAt          time.Time         `json:"ends_at"`
+	EndsAtEstimated bool              `json:"ends_at_estimated"`
+	CreatedAt       time.Time         `json:"created_at"`
+	UpdatedAt       time.Time         `json:"updated_at"`
 }
 
 func (e *TrackerEvent) Validate() error {
