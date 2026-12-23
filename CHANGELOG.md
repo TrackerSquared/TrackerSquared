@@ -10,6 +10,10 @@
 
 - Updated Retroflix definition to match site overhaul
 
+### Removed
+
+- Retroflix userscript has been retired (data can be fetched via API instead)
+
 ### Fixed
 
 - Saving a definition from the editor form no longer drops user group and milestone ids, or rules the form has no field for
