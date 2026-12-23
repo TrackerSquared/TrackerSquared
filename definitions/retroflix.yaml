@@ -2,100 +2,134 @@ name: Retroflix
 slug: retroflix
 abbr: RF
 defaultUrls:
-  - "https://retroflix.net"
-  - "https://retroflix.club"
+    - https://retroflix.net
+    - https://retroflix.club
 metrics:
-  - upload
-  - download
-  - bonus_points
-  - snatched
-  - seeding
-  - seedsize
-  - average_seedtime
-bufferRatio: 0.8
+    - upload
+    - download
+    - bonus_points
+    - seeding
+    - seedsize
+    - snatched
+    - tokens
+    - average_seedtime
 bonusConversion:
-  upload:
-    note: "Cannot purchase more buffer if ratio > 3 and upload > 250GiB"
-    limits:
-      ratioAbove: 3.0
-      uploadAbove: 268435456000
-    tiers:
-      - points: 50
-        value: 1073741824
-      - points: 250
-        value: 5368709120
-      - points: 500
-        value: 10737418240
-      - points: 2000
-        value: 53687091200
-      - points: 6000
-        value: 214748364800
-      - points: 25000
-        value: 1099511627776
+    upload:
+        tiers:
+            - points: 200
+              value: 107374182400
+            - points: 1600
+              value: 1099511627776
+    tokens:
+        tiers:
+            - points: 80
+              value: 1
+            - points: 720
+              value: 10
+bufferRatio: 0.8
 userGroups:
-  - name: Film Dummy
-    id: 0
-    tier: 0
-    demotion:
-      anyOf:
-        - download: 50GiB
-          maxRatio: 0.4
-        - download: 100GiB
-          maxRatio: 0.5
-        - download: 200GiB
-          maxRatio: 0.6
-        - download: 400GiB
-          maxRatio: 0.7
-        - download: 800GiB
-          maxRatio: 0.8
-  - name: Film Stunt
-    id: 1
-    tier: 1
-  - name: Movie Lover
-    id: 2
-    tier: 2
-    requirements:
-      accountAge: 4W
-      download: 50GiB
-      ratio: 1.05
-    unlocks:
-      - type: inviteForums
-  - name: Cinema Addicted
-    id: 3
-    tier: 3
-    requirements:
-      accountAge: 8W
-      download: 120GiB
-      ratio: 1.55
-    unlocks:
-      - type: inviteForums
-  - name: Film Critic
-    id: 4
-    tier: 4
-    requirements:
-      accountAge: 15W
-      download: 300GiB
-      ratio: 2.05
-    unlocks:
-      - type: inviteForums
+    - name: Film Dummy
+      id: 0
+      tier: 0
+    - name: Film Stunt
+      id: 1
+      tier: 1
+      requirements:
+        accountAge: 28D
+        upload: 25GiB
+        ratio: 1.05
+      demotion:
+        maxRatio: 0.95
+    - name: Movie Lover
+      id: 2
+      tier: 2
+      requirements:
+        accountAge: 90D
+        upload: 200GiB
+        ratio: 2.0
+      demotion:
+        maxRatio: 1.75
+      unlocks:
+        - type: inviteForums
+    - name: Cinema Addicted
+      id: 3
+      tier: 3
+      requirements:
+        accountAge: 180D
+        upload: 1TiB
+        ratio: 3.0
+      demotion:
+        maxRatio: 2.75
+      unlocks:
+        - type: inviteForums
+    - name: Film Critic
+      id: 4
+      tier: 4
+      requirements:
+        accountAge: 360D
+        upload: 5TiB
+        ratio: 4.0
+      demotion:
+        maxRatio: 3.75
+      unlocks:
+        - type: inviteForums
+    - name: Film Buff
+      id: 5
+      tier: 5
+      requirements:
+        accountAge: 720D
+        upload: 20TiB
+        ratio: 5.0
+      demotion:
+        maxRatio: 4.75
+      unlocks:
+        - type: inviteForums
+    - name: Cinephile
+      id: 6
+      tier: 6
+      requirements:
+        accountAge: 2160D
+        upload: 100TiB
+        ratio: 6.0
+      demotion:
+        maxRatio: 5.75
+      unlocks:
+        - type: inviteForums
 steps:
-  - name: stats
-    request:
-      path: "/api/me"
-      headers:
-        Authorization: "Bearer {{ .APIKey }}"
-    response:
-      uploaded:
-        path: "uploaded"
-      downloaded:
-        path: "downloaded"
-      bonusPoints:
-        path: "seed_bonus"
-      userGroup:
-        path: "class"
-      snatched:
-        path: "snatched_count"
-      averageSeedtime:
-        path: "average_seed_time"
-      joinDate:
-        path: "created_at"
+    - name: stats
+      request:
+        path: /api/me
+        method: GET
+        headers:
+            Authorization: Bearer {{ .APIKey }}
+      response:
+        uploaded:
+            path:
+                - uploaded
+        downloaded:
+            path:
+                - downloaded
+        bonusPoints:
+            path:
+                - credits
+        userGroup:
+            path:
+                - class
+        seeding:
+            path:
+                - seeding_count
+        seedsize:
+            path:
+                - seeding_size
+        snatched:
+            path:
+                - snatch_count
+        tokens:
+            path:
+                - free_leech_tokens
+        averageSeedtime:
+            path:
+                - average_seed_time
+        joinDate:
+            path:
+                - created_at
