@@ -6,7 +6,7 @@ import type { TrackerEvent, TrackerEventKind, TrackerEventState } from "../../..
 // Local times, so the tests hold in any time zone.
 let nextId = 1;
 function ev(slug: string, start: Date, end: Date, state: TrackerEventState = "ended", kind: TrackerEventKind = "freeleech"): TrackerEvent {
-  return { id: nextId++, tracker_slug: slug, kind, state, starts_at: start, ends_at: end, created_at: start, updated_at: start };
+  return { id: nextId++, tracker_slug: slug, kind, state, starts_at: start, ends_at: end, ends_at_estimated: false, created_at: start, updated_at: start };
 }
 
 describe("dayKey", () => {

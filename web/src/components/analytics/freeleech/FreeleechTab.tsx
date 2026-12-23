@@ -13,7 +13,7 @@ import { hasFreeleechPerk, trackerLabel } from "../../../utils/trackers";
 import { FreeleechIcon } from "../../tracker/ProgressionIcons";
 import { FreeleechMark } from "../../../ui/tracker-events/FreeleechMark";
 import { TrackerEventsDrawer } from "../../../ui/tracker-events/TrackerEventsDrawer";
-import { eventTiming } from "../../../ui/tracker-events/trackerEventsUi";
+import { eventEnd, eventTiming } from "../../../ui/tracker-events/trackerEventsUi";
 import { RangePills, type RangePillOption } from "../../common/RangePills";
 import { SortableHeader } from "../../common/SortableHeader";
 import { TrackerAvatar } from "../../ui/TrackerAvatar";
@@ -311,7 +311,7 @@ function FrequencyRow({
                 {last ? (
                     <span
                         className={freq.running ? "font-semibold text-success-fg" : ""}
-                        title={`${formatDate(last.starts_at, true)} → ${formatDate(last.ends_at, true)}`}
+                        title={`${formatDate(last.starts_at, true)} → ${eventEnd(last)}`}
                     >
                         {freq.running ? `Running · ${eventTiming(last, now)}` : eventTiming(last, now)}
                     </span>

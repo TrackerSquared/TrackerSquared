@@ -3,11 +3,15 @@ import { FreeleechIcon } from "../../components/tracker/ProgressionIcons"
 import type { Tracker } from "../../types/tracker"
 import { TRACKER_EVENT_KIND_LABELS, type TrackerEvent } from "../../types/trackerEvents"
 import { formatDate } from "../../utils/format"
+import { hasUnknownEnd } from "../../utils/trackerEvents"
 import { hasFreeleechPerk } from "../../utils/trackers"
 import { eventTiming } from "./trackerEventsUi"
 
 const perkText = (tracker: Tracker) =>
     tracker.last_group_event?.to_group ? `Freeleech perk from ${tracker.last_group_event.to_group}` : "Freeleech perk from your group"
+
+const runningText = (e: TrackerEvent, now: number) =>
+    `${TRACKER_EVENT_KIND_LABELS[e.kind]} · ${eventTiming(e, now)}${hasUnknownEnd(e) ? "" : ` (${formatDate(e.ends_at, true)})`}`
 
 // The tracker's freeleech after its name: a filled green star while an event
 // runs, else a filled gold star when its group gives freeleech, else nothing.
@@ -28,7 +32,7 @@ function RunningMark({ tracker, running, perk, className }: { tracker: Tracker; 
     // Keeps the tooltip's countdown right while the page is open.
     const now = useNow(60_000)
     const text = [
-        ...running.map((e) => `${TRACKER_EVENT_KIND_LABELS[e.kind]} · ${eventTiming(e, now)} (${formatDate(e.ends_at, true)})`),
+        ...running.map((e) => runningText(e, now)),
         ...(perk ? [`Also: ${perkText(tracker).toLowerCase()}`] : []),
     ].join("\n")
     return (
@@ -60,7 +64,7 @@ export function FreeleechBadge({ tracker, running, ringClass = "ring-surface" }:
 
 function RunningBadge({ running, ringClass }: { running: TrackerEvent[]; ringClass: string }) {
     const now = useNow(60_000)
-    const text = running.map((e) => `${TRACKER_EVENT_KIND_LABELS[e.kind]} · ${eventTiming(e, now)} (${formatDate(e.ends_at, true)})`).join("\n")
+    const text = running.map((e) => runningText(e, now)).join("\n")
     return (
         <span
             role="img"

@@ -10,7 +10,7 @@ import { formatDate } from "../../utils/format";
 import { hasFreeleechPerk, trackerLabel, trackerPath } from "../../utils/trackers";
 import { FreeleechIcon } from "../tracker/ProgressionIcons";
 import { EventProgressBar } from "../../ui/tracker-events/EventProgressBar";
-import { eventTimeLeft } from "../../ui/tracker-events/trackerEventsUi";
+import { eventEnd, eventTimeLeft } from "../../ui/tracker-events/trackerEventsUi";
 import { TrackerEventsDrawer } from "../../ui/tracker-events/TrackerEventsDrawer";
 import { TrackerAvatar } from "../ui/TrackerAvatar";
 import { DashboardTile } from "./DashboardTile";
@@ -38,7 +38,7 @@ function EventLine({ event, tracker, now, onOpen }: { event: TrackerEvent; track
       type="button"
       onClick={onOpen}
       className="flex items-center gap-3 min-w-0 w-full h-full overflow-hidden -mx-3.5 px-3.5 text-left cursor-pointer hover:bg-muted transition-colors"
-      title={`${name} ${TRACKER_EVENT_KIND_LABELS[event.kind].toLowerCase()}: ${formatDate(event.starts_at, true)} → ${formatDate(event.ends_at, true)}`}
+      title={`${name} ${TRACKER_EVENT_KIND_LABELS[event.kind].toLowerCase()}: ${formatDate(event.starts_at, true)} → ${eventEnd(event)}`}
     >
       <TrackerAvatar slug={tracker?.slug} name={tracker?.name} label={tracker?.definition?.abbr} size="xs" />
       <div className="min-w-0 flex-1">

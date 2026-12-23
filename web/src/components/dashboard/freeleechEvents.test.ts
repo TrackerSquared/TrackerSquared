@@ -16,6 +16,7 @@ function ev(state: TrackerEventState, start: number, end: number, kind: TrackerE
     state,
     starts_at: at(start),
     ends_at: at(end),
+    ends_at_estimated: false,
     created_at: at(start),
     updated_at: at(start),
   };
@@ -57,6 +58,15 @@ describe("freeleechStats", () => {
     assert.equal(stats.running, 2);
     assert.equal(stats.endingSoonest?.id, runSoon.id);
     assert.equal(stats.nextStart?.id, nextSoon.id);
+  });
+
+  it("skips running events with an unknown end when picking the soonest end", () => {
+    const unknown = { ...ev("active", -1, 0.1, "freeleech", "a"), ends_at_estimated: true };
+    const known = ev("active", -1, 3, "freeleech", "b");
+    const stats = freeleechStats([unknown, known], NOW);
+    assert.equal(stats.running, 2);
+    assert.equal(stats.endingSoonest?.id, known.id);
+    assert.equal(freeleechStats([unknown], NOW).endingSoonest, null);
   });
 
   it("counts events that started in the last 30 days, running or ended, but not upcoming", () => {

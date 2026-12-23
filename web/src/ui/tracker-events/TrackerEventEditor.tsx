@@ -19,7 +19,7 @@ import {
     localTimeZone,
     zonedWallTimeToInstant,
 } from "../../utils/timezone"
-import { findOverlapping, mergedRange, timesProblem } from "../../utils/trackerEvents"
+import { extendedRange, findOverlapping, hasUnknownEnd, timesProblem } from "../../utils/trackerEvents"
 import { TRACKER_EVENT_KIND_LABELS, type TrackerEvent, type TrackerEventKind } from "../../types/trackerEvents"
 import { EventTimeline } from "./EventTimeline"
 import { EVENT_LENGTH_PRESETS, HOUR_MS, timeZoneOptions, wholeMinuteNow, type TrackerEventEditorTarget } from "./trackerEventsUi"
@@ -57,6 +57,11 @@ export function TrackerEventEditor({ trackerSlug, target, latest, id, onSwitch, 
 
     const editing = target.mode === "edit" ? target.event : undefined
     const extending = target.mode === "edit" ? target.extending : undefined
+    // The tracker doesn't say when it ends, so the end starts empty for the
+    // user to fill in. Saving the server's guess would make it the real end.
+    const needsEnd = editing !== undefined && !extending && hasUnknownEnd(editing)
+    // The length presets add to the end already there.
+    const addsToEnd = editing !== undefined && !needsEnd
     const [initial] = useState(() => {
         if (extending) return extending
         if (target.mode === "edit") return { start: target.event.starts_at, end: target.event.ends_at }
@@ -67,7 +72,7 @@ export function TrackerEventEditor({ trackerSlug, target, latest, id, onSwitch, 
 
     const [kind, setKind] = useState<TrackerEventKind>(editing?.kind ?? (target.mode === "create" ? target.kind : undefined) ?? "freeleech")
     const [startWall, setStartWall] = useState(() => instantToZonedWallTime(initial.start, zone))
-    const [endWall, setEndWall] = useState(() => instantToZonedWallTime(initial.end, zone))
+    const [endWall, setEndWall] = useState(() => (needsEnd ? "" : instantToZonedWallTime(initial.end, zone)))
     // The times the editor opened with, so an untouched field keeps its exact
     // instant even where the zone's clock repeats an hour.
     // Extending starts from widened times, which aren't the event's own: no
@@ -79,26 +84,47 @@ export function TrackerEventEditor({ trackerSlug, target, latest, id, onSwitch, 
     const [canRetry, setCanRetry] = useState(false)
 
     const read = (wall: string, openedWall: string, original: Date, what: string): Date | string => {
-        if (wall === openedWall && zone === opened.zone) return original
         if (!wall) return `Enter ${what} time.`
+        if (wall === openedWall && zone === opened.zone) return original
         return zonedWallTimeToInstant(wall, zone) ?? `The ${what} time doesn't exist in ${zone}: the clocks go forward then.`
     }
     const start = read(startWall, opened.startWall, initial.start, "a start")
     const end = read(endWall, opened.endWall, initial.end, "an end")
     const times = typeof start === "string" || typeof end === "string" ? null : { start, end }
     const problem =
-        typeof start === "string" ? start : typeof end === "string" ? end : timesProblem(start, end, now, latest ?? editing)
+        typeof start === "string"
+            ? start
+            : typeof end === "string"
+              ? needsEnd && !endWall ? "The tracker doesn't say when this ends. Enter an end time." : end
+              : timesProblem(start, end, now, latest ?? editing)
     const overlap = times ? findOverlapping(events, kind, times.start, times.end, editing?.id) : undefined
     // A new event overlapping one of its kind is the same freeleech, so the
     // editor offers to extend that one instead. An edit that overlaps can't be saved.
-    const merge = overlap && times && !editing ? mergedRange({ start: overlap.starts_at, end: overlap.ends_at }, times) : undefined
+    const merge = overlap && times && !editing ? extendedRange(overlap, times) : undefined
     const mergeChanges =
-        merge && overlap && (merge.start.getTime() !== overlap.starts_at.getTime() || merge.end.getTime() !== overlap.ends_at.getTime())
+        merge && overlap && (hasUnknownEnd(overlap) ||
+            merge.start.getTime() !== overlap.starts_at.getTime() ||
+            merge.end.getTime() !== overlap.ends_at.getTime())
 
     const setTimes = (s: Date, e: Date) => {
         setStartWall(instantToZonedWallTime(s, zone))
         setEndWall(instantToZonedWallTime(e, zone))
         setError(null)
+    }
+
+    // With no end entered yet, the timeline draws the event to 24 hours from now.
+    // Moving the end handle sets the end; moving the start leaves the end empty.
+    const openRange =
+        needsEnd && !endWall && typeof start !== "string"
+            ? { start, end: new Date(Math.max(Math.floor(now.getTime() / 60_000) * 60_000, start.getTime()) + 24 * HOUR_MS) }
+            : null
+    const onDrag = (s: Date, e: Date) => {
+        if (openRange && e.getTime() === openRange.end.getTime()) {
+            setStartWall(instantToZonedWallTime(s, zone))
+            setError(null)
+        } else {
+            setTimes(s, e)
+        }
     }
 
     const gone = editing !== undefined && latest === null
@@ -178,18 +204,21 @@ export function TrackerEventEditor({ trackerSlug, target, latest, id, onSwitch, 
                 ) : (
                     <RangePills presets={KIND_OPTIONS} value={kind} onChange={setKind} disabled={busy} />
                 )}
-                {/* Adding starts from now; editing usually means the event was
-                    extended, so it adds to the end. Ended events are history. */}
+                {/* Adding starts from now, and so does an end that isn't known
+                    yet. Other edits usually mean the event was extended, so
+                    they add to the end. Ended events are history. */}
                 {editing?.state !== "ended" && (
                     <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-2xs font-bold text-fg-subtle uppercase tracking-wider mr-1">{editing ? "Extend" : "From now"}</span>
+                        <span className="text-2xs font-bold text-fg-subtle uppercase tracking-wider mr-1">{addsToEnd ? "Extend" : needsEnd ? "Ends in" : "From now"}</span>
                         {EVENT_LENGTH_PRESETS.map((p) => (
                             <Button
                                 key={p.label}
                                 size="sm"
-                                disabled={busy || (editing && !times)}
+                                disabled={busy || (addsToEnd && !times) || (needsEnd && typeof start === "string")}
                                 onClick={() => {
-                                    if (editing) {
+                                    if (needsEnd) {
+                                        if (typeof start !== "string") setTimes(start, new Date(wholeMinuteNow().getTime() + p.ms))
+                                    } else if (editing) {
                                         if (times) setTimes(times.start, new Date(times.end.getTime() + p.ms))
                                     } else {
                                         const s = wholeMinuteNow()
@@ -197,7 +226,7 @@ export function TrackerEventEditor({ trackerSlug, target, latest, id, onSwitch, 
                                     }
                                 }}
                             >
-                                {editing ? `+${p.label}` : p.label}
+                                {addsToEnd ? `+${p.label}` : p.label}
                             </Button>
                         ))}
                     </div>
@@ -205,12 +234,13 @@ export function TrackerEventEditor({ trackerSlug, target, latest, id, onSwitch, 
             </div>
 
             <EventTimeline
-                selection={times}
+                selection={times ?? openRange}
+                openEnd={openRange !== null}
                 kind={kind}
                 others={events.filter((e) => e.id !== editing?.id)}
                 now={now}
                 overlapId={overlap?.id}
-                onChange={setTimes}
+                onChange={onDrag}
                 disabled={busy}
             />
 
@@ -266,9 +296,11 @@ export function TrackerEventEditor({ trackerSlug, target, latest, id, onSwitch, 
                     </Button>
                     {merge && overlap ? (
                         <Button key="extend" variant="primary" onClick={extendInstead} disabled={busy || !mergeChanges}>
-                            {mergeChanges
-                                ? `Extend ${TRACKER_EVENT_KIND_LABELS[overlap.kind].toLowerCase()} instead`
-                                : `Already covered by the ${TRACKER_EVENT_KIND_LABELS[overlap.kind].toLowerCase()}`}
+                            {hasUnknownEnd(overlap)
+                                ? `Set when the ${TRACKER_EVENT_KIND_LABELS[overlap.kind].toLowerCase()} ends instead`
+                                : mergeChanges
+                                  ? `Extend ${TRACKER_EVENT_KIND_LABELS[overlap.kind].toLowerCase()} instead`
+                                  : `Already covered by the ${TRACKER_EVENT_KIND_LABELS[overlap.kind].toLowerCase()}`}
                         </Button>
                     ) : (
                         <Button key="save" type="submit" variant="primary" busy={busy} disabled={!times || Boolean(problem) || Boolean(overlap) || gone}>

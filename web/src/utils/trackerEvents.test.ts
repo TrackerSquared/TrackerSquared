@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import type { TrackerEvent } from "../types/trackerEvents.ts";
-import { findOverlapping, freeleechBands, groupTrackerEvents, mergedRange, runningByTracker, snapTime, timelineTicks, timelineWindow, timesProblem } from "./trackerEvents.ts";
+import { extendedRange, findOverlapping, freeleechBands, groupTrackerEvents, hasUnknownEnd, mergedRange, runningByTracker, snapTime, timelineTicks, timelineWindow, timesProblem } from "./trackerEvents.ts";
 
 const at = (s: string) => new Date(`2026-12-${s}:00Z`);
 
@@ -13,11 +13,42 @@ function event(id: number, overrides: Partial<TrackerEvent> = {}): TrackerEvent 
         state: "active",
         starts_at: at("10T00:00"),
         ends_at: at("12T00:00"),
+        ends_at_estimated: false,
         created_at: at("01T00:00"),
         updated_at: at("01T00:00"),
         ...overrides,
     };
 }
+
+describe("hasUnknownEnd", () => {
+    it("is true only while an event with an estimated end is running", () => {
+        assert.equal(hasUnknownEnd(event(1, { ends_at_estimated: true })), true);
+        assert.equal(hasUnknownEnd(event(1)), false);
+        // Once it has ended, its end is history.
+        assert.equal(hasUnknownEnd(event(1, { ends_at_estimated: true, state: "ended" })), false);
+    });
+});
+
+describe("extendedRange", () => {
+    const typed = { start: at("11T00:00"), end: at("11T12:00") };
+
+    it("covers both when the event's end is known", () => {
+        assert.deepEqual(extendedRange(event(1), typed), { start: at("10T00:00"), end: at("12T00:00") });
+    });
+
+    it("uses the typed end, even an earlier one, when the event's end is unknown", () => {
+        assert.deepEqual(extendedRange(event(1, { ends_at_estimated: true }), typed), { start: at("10T00:00"), end: at("11T12:00") });
+    });
+});
+
+describe("events with an unknown end", () => {
+    it("sort after running events with a known end", () => {
+        const unknown = event(1, { ends_at_estimated: true, ends_at: at("11T00:00") });
+        const known = event(2, { kind: "personal_freeleech", ends_at: at("15T00:00") });
+        assert.deepEqual(groupTrackerEvents([unknown, known]).active.map((e) => e.id), [2, 1]);
+        assert.deepEqual(runningByTracker([unknown, known]).get("tracker")?.map((e) => e.id), [2, 1]);
+    });
+});
 
 describe("findOverlapping", () => {
     const events = [

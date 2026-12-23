@@ -1,5 +1,5 @@
 import type { TrackerEvent } from "../../types/trackerEvents";
-import { groupTrackerEvents } from "../../utils/trackerEvents.ts";
+import { groupTrackerEvents, hasUnknownEnd } from "../../utils/trackerEvents.ts";
 
 const DAY = 86400_000;
 
@@ -13,7 +13,7 @@ export function widgetEvents(events: readonly TrackerEvent[]): TrackerEvent[] {
 
 export interface FreeleechStats {
   running: number;
-  // The running event that ends first, and the upcoming one that starts first.
+  // The running event that ends first, of those with a known end, and the upcoming one that starts first.
   endingSoonest: TrackerEvent | null;
   nextStart: TrackerEvent | null;
   // Events that started in the last 30 days, running ones included.
@@ -25,7 +25,7 @@ export function freeleechStats(events: readonly TrackerEvent[], now: number = Da
   const { active, scheduled } = groupTrackerEvents(events);
   return {
     running: active.length,
-    endingSoonest: active[0] ?? null,
+    endingSoonest: active.find((e) => !hasUnknownEnd(e)) ?? null,
     nextStart: scheduled[0] ?? null,
     started30d: events.filter((e) => {
       const start = e.starts_at.getTime();

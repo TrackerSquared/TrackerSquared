@@ -2,10 +2,11 @@ import { Fragment } from "react"
 import { useNow } from "../../hooks/useNow"
 import { FreeleechIcon } from "../../components/tracker/ProgressionIcons"
 import { formatDate } from "../../utils/format"
+import { hasUnknownEnd } from "../../utils/trackerEvents"
 import { hasFreeleechPerk } from "../../utils/trackers"
 import type { Tracker } from "../../types/tracker"
 import { TRACKER_EVENT_KIND_LABELS, TRACKER_EVENT_KIND_SHORT, type TrackerEvent } from "../../types/trackerEvents"
-import { eventTimeLeft } from "./trackerEventsUi"
+import { eventEnd, eventTimeLeft } from "./trackerEventsUi"
 import { EventProgressBar } from "./EventProgressBar"
 
 interface TrackerFreeleechLineProps {
@@ -77,14 +78,14 @@ function EventEntry({ event, now, single, covered, onOpen }: { event: TrackerEve
         <button
             type="button"
             onClick={() => onOpen(event)}
-            title={`${label}: ${formatDate(event.starts_at, true)} → ${formatDate(event.ends_at, true)}.${covered ? " Your perk already gives freeleech." : ""} Click to show it.`}
+            title={`${label}: ${formatDate(event.starts_at, true)} → ${eventEnd(event)}.${covered ? " Your perk already gives freeleech." : ""} Click to show it.`}
             className={entryClass}
         >
             <span className="font-semibold text-fg-secondary">{TRACKER_EVENT_KIND_SHORT[event.kind]}</span>
             <EventProgressBar event={event} now={now} className={single ? "w-40 sm:w-64" : "w-20 sm:w-28"} />
             <span className={`tabular-nums ${running ? "text-fg-muted" : "text-accent-fg font-semibold"}`}>{timing}</span>
             {covered && <span className="text-fg-subtle">· covered by perk</span>}
-            {single && !covered && (
+            {single && !covered && !hasUnknownEnd(event) && (
                 <span className="hidden sm:inline text-fg-subtle">
                     · {running ? `ends ${formatDate(event.ends_at, true)}` : `${formatDate(event.starts_at, true)} → ${formatDate(event.ends_at, true)}`}
                 </span>

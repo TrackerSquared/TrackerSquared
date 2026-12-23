@@ -4,6 +4,7 @@ import { formatDate } from "../../utils/format"
 import { formatLength } from "../../utils/duration"
 import { snapTime, timelineTicks, timelineWindow } from "../../utils/trackerEvents"
 import { TRACKER_EVENT_KIND_LABELS, TRACKER_EVENT_KIND_SHORT, type TrackerEvent, type TrackerEventKind } from "../../types/trackerEvents"
+import { eventEnd } from "./trackerEventsUi"
 
 const MINUTE_MS = 60_000
 const SNAP_MS = 15 * MINUTE_MS
@@ -19,6 +20,9 @@ type Grab = "start" | "end" | "both"
 interface EventTimelineProps {
     // The range being picked, or null while the fields don't make one.
     selection: { start: Date; end: Date } | null
+    // No end has been picked yet: the selection's end is only where its handle
+    // waits, so the bar fades out and can't be moved whole.
+    openEnd?: boolean
     kind: TrackerEventKind
     // The tracker's other events, drawn behind the selection.
     others: TrackerEvent[]
@@ -32,7 +36,7 @@ interface EventTimelineProps {
 // A strip of days with the tracker's events on it, and the range being picked
 // as a bar whose ends (or middle) can be dragged. Drags snap to 15 minutes;
 // the handles also take arrow keys (15 minutes, or a day with Shift).
-export function EventTimeline({ selection, kind, others, now, overlapId, onChange, disabled = false }: EventTimelineProps) {
+export function EventTimeline({ selection, openEnd = false, kind, others, now, overlapId, onChange, disabled = false }: EventTimelineProps) {
     // Held still while dragging, so the strip doesn't move under the pointer.
     const { ref: laneRef, size: laneSize } = useElementSize<HTMLDivElement>()
     const [drag, setDrag] = useState<{ grab: Grab; view: { start: number; end: number }; offset: number } | null>(null)
@@ -93,13 +97,13 @@ export function EventTimeline({ selection, kind, others, now, overlapId, onChang
     const clash = overlapId === undefined ? undefined : others.find((e) => e.id === overlapId)
 
     // How long the event lasts, written on its bar while the bar has room.
-    const length = selection ? formatLength(Math.round((selection.end.getTime() - selection.start.getTime()) / 1000)) : ""
+    const length = selection && !openEnd ? formatLength(Math.round((selection.end.getTime() - selection.start.getTime()) / 1000)) : ""
     // Only the part of the bar inside the strip has room for text.
     const barPx =
         selection && laneSize
             ? ((Math.min(selection.end.getTime(), view.end) - Math.max(selection.start.getTime(), view.start)) / span) * laneSize.width
             : 0
-    const showLength = barPx >= length.length * 6 + 16
+    const showLength = !openEnd && barPx >= length.length * 6 + 16
 
     // Where a site and a personal event run at once, the two are striped
     // together so neither hides the other.
@@ -130,7 +134,7 @@ export function EventTimeline({ selection, kind, others, now, overlapId, onChang
                 {visible.map((e) => (
                     <span
                         key={e.id}
-                        title={`${TRACKER_EVENT_KIND_LABELS[e.kind]}: ${formatDate(e.starts_at, true)} → ${formatDate(e.ends_at, true)}`}
+                        title={`${TRACKER_EVENT_KIND_LABELS[e.kind]}: ${formatDate(e.starts_at, true)} → ${eventEnd(e)}`}
                         className={`absolute top-2 h-3 rounded-full ${
                             e.kind === kind ? (e.state === "ended" ? "bg-success/30" : "bg-success/60") : "bg-track"
                         } ${e.id === clash?.id ? "ring-2 ring-warning" : ""}`}
@@ -152,9 +156,9 @@ export function EventTimeline({ selection, kind, others, now, overlapId, onChang
                     <>
                         <span
                             {...dragHandlers}
-                            onPointerDown={onPointerDown("both")}
-                            title={`${length}. Drag to move.`}
-                            className={`absolute top-7 h-5 rounded-full bg-accent touch-none overflow-hidden flex items-center justify-center text-3xs font-bold text-on-solid whitespace-nowrap ${disabled ? "" : "cursor-grab active:cursor-grabbing"}`}
+                            onPointerDown={openEnd ? undefined : onPointerDown("both")}
+                            title={openEnd ? "End date unknown. Drag the right handle to set it." : `${length}. Drag to move.`}
+                            className={`absolute top-7 h-5 rounded-full ${openEnd ? "bg-gradient-to-r from-accent to-transparent" : "bg-accent"} touch-none overflow-hidden flex items-center justify-center text-3xs font-bold text-on-solid whitespace-nowrap ${disabled || openEnd ? "" : "cursor-grab active:cursor-grabbing"}`}
                             style={{ left: pct(selection.start.getTime()), width: width(selection.start.getTime(), selection.end.getTime()) }}
                         >
                             {showLength && length}
@@ -182,7 +186,11 @@ export function EventTimeline({ selection, kind, others, now, overlapId, onChang
                                 onPointerDown={onPointerDown(grab)}
                                 onKeyDown={onKeyDown(grab)}
                                 disabled={disabled}
-                                aria-label={`${grab === "start" ? "Start" : "End"}: ${formatDate(grab === "start" ? selection.start : selection.end, true)}. Arrow keys move it.`}
+                                aria-label={
+                                    grab === "end" && openEnd
+                                        ? "End: not set. Arrow keys set it, starting from 24 hours from now."
+                                        : `${grab === "start" ? "Start" : "End"}: ${formatDate(grab === "start" ? selection.start : selection.end, true)}. Arrow keys move it.`
+                                }
                                 className="absolute top-[26px] -ml-1.5 w-3 h-6 rounded bg-fg ring-2 ring-surface touch-none cursor-ew-resize focus:outline-none focus-visible:ring-focus"
                                 style={{ left: pct((grab === "start" ? selection.start : selection.end).getTime()) }}
                             />

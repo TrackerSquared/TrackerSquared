@@ -1,5 +1,16 @@
 import type { TrackerEvent, TrackerEventKind } from "../types/trackerEvents.ts";
 
+// A running event whose tracker doesn't say when it ends. Its ends_at is a
+// guess that moves with each sync, so it's never shown as the end.
+export function hasUnknownEnd(event: Pick<TrackerEvent, "state" | "ends_at_estimated">): boolean {
+    return event.state === "active" && event.ends_at_estimated;
+}
+
+// Sorts running events by the soonest to end, those with an unknown end last.
+export function bySoonestEnd(a: TrackerEvent, b: TrackerEvent): number {
+    return Number(hasUnknownEnd(a)) - Number(hasUnknownEnd(b)) || a.ends_at.getTime() - b.ends_at.getTime();
+}
+
 // What the server compares to refuse an overlapping event with a 409: unended
 // events of the same kind whose times overlap or touch.
 export function findOverlapping(
@@ -29,6 +40,13 @@ export function mergedRange(a: { start: Date; end: Date }, b: { start: Date; end
     };
 }
 
+// The event's times widened to cover a range that overlaps it. An unknown end
+// isn't the event's own, so the range's end is used even when it's earlier.
+export function extendedRange(event: TrackerEvent, range: { start: Date; end: Date }): { start: Date; end: Date } {
+    const merged = mergedRange({ start: event.starts_at, end: event.ends_at }, range);
+    return hasUnknownEnd(event) ? { start: merged.start, end: range.end } : merged;
+}
+
 /**
  * Why the server would refuse these times, or null if it wouldn't. An edit
  * only moves an event forward: a running event can't start in the future
@@ -46,12 +64,12 @@ export function timesProblem(start: Date, end: Date, now: Date, editing?: Tracke
     return null;
 }
 
-// Events by stored state: running first, then the soonest to start, then the
+// Events by stored state: running first (soonest to end), then the soonest to start, then the
 // latest to end.
 export function groupTrackerEvents(events: readonly TrackerEvent[]) {
     const by = (state: TrackerEvent["state"]) => events.filter((e) => e.state === state);
     return {
-        active: by("active").sort((a, b) => a.ends_at.getTime() - b.ends_at.getTime()),
+        active: by("active").sort(bySoonestEnd),
         scheduled: by("scheduled").sort((a, b) => a.starts_at.getTime() - b.starts_at.getTime()),
         ended: by("ended").sort((a, b) => b.ends_at.getTime() - a.ends_at.getTime()),
     };
@@ -138,6 +156,6 @@ export function runningByTracker(events: readonly TrackerEvent[]): Map<string, T
         if (e.state !== "active") continue;
         running.set(e.tracker_slug, [...(running.get(e.tracker_slug) ?? []), e]);
     }
-    for (const list of running.values()) list.sort((a, b) => a.ends_at.getTime() - b.ends_at.getTime());
+    for (const list of running.values()) list.sort(bySoonestEnd);
     return running;
 }

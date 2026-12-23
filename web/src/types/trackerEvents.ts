@@ -12,6 +12,9 @@ export interface TrackerEvent {
     state: TrackerEventState;
     starts_at: Date;
     ends_at: Date;
+    // The tracker doesn't say when it ends, so ends_at is only the server's
+    // guess, moved forward on each sync. See hasUnknownEnd.
+    ends_at_estimated: boolean;
     created_at: Date;
     updated_at: Date;
 }

@@ -11,13 +11,13 @@ import { Collapse, DisclosureToggle } from "../../components/common/Disclosure"
 import { formatDate } from "../../utils/format"
 import { formatLength } from "../../utils/duration"
 import { TRACKER_EVENT_KIND_LABELS, type TrackerEvent, type TrackerEventState } from "../../types/trackerEvents"
-import { groupTrackerEvents } from "../../utils/trackerEvents"
+import { groupTrackerEvents, hasUnknownEnd } from "../../utils/trackerEvents"
 import { TrackerEventEditor } from "./TrackerEventEditor"
 import { TrackerEventAddButton } from "./TrackerEventAddButton"
 import { AnimatedHeight } from "../../components/common/AnimatedHeight"
 import { TrackerEventActionButton } from "./TrackerEventActionButton"
 import { EventProgressBar } from "./EventProgressBar"
-import { editorTargetKey, eventTiming, trackerEventElementId, TRACKER_EVENTS_SECTION_ID, type TrackerEventEditorTarget } from "./trackerEventsUi"
+import { editorTargetKey, eventEnd, eventTiming, trackerEventElementId, TRACKER_EVENTS_SECTION_ID, type TrackerEventEditorTarget } from "./trackerEventsUi"
 
 const STATE_CHIPS: Record<TrackerEventState, { tone: StatusTone; label: string }> = {
     active: { tone: "ok", label: "Active" },
@@ -153,6 +153,7 @@ interface TrackerEventRowProps {
 export function TrackerEventRow({ event, now, highlighted = false, trackerSlug, onEdit, leading }: TrackerEventRowProps) {
     const chip = STATE_CHIPS[event.state]
     const label = TRACKER_EVENT_KIND_LABELS[event.kind]
+    const unknownEnd = hasUnknownEnd(event)
     const length = Math.round((event.ends_at.getTime() - event.starts_at.getTime()) / 1000)
 
     return (
@@ -171,10 +172,10 @@ export function TrackerEventRow({ event, now, highlighted = false, trackerSlug, 
                 </div>
                 <p
                     className="text-xs text-fg-secondary tabular-nums"
-                    title={`${event.starts_at.toLocaleString()} → ${event.ends_at.toLocaleString()}`}
+                    title={`${event.starts_at.toLocaleString()} → ${unknownEnd ? eventEnd(event) : event.ends_at.toLocaleString()}`}
                 >
-                    {formatDate(event.starts_at, true)} → {formatDate(event.ends_at, true)}
-                    <span className="text-fg-muted"> · {formatLength(length)}</span>
+                    {formatDate(event.starts_at, true)} → {eventEnd(event)}
+                    {!unknownEnd && <span className="text-fg-muted"> · {formatLength(length)}</span>}
                 </p>
                 <EventProgressBar event={event} now={now} className="w-full max-w-md" />
             </div>

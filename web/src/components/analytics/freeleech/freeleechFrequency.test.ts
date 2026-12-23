@@ -18,6 +18,7 @@ function ev(slug: string, start: number, end: number, state: TrackerEventState =
     state,
     starts_at: at(start),
     ends_at: at(end),
+    ends_at_estimated: false,
     created_at: at(start),
     updated_at: at(start),
   };

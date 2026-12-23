@@ -1,4 +1,5 @@
 import type { TrackerEvent } from "../../../types/trackerEvents";
+import { bySoonestEnd } from "../../../utils/trackerEvents.ts";
 
 const DAY = 86400_000;
 
@@ -101,7 +102,7 @@ export function trackerFrequency(
     const shareTime = clipped.reduce((sum, i) => sum + Math.max(0, i.end - Math.max(i.start, shareStart)), 0);
     const stretches = merge(own.map((e) => ({ start: e.starts_at.getTime(), end: e.ends_at.getTime() })));
     const gaps = stretches.slice(1).map((s, i) => s.start - stretches[i].end);
-    const running = own.filter((e) => e.state === "active").sort((a, b) => a.ends_at.getTime() - b.ends_at.getTime())[0] ?? null;
+    const running = own.filter((e) => e.state === "active").sort(bySoonestEnd)[0] ?? null;
     const lastEnded = own.filter((e) => e.state === "ended").sort((a, b) => b.ends_at.getTime() - a.ends_at.getTime())[0] ?? null;
     return {
       trackerSlug,

@@ -11,6 +11,7 @@ import {
 import { useUrlState } from "../../../hooks/useUrlState";
 import { intParam, oneOfParam, type ParamCodec } from "../../../utils/viewState";
 import { formatDate } from "../../../utils/format";
+import { eventEnd } from "../../../ui/tracker-events/trackerEventsUi";
 import { trackerLabel } from "../../../utils/trackers";
 import { toneStyle, trackerColors } from "../../../utils/theme";
 import { SectionCard } from "../../ui/SectionCard";
@@ -506,7 +507,7 @@ function MonthWeek({ week, events, colors, trackerMap, labelOf, today, openKey, 
               key={e.id}
               type="button"
               onClick={() => onOpenTracker(e.tracker_slug)}
-              title={`${tracker?.name ?? e.tracker_slug} · ${TRACKER_EVENT_KIND_LABELS[e.kind]} · ${STATE_CHIPS[e.state].label}: ${formatDate(e.starts_at, true)} → ${formatDate(e.ends_at, true)}`}
+              title={`${tracker?.name ?? e.tracker_slug} · ${TRACKER_EVENT_KIND_LABELS[e.kind]} · ${STATE_CHIPS[e.state].label}: ${formatDate(e.starts_at, true)} → ${eventEnd(e)}`}
               className={`absolute flex items-center px-1.5 rounded-md text-2xs font-semibold truncate bg-tone-soft text-tone-fg hover:bg-tone-line transition-colors cursor-pointer ${BAR_STATE[e.state]} ${s.continuesBefore ? "rounded-l-none" : ""} ${s.continuesAfter ? "rounded-r-none" : ""}`}
               style={{
                 ...toneStyle(colors.get(e.tracker_slug) ?? "var(--fg-muted)"),
@@ -599,7 +600,7 @@ function DayCardPanel({
                     <span className="text-fg-secondary truncate">{TRACKER_EVENT_KIND_LABELS[e.kind]}</span>
                   </div>
                   <div className="text-2xs text-fg-muted tabular-nums truncate">
-                    {formatDate(e.starts_at, true)} → {formatDate(e.ends_at, true)}
+                    {formatDate(e.starts_at, true)} → {eventEnd(e)}
                   </div>
                 </div>
                 <StatusChip tone={chip.tone}>{chip.label}</StatusChip>

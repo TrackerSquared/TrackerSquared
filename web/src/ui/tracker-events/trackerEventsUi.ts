@@ -1,4 +1,5 @@
-import { formatRelativeTime, twoUnitAge } from "../../utils/format"
+import { formatDate, formatRelativeTime, twoUnitAge } from "../../utils/format"
+import { hasUnknownEnd } from "../../utils/trackerEvents"
 import type { TrackerEvent, TrackerEventKind } from "../../types/trackerEvents"
 import type { CustomSelectOption } from "../../components/common/CustomSelect"
 import { listTimeZones, localTimeZone } from "../../utils/timezone"
@@ -42,10 +43,18 @@ function until(date: Date, now: number): string {
     return minutes < 1 ? "under a minute" : twoUnitAge(minutes)
 }
 
+const UNKNOWN_END = "end date unknown"
+
+// When the event ends, or that nobody knows yet.
+export function eventEnd(event: TrackerEvent): string {
+    return hasUnknownEnd(event) ? UNKNOWN_END : formatDate(event.ends_at, true)
+}
+
 // How far the event is from starting or ending, by its stored state. Until
 // the server moves states on by itself, a time can pass without the state
 // changing, and this says so rather than guessing.
 export function eventTiming(event: TrackerEvent, now: number): string {
+    if (hasUnknownEnd(event)) return UNKNOWN_END
     switch (event.state) {
         case "active":
             return event.ends_at.getTime() > now ? `ends in ${until(event.ends_at, now)}` : "end time passed"
@@ -58,7 +67,7 @@ export function eventTiming(event: TrackerEvent, now: number): string {
 
 // The same, worded for the header line, where a running event says what's left.
 export function eventTimeLeft(event: TrackerEvent, now: number): string {
-    return event.state === "active" && event.ends_at.getTime() > now ? `${until(event.ends_at, now)} left` : eventTiming(event, now)
+    return event.state === "active" && !hasUnknownEnd(event) && event.ends_at.getTime() > now ? `${until(event.ends_at, now)} left` : eventTiming(event, now)
 }
 
 // Every IANA zone the browser knows, for a searchable select. Built once.
