@@ -12,6 +12,7 @@
 
 - Updated Retroflix definition to match site overhaul
 - Retroflix site freeleech is read from its API.
+- Combined shop for trackers which have both tokens and upload
 
 ### Removed
 

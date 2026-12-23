@@ -11,6 +11,7 @@ import {
   calculateTokensConversion,
 } from "../../utils/bonusConversion";
 import { uploadAsBuffer } from "../../utils/buffer";
+import { BonusStoreCard } from "./BonusStoreCard";
 import { BonusTierDrawerCard, StoreStatePill } from "./BonusTierDrawerCard";
 import { StatSectionHeading } from "./StatSectionHeading";
 import { selectableClass, selectableProps, type ChartSelection } from "./selectable";
@@ -211,18 +212,26 @@ export function BonusPointsSection({
             </RewardCard>
           </div>
 
-          <BonusTierDrawerCard
+          <BonusStoreCard
             currentBonus={currentBonus}
-            target={uploadConversion}
-            targetType="upload"
             dailyBonus={dailyEarning?.dailyBonus}
-            store={uploadData.store}
-          />
-          <BonusTierDrawerCard
-            currentBonus={currentBonus}
-            target={tokensConversion}
-            targetType="tokens"
-            dailyBonus={dailyEarning?.dailyBonus}
+            rewards={[
+              {
+                type: "upload",
+                title: "Upload",
+                toneClass: "tone-upload",
+                iconPath: UPLOAD_ICON,
+                target: uploadConversion,
+                store: uploadData.store,
+              },
+              {
+                type: "tokens",
+                title: "Tokens",
+                toneClass: "tone-tokens",
+                iconPath: TOKENS_ICON,
+                target: tokensConversion,
+              },
+            ]}
           />
         </div>
       )}

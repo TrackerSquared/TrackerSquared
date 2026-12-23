@@ -15,7 +15,7 @@ interface BonusTierDrawerCardProps {
   store?: StoreInfo;
 }
 
-interface StoreInfo {
+export interface StoreInfo {
   status: StoreStatus;
   plan: PurchasePlan | null;
   // Download that would reopen the store; null when it isn't known.
@@ -260,53 +260,7 @@ export function BonusTierDrawerCard({
       >
         <div className="overflow-hidden">
           <div className="pt-2 pb-1 border-t border-line-strong">
-            <div className="relative flex items-center justify-between px-2 sm:px-6 overflow-x-auto py-2">
-              {/* Connecting horizontal line */}
-              <div className="absolute left-6 right-6 top-5 h-0.5 bg-track z-0" />
-
-              {/* Milestone Dots */}
-              {tiers.map((tier) => {
-                return (
-                  <div
-                    key={tier.tierIndex}
-                    className="relative z-10 flex flex-col items-center group/dot"
-                    title={`Tier ${tier.tierIndex}: ${tier.rewardStr} for ${tier.points.toLocaleString()} BP (${tier.timesHit}x affordable)`}
-                  >
-                    {/* Dot icon */}
-                    <div
-                      className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-transform group-hover/dot:scale-115 ${
-                        buyable(tier)
-                          ? "bg-success text-on-solid shadow-xs"
-                          : next(tier)
-                          ? "bg-tone text-on-solid ring-2 ring-tone/30 shadow-2xs"
-                          : "bg-raised text-fg-subtle border-2 border-line-emphasis"
-                      }`}
-                    >
-                      {buyable(tier) ? (
-                        <CheckIcon className="w-3.5 h-3.5" strokeWidth={3} />
-                      ) : (
-                        tier.tierIndex
-                      )}
-                    </div>
-
-                    {/* Label under dot */}
-                    <div className="mt-1.5 flex flex-col items-center text-center">
-                      <span className="text-xs font-bold text-fg whitespace-nowrap">
-                        {tier.rewardStr}
-                      </span>
-                      <span className="text-2xs font-medium text-fg-subtle whitespace-nowrap">
-                        {tier.points >= 1000 ? `${(tier.points / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 })}k` : tier.points} BP
-                      </span>
-                      {next(tier) && (
-                        <span className="text-3xs font-bold text-tone-fg whitespace-nowrap mt-0.5">
-                          {tier.neededPoints.toLocaleString()} needed
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <TierTrack tiers={tiers} locked={locked} />
             {limited && <StoreDetails store={limited} />}
           </div>
         </div>
@@ -473,7 +427,65 @@ export function BonusTierDrawerCard({
   );
 }
 
-function LockedChip() {
+// The tiers as dots along a line, cheapest first: ticked when the points cover
+// one, highlighted when it's the next to reach.
+export function TierTrack({ tiers, locked }: { tiers: CalculatedTier[]; locked: boolean }) {
+  // Nothing can be bought while the store is locked, so no tier counts as affordable.
+  const buyable = (tier: CalculatedTier) => tier.isUnlocked && !locked;
+  const next = (tier: CalculatedTier) => tier.isNextTarget && !locked;
+
+  return (
+    <div className="relative flex items-center justify-between px-2 sm:px-6 overflow-x-auto py-2">
+      {/* Connecting horizontal line */}
+      {tiers.length > 1 && <div className="absolute left-6 right-6 top-5 h-0.5 bg-track z-0" />}
+
+      {/* Milestone Dots */}
+      {tiers.map((tier) => {
+        return (
+          <div
+            key={tier.tierIndex}
+            className="relative z-10 flex flex-col items-center group/dot"
+            title={`Tier ${tier.tierIndex}: ${tier.rewardStr} for ${tier.points.toLocaleString()} BP (${tier.timesHit}x affordable)`}
+          >
+            {/* Dot icon */}
+            <div
+              className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-transform group-hover/dot:scale-115 ${
+                buyable(tier)
+                  ? "bg-success text-on-solid shadow-xs"
+                  : next(tier)
+                  ? "bg-tone text-on-solid ring-2 ring-tone/30 shadow-2xs"
+                  : "bg-raised text-fg-subtle border-2 border-line-emphasis"
+              }`}
+            >
+              {buyable(tier) ? (
+                <CheckIcon className="w-3.5 h-3.5" strokeWidth={3} />
+              ) : (
+                tier.tierIndex
+              )}
+            </div>
+
+            {/* Label under dot */}
+            <div className="mt-1.5 flex flex-col items-center text-center">
+              <span className="text-xs font-bold text-fg whitespace-nowrap">
+                {tier.rewardStr}
+              </span>
+              <span className="text-2xs font-medium text-fg-subtle whitespace-nowrap">
+                {tier.points >= 1000 ? `${(tier.points / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 })}k` : tier.points} BP
+              </span>
+              {next(tier) && (
+                <span className="text-3xs font-bold text-tone-fg whitespace-nowrap mt-0.5">
+                  {tier.neededPoints.toLocaleString()} needed
+                </span>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export function LockedChip() {
   return (
     <span className="inline-flex items-center text-xs font-semibold text-danger-strong bg-danger-soft px-2 py-0.5 rounded-md">
       Store locked
@@ -483,7 +495,7 @@ function LockedChip() {
 
 // Under the tiers: one quiet line on where the store stands and, when the
 // card is open, the best buy and each limit.
-function StoreDetails({ store, showLimits = false }: { store: StoreInfo; showLimits?: boolean }) {
+export function StoreDetails({ store, showLimits = false }: { store: StoreInfo; showLimits?: boolean }) {
   const { settings } = useSettings();
   const bytes = (n: number) => bytesToString(n, settings.unitSystem);
   const { status } = store;
