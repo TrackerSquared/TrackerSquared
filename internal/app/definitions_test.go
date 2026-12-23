@@ -145,11 +145,14 @@ func TestDefinitionTrackerEventsRoundTrip(t *testing.T) {
 	want := map[domain.TrackerEventKind]domain.TrackerEventExtractor{
 		domain.FreeleechEvent: {
 			Active: &domain.FieldExtractor{Path: domain.StringList{"is_global_free_leech"}},
-			EndsAt: domain.TimeExtractor{
+			EndsAt: &domain.TimeExtractor{
 				FieldExtractor: domain.FieldExtractor{Path: domain.StringList{"global_free_leech_until"}},
 				Format:         "1/2/2006 3:04 PM MST",
 				Location:       "America/New_York",
 			},
+		},
+		domain.PersonalFreeleechEvent: {
+			Active: &domain.FieldExtractor{Path: domain.StringList{"personal_free_leech"}},
 		},
 	}
 	body := func(events any) map[string]any {
@@ -201,7 +204,7 @@ func TestDefinitionTrackerEventsRoundTrip(t *testing.T) {
 		events map[string]any
 	}{
 		{"unknown kind", map[string]any{"double_upload": map[string]any{"ends_at": map[string]any{"path": "until"}}}},
-		{"no end time path", map[string]any{"freeleech": map[string]any{"active": map[string]any{"path": "on"}}}},
+		{"neither flag nor end time", map[string]any{"freeleech": map[string]any{}}},
 		{"unknown location", map[string]any{"freeleech": map[string]any{"ends_at": map[string]any{"path": "until", "location": "Mars/Olympus_Mons"}}}},
 		{"zone name in format without location", map[string]any{"freeleech": map[string]any{"ends_at": map[string]any{"path": "until", "format": "1/2/2006 3:04 PM MST"}}}},
 	}

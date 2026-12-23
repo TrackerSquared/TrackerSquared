@@ -79,7 +79,7 @@ func TestIngestRejectsBadTrackerEvents(t *testing.T) {
 		{"unknown kind", map[string]any{"silver": noneSeen}},
 		{"missing state", map[string]any{"freeleech": map[string]any{"ends_at": hoursFromNow(24).Format(time.RFC3339)}}},
 		{"unknown state", map[string]any{"freeleech": map[string]any{"state": "yes"}}},
-		{"active without an end", map[string]any{"freeleech": map[string]any{"state": "active"}}},
+		{"empty end", map[string]any{"freeleech": map[string]any{"state": "active", "ends_at": ""}}},
 		{"none with an end", map[string]any{"freeleech": map[string]any{"state": "none", "ends_at": hoursFromNow(24).Format(time.RFC3339)}}},
 		{"relative end", map[string]any{"freeleech": map[string]any{"state": "active", "ends_at": "2d 4h"}}},
 		{"fractional end", map[string]any{"freeleech": map[string]any{"state": "active", "ends_at": hoursFromNow(24).Add(500 * time.Millisecond).Format(time.RFC3339Nano)}}},

@@ -83,8 +83,11 @@ func (o *TrackerEventObservation) Validate() error {
 			return fmt.Errorf("ends_at must not be set when state is %q: %w", o.State, ErrBadRequest)
 		}
 	case ActiveObserved:
-		if o.EndsAt == nil || o.EndsAt.IsZero() {
-			return fmt.Errorf("ends_at is required when state is %q: %w", o.State, ErrBadRequest)
+		if o.EndsAt == nil {
+			return nil
+		}
+		if o.EndsAt.IsZero() {
+			return fmt.Errorf("ends_at must not be zero: %w", ErrBadRequest)
 		}
 		if o.EndsAt.Nanosecond() != 0 {
 			return fmt.Errorf("ends_at must be whole seconds: %w", ErrBadRequest)

@@ -72,7 +72,7 @@ type TimeExtractor struct {
 
 type TrackerEventExtractor struct {
 	Active *FieldExtractor `json:"active,omitempty" yaml:"active,omitempty"`
-	EndsAt TimeExtractor   `json:"ends_at" yaml:"endsAt"`
+	EndsAt *TimeExtractor  `json:"ends_at,omitempty" yaml:"endsAt,omitempty"`
 }
 
 type StepsDef struct {
@@ -199,6 +199,12 @@ func (d *Definition) Validate() error {
 			}
 			if e.Active != nil && len(e.Active.Path) != 1 {
 				return fmt.Errorf("tracker event (%s) active in step %s must have exactly one path: %w", kind, s.Name, ErrBadDefinition)
+			}
+			if e.EndsAt == nil {
+				if e.Active == nil {
+					return fmt.Errorf("tracker event (%s) in step %s needs active or endsAt: %w", kind, s.Name, ErrBadDefinition)
+				}
+				continue
 			}
 			if len(e.EndsAt.Path) != 1 {
 				return fmt.Errorf("tracker event (%s) endsAt in step %s must have exactly one path: %w", kind, s.Name, ErrBadDefinition)

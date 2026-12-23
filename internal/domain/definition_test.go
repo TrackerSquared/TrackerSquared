@@ -75,8 +75,8 @@ func TestDefinitionValidateTrackerEvents(t *testing.T) {
 			},
 		}
 	}
-	endsAt := func(p string, format, location string) TimeExtractor {
-		return TimeExtractor{FieldExtractor: path(p), Format: format, Location: location}
+	endsAt := func(p string, format, location string) *TimeExtractor {
+		return &TimeExtractor{FieldExtractor: path(p), Format: format, Location: location}
 	}
 
 	tests := []struct {
@@ -91,6 +91,7 @@ func TestDefinitionValidateTrackerEvents(t *testing.T) {
 			PersonalFreeleechEvent: {EndsAt: endsAt("personal_until", "", "")},
 		}, false},
 		{"flag and end time", map[TrackerEventKind]TrackerEventExtractor{FreeleechEvent: {Active: new(path("on")), EndsAt: endsAt("until", "", "")}}, false},
+		{"flag only", map[TrackerEventKind]TrackerEventExtractor{FreeleechEvent: {Active: new(path("on"))}}, false},
 		{"format with zone name and location", map[TrackerEventKind]TrackerEventExtractor{FreeleechEvent: {EndsAt: endsAt("until", "1/2/2006 3:04 PM MST", "America/New_York")}}, false},
 		{"format without zone name or location", map[TrackerEventKind]TrackerEventExtractor{FreeleechEvent: {EndsAt: endsAt("until", "02.01.2006 15:04", "")}}, false},
 		{"location without format", map[TrackerEventKind]TrackerEventExtractor{FreeleechEvent: {EndsAt: endsAt("until", "", "Europe/Paris")}}, false},
@@ -98,8 +99,10 @@ func TestDefinitionValidateTrackerEvents(t *testing.T) {
 
 		{"unknown kind", map[TrackerEventKind]TrackerEventExtractor{"double_upload": {EndsAt: endsAt("until", "", "")}}, true},
 		{"blank kind", map[TrackerEventKind]TrackerEventExtractor{"": {EndsAt: endsAt("until", "", "")}}, true},
-		{"no end time path", map[TrackerEventKind]TrackerEventExtractor{FreeleechEvent: {}}, true},
-		{"two end time paths", map[TrackerEventKind]TrackerEventExtractor{FreeleechEvent: {EndsAt: TimeExtractor{FieldExtractor: path("a", "b")}}}, true},
+		{"neither flag nor end time", map[TrackerEventKind]TrackerEventExtractor{FreeleechEvent: {}}, true},
+		{"flag only with no path", map[TrackerEventKind]TrackerEventExtractor{FreeleechEvent: {Active: new(path())}}, true},
+		{"end time with no path", map[TrackerEventKind]TrackerEventExtractor{FreeleechEvent: {Active: new(path("on")), EndsAt: &TimeExtractor{}}}, true},
+		{"two end time paths", map[TrackerEventKind]TrackerEventExtractor{FreeleechEvent: {EndsAt: &TimeExtractor{FieldExtractor: path("a", "b")}}}, true},
 		{"flag with no path", map[TrackerEventKind]TrackerEventExtractor{FreeleechEvent: {Active: new(path()), EndsAt: endsAt("until", "", "")}}, true},
 		{"flag with two paths", map[TrackerEventKind]TrackerEventExtractor{FreeleechEvent: {Active: new(path("a", "b")), EndsAt: endsAt("until", "", "")}}, true},
 		{"unknown location", map[TrackerEventKind]TrackerEventExtractor{FreeleechEvent: {EndsAt: endsAt("until", "", "Mars/Olympus_Mons")}}, true},
@@ -131,14 +134,14 @@ func TestTrackerEventExtractorDecodes(t *testing.T) {
 	want := map[TrackerEventKind]TrackerEventExtractor{
 		FreeleechEvent: {
 			Active: &FieldExtractor{Path: StringList{"is_global_free_leech"}},
-			EndsAt: TimeExtractor{
+			EndsAt: &TimeExtractor{
 				FieldExtractor: FieldExtractor{Path: StringList{"global_free_leech_until"}},
 				Format:         "1/2/2006 3:04 PM MST",
 				Location:       "America/New_York",
 			},
 		},
 		PersonalFreeleechEvent: {
-			EndsAt: TimeExtractor{FieldExtractor: FieldExtractor{Path: StringList{"personal.until"}}},
+			EndsAt: &TimeExtractor{FieldExtractor: FieldExtractor{Path: StringList{"personal.until"}}},
 		},
 	}
 

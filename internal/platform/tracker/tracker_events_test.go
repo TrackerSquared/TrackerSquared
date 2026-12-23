@@ -18,8 +18,8 @@ func eventPath(p ...string) *domain.FieldExtractor {
 	return &domain.FieldExtractor{Path: p}
 }
 
-func eventEndsAt(path, format, location string) domain.TimeExtractor {
-	return domain.TimeExtractor{FieldExtractor: domain.FieldExtractor{Path: []string{path}}, Format: format, Location: location}
+func eventEndsAt(path, format, location string) *domain.TimeExtractor {
+	return &domain.TimeExtractor{FieldExtractor: domain.FieldExtractor{Path: []string{path}}, Format: format, Location: location}
 }
 
 func activeUntil(s string) domain.TrackerEventObservation {
@@ -34,13 +34,15 @@ var noneObserved = domain.TrackerEventObservation{State: domain.NoneObserved}
 
 // How one kind of tracker event is read from a response. Without a flag, the end time
 // decides: a future end is active, a null, zero or past one is none. With a flag, false
-// is none whatever the end time says, and true needs a readable future end. Anything
+// is none whatever the end time says, and true needs a readable future end, unless the
+// definition reads no end time at all: then it is active without one. Anything
 // that can't be read is an error naming the part that failed, so the sync reports it
 // and leaves the kind out ("not checked") rather than guessing.
 func Test_extractTrackerEvent(t *testing.T) {
 	polledAt := time.Date(2026, 12, 10, 12, 0, 0, 500_000_000, time.UTC)
 	plain := domain.TrackerEventExtractor{EndsAt: eventEndsAt("until", "", "")}
 	flagged := domain.TrackerEventExtractor{Active: eventPath("on"), EndsAt: eventEndsAt("until", "", "")}
+	flagOnly := domain.TrackerEventExtractor{Active: eventPath("on")}
 	aither := domain.TrackerEventExtractor{
 		Active: eventPath("is_global_free_leech"),
 		EndsAt: eventEndsAt("global_free_leech_until", "1/2/2006 3:04 PM MST", "America/New_York"),
@@ -85,6 +87,11 @@ func Test_extractTrackerEvent(t *testing.T) {
 		{name: "null flag", extractor: flagged, body: `{"on": null, "until": "2026-12-12T18:00:00Z"}`, wantErrPart: "active", wantErrIs: domain.ErrNilResponseField},
 		{name: "flag as a string", extractor: flagged, body: `{"on": "true", "until": "2026-12-12T18:00:00Z"}`, wantErrPart: "active"},
 		{name: "flag as a number", extractor: flagged, body: `{"on": 1, "until": "2026-12-12T18:00:00Z"}`, wantErrPart: "active"},
+
+		{name: "flag only, true, is active without an end", extractor: flagOnly, body: `{"on": true}`, want: domain.TrackerEventObservation{State: domain.ActiveObserved}},
+		{name: "flag only, false, is none", extractor: flagOnly, body: `{"on": false}`, want: noneObserved},
+		{name: "flag only, missing", extractor: flagOnly, body: `{}`, wantErrPart: "active", wantErrIs: domain.ErrMissingResponseField},
+		{name: "neither flag nor end time", extractor: domain.TrackerEventExtractor{}, body: `{"on": true}`, wantErrPart: "endsAt", wantErrIs: domain.ErrBadDefinition},
 
 		{name: "aither response with freeleech off", extractor: aither, body: `{"is_global_free_leech": false, "global_free_leech_until": "12/23/2017 3:00 PM EST"}`, want: noneObserved},
 		{name: "aither EST in winter is UTC-5", extractor: aither, body: `{"is_global_free_leech": true, "global_free_leech_until": "12/23/2026 3:00 PM EST"}`, want: activeUntil("2026-12-23T20:00:00Z")},

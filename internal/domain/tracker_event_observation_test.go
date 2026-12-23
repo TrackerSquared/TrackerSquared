@@ -7,7 +7,7 @@ import (
 )
 
 // An observation reports one kind of event as either checked and not running ("none") or
-// running until a stated end ("active"). Anything else is refused rather than guessed at. An end
+// running ("active"), until a stated end if the tracker gives one. Anything else is refused rather than guessed at. An end
 // at or before polling is still a readable observation (a countdown read as it runs out); the
 // service decides what it means.
 
@@ -22,6 +22,7 @@ func TestTrackerEventObservationValidate(t *testing.T) {
 		obs  TrackerEventObservation
 	}{
 		{"none", TrackerEventObservation{State: NoneObserved}},
+		{"active without an end", TrackerEventObservation{State: ActiveObserved}},
 		{"active until later", observedUntil(polled.Add(time.Hour))},
 		{"active until one second after polling", observedUntil(polled.Add(time.Second))},
 		{"active with an end in another zone", observedUntil(polled.Add(time.Hour).In(time.FixedZone("CEST", 2*60*60)))},
@@ -45,7 +46,6 @@ func TestTrackerEventObservationValidate(t *testing.T) {
 		{"unknown state", TrackerEventObservation{State: "ended"}},
 		{"state in another case", TrackerEventObservation{State: "Active", EndsAt: new(polled.Add(time.Hour))}},
 		{"none with an end", TrackerEventObservation{State: NoneObserved, EndsAt: new(polled.Add(time.Hour))}},
-		{"active without an end", TrackerEventObservation{State: ActiveObserved}},
 		{"active with a zero end", TrackerEventObservation{State: ActiveObserved, EndsAt: &time.Time{}}},
 		{"active with fractional seconds", observedUntil(polled.Add(time.Hour + 500*time.Millisecond))},
 	}
@@ -76,7 +76,7 @@ func TestTrackerDataValidateTrackerEvents(t *testing.T) {
 		}, true},
 		{"one bad observation among good ones", map[TrackerEventKind]TrackerEventObservation{
 			FreeleechEvent:         observedUntil(polled.Add(time.Hour)),
-			PersonalFreeleechEvent: {State: ActiveObserved},
+			PersonalFreeleechEvent: {State: ActiveObserved, EndsAt: &time.Time{}},
 		}, true},
 	}
 	for _, c := range cases {

@@ -142,6 +142,12 @@ func extractTrackerEvent(jsonBody []byte, extractor domain.TrackerEventExtractor
 			return none, nil
 		}
 	}
+	if extractor.EndsAt == nil {
+		if extractor.Active == nil {
+			return domain.TrackerEventObservation{}, fmt.Errorf("endsAt: required without an active flag: %w", domain.ErrBadDefinition)
+		}
+		return domain.TrackerEventObservation{State: domain.ActiveObserved}, nil
+	}
 
 	endsAt, err := extractTime(jsonBody, &extractor.EndsAt.FieldExtractor, extractor.EndsAt.Format, extractor.EndsAt.Location)
 	if extractor.Active == nil && errors.Is(err, domain.ErrNilResponseField) {

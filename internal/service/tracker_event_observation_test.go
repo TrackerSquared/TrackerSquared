@@ -576,7 +576,7 @@ func TestIngestWithoutObservationsLeavesEvents(t *testing.T) {
 func TestIngestRejectsBadObservation(t *testing.T) {
 	f := newObservationFixture(t, "abc")
 	err := f.ingest("abc", 0, map[domain.TrackerEventKind]domain.TrackerEventObservation{
-		domain.FreeleechEvent: {State: domain.ActiveObserved},
+		domain.FreeleechEvent: {State: domain.ActiveObserved, EndsAt: &time.Time{}},
 	})
 	if !errors.Is(err, domain.ErrBadRequest) {
 		t.Errorf("IngestData = %v, want ErrBadRequest", err)

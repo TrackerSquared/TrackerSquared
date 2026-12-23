@@ -238,6 +238,10 @@ func (s *TrackerEventService) ApplyObservation(ctx context.Context, tracker *dom
 		}, nil
 	}
 
+	if observation.EndsAt == nil {
+		slog.Debug("ignoring tracker event observation without an end", "tracker_slug", tracker.Slug, "kind", kind)
+		return nil, nil, nil
+	}
 	endsAt := *observation.EndsAt
 	if !endsAt.After(now) {
 		slog.Debug("ignoring tracker event observation that has already ended", "tracker_slug", tracker.Slug, "kind", kind, "ends_at", endsAt)
