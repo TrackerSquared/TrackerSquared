@@ -5,10 +5,13 @@
 ### Added
 
 - Userscript settings mark a script in this browser as retired when it's no longer needed and can be uninstalled
+- Freeleech tracking works on sites where the API doesn't say when it ends. Notification is sent asking when it ends if it is detected like this
+- Notifications can have a button that opens a page
 
 ### Changed
 
 - Updated Retroflix definition to match site overhaul
+- Retroflix site freeleech is read from its API.
 
 ### Removed
 

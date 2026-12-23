@@ -39,14 +39,15 @@ export function trackerEventsToForm(events: ResponseDef["tracker_events"]): Trac
             enabled: Boolean(extractor),
             activePath: pathText(extractor?.active),
             endsAtPath: pathText(extractor?.ends_at),
-            format: extractor?.ends_at.format ?? "",
-            location: extractor?.ends_at.location ?? "",
+            format: extractor?.ends_at?.format ?? "",
+            location: extractor?.ends_at?.location ?? "",
         };
     }
     return form;
 }
 
-// Throws when an enabled kind has no end time path, rather than dropping it.
+// Throws when an enabled kind has nothing to read, or says how to read an end
+// time but not where it is, rather than dropping what was entered.
 // Everything else is left to the server to check.
 export function formToTrackerEvents(form: TrackerEventsForm, stepName: string): ResponseDef["tracker_events"] {
     const events: NonNullable<ResponseDef["tracker_events"]> = {};
@@ -57,13 +58,20 @@ export function formToTrackerEvents(form: TrackerEventsForm, stepName: string): 
         const endsAtPath = item.endsAtPath.trim();
         const format = item.format.trim();
         const location = item.location.trim();
-        if (!endsAtPath) {
-            throw new Error(`Step '${stepName}': ${TRACKER_EVENT_KIND_LABELS[kind].toLowerCase()} needs an end time path`);
+        const label = TRACKER_EVENT_KIND_LABELS[kind].toLowerCase();
+        if (!endsAtPath && !activePath) {
+            throw new Error(`Step '${stepName}': ${label} needs an end time path or an active flag path`);
         }
-        const extractor: TrackerEventExtractor = { ends_at: { path: endsAtPath } };
-        if (format) extractor.ends_at.format = format;
-        if (location) extractor.ends_at.location = location;
+        if (!endsAtPath && (format || location)) {
+            throw new Error(`Step '${stepName}': ${label} has a time format or time zone, so it needs an end time path`);
+        }
+        const extractor: TrackerEventExtractor = {};
         if (activePath) extractor.active = { path: activePath };
+        if (endsAtPath) {
+            extractor.ends_at = { path: endsAtPath };
+            if (format) extractor.ends_at.format = format;
+            if (location) extractor.ends_at.location = location;
+        }
         events[kind] = extractor;
     }
     return Object.keys(events).length > 0 ? events : undefined;

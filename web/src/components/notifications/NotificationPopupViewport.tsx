@@ -7,8 +7,9 @@ import { IconButton } from "../ui/Button";
 import { XIcon } from "../ui/icons";
 
 // The stack of popups in the bottom-right corner: new notifications and toasts.
+// Rendered inside the router, as notifications can link to pages.
 export function NotificationPopupViewport() {
-  const { activePopups, dismissPopup, executeAction } = useNotification();
+  const { activePopups, dismissPopup, executeAction, setIsRead } = useNotification();
 
   if (activePopups.length === 0) {
     return null;
@@ -25,6 +26,10 @@ export function NotificationPopupViewport() {
           popup={popup}
           onDismiss={() => dismissPopup(popup.id)}
           onExecuteAction={(action) => executeAction(action, popup.notificationId)}
+          onNavigate={() => {
+            if (popup.notificationId) void setIsRead(popup.notificationId);
+            dismissPopup(popup.id);
+          }}
         />
       ))}
     </div>
@@ -37,10 +42,12 @@ function PopupCard({
   popup,
   onDismiss,
   onExecuteAction,
+  onNavigate,
 }: {
   popup: PopupItem;
   onDismiss: () => void;
   onExecuteAction: (action: Action) => Promise<void>;
+  onNavigate: () => void;
 }) {
   const tone = notificationTone(popup.type);
 
@@ -69,7 +76,7 @@ function PopupCard({
           {popup.message}
         </p>
         {popup.actions && popup.actions.length > 0 && (
-          <NotificationActions className="mt-2.5" actions={popup.actions} onExecute={runAction} />
+          <NotificationActions className="mt-2.5" actions={popup.actions} onExecute={runAction} onNavigate={onNavigate} />
         )}
       </div>
 

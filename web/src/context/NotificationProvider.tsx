@@ -12,7 +12,6 @@ import {
 } from "../api/notifications";
 import type { Action } from "../types/automation";
 import type { NotificationItem, NotificationType } from "../types/notification";
-import { NotificationPopupViewport } from "../components/notifications/NotificationPopupViewport";
 import { events } from "../lib/events";
 
 export function NotificationProvider({ children }: { children: ReactNode }) {
@@ -276,7 +275,6 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       }}
     >
       {children}
-      <NotificationPopupViewport />
     </NotificationContext.Provider>
   );
 }

@@ -67,6 +67,11 @@ describe("tracker events in the definition editor", () => {
         assert.deepEqual(formToTrackerEvents(trackerEventsToForm(ab), "index"), ab);
     });
 
+    it("round-trips an active flag path on its own", () => {
+        const flagOnly = { freeleech: { active: { path: "freeleech" } } };
+        assert.deepEqual(formToTrackerEvents(trackerEventsToForm(flagOnly), "caps"), flagOnly);
+    });
+
     it("keeps site and personal freeleech apart", () => {
         const both = {
             freeleech: { ends_at: { path: "site_until" } },
@@ -97,10 +102,18 @@ describe("tracker events in the definition editor", () => {
         assert.deepEqual(formToTrackerEvents(form, "user"), { freeleech: { ends_at: { path: "until", location: "UTC" } } });
     });
 
-    it("refuses an enabled kind with no end time path, naming the step", () => {
+    it("refuses an enabled kind with neither path, naming the step", () => {
         const form = trackerEventsToForm(undefined);
         form.personal_freeleech = { enabled: true, activePath: "", endsAtPath: " ", format: "", location: "" };
         assert.throws(() => formToTrackerEvents(form, "profile"), /profile.*personal freeleech.*end time path/);
+    });
+
+    it("refuses a time format or zone with no end time path", () => {
+        for (const extra of [{ format: "2006-01-02" }, { location: "UTC" }]) {
+            const form = trackerEventsToForm(undefined);
+            form.freeleech = { enabled: true, activePath: "on", endsAtPath: "", format: "", location: "", ...extra };
+            assert.throws(() => formToTrackerEvents(form, "caps"), /caps.*site freeleech.*needs an end time path/);
+        }
     });
 });
 

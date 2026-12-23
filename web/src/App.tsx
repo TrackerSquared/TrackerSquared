@@ -7,6 +7,7 @@ import { NavigationTracker } from "./components/layout/NavigationTracker"
 import { RootErrorBoundary } from "./components/layout/RootErrorBoundary"
 import { SettingsProvider } from "./context/SettingsProvider"
 import { NotificationProvider } from "./context/NotificationProvider"
+import { NotificationPopupViewport } from "./components/notifications/NotificationPopupViewport"
 import { AuthGate } from "./components/auth/AuthGate"
 import { LiveEvents } from "./components/layout/LiveEvents"
 import { NotFoundPage, ROUTES } from "./routes"
@@ -53,6 +54,7 @@ function AppShell() {
       <NavigationPrefetcher />
       <Navbar />
       <AnimatedRoutes />
+      <NotificationPopupViewport />
     </>
   )
 }

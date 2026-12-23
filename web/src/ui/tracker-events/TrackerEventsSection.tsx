@@ -1,4 +1,6 @@
-import { useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useSearchParams } from "react-router-dom"
+import { useToast } from "../../context/ToastContext"
 import { FreeleechIcon } from "../../components/tracker/ProgressionIcons"
 import { useTrackerEvents } from "../../hooks/useTrackerEvents"
 import { useNow } from "../../hooks/useNow"
@@ -28,6 +30,9 @@ const STATE_CHIPS: Record<TrackerEventState, { tone: StatusTone; label: string }
 // Past events shown before "Show all".
 const PAST_PREVIEW = 10
 
+// The event a link such as a notification's asks to edit, from ?event=<id>.
+const EVENT_PARAM = "event"
+
 // highlightId briefly marks one event's row, e.g. after it's picked in the header.
 export function TrackerEventsSection({ trackerSlug, highlightId = null }: { trackerSlug: string; highlightId?: number | null }) {
     const { events, isLoading, error, refetch } = useTrackerEvents(trackerSlug)
@@ -38,6 +43,65 @@ export function TrackerEventsSection({ trackerSlug, highlightId = null }: { trac
     const [target, setTarget] = useState<TrackerEventEditorTarget | null>(null)
     const [showPast, setShowPast] = useState(false)
     const [showAllPast, setShowAllPast] = useState(false)
+
+    // ?event=<id> opens that event's editor, once, whether the page just opened
+    // or was already open. One missing from the list may only be newer than it,
+    // so the list is reloaded before saying it's gone.
+    const { info } = useToast()
+    const [searchParams, setSearchParams] = useSearchParams()
+    const linkedId = searchParams.get(EVENT_PARAM)
+    // Where to scroll once ?event= is gone from the URL. The router puts the
+    // page back where it was on that change, which would stop a scroll already
+    // under way.
+    const scrollNext = useRef<{ id: string; block: ScrollLogicalPosition } | null>(null)
+    useEffect(() => {
+        if (linkedId !== null || !scrollNext.current) return
+        const { id, block } = scrollNext.current
+        scrollNext.current = null
+        document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block })
+    }, [linkedId])
+    // The URL changes a moment after it's asked to, and renders in between
+    // mustn't open the event again.
+    const handledId = useRef<string | null>(null)
+    useEffect(() => {
+        if (linkedId === null) handledId.current = null
+        if (linkedId === null || isLoading || handledId.current === linkedId) return
+        let cancelled = false
+        const open = async () => {
+            const find = (list: TrackerEvent[] | undefined) => list?.find((e) => String(e.id) === linkedId)
+            let event = find(events)
+            let failed = false
+            if (!event) {
+                const result = await refetch()
+                event = find(result.data)
+                failed = result.isError
+            }
+            if (cancelled) return
+            handledId.current = linkedId
+            setSearchParams((prev) => {
+                const next = new URLSearchParams(prev)
+                next.delete(EVENT_PARAM)
+                return next
+            }, { replace: true, preventScrollReset: true })
+            if (event && event.state !== "ended") {
+                setTarget({ mode: "edit", event })
+                scrollNext.current = { id: trackerEventElementId(event.id), block: "center" }
+                return
+            }
+            // A failed load says so in the section itself.
+            if (event) {
+                setShowPast(true)
+                info("That freeleech has already ended.")
+            } else if (!failed) {
+                info("That freeleech event no longer exists.")
+            }
+            scrollNext.current = { id: TRACKER_EVENTS_SECTION_ID, block: "start" }
+        }
+        void open()
+        return () => {
+            cancelled = true
+        }
+    }, [linkedId, isLoading, events, refetch, setSearchParams, info])
 
     // An event being edited keeps the place it had when editing began, even
     // if it ends or is deleted meanwhile, so the panel isn't moved or dropped
@@ -168,7 +232,7 @@ export function TrackerEventRow({ event, now, highlighted = false, trackerSlug, 
                 <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-semibold text-fg">{label}</span>
                     <StatusChip tone={chip.tone}>{chip.label}</StatusChip>
-                    <span className="text-xs text-fg-muted">{eventTiming(event, now)}</span>
+                    {!unknownEnd && <span className="text-xs text-fg-muted">{eventTiming(event, now)}</span>}
                 </div>
                 <p
                     className="text-xs text-fg-secondary tabular-nums"

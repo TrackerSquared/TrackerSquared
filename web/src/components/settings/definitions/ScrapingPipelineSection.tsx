@@ -807,7 +807,7 @@ interface FreeleechEventsBlockProps {
 }
 
 // Where a step reads site and personal freeleech. Collapsed unless the step
-// already reads one. Each kind is switched on, then needs only its end time path.
+// already reads one. Each kind is switched on, then needs an end time path, an active flag path, or both.
 function FreeleechEventsBlock({ events, onChange, read }: FreeleechEventsBlockProps) {
     const enabled = TRACKER_EVENT_KINDS.filter((kind) => events[kind].enabled);
     const [open, setOpen] = useState(enabled.length > 0);
@@ -830,8 +830,10 @@ function FreeleechEventsBlock({ events, onChange, read }: FreeleechEventsBlockPr
             <Reveal show={open}>
                 <div className="pt-4 space-y-3">
                     <p className="text-xs text-fg-muted">
-                        A future end time means freeleech is running. With an active flag, false means none and the
-                        end time isn't read. Without one, an empty, zero or past end time means none.
+                        Fill in an end time path, an active flag path, or both. A future end time means freeleech is
+                        running. With an active flag, false means none and the end time isn't read. Without one, an
+                        empty, zero or past end time means none. If the tracker only has a flag, leave the end time
+                        empty and you'll be asked for the end date when freeleech starts.
                     </p>
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
                         {TRACKER_EVENT_KINDS.map((kind) => {
@@ -860,9 +862,7 @@ function FreeleechEventsBlock({ events, onChange, read }: FreeleechEventsBlockPr
                                         <div className="pt-3 space-y-3">
                                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                                 <div>
-                                                    <label className={FIELD_LABEL}>
-                                                        End time path <span className="text-danger-fg">*</span>
-                                                    </label>
+                                                    <label className={FIELD_LABEL}>End time path</label>
                                                     <input
                                                         type="text"
                                                         value={item.endsAtPath}

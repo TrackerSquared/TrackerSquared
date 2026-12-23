@@ -275,7 +275,15 @@ function NotificationRow({
         </div>
 
         {hasActions && (
-          <NotificationActions className="mt-2.5" actions={notification.actions!} onExecute={onExecuteAction} />
+          <NotificationActions
+            className="mt-2.5"
+            actions={notification.actions!}
+            onExecute={onExecuteAction}
+            onNavigate={() => {
+              onToggleRead(true);
+              onNavigate();
+            }}
+          />
         )}
       </div>
 

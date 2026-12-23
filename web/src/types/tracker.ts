@@ -207,8 +207,9 @@ export interface TimeExtractor extends FieldExtractor {
 // means none and the end time isn't read; without one, a null or past end
 // time means none.
 export interface TrackerEventExtractor {
+    // At least one of the two. Without ends_at, the end date is unknown.
     active?: FieldExtractor;
-    ends_at: TimeExtractor;
+    ends_at?: TimeExtractor;
 }
 
 export interface RequestDef {
