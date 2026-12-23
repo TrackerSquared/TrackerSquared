@@ -47,7 +47,7 @@ func (f *eventsFixture) observe(trackerSlug string, kind domain.TrackerEventKind
 	err := f.transactor.WithinTx(f.ctx, func(ctx context.Context) error {
 		var err error
 		var change *domain.TrackerEventChange
-		change, res.notif, err = f.events.ApplyObservation(ctx, f.mustTracker(trackerSlug), kind, obs, f.hours(polled))
+		change, res.notif, err = f.events.ApplyObservation(ctx, f.mustTracker(trackerSlug), kind, obs, f.hours(polled), 3*time.Hour)
 		res.changed = change != nil
 		return err
 	})
@@ -123,7 +123,7 @@ func TestApplyObservationStartsAtPolledTime(t *testing.T) {
 	f := newEventsFixture(t, "abc")
 	polled := f.now.Add(-90*time.Minute + 750*time.Millisecond)
 	err := f.transactor.WithinTx(f.ctx, func(ctx context.Context) error {
-		_, _, err := f.events.ApplyObservation(ctx, f.mustTracker("abc"), domain.FreeleechEvent, f.until(24), polled)
+		_, _, err := f.events.ApplyObservation(ctx, f.mustTracker("abc"), domain.FreeleechEvent, f.until(24), polled, 3*time.Hour)
 		return err
 	})
 	if err != nil {

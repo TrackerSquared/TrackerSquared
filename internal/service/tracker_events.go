@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -201,7 +202,7 @@ func (s *TrackerEventService) Check(ctx context.Context, now time.Time) error {
 	return nil
 }
 
-func (s *TrackerEventService) ApplyObservation(ctx context.Context, tracker *domain.Tracker, kind domain.TrackerEventKind, observation domain.TrackerEventObservation, polledAt time.Time) (*domain.TrackerEventChange, *domain.Notification, error) {
+func (s *TrackerEventService) ApplyObservation(ctx context.Context, tracker *domain.Tracker, kind domain.TrackerEventKind, observation domain.TrackerEventObservation, polledAt time.Time, endWindow time.Duration) (*domain.TrackerEventChange, *domain.Notification, error) {
 	now := time.Now()
 	latestEnded, err := s.repo.GetLatestEnded(ctx, tracker.Slug, kind)
 	if err != nil && !errors.Is(err, domain.ErrNotFound) {
@@ -222,6 +223,31 @@ func (s *TrackerEventService) ApplyObservation(ctx context.Context, tracker *dom
 		if active == nil {
 			return nil, nil, nil
 		}
+		if active.EndsAtEstimated {
+			endedAt := polledAt.UTC().Truncate(time.Second)
+			if endedAt.After(now) {
+				endedAt = now.UTC().Truncate(time.Second)
+			}
+			if !endedAt.After(active.StartsAt) || endedAt.Before(active.UpdatedAt) {
+				slog.Debug("ignoring stale tracker event observation", "tracker_slug", tracker.Slug, "kind", kind, "polled_at", polledAt, "event_updated_at", active.UpdatedAt)
+				return nil, nil, nil
+			}
+			active.EndsAt = endedAt
+			active.EndsAtEstimated = false
+			if err := s.repo.Update(ctx, active); err != nil {
+				return nil, nil, err
+			}
+			changed, err := s.repo.UpdateState(ctx, active.ID, active.State, domain.EndedEventState)
+			if err != nil {
+				return nil, nil, err
+			}
+			if !changed {
+				return nil, nil, fmt.Errorf("event %d changed state during the update, retry: %w", active.ID, domain.ErrConflict)
+			}
+			from := active.State
+			active.State = domain.EndedEventState
+			return &domain.TrackerEventChange{Event: *active, From: from}, nil, nil
+		}
 		return nil, &domain.Notification{
 			TrackerSlug: &tracker.Slug,
 			Type:        domain.InfoNotif,
@@ -238,18 +264,23 @@ func (s *TrackerEventService) ApplyObservation(ctx context.Context, tracker *dom
 		}, nil
 	}
 
-	if observation.EndsAt == nil {
-		slog.Debug("ignoring tracker event observation without an end", "tracker_slug", tracker.Slug, "kind", kind)
+	estimated := observation.EndsAt == nil
+	if estimated && active != nil && !active.EndsAtEstimated {
 		return nil, nil, nil
 	}
-	endsAt := *observation.EndsAt
+	var endsAt time.Time
+	if estimated {
+		endsAt = polledAt.Add(endWindow).UTC().Truncate(time.Second)
+	} else {
+		endsAt = *observation.EndsAt
+	}
 	if !endsAt.After(now) {
 		slog.Debug("ignoring tracker event observation that has already ended", "tracker_slug", tracker.Slug, "kind", kind, "ends_at", endsAt)
 		return nil, nil, nil
 	}
 
-	if active != nil && !endsAt.After(active.EndsAt) {
-		if endsAt.Equal(active.EndsAt) {
+	if active != nil && active.EndsAtEstimated == estimated && !endsAt.After(active.EndsAt) {
+		if estimated || endsAt.Equal(active.EndsAt) {
 			return nil, nil, nil
 		}
 		return nil, &domain.Notification{
@@ -269,10 +300,11 @@ func (s *TrackerEventService) ApplyObservation(ctx context.Context, tracker *dom
 	}
 
 	merged := &domain.TrackerEvent{
-		TrackerSlug: tracker.Slug,
-		Kind:        kind,
-		StartsAt:    polledAt.UTC().Truncate(time.Second),
-		EndsAt:      endsAt,
+		TrackerSlug:     tracker.Slug,
+		Kind:            kind,
+		StartsAt:        polledAt.UTC().Truncate(time.Second),
+		EndsAt:          endsAt,
+		EndsAtEstimated: estimated,
 	}
 	if active != nil {
 		merged.StartsAt = active.StartsAt
@@ -285,8 +317,9 @@ func (s *TrackerEventService) ApplyObservation(ctx context.Context, tracker *dom
 		if e.StartsAt.Before(merged.StartsAt) {
 			merged.StartsAt = e.StartsAt
 		}
-		if e.EndsAt.After(merged.EndsAt) {
+		if !e.EndsAtEstimated && (merged.EndsAtEstimated || e.EndsAt.After(merged.EndsAt)) {
 			merged.EndsAt = e.EndsAt
+			merged.EndsAtEstimated = false
 		}
 	}
 	merged.State = merged.StateAt(now)
@@ -298,7 +331,24 @@ func (s *TrackerEventService) ApplyObservation(ctx context.Context, tracker *dom
 		if err := s.repo.Create(ctx, merged); err != nil {
 			return nil, nil, err
 		}
-		return &domain.TrackerEventChange{Event: *merged}, nil, nil
+		change := &domain.TrackerEventChange{Event: *merged}
+		if !merged.EndsAtEstimated {
+			return change, nil, nil
+		}
+		return change, &domain.Notification{
+			TrackerSlug: &tracker.Slug,
+			Type:        domain.InfoNotif,
+			Title:       fmt.Sprintf("Event started on %s", tracker.Name),
+			Message:     fmt.Sprintf("The tracker shows %s running, but not when it ends. Set the end date if you know it", kindName),
+			Actions: []domain.NotificationAction{
+				{
+					Label: "Set End Date",
+					Style: domain.PrimaryStyle,
+					Link:  fmt.Sprintf("/trackers/%s?event=%d", url.PathEscape(tracker.Slug), merged.ID),
+				},
+			},
+			DuplicationKey: new(fmt.Sprintf("tracker_event:%d:needs_end", merged.ID)),
+		}, nil
 	}
 
 	kept := mergeable[0]

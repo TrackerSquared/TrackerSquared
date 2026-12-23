@@ -210,7 +210,7 @@ func build(ctx context.Context, cfg Config, db *sql.DB, sender domain.Shoutrrr) 
 	actionDispatcher.Register(trackerEventService)
 	targetService := service.NewTargetService(targetRepo, progressionService, trackerService, notifService)
 	dataPointService := service.NewDataPointService(dataPointRepo, trackerService, evaluator, customMetricService, settingService, sourcesService, transactor, targetService)
-	ingestionService := service.NewIngestionService(trackerService, dataPointService, evaluator, groupService, trackerEventService, customMetricService, targetService, notifService, sourcesRepo, transactor, eventBroker)
+	ingestionService := service.NewIngestionService(trackerService, dataPointService, evaluator, groupService, trackerEventService, customMetricService, targetService, notifService, sourcesRepo, sourcesService, transactor, eventBroker)
 	syncService := service.NewSyncService(trackerService, dataPointService, clientFactory, ingestionService, sourcesRepo, credsService)
 	systemService := service.NewSystemService(
 		generalSettings.CheckForUpdates,

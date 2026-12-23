@@ -16,7 +16,8 @@ const (
 type NotificationAction struct {
 	Label  string            `json:"label"`
 	Style  NotificationStyle `json:"style"`
-	Action Action            `json:"action"`
+	Action Action            `json:"action,omitzero"`
+	Link   string            `json:"link,omitempty"`
 }
 
 type NotificationType string

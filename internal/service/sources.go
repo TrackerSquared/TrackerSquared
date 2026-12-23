@@ -91,15 +91,8 @@ func (s *SourcesService) ListTrackersSources(ctx context.Context) (map[string][]
 func (s *SourcesService) updateSourceStatus(source *domain.Source, generalSettings *domain.GeneralSettings) {
 	if source.LastSync == nil {
 		source.Status = domain.SourceNew
-	} else if source.Source == domain.UserscriptSource {
-		if time.Now().UTC().After(source.LastSync.Add(generalSettings.UserscriptWarningTime.ToDuration())) {
-			source.Status = domain.SourceStale
-		} else {
-			source.Status = domain.SourceOk
-		}
-	} else if source.Source == domain.APISource || source.Source == domain.QuiSource {
-		syncDuration := max(time.Duration(source.Frequency)*time.Second, s.minSyncFrequency) * time.Duration(generalSettings.APIFailureCountWarning)
-		if time.Now().UTC().After(source.LastSync.Add(syncDuration)) {
+	} else if source.Source.Validate() {
+		if time.Now().UTC().After(source.LastSync.Add(s.syncWindow(source, generalSettings, generalSettings.APIFailureCountWarning))) {
 			source.Status = domain.SourceStale
 		} else {
 			source.Status = domain.SourceOk
@@ -107,6 +100,21 @@ func (s *SourcesService) updateSourceStatus(source *domain.Source, generalSettin
 	} else {
 		slog.Error("unknown source type when setting status", "source", source.Source)
 	}
+}
+
+func (s *SourcesService) syncWindow(source *domain.Source, generalSettings *domain.GeneralSettings, syncs int) time.Duration {
+	if source.Source == domain.UserscriptSource {
+		return generalSettings.UserscriptWarningTime.ToDuration()
+	}
+	return max(time.Duration(source.Frequency)*time.Second, s.minSyncFrequency) * time.Duration(syncs)
+}
+
+func (s *SourcesService) EventEndWindow(ctx context.Context, source *domain.Source) (time.Duration, error) {
+	generalSettings, err := s.settingService.GetGeneralSettings(ctx)
+	if err != nil {
+		return 0, err
+	}
+	return s.syncWindow(source, generalSettings, max(generalSettings.APIFailureCountWarning, 2)), nil
 }
 
 func (s *SourcesService) EnableSource(ctx context.Context, trackerSlug string, source domain.DataSource, frequency int64) error {

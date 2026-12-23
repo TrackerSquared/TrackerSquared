@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"github.com/TrackerSquared/TrackerSquared/internal/domain"
 	"log/slog"
+	"slices"
 	"time"
 )
 
@@ -19,6 +20,7 @@ type IngestionService struct {
 	targetService    *TargetService
 	notifier         domain.Notifier
 	sourcesRepo      domain.SourcesRepository
+	sourcesService   *SourcesService
 	recentIDs        *RecentIDs
 	transactor       domain.Transactor
 	events           *EventBroker[domain.Event]
@@ -34,6 +36,7 @@ func NewIngestionService(
 	targetService *TargetService,
 	notifier domain.Notifier,
 	sourcesRepo domain.SourcesRepository,
+	sourcesService *SourcesService,
 	transactor domain.Transactor,
 	events *EventBroker[domain.Event],
 ) *IngestionService {
@@ -47,6 +50,7 @@ func NewIngestionService(
 		targetService:    targetService,
 		notifier:         notifier,
 		sourcesRepo:      sourcesRepo,
+		sourcesService:   sourcesService,
 		recentIDs:        NewRecentIDs(),
 		transactor:       transactor,
 		events:           events,
@@ -70,14 +74,15 @@ func (s *IngestionService) IngestData(ctx context.Context, data *domain.TrackerD
 	if err != nil {
 		return fmt.Errorf("list sources for %s: %w", tracker.Slug, err)
 	}
-	sourceFound := false
-	for _, source := range sources {
-		if source.Source == data.DataSource {
-			sourceFound = true
-		}
-	}
-	if !sourceFound {
+	sourceIndex := slices.IndexFunc(sources, func(source *domain.Source) bool {
+		return source.Source == data.DataSource
+	})
+	if sourceIndex == -1 {
 		return domain.ErrDisabled
+	}
+	eventEndWindow, err := s.sourcesService.EventEndWindow(ctx, sources[sourceIndex])
+	if err != nil {
+		return fmt.Errorf("get event end window for %s: %w", tracker.Slug, err)
 	}
 
 	dp, err := data.ToDataPoint()
@@ -143,7 +148,7 @@ func (s *IngestionService) IngestData(ctx context.Context, data *domain.TrackerD
 			}
 		}
 		for kind, observation := range data.TrackerEvents {
-			change, notif, err := s.eventService.ApplyObservation(ctx, tracker, kind, observation, data.PolledAt)
+			change, notif, err := s.eventService.ApplyObservation(ctx, tracker, kind, observation, data.PolledAt, eventEndWindow)
 			if err != nil {
 				notifications = append(notifications, s.getErrNotification(tracker, data.DataSource, "failed to apply tracker event"))
 				return err
