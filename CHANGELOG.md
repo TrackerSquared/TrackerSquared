@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Updated Retroflix definition to match site overhaul
+
+### Fixed
+
+- Saving a definition from the editor form no longer drops user group and milestone ids, or rules the form has no field for
+
 ## [0.3.8] - 2026-12-17
 
 ### Added

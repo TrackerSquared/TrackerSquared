@@ -5,6 +5,7 @@ import type {
     StepDef,
     UserGroup,
     Milestone,
+    Requirements,
     BonusConversion,
     BonusTier,
 } from "../../../types/tracker";
@@ -61,7 +62,9 @@ export interface UnlockFormItem {
 }
 
 export interface UserGroupFormState {
+    // For React keys only. The group's own id, as the tracker reports it, is definitionId.
     id: string;
+    definitionId?: string;
     name: string;
     tier: number;
     type?: string;
@@ -81,11 +84,16 @@ export interface UserGroupFormState {
         ratio: string;
         upload: string;
     };
+    // Rules the form has no field for, kept as they are for saving.
+    extraRequirements?: Requirements;
+    extraDemotion?: Requirements;
     unlocks: UnlockFormItem[];
 }
 
 export interface MilestoneFormState {
+    // For React keys only. The milestone's own id is definitionId.
     id: string;
+    definitionId?: string;
     name: string;
     requirements: {
         upload: string;
@@ -96,6 +104,8 @@ export interface MilestoneFormState {
         uploads: string;
         bonus_points: string;
     };
+    // Rules the form has no field for, kept as they are for saving.
+    extraRequirements?: Requirements;
     unlocks: UnlockFormItem[];
 }
 
@@ -380,30 +390,40 @@ export function formStepsToDefs(steps: StepFormState[], customMetrics: Definitio
     });
 }
 
+// The rules in `req` that the form has no field for.
+function rulesWithoutField(req: Requirements, fields: object): Requirements {
+    return Object.fromEntries(Object.entries(req).filter(([key]) => !(key in fields)));
+}
+
 export function userGroupToFormState(ug: UserGroup, index: number): UserGroupFormState {
     const req = ug.requirements || {};
     const dem = ug.demotion || {};
+    const requirements = {
+        upload: formatByteSize(req.upload),
+        ratio: req.ratio != null ? String(req.ratio) : "",
+        seedsize: formatByteSize(req.seedsize),
+        account_age: formatDurationSeconds(req.account_age),
+        download: formatByteSize(req.download),
+        uploads: req.uploads != null ? String(req.uploads) : "",
+        bonus_points: req.bonus_points != null ? String(req.bonus_points) : "",
+    };
+    const demotion = {
+        max_ratio: dem.max_ratio != null ? String(dem.max_ratio) : "",
+        ratio: dem.ratio != null ? String(dem.ratio) : "",
+        upload: formatByteSize(dem.upload),
+    };
     return {
-        id: ug.id || `group-${index}-${ug.name}`,
+        id: `group-${index}-${ug.name}`,
+        definitionId: ug.id,
         name: ug.name || "",
         tier: ug.tier ?? index,
         type: ug.type || "",
         note: ug.note || "",
         track: ug.track || "",
-        requirements: {
-            upload: formatByteSize(req.upload),
-            ratio: req.ratio != null ? String(req.ratio) : "",
-            seedsize: formatByteSize(req.seedsize),
-            account_age: formatDurationSeconds(req.account_age),
-            download: formatByteSize(req.download),
-            uploads: req.uploads != null ? String(req.uploads) : "",
-            bonus_points: req.bonus_points != null ? String(req.bonus_points) : "",
-        },
-        demotion: {
-            max_ratio: dem.max_ratio != null ? String(dem.max_ratio) : "",
-            ratio: dem.ratio != null ? String(dem.ratio) : "",
-            upload: formatByteSize(dem.upload),
-        },
+        requirements,
+        demotion,
+        extraRequirements: rulesWithoutField(req, requirements),
+        extraDemotion: rulesWithoutField(dem, demotion),
         unlocks: (ug.unlocks || []).map((u, uIdx) => ({
             id: `unlock-${index}-${uIdx}`,
             type: u.type || "",
@@ -415,18 +435,21 @@ export function userGroupToFormState(ug: UserGroup, index: number): UserGroupFor
 
 export function milestoneToFormState(m: Milestone, index: number): MilestoneFormState {
     const req = m.requirements || {};
+    const requirements = {
+        upload: formatByteSize(req.upload),
+        ratio: req.ratio != null ? String(req.ratio) : "",
+        seedsize: formatByteSize(req.seedsize),
+        account_age: formatDurationSeconds(req.account_age),
+        download: formatByteSize(req.download),
+        uploads: req.uploads != null ? String(req.uploads) : "",
+        bonus_points: req.bonus_points != null ? String(req.bonus_points) : "",
+    };
     return {
-        id: m.id || `milestone-${index}-${m.name}`,
+        id: `milestone-${index}-${m.name}`,
+        definitionId: m.id,
         name: m.name || "",
-        requirements: {
-            upload: formatByteSize(req.upload),
-            ratio: req.ratio != null ? String(req.ratio) : "",
-            seedsize: formatByteSize(req.seedsize),
-            account_age: formatDurationSeconds(req.account_age),
-            download: formatByteSize(req.download),
-            uploads: req.uploads != null ? String(req.uploads) : "",
-            bonus_points: req.bonus_points != null ? String(req.bonus_points) : "",
-        },
+        requirements,
+        extraRequirements: rulesWithoutField(req, requirements),
         unlocks: (m.unlocks || []).map((u, uIdx) => ({
             id: `m-unlock-${index}-${uIdx}`,
             type: u.type || "",
@@ -475,7 +498,7 @@ export function bonusConversionToFormState(bc?: BonusConversion): BonusConversio
 export function formStateToUserGroups(groups: UserGroupFormState[]): UserGroup[] | undefined {
     if (groups.length === 0) return undefined;
     return groups.map((g) => {
-        const reqObj: Record<string, unknown> = {};
+        const reqObj: Record<string, unknown> = { ...g.extraRequirements };
         const up = parseByteSize(g.requirements.upload);
         if (up != null) reqObj.upload = up;
         if (g.requirements.ratio.trim()) reqObj.ratio = parseFloat(g.requirements.ratio);
@@ -488,7 +511,7 @@ export function formStateToUserGroups(groups: UserGroupFormState[]): UserGroup[]
         if (g.requirements.uploads.trim()) reqObj.uploads = parseInt(g.requirements.uploads, 10);
         if (g.requirements.bonus_points.trim()) reqObj.bonus_points = parseFloat(g.requirements.bonus_points);
 
-        const demObj: Record<string, unknown> = {};
+        const demObj: Record<string, unknown> = { ...g.extraDemotion };
         if (g.demotion.max_ratio.trim()) demObj.max_ratio = parseFloat(g.demotion.max_ratio);
         if (g.demotion.ratio.trim()) demObj.ratio = parseFloat(g.demotion.ratio);
         const demUp = parseByteSize(g.demotion.upload);
@@ -503,6 +526,7 @@ export function formStateToUserGroups(groups: UserGroupFormState[]): UserGroup[]
             }));
 
         const ug: UserGroup = {
+            id: g.definitionId,
             name: g.name.trim(),
             tier: g.tier,
             type: g.type?.trim() || undefined,
@@ -519,7 +543,7 @@ export function formStateToUserGroups(groups: UserGroupFormState[]): UserGroup[]
 export function formStateToMilestones(milestones: MilestoneFormState[]): Milestone[] | undefined {
     if (milestones.length === 0) return undefined;
     return milestones.map((m) => {
-        const reqObj: Record<string, unknown> = {};
+        const reqObj: Record<string, unknown> = { ...m.extraRequirements };
         const up = parseByteSize(m.requirements.upload);
         if (up != null) reqObj.upload = up;
         if (m.requirements.ratio.trim()) reqObj.ratio = parseFloat(m.requirements.ratio);
@@ -541,6 +565,7 @@ export function formStateToMilestones(milestones: MilestoneFormState[]): Milesto
             }));
 
         const ms: Milestone = {
+            id: m.definitionId,
             name: m.name.trim(),
             requirements: reqObj as Milestone["requirements"],
             unlocks: unlocks.length > 0 ? unlocks : undefined,

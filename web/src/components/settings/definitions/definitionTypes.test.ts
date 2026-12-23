@@ -1,7 +1,14 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { formStepsToDefs, stepDefToFormState } from "./definitionTypes.ts";
-import type { CustomMetricDef, StepDef } from "../../../types/tracker.ts";
+import {
+    formStateToMilestones,
+    formStateToUserGroups,
+    formStepsToDefs,
+    milestoneToFormState,
+    stepDefToFormState,
+    userGroupToFormState,
+} from "./definitionTypes.ts";
+import type { CustomMetricDef, Milestone, StepDef, UserGroup } from "../../../types/tracker.ts";
 
 // As the server receives it: undefined fields are left out of the JSON.
 const asSent = (value: unknown) => JSON.parse(JSON.stringify(value));
@@ -53,5 +60,57 @@ describe("formStepsToDefs", () => {
     it("throws, naming the step, when a custom metric isn't declared", () => {
         const form = stepDefToFormState(steps[1], 1);
         assert.throws(() => formStepsToDefs([form], undefined), /Step 'user'.*monthlyUploads/);
+    });
+});
+
+const TIB = 1024 ** 4;
+
+const groups: UserGroup[] = [
+    { id: "0", name: "Newbie", tier: 0, demotion: { any_of: [{ download: TIB, max_ratio: 0.4 }, { max_ratio: 0.2 }] } },
+    {
+        name: "Elite",
+        tier: 1,
+        track: "Main",
+        requirements: {
+            upload: TIB,
+            ratio: 1.05,
+            average_seedtime: 864000,
+            seeding: 10,
+            snatched: 1,
+            custom: { monthlyUploads: 5 },
+            any_of: [{ uploads: 5 }, { custom: { adoptions: 10 } }],
+            all_of: [{ user_group: "Newbie" }],
+        },
+        demotion: { max_ratio: 0.95, download: TIB },
+        unlocks: [{ type: "inviteForums" }],
+    },
+];
+
+const milestones: Milestone[] = [
+    { id: "flag-a", name: "Flag A", requirements: { seedsize: TIB, any_of: [{ seeding: 5 }, { snatched: 10 }] } },
+];
+
+describe("formStateToUserGroups", () => {
+    it("gives back the groups the form was loaded from, with ids and rules it has no field for", () => {
+        assert.deepEqual(asSent(formStateToUserGroups(groups.map(userGroupToFormState))), asSent(groups));
+    });
+
+    it("saves an edited or cleared field without touching the other rules", () => {
+        const form = userGroupToFormState(groups[1], 1);
+        form.requirements.ratio = "2";
+        form.requirements.upload = "";
+        const expected = asSent({ ...groups[1].requirements, ratio: 2, upload: undefined });
+        assert.deepEqual(asSent(formStateToUserGroups([form])![0].requirements), expected);
+    });
+
+    it("doesn't give a new group an id", () => {
+        const [saved] = formStateToUserGroups([userGroupToFormState({ name: "New", tier: 2 }, 2)])!;
+        assert.equal(saved.id, undefined);
+    });
+});
+
+describe("formStateToMilestones", () => {
+    it("gives back the milestones the form was loaded from, with ids and rules it has no field for", () => {
+        assert.deepEqual(asSent(formStateToMilestones(milestones.map(milestoneToFormState))), asSent(milestones));
     });
 });

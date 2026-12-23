@@ -176,7 +176,8 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
                                 const hasDemotion = Boolean(
                                     group.demotion.max_ratio.trim() ||
                                     group.demotion.ratio.trim() ||
-                                    group.demotion.upload.trim()
+                                    group.demotion.upload.trim() ||
+                                    Object.keys(group.extraDemotion ?? {}).length > 0
                                 );
 
                                 return (
@@ -535,6 +536,12 @@ export function UserGroupsSection({ groups, setGroups }: UserGroupsSectionProps)
                                     className={`${inputClass("md")} w-full font-mono`}
                                 />
                             </div>
+
+                            {Object.keys(activeGroupForDemotion.extraDemotion ?? {}).length > 0 && (
+                                <p className="text-xs text-fg-muted">
+                                    This group has other demotion rules that can only be edited in the YAML view.
+                                </p>
+                            )}
                         </div>
 
                         <div className="flex items-center justify-end pt-3 border-t border-line-subtle">
