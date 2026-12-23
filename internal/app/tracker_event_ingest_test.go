@@ -70,6 +70,50 @@ func TestIngestExtendsTrackerEvent(t *testing.T) {
 	}
 }
 
+// Freeleech without an end is stored with an estimated one, and the notification asking for the
+// real one links to the event. Saving the event through the API sets its end for good.
+func TestIngestTrackerEventWithoutEnd(t *testing.T) {
+	e := newIngestEnv(t)
+	running := map[string]any{"freeleech": map[string]any{"state": "active"}}
+	assertStatus(t, e.ingestEvents(-1, running), http.StatusNoContent)
+	events := e.listTrackerEvents(e.tracker.Slug)
+	if len(events) != 1 {
+		t.Fatalf("events = %+v, want 1", events)
+	}
+	if ev := events[0]; ev.State != domain.ActiveEventState || !ev.EndsAtEstimated || !ev.EndsAt.After(time.Now()) {
+		t.Errorf("event = %+v, want active with an estimated end to come", ev)
+	}
+
+	rec := e.do(http.MethodGet, "/api/notifications", nil)
+	assertStatus(t, rec, http.StatusOK)
+	notifications := decodeJSON[[]struct {
+		Actions []map[string]any `json:"actions"`
+	}](t, rec)
+	if len(notifications) != 1 || len(notifications[0].Actions) != 1 {
+		t.Fatalf("notifications = %+v, want one with one action", notifications)
+	}
+	action := notifications[0].Actions[0]
+	if want := "/trackers/" + e.tracker.Slug + "?event=" + strconv.FormatInt(events[0].ID, 10); action["link"] != want {
+		t.Errorf("link = %v, want %q", action["link"], want)
+	}
+	if _, isOk := action["action"]; isOk {
+		t.Errorf("action = %+v, want only a link", action)
+	}
+
+	body := map[string]any{
+		"kind":      "freeleech",
+		"starts_at": events[0].StartsAt.Format(time.RFC3339),
+		"ends_at":   hoursFromNow(12).Format(time.RFC3339),
+	}
+	assertStatus(t, e.do(http.MethodPut, trackerEventURL(events[0].ID)+"?trigger_events=false", body), http.StatusOK)
+	saved := e.listTrackerEvents(e.tracker.Slug)
+	assertStatus(t, e.ingestEvents(0, running), http.StatusNoContent)
+	after := e.listTrackerEvents(e.tracker.Slug)
+	if len(after) != 1 || after[0].EndsAtEstimated || !after[0].EndsAt.Equal(saved[0].EndsAt) {
+		t.Errorf("events after another sync = %+v, want the saved end %v kept", after, saved[0].EndsAt)
+	}
+}
+
 // Observations that can't be read are refused with a 400, and the payload's point is refused too.
 func TestIngestRejectsBadTrackerEvents(t *testing.T) {
 	cases := []struct {
@@ -197,7 +241,7 @@ func TestIngestNotDetectedNotificationAction(t *testing.T) {
 	n := e.discrepancy()
 	rec := e.do(http.MethodGet, trackerEventURL(created.ID), nil)
 	if got := decodeJSON[domain.TrackerEvent](t, rec); got.State != domain.ActiveEventState {
-		t.Errorf("state before the action = %q, want active: ingestion never ends an event", got.State)
+		t.Errorf("state before the action = %q, want active: ingestion never ends an event with a set end", got.State)
 	}
 
 	before := time.Now().UTC().Truncate(time.Second)

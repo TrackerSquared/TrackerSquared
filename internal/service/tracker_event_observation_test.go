@@ -21,7 +21,9 @@ import (
 //     touches
 //   - a later end on the running event extends it silently
 //   - anything else (an earlier end, or "none" while an event runs) raises a discrepancy
-//     notification and changes nothing. Ingestion never ends an event.
+//     notification and changes nothing. Ingestion never ends an event with a set end.
+//
+// Events whose end is only estimated follow the rules in tracker_event_estimate_test.go.
 //
 // Ended events are never changed by ingestion. Discrepancy notifications are deduplicated on the
 // event and the type of discrepancy, not the observed time, since scraped countdowns drift.
@@ -47,7 +49,7 @@ func (f *eventsFixture) observe(trackerSlug string, kind domain.TrackerEventKind
 	err := f.transactor.WithinTx(f.ctx, func(ctx context.Context) error {
 		var err error
 		var change *domain.TrackerEventChange
-		change, res.notif, err = f.events.ApplyObservation(ctx, f.mustTracker(trackerSlug), kind, obs, f.hours(polled), 3*time.Hour)
+		change, res.notif, err = f.events.ApplyObservation(ctx, f.mustTracker(trackerSlug), kind, obs, f.hours(polled), observeWindow*time.Hour)
 		res.changed = change != nil
 		return err
 	})
@@ -123,7 +125,7 @@ func TestApplyObservationStartsAtPolledTime(t *testing.T) {
 	f := newEventsFixture(t, "abc")
 	polled := f.now.Add(-90*time.Minute + 750*time.Millisecond)
 	err := f.transactor.WithinTx(f.ctx, func(ctx context.Context) error {
-		_, _, err := f.events.ApplyObservation(ctx, f.mustTracker("abc"), domain.FreeleechEvent, f.until(24), polled, 3*time.Hour)
+		_, _, err := f.events.ApplyObservation(ctx, f.mustTracker("abc"), domain.FreeleechEvent, f.until(24), polled, observeWindow*time.Hour)
 		return err
 	})
 	if err != nil {
@@ -313,7 +315,7 @@ func TestApplyObservationEarlierEndIsDiscrepancy(t *testing.T) {
 	}
 }
 
-// "None" while an event runs never ends it: it raises a notification offering to.
+// "None" while an event with a set end runs never ends it: it raises a notification offering to.
 func TestApplyObservationNoneWhileRunningIsDiscrepancy(t *testing.T) {
 	f := newEventsFixture(t, "abc")
 	running := f.create("abc", domain.FreeleechEvent, -1, 24)

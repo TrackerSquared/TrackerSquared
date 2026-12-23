@@ -403,6 +403,38 @@ func TestTrackerEventListDueToEnd(t *testing.T) {
 
 // ---- update ----
 
+// Whether the end is estimated survives storing, and an update can change it either way.
+func TestTrackerEventEndsAtEstimated(t *testing.T) {
+	f := newEventsFixture(t, "abc")
+	e := &domain.TrackerEvent{
+		TrackerSlug:     "abc",
+		Kind:            domain.FreeleechEvent,
+		State:           domain.ActiveEventState,
+		StartsAt:        hourAt(0),
+		EndsAt:          hourAt(3),
+		EndsAtEstimated: true,
+	}
+	if err := f.repo.Create(f.ctx, e); err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	if !f.get(e.ID).EndsAtEstimated {
+		t.Error("ends_at_estimated after Create = false, want true")
+	}
+	for _, want := range []bool{false, true} {
+		e.EndsAtEstimated = want
+		if err := f.repo.Update(f.ctx, e); err != nil {
+			t.Fatalf("Update: %v", err)
+		}
+		if got := f.get(e.ID).EndsAtEstimated; got != want {
+			t.Errorf("ends_at_estimated after Update = %v, want %v", got, want)
+		}
+	}
+	other := f.create("abc", domain.PersonalFreeleechEvent, domain.ActiveEventState, 0, 3)
+	if f.get(other.ID).EndsAtEstimated {
+		t.Error("ends_at_estimated defaults to true, want false")
+	}
+}
+
 func TestTrackerEventUpdate(t *testing.T) {
 	f := newEventsFixture(t, "abc")
 	e := f.create("abc", domain.FreeleechEvent, domain.ScheduledEventState, 10, 20)
